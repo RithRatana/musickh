@@ -8,8 +8,10 @@ COPY apps/api/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY apps/api /app/apps/api
+COPY apps/workers /app/apps/workers
 COPY database /app/database
 
+ENV PYTHONPATH=/app:/app/apps/api
 WORKDIR /app/apps/api
 EXPOSE 8000
 
