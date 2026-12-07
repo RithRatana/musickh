@@ -1,0 +1,98 @@
+flowchart TB
+    ROOT["MUSICKH AI — ENTERPRISE MONOREPO (10/10 STANDARD)"]
+
+    ROOT --> WEB["01 · FRONTEND (apps/web)"]
+    ROOT --> JAVA["02 · JAVA BACKEND (services/java)"]
+    ROOT --> PY["03 · PYTHON AI (services/python)"]
+    ROOT --> PKG["04 · PACKAGES & CONTRACTS"]
+    ROOT --> INF["05 · INFRASTRUCTURE"]
+    ROOT --> DOC["06 · DOCUMENTATION & RULES"]
+    ROOT --> LEG["07 · LEGACY & AUTOMATION"]
+
+    subgraph FRONTEND["01 · NEXT.JS 16 + REACT 19 + TS"]
+        direction TB
+        WEB ~~~ W1["src/app (166 Routes · 118 Admin)"]
+        W1 ~~~ W2["components (Studio · AdminShell)"]
+        W2 ~~~ W3["features (10 Studio Tools)"]
+        W3 ~~~ W4["lib / i18n (KH & EN) / types"]
+        W4 ~~~ W5["middleware.ts (Auth Guard)"]
+        W5 ~~~ W6["public / tests"]
+    end
+
+    subgraph JAVA_SERVICES["02 · JAVA 21+ · SPRING BOOT 3.4"]
+        direction TB
+        JAVA ~~~ J1["api-gateway (:8080)"]
+        J1 ~~~ J2["auth-service (:8081)"]
+        J2 ~~~ J3["user-service (:8082)"]
+        J3 ~~~ J4["admin-service (:8083)"]
+        J4 ~~~ J5["subscription-service (:8084)"]
+        J5 ~~~ J6["payment-service (:8085)"]
+        J6 ~~~ J7["credit-service (:8086)"]
+        J7 ~~~ J8["music-service (:8087)"]
+        J8 ~~~ J9["ai-orchestrator-service (:8088)"]
+        J9 ~~~ J10["notification-service (:8089)"]
+        J10 ~~~ J11["analytics-service (:8090 · RO)"]
+    end
+
+    subgraph PYTHON_SERVICES["03 · PYTHON 3.11+ · FASTAPI AI"]
+        direction TB
+        PY ~~~ P1["ai-orchestrator (:8100)"]
+        P1 ~~~ P2["music-generation (:8101 · ACE-Step)"]
+        P2 ~~~ P3["vocal-separation (:8102 · Demucs/UVR)"]
+        P3 ~~~ P4["voice-conversion (:8103 · RVC v2)"]
+        P4 ~~~ P5["audio-enhancement (:8104 · Denoise)"]
+        P5 ~~~ P6["audio-processing (:8105 · FFmpeg)"]
+    end
+
+    subgraph SHARED["04 · PACKAGES & CONTRACTS"]
+        direction TB
+        PKG ~~~ K1["packages/* (9 Acyclic TS Pkgs)"]
+        K1 ~~~ K2["contracts/openapi (REST v1)"]
+        K2 ~~~ K3["contracts/asyncapi (Events v1)"]
+    end
+
+    subgraph INFRA["05 · SYSTEM INFRASTRUCTURE"]
+        direction TB
+        INF ~~~ I1["database/ (Neon PG · 38 Tables)"]
+        I1 ~~~ I2["redis/ (Rate Limit & Local Queue)"]
+        I2 ~~~ I3["message-broker/ (RabbitMQ + DLQ)"]
+        I3 ~~~ I4["storage/ (Cloudflare R2 / S3)"]
+        I4 ~~~ I5["docker/ & docker-compose/"]
+        I5 ~~~ I6["monitoring/ & logging/"]
+        I6 ~~~ I7["deployment/ (CF · Java · GPU)"]
+    end
+
+    subgraph DOCUMENTATION["06 · DOCS & AGENT GOVERNANCE"]
+        direction TB
+        DOC ~~~ D1["AGENTS.md & ARCHITECTURE.md"]
+        D1 ~~~ D2["docs/architecture/ (MMD + Draw.io)"]
+        D2 ~~~ D3["docs/api/ & docs/database/"]
+        D3 ~~~ D4["docs/security/ & docs/audit/"]
+        D4 ~~~ D5["docs/deployment/ & development/"]
+    end
+
+    subgraph LEGACY_SCRIPTS["07 · STRANGLER & SCRIPTS"]
+        direction TB
+        LEG ~~~ S1["apps/api (:8000 · 161 Legacy Routes)"]
+        S1 ~~~ S2["apps/workers (AI Adapters)"]
+        S2 ~~~ S3["database/seeds/ (Env RBAC Seeds)"]
+        S3 ~~~ S4["infrastructure/scripts/"]
+    end
+
+    classDef root fill:#0f172a,color:#ffffff,stroke:#3b82f6,stroke-width:3px
+    classDef frontend fill:#dbeafe,color:#1e3a8a,stroke:#3b82f6,stroke-width:2px
+    classDef java fill:#ffedd5,color:#9a3412,stroke:#f97316,stroke-width:2px
+    classDef python fill:#d1fae5,color:#065f46,stroke:#10b981,stroke-width:2px
+    classDef shared fill:#ede9fe,color:#5b21b6,stroke:#8b5cf6,stroke-width:2px
+    classDef infra fill:#f3e8ff,color:#6b21a8,stroke:#a855f7,stroke-width:2px
+    classDef docs fill:#f1f5f9,color:#334155,stroke:#64748b,stroke-width:2px
+    classDef legacy fill:#fef3c7,color:#92400e,stroke:#f59e0b,stroke-width:2px
+
+    class ROOT root
+    class WEB,W1,W2,W3,W4,W5,W6 frontend
+    class JAVA,J1,J2,J3,J4,J5,J6,J7,J8,J9,J10,J11 java
+    class PY,P1,P2,P3,P4,P5,P6 python
+    class PKG,K1,K2,K3 shared
+    class INF,I1,I2,I3,I4,I5,I6,I7 infra
+    class DOC,D1,D2,D3,D4,D5 docs
+    class LEG,S1,S2,S3,S4 legacy

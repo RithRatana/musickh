@@ -1,0 +1,2098 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-active-sans);
+}
+
+@layer base {
+  body {
+    cursor: default;
+  }
+
+  /* Restore semantic hand cursor across Tailwind v4 Preflight */
+  button,
+  [role="button"],
+  a[href],
+  summary,
+  select,
+  label[for],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="tab"],
+  [role="option"],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  input[type="file"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  /* Text entry controls */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="number"],
+  input:not([type]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+
+  /* Draggable controls */
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  [draggable="true"]:active {
+    cursor: grabbing;
+  }
+
+  /* Disabled controls always show not-allowed */
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [disabled],
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+:root {
+  --font-family-en: var(--font-manrope), var(--font-kantumruy-pro), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-km: var(--font-kantumruy-pro), var(--font-manrope), sans-serif;
+  --font-active-sans: var(--font-family-km);
+  /* Enterprise Typography Scale (Mobile -> Desktop via clamp) */
+  --type-display-size: clamp(2.375rem, 1.85rem + 2.2vw, 3.5rem);      /* 38px -> 56px */
+  --type-h1-size: clamp(2rem, 1.7rem + 1vw, 2.5rem);                  /* 32px -> 40px */
+  --type-h2-size: clamp(1.625rem, 1.4rem + 0.8vw, 2rem);              /* 26px -> 32px */
+  --type-h3-size: clamp(1.375rem, 1.25rem + 0.4vw, 1.5rem);           /* 22px -> 24px */
+  --type-h4-size: clamp(1.125rem, 1.05rem + 0.25vw, 1.25rem);         /* 18px -> 20px */
+  --type-h5-size: clamp(1.0625rem, 1rem + 0.15vw, 1.125rem);          /* 17px -> 18px */
+  --type-h6-size: 1rem;                                               /* 16px -> 16px */
+  --type-body-lg-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);        /* 16px -> 18px */
+  --type-body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);          /* 15px -> 16px */
+  --type-body-sm-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);   /* 13px -> 14px */
+  --type-caption-size: 0.75rem;                                       /* 12px -> 12px */
+  --type-label-size: clamp(0.6875rem, 0.67rem + 0.08vw, 0.75rem);     /* 11px -> 12px */
+  --type-button-lg-size: clamp(0.9375rem, 0.91rem + 0.12vw, 1rem);    /* 15px -> 16px */
+  --type-button-size: 0.875rem;                                       /* 14px -> 14px */
+  --type-button-sm-size: 0.75rem;                                     /* 12px -> 12px */
+  --type-input-size: 0.875rem;                                        /* 14px -> 14px */
+  --type-nav-size: 0.875rem;                                          /* 14px -> 14px */
+  --type-table-header-size: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem); /* 12px -> 13px */
+  --type-table-body-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);   /* 13px -> 14px */
+  --bg-canvas: #ffffff;
+  --bg-secondary: #fafafa;
+  --bg-pink-tint: #fff5fa;
+  --bg-panel: #ffffff;
+  --bg-elevated: #fafafa;
+  --bg-hover: #f5f5f5;
+  --border-subtle: #e5e7eb;
+  --border-strong: #d4d4d8;
+  --text-primary: #171717;
+  --text-secondary: #737373;
+  --text-muted: #737373;
+  --text-subtle: #a1a1aa;
+  --accent-pink: #ec168c;
+  --accent-pink-deep: #d90b78;
+  --accent-pink-hover: #d90b78;
+  --accent-cyan: #00b8cc;
+  --accent-brand: #ec168c;
+  --surface-highlight: #fff5fa;
+  --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 4px 12px -4px rgba(23, 23, 23, 0.03);
+}
+
+html,
+body {
+  font-family: var(--font-family-km);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size: 16px;
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[lang="en"] {
+  --font-active-sans: var(--font-family-en);
+}
+
+html[lang="km"] {
+  --font-active-sans: var(--font-family-km);
+}
+
+html[lang="en"] body {
+  font-family: var(--font-family-en);
+  letter-spacing: -0.008em;
+}
+
+html[lang="en"] :is(h1, h2, .text-display, .text-h1, .text-h2) {
+  letter-spacing: -0.02em;
+}
+
+html[lang="km"] body {
+  font-family: var(--font-family-km);
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+/* Protect Khmer diacritics & sub-consonants from negative tracking without shifting card/button heights */
+html[lang="km"] :is(h1, h2, h3, h4, h5, h6, .text-display, .text-h1, .text-h2, .text-h3, .text-h4, .text-h5, .text-h6) {
+  letter-spacing: 0 !important;
+}
+
+html[lang="km"] :is(p, li, td, th, label, button, input, textarea, select) {
+  letter-spacing: 0;
+}
+
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+}
+
+@layer utilities {
+  .text-display { font-size: var(--type-display-size); line-height: 1.2; font-weight: 700; }
+  .text-h1 { font-size: var(--type-h1-size); line-height: 1.25; font-weight: 700; }
+  .text-h2 { font-size: var(--type-h2-size); line-height: 1.25; font-weight: 700; }
+  .text-h3 { font-size: var(--type-h3-size); line-height: 1.3; font-weight: 600; }
+  .text-h4 { font-size: var(--type-h4-size); line-height: 1.3; font-weight: 600; }
+  .text-h5 { font-size: var(--type-h5-size); line-height: 1.35; font-weight: 600; }
+  .text-h6 { font-size: var(--type-h6-size); line-height: 1.35; font-weight: 600; }
+  .text-body-lg { font-size: var(--type-body-lg-size); line-height: 1.6; font-weight: 400; }
+  .text-body { font-size: var(--type-body-size); line-height: 1.6; font-weight: 400; }
+  .text-body-sm { font-size: var(--type-body-sm-size); line-height: 1.55; font-weight: 400; }
+  .text-caption { font-size: var(--type-caption-size); line-height: 1.45; font-weight: 400; }
+  .text-label { font-size: var(--type-label-size); line-height: 1.45; font-weight: 600; }
+  .text-button-lg { font-size: var(--type-button-lg-size); line-height: 1.45; font-weight: 600; }
+  .text-button { font-size: var(--type-button-size); line-height: 1.45; font-weight: 600; }
+  .text-button-sm { font-size: var(--type-button-sm-size); line-height: 1.45; font-weight: 600; }
+  .text-input { font-size: var(--type-input-size); line-height: 1.5; font-weight: 400; }
+  .text-navigation { font-size: var(--type-nav-size); line-height: 1.45; font-weight: 600; }
+  .text-table-header { font-size: var(--type-table-header-size); line-height: 1.45; font-weight: 600; }
+  .text-table-body { font-size: var(--type-table-body-size); line-height: 1.55; font-weight: 400; }
+  .font-sans { font-family: var(--font-active-sans); }
+}
+
+html[lang="en"] .font-sans {
+  font-family: var(--font-family-en);
+}
+
+html {
+  background-color: var(--bg-canvas);
+}
+
+@keyframes appReveal {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+body {
+  animation: appReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Keep consistent line-height across KM & EN so cards and buttons never jump on language switch */
+html[lang="km"] body {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* Complete Responsive Layout System (320px -> 1920px+ Ultra-wide) */
+.site-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 375px) {
+  .site-container {
+    padding-inline: 20px;
+  }
+}
+
+@media (min-width: 768px) {
+  .site-container {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-container {
+    padding-inline: 48px;
+  }
+}
+
+/* Fluid Typography with clamp() */
+.fluid-hero-title {
+  font-size: var(--type-display-size);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.fluid-h2 {
+  font-size: var(--type-h2-size);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.fluid-cta-title {
+  font-size: var(--type-h1-size);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.fluid-body {
+  font-size: var(--type-body-lg-size);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+/* Adaptive Section Vertical Rhythm */
+.section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3.5rem, 2.5rem + 3vw, 6rem);
+}
+
+/* Primary Angkor Pink CTA (Glossy Finish + Subtle Hover Shine) */
+.btn-primary,
+.btn-logo,
+.btn-neon {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f32797 0%, #ec168c 48%, #d90b78 100%);
+  color: #ffffff;
+  border: 1px solid #d90b78;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 2px 8px -2px rgba(236, 22, 140, 0.35),
+    0 1px 2px rgba(236, 22, 140, 0.2);
+  transition:
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    box-shadow 200ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.btn-primary::after,
+.btn-logo::after,
+.btn-neon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 76%
+  );
+  transform: translateX(-130%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-primary:hover,
+.btn-logo:hover,
+.btn-neon:hover {
+  background: linear-gradient(180deg, #f5349e 0%, #e41284 48%, #c9086e 100%);
+  border-color: #c9086e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 6px 18px -4px rgba(236, 22, 140, 0.42),
+    0 2px 4px rgba(236, 22, 140, 0.22);
+}
+
+.btn-primary:hover::after,
+.btn-logo:hover::after,
+.btn-neon:hover::after {
+  transform: translateX(130%);
+}
+
+.btn-secondary {
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+  color: #171717;
+  border: 1px solid #e5e7eb;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.btn-secondary:hover {
+  background: #fafafa;
+  border-color: #d4d4d8;
+  box-shadow: none;
+}
+
+/* Vercel-Inspired Glossy Light Surfaces + Balanced Hover Card System */
+.studio-panel {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 3px rgba(0, 0, 0, 0.03),
+    0 4px 12px -6px rgba(23, 23, 23, 0.04);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 200ms ease-out,
+    background-color 180ms ease-out;
+}
+
+a.studio-panel:hover,
+button.studio-panel:hover,
+.studio-card-hover:hover {
+  border-color: rgba(236, 22, 140, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 20px -10px rgba(236, 22, 140, 0.16),
+    0 2px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+a.admin-panel,
+button.admin-panel {
+  transition:
+    border-color 180ms ease-out,
+    background-color 180ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+a.admin-panel:hover,
+button.admin-panel:hover {
+  border-color: rgba(236, 22, 140, 0.42);
+  box-shadow: 0 8px 22px -12px rgba(236, 22, 140, 0.22);
+}
+
+.studio-workspace-dark a.studio-panel:hover,
+.studio-workspace-dark button.studio-panel:hover,
+.studio-workspace-dark .studio-card-hover:hover {
+  border-color: rgba(236, 22, 140, 0.42);
+  box-shadow: 0 8px 22px -12px rgba(236, 22, 140, 0.22);
+}
+
+.glossy-surface {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8fb 100%);
+  border: 1px solid rgba(236, 22, 140, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 10px 30px -12px rgba(236, 22, 140, 0.12),
+    0 2px 8px -2px rgba(0, 0, 0, 0.04);
+}
+
+.studio-glass {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Subtle Luminous Pink Ambient Lighting for Hero */
+.hero-ambient-glow {
+  background:
+    radial-gradient(
+      ellipse 64% 48% at 50% 0%,
+      rgba(236, 22, 140, 0.09) 0%,
+      rgba(255, 245, 250, 0.72) 42%,
+      rgba(255, 255, 255, 0) 76%
+    ),
+    radial-gradient(
+      circle at 82% 24%,
+      rgba(0, 184, 204, 0.045) 0%,
+      rgba(255, 255, 255, 0) 44%
+    );
+}
+
+.studio-input {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #171717;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.studio-input::placeholder {
+  color: #a1a1aa;
+}
+
+.studio-input:hover {
+  border-color: rgba(236, 22, 140, 0.45);
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: #ec168c;
+  box-shadow: none;
+}
+
+/* Subtle Vinyl Grooves & Neutral Architectural Grid */
+.vinyl-grooves {
+  background-image: repeating-radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.12) 0px,
+    rgba(255, 255, 255, 0.12) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* Keep decorative background glows completely clean in Light UI */
+.soundwave-glow,
+.hero-neon-glow {
+  background: transparent;
+}
+
+.studio-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(23, 23, 23, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 23, 23, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spin {
+  animation: vinylSpin 10s linear infinite;
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  72% {
+    transform: scaleY(0.56);
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+/* Instant, rock-steady language switch (zero button/card jump or animation replay) */
+.locale-transition-root {
+  opacity: 1;
+}
+
+html.locale-no-anim *,
+html.locale-no-anim *::before,
+html.locale-no-anim *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Smooth Page & Section Entrances (opacity-only on .page-enter so position:fixed navbar/player always stay pinned to viewport) */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Progressive Native View Transitions API (supported browsers only) */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both fadeOutSoft;
+}
+
+::view-transition-new(root) {
+  animation: 360ms cubic-bezier(0.22, 1, 0.36, 1) both pageEnter;
+}
+
+@keyframes fadeOutSoft {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.page-enter {
+  animation: pageEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dropCascade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sectionEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes adminRowEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes adminItemEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes adminSubtleReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes adminLayoutEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes siteLayoutEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.public-nav-drop {
+  animation: dropCascade 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.section-enter {
+  animation: dropCascade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Unified, even top-to-bottom drop stagger (45ms cadence) for public, Studio, and Admin sections & cards */
+.cascade-drop > *,
+.cascade-children > * {
+  animation: dropCascade 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.cascade-drop > *:nth-child(1),
+.cascade-children > *:nth-child(1) { animation-delay: 40ms; }
+.cascade-drop > *:nth-child(2),
+.cascade-children > *:nth-child(2) { animation-delay: 85ms; }
+.cascade-drop > *:nth-child(3),
+.cascade-children > *:nth-child(3) { animation-delay: 130ms; }
+.cascade-drop > *:nth-child(4),
+.cascade-children > *:nth-child(4) { animation-delay: 175ms; }
+.cascade-drop > *:nth-child(5),
+.cascade-children > *:nth-child(5) { animation-delay: 220ms; }
+.cascade-drop > *:nth-child(6),
+.cascade-children > *:nth-child(6) { animation-delay: 265ms; }
+.cascade-drop > *:nth-child(7),
+.cascade-children > *:nth-child(7) { animation-delay: 310ms; }
+.cascade-drop > *:nth-child(8),
+.cascade-children > *:nth-child(8) { animation-delay: 355ms; }
+.cascade-drop > *:nth-child(n + 9),
+.cascade-children > *:nth-child(n + 9) { animation-delay: 400ms; }
+
+/* Reset helper used to cleanly replay all Admin cascade animations on Refresh without remounting */
+.admin-anim-reset,
+.admin-anim-reset * {
+  animation: none !important;
+}
+
+/* Uniform top-to-bottom drop for every Admin page section */
+.admin-cascade-root > :not(.fixed):not([role="dialog"]):not(.modal-backdrop) > *:not(.fixed):not([role="dialog"]):not(.modal-backdrop),
+.admin-cascade-root > :not(.fixed):not([role="dialog"]):not(.modal-backdrop) > div[class*="space-y-"] > *:not(.fixed):not([role="dialog"]):not(.modal-backdrop) {
+  animation: dropCascade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Never animate pure layout wrapper divs (.space-y-* or .grid) as one lump — let inner cards drop evenly */
+.admin-cascade-root > * > div[class*="space-y-"]:has(> .grid, > .admin-panel, > section, > article),
+.admin-cascade-root .grid:has(> .admin-panel),
+.admin-cascade-root .grid:has(> section),
+.admin-cascade-root .grid:has(> article),
+.admin-cascade-root .grid:has(> a[class*="rounded-"]),
+.admin-cascade-root .grid:has(> div[class*="rounded-"][class*="border"]),
+.admin-cascade-root .grid:has(> button[class*="rounded-"][class*="border"]) {
+  animation: none !important;
+  will-change: auto;
+}
+
+.admin-cascade-root > * > *:nth-child(1),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(1) { animation-delay: 40ms; }
+.admin-cascade-root > * > *:nth-child(2),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(2) { animation-delay: 85ms; }
+.admin-cascade-root > * > *:nth-child(3),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(3) { animation-delay: 130ms; }
+.admin-cascade-root > * > *:nth-child(4),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(4) { animation-delay: 175ms; }
+.admin-cascade-root > * > *:nth-child(5),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(5) { animation-delay: 220ms; }
+.admin-cascade-root > * > *:nth-child(6),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(6) { animation-delay: 265ms; }
+.admin-cascade-root > * > *:nth-child(n + 7),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(n + 7) { animation-delay: 310ms; }
+
+/* Even card-by-card stagger inside Admin grids (same 45ms step as .cascade-drop) */
+.admin-cascade-root .grid:not(.cascade-drop) > .admin-panel,
+.admin-cascade-root .grid:not(.cascade-drop) > section,
+.admin-cascade-root .grid:not(.cascade-drop) > article,
+.admin-cascade-root .grid:not(.cascade-drop) > a[class*="rounded-"],
+.admin-cascade-root .grid:not(.cascade-drop) > div[class*="rounded-"][class*="border"],
+.admin-cascade-root .grid:not(.cascade-drop) > button[class*="rounded-"][class*="border"] {
+  animation: dropCascade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(1) { animation-delay: 40ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(2) { animation-delay: 85ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(3) { animation-delay: 130ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(4) { animation-delay: 175ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(5) { animation-delay: 220ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(6) { animation-delay: 265ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(7) { animation-delay: 310ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(8) { animation-delay: 355ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(n + 9) { animation-delay: 400ms; }
+
+/* Nested cards inside .admin-panel / section: even 40ms step right after outer panel */
+.admin-cascade-root .admin-panel .grid > .admin-panel,
+.admin-cascade-root .admin-panel .grid > a,
+.admin-cascade-root .admin-panel .grid > article,
+.admin-cascade-root .admin-panel .grid > div[class*="rounded-"],
+.admin-cascade-root .admin-panel .grid > button[class*="rounded-"],
+.admin-cascade-root section .grid > .admin-panel,
+.admin-cascade-root section .grid > a[class*="rounded-"],
+.admin-cascade-root section .grid > article,
+.admin-cascade-root section .grid > div[class*="rounded-"],
+.admin-cascade-root section .grid > button[class*="rounded-"] {
+  animation: dropCascade 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.admin-cascade-root .admin-panel .grid > :nth-child(1),
+.admin-cascade-root section .grid > :nth-child(1) { animation-delay: 110ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(2),
+.admin-cascade-root section .grid > :nth-child(2) { animation-delay: 150ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(3),
+.admin-cascade-root section .grid > :nth-child(3) { animation-delay: 190ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(4),
+.admin-cascade-root section .grid > :nth-child(4) { animation-delay: 230ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(5),
+.admin-cascade-root section .grid > :nth-child(5) { animation-delay: 270ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(6),
+.admin-cascade-root section .grid > :nth-child(6) { animation-delay: 310ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(7),
+.admin-cascade-root section .grid > :nth-child(7) { animation-delay: 350ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(8),
+.admin-cascade-root section .grid > :nth-child(8) { animation-delay: 390ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(n + 9),
+.admin-cascade-root section .grid > :nth-child(n + 9) { animation-delay: 430ms; }
+
+/* Even table rows stagger (30ms step) across every Admin data table */
+.admin-cascade-root tbody > tr {
+  animation: adminRowEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 160ms ease;
+}
+
+.admin-cascade-root tbody > tr:nth-child(1) { animation-delay: 60ms; }
+.admin-cascade-root tbody > tr:nth-child(2) { animation-delay: 90ms; }
+.admin-cascade-root tbody > tr:nth-child(3) { animation-delay: 120ms; }
+.admin-cascade-root tbody > tr:nth-child(4) { animation-delay: 150ms; }
+.admin-cascade-root tbody > tr:nth-child(5) { animation-delay: 180ms; }
+.admin-cascade-root tbody > tr:nth-child(6) { animation-delay: 210ms; }
+.admin-cascade-root tbody > tr:nth-child(7) { animation-delay: 240ms; }
+.admin-cascade-root tbody > tr:nth-child(8) { animation-delay: 270ms; }
+.admin-cascade-root tbody > tr:nth-child(9) { animation-delay: 300ms; }
+.admin-cascade-root tbody > tr:nth-child(10) { animation-delay: 330ms; }
+.admin-cascade-root tbody > tr:nth-child(n + 11) { animation-delay: 360ms; }
+
+/* Even list items, divider feeds, stacked cards, and pill strips inside Admin panels (35ms step) */
+.admin-cascade-root .admin-panel ul > li,
+.admin-cascade-root .admin-panel .divide-y > *,
+.admin-cascade-root section .divide-y > *,
+.admin-cascade-root .admin-panel [class*="space-y-"] > div[class*="rounded-"][class*="border"]:not(.fixed):not([role="dialog"]),
+.admin-cascade-root .admin-panel [class*="space-y-"] > a[class*="rounded-"],
+.admin-cascade-root .admin-panel [class*="space-y-"] > article,
+.admin-cascade-root section [class*="space-y-"] > div[class*="rounded-"][class*="border"]:not(.fixed):not([role="dialog"]),
+.admin-cascade-root section [class*="space-y-"] > a[class*="rounded-"],
+.admin-cascade-root section [class*="space-y-"] > article,
+.admin-cascade-root .admin-panel .flex.flex-wrap > a[class*="rounded-"],
+.admin-cascade-root .admin-panel .flex.flex-wrap > div[class*="rounded-"][class*="border"]:not(.inline-flex),
+.admin-cascade-root section .flex.flex-wrap > a[class*="rounded-"],
+.admin-cascade-root section .flex.flex-wrap > div[class*="rounded-"][class*="border"]:not(.inline-flex) {
+  animation: adminItemEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.admin-cascade-root .admin-panel ul > li:nth-child(1),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(1),
+.admin-cascade-root section .divide-y > *:nth-child(1),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(1),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(1),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(1),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(1) { animation-delay: 90ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(2),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(2),
+.admin-cascade-root section .divide-y > *:nth-child(2),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(2),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(2),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(2),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(2) { animation-delay: 125ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(3),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(3),
+.admin-cascade-root section .divide-y > *:nth-child(3),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(3),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(3),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(3),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(3) { animation-delay: 160ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(4),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(4),
+.admin-cascade-root section .divide-y > *:nth-child(4),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(4),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(4),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(4),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(4) { animation-delay: 195ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(5),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(5),
+.admin-cascade-root section .divide-y > *:nth-child(5),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(5),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(5),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(5),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(5) { animation-delay: 230ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(6),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(6),
+.admin-cascade-root section .divide-y > *:nth-child(6),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(6),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(6),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(6),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(6) { animation-delay: 265ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(n + 7),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(n + 7),
+.admin-cascade-root section .divide-y > *:nth-child(n + 7),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(n + 7),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(n + 7),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(n + 7),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(n + 7) { animation-delay: 300ms; }
+
+/* Even form fields stagger (35ms step) */
+.admin-cascade-root form > *:not(.fixed):not([role="dialog"]) {
+  animation: adminItemEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-cascade-root form > *:nth-child(1) { animation-delay: 50ms; }
+.admin-cascade-root form > *:nth-child(2) { animation-delay: 85ms; }
+.admin-cascade-root form > *:nth-child(3) { animation-delay: 120ms; }
+.admin-cascade-root form > *:nth-child(4) { animation-delay: 155ms; }
+.admin-cascade-root form > *:nth-child(5) { animation-delay: 190ms; }
+.admin-cascade-root form > *:nth-child(6) { animation-delay: 225ms; }
+.admin-cascade-root form > *:nth-child(n + 7) { animation-delay: 260ms; }
+
+/* Interactive micro-animations across Admin shell, cards, sidebar & buttons */
+[data-admin-shell="true"] .admin-panel {
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-admin-shell="true"] a.admin-panel:hover,
+[data-admin-shell="true"] button.admin-panel:hover,
+[data-admin-shell="true"] .admin-cascade-root .grid > a[class*="rounded-"]:hover {
+  transform: translateY(-2px);
+}
+
+[data-admin-shell="true"] button:not(:disabled),
+[data-admin-shell="true"] a[class*="rounded-"] {
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 180ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+}
+
+[data-admin-shell="true"] button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Standalone Admin Login card & view transitions */
+.admin-login-cascade > * {
+  animation: dropCascade 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-login-cascade > *:nth-child(1) { animation-delay: 40ms; }
+.admin-login-cascade > *:nth-child(2) { animation-delay: 85ms; }
+
+.admin-login-card > * {
+  animation: dropCascade 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-login-card > *:nth-child(1) { animation-delay: 40ms; }
+.admin-login-card > *:nth-child(2) { animation-delay: 85ms; }
+.admin-login-card > *:nth-child(3) { animation-delay: 130ms; }
+.admin-login-card > *:nth-child(4) { animation-delay: 175ms; }
+
+.admin-login-form > * {
+  animation: dropCascade 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-login-form > *:nth-child(1) { animation-delay: 40ms; }
+.admin-login-form > *:nth-child(2) { animation-delay: 85ms; }
+.admin-login-form > *:nth-child(3) { animation-delay: 130ms; }
+.admin-login-form > *:nth-child(4) { animation-delay: 175ms; }
+.admin-login-form > *:nth-child(n + 5) { animation-delay: 220ms; }
+
+/* Admin shell entrance: single synchronized 380ms drop on initial load; stays steady across route clicks */
+[data-admin-shell="true"][data-admin-shell-settled="false"] > aside,
+[data-admin-shell="true"][data-admin-shell-settled="false"] > div > header {
+  animation: dropCascade 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-admin-shell="true"][data-admin-shell-settled="false"] > aside { animation-delay: 0ms; }
+[data-admin-shell="true"][data-admin-shell-settled="false"] > div > header { animation-delay: 40ms; }
+
+[data-admin-shell="true"][data-admin-shell-settled="true"] > aside,
+[data-admin-shell="true"][data-admin-shell-settled="true"] > div > header {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* Shared top-to-bottom drop entrance for Studio (.app-shell-layout) and Public Website (.public-shell-layout) */
+.app-shell-layout > aside,
+.app-shell-layout > div > header,
+.public-shell-layout > header,
+.public-shell-layout > footer {
+  animation: siteLayoutEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-shell-layout > aside,
+.public-shell-layout > header { animation-delay: 0ms; }
+.app-shell-layout > div > header { animation-delay: 45ms; }
+.public-shell-layout > footer { animation-delay: 180ms; }
+
+/* Stagger Studio sidebar & header items evenly (35ms step) */
+.app-shell-layout > aside > *,
+.app-shell-layout > aside nav > *,
+.app-shell-layout > div > header > div > * {
+  animation: adminItemEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-shell-layout > aside > *:nth-child(1),
+.app-shell-layout > aside nav > *:nth-child(1),
+.app-shell-layout > div > header > div > *:nth-child(1) { animation-delay: 30ms; }
+.app-shell-layout > aside > *:nth-child(2),
+.app-shell-layout > aside nav > *:nth-child(2),
+.app-shell-layout > div > header > div > *:nth-child(2) { animation-delay: 65ms; }
+.app-shell-layout > aside > *:nth-child(3),
+.app-shell-layout > aside nav > *:nth-child(3),
+.app-shell-layout > div > header > div > *:nth-child(3) { animation-delay: 100ms; }
+.app-shell-layout > aside > *:nth-child(4),
+.app-shell-layout > aside nav > *:nth-child(4),
+.app-shell-layout > div > header > div > *:nth-child(4) { animation-delay: 135ms; }
+.app-shell-layout > aside > *:nth-child(5),
+.app-shell-layout > aside nav > *:nth-child(5),
+.app-shell-layout > div > header > div > *:nth-child(5) { animation-delay: 170ms; }
+.app-shell-layout > aside > *:nth-child(n + 6),
+.app-shell-layout > aside nav > *:nth-child(n + 6),
+.app-shell-layout > div > header > div > *:nth-child(n + 6) { animation-delay: 205ms; }
+
+/* Auto-cascade Studio & Public Website main sections and cards evenly (45ms step) */
+.app-shell-layout main section,
+.app-shell-layout main .studio-panel,
+.public-shell-layout main > section,
+.public-shell-layout footer .grid > * {
+  animation: dropCascade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.app-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+.app-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+.app-shell-layout main .grid:not(.cascade-drop) > article,
+.app-shell-layout main .grid:not(.cascade-drop) > button[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > article {
+  animation: dropCascade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(1),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(1),
+.public-shell-layout footer .grid > :nth-child(1) { animation-delay: 40ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(2),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(2),
+.public-shell-layout footer .grid > :nth-child(2) { animation-delay: 85ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(3),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(3),
+.public-shell-layout footer .grid > :nth-child(3) { animation-delay: 130ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(4),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(4),
+.public-shell-layout footer .grid > :nth-child(4) { animation-delay: 175ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(5),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(5),
+.public-shell-layout footer .grid > :nth-child(5) { animation-delay: 220ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(n + 6),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(n + 6),
+.public-shell-layout footer .grid > :nth-child(n + 6) { animation-delay: 265ms; }
+
+/* Popover & Drawer Motion (GPU transform + opacity only) */
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popover-enter {
+  transform-origin: top right;
+  animation: popoverEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes drawerEnter {
+  from {
+    opacity: 0.6;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-enter {
+  animation: drawerEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth Skeleton Loading Shimmer */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+html.dark .skeleton-shimmer,
+[data-admin-theme="dark"] .skeleton-shimmer {
+  background: linear-gradient(90deg, #18181b 25%, #27272a 50%, #18181b 75%);
+  background-size: 200% 100%;
+}
+
+[data-admin-theme="dark"] .skeleton-shimmer,
+html[data-admin-theme-pref="dark"] .admin-skeleton-shimmer {
+  background: linear-gradient(90deg, #121216 25%, #1e1e24 50%, #121216 75%);
+  background-size: 200% 100%;
+}
+
+.stagger-1 {
+  animation-delay: 45ms;
+}
+
+.stagger-2 {
+  animation-delay: 95ms;
+}
+
+.stagger-3 {
+  animation-delay: 145ms;
+}
+
+.stagger-4 {
+  animation-delay: 195ms;
+}
+
+/* Navbar Dropdown & Menu Motion */
+.nav-dropdown {
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 170ms linear;
+}
+
+.nav-dropdown[data-open="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* Smooth Accordion (Mobile Nav & FAQ) */
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out;
+}
+
+.accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-grid > div {
+  overflow: hidden;
+}
+
+/* Search Modal Motion */
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-backdrop {
+  animation: modalBackdropIn 170ms ease-out both;
+}
+
+.modal-panel {
+  animation: modalPanelIn 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Admin Console surfaces (unified with Glossy Light UI) */
+.admin-panel {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 3px rgba(0, 0, 0, 0.03),
+    0 4px 12px -6px rgba(23, 23, 23, 0.04);
+}
+
+.admin-input {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #171717;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-input::placeholder {
+  color: #a1a1aa;
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: #ec168c;
+  box-shadow: 0 0 0 3px rgba(236, 22, 140, 0.12);
+}
+
+/* Admin typography scale: keep dense console metadata readable and consistent. */
+[data-admin-shell="true"] {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+[data-admin-shell="true"] button,
+[data-admin-shell="true"] a,
+[data-admin-shell="true"] input,
+[data-admin-shell="true"] select,
+[data-admin-shell="true"] textarea {
+  font-family: inherit;
+}
+
+[data-admin-shell="true"] .text-xs,
+[data-admin-shell="true"] .text-\[12px\] {
+  font-size: 0.75rem !important;
+  line-height: 1.125rem !important;
+}
+
+[data-admin-shell="true"] .text-\[11px\] {
+  font-size: 0.6875rem !important;
+  line-height: 1rem !important;
+}
+
+[data-admin-shell="true"] .text-\[10px\] {
+  font-size: 0.625rem !important;
+  line-height: 0.875rem !important;
+}
+
+/* Keep shared Admin actions compact and consistent across every section. */
+[data-admin-shell="true"] .btn-primary,
+[data-admin-shell="true"] .btn-secondary {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+}
+
+[data-admin-shell="true"] .btn-primary:active,
+[data-admin-shell="true"] .btn-secondary:active {
+  transform: translateY(1px);
+}
+
+/* ==========================================================================
+   Public Website True Dark Black Theme (html.dark via next-themes)
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #09090b;
+  --bg-secondary: #18181b;
+  --bg-panel: #18181b;
+  --bg-elevated: #27272a;
+  --bg-hover: #27272a;
+  --border-subtle: #27272a;
+  --border-strong: #3f3f46;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #a1a1aa;
+  --text-subtle: #71717a;
+}
+
+html.dark body {
+  background-color: #09090b !important;
+  color: #fafafa !important;
+}
+
+html.dark header {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+}
+
+html.dark footer {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+}
+
+html.dark .studio-panel,
+html.dark .glossy-surface,
+html.dark .nav-dropdown {
+  background: #18181b !important;
+  background-image: none !important;
+  border-color: #27272a !important;
+  box-shadow: none !important;
+}
+
+html.dark .hero-ambient-glow {
+  background: radial-gradient(
+    ellipse 65% 45% at 50% 0%,
+    rgba(236, 22, 140, 0.12),
+    rgba(0, 184, 204, 0.04) 55%,
+    transparent 100%
+  ) !important;
+}
+
+html.dark .studio-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px) !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: #18181b !important;
+}
+
+html.dark .bg-\[\#FAFAFA\],
+html.dark .bg-\[\#F5F5F5\] {
+  background-color: #27272a !important;
+}
+
+html.dark .bg-\[\#FFF5FA\] {
+  background-color: rgba(236, 22, 140, 0.14) !important;
+}
+
+html.dark .border-\[\#E5E7EB\],
+html.dark .border-\[\#D4D4D8\] {
+  border-color: #27272a !important;
+}
+
+html.dark .text-\[\#171717\] {
+  color: #fafafa !important;
+}
+
+html.dark .text-\[\#525252\] {
+  color: #d4d4d8 !important;
+}
+
+html.dark .text-\[\#737373\] {
+  color: #a1a1aa !important;
+}
+
+html.dark .text-\[\#A1A1AA\] {
+  color: #71717a !important;
+}
+
+html.dark .text-\[\#008C9E\] {
+  color: #22d3ee !important;
+}
+
+html.dark .btn-secondary {
+  background: #141418 !important;
+  background-image: none !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+  box-shadow: none !important;
+}
+
+html.dark .btn-secondary:hover {
+  background: #18181d !important;
+  border-color: #3f3f46 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html.dark .hover\:bg-\[\#F5F5F5\]:hover,
+html.dark .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #18181d !important;
+}
+
+html.dark .hover\:text-\[\#171717\]:hover {
+  color: #ffffff !important;
+}
+
+html.dark .card-hover:hover {
+  border-color: #3f3f46 !important;
+  box-shadow: none !important;
+}
+
+html.dark kbd {
+  background-color: #121216 !important;
+  border-color: #27272a !important;
+  color: #a1a1aa !important;
+}
+
+html.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, #121216 25%, #1e1e24 50%, #121216 75%);
+  background-size: 200% 100%;
+}
+
+/* Instant SSR dark-black background before React hydrates (zero white flash) */
+html[data-admin-theme-pref="dark"] [data-admin-shell="true"] {
+  background-color: #09090b;
+  color: #f4f4f5;
+}
+html[data-admin-theme-pref="dark"] [data-admin-shell="true"] aside {
+  background-color: #09090b;
+  border-color: #27272a;
+}
+html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
+  background-color: #09090b;
+  border-color: #27272a;
+}
+
+/* ==========================================================================
+   Admin Console True Dark Black Theme (scoped to [data-admin-theme="dark"])
+   ========================================================================== */
+[data-admin-theme="dark"] {
+  color-scheme: dark;
+  background-color: #09090b;
+  color: #f4f4f5;
+}
+
+[data-admin-theme="dark"] header {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+}
+
+[data-admin-theme="dark"] .admin-panel {
+  background-color: #18181b !important;
+  border-color: #27272a !important;
+  box-shadow: none !important;
+  transition: border-color 160ms ease-out;
+}
+
+[data-admin-theme="dark"] .admin-panel:hover {
+  border-color: #2e2e36 !important;
+}
+
+[data-admin-theme="dark"] .admin-input,
+[data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-admin-theme="dark"] select,
+[data-admin-theme="dark"] textarea {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+[data-admin-theme="dark"] .admin-input::placeholder,
+[data-admin-theme="dark"] input::placeholder,
+[data-admin-theme="dark"] textarea::placeholder {
+  color: #71717a !important;
+}
+
+[data-admin-theme="dark"] .bg-white,
+[data-admin-theme="dark"] .bg-white\/95 {
+  background-color: #18181b !important;
+}
+
+[data-admin-theme="dark"] .bg-\[\#FAFAFA\],
+[data-admin-theme="dark"] .bg-\[\#F5F5F5\] {
+  background-color: #27272a !important;
+}
+
+[data-admin-theme="dark"] .bg-\[\#FFF5FA\] {
+  background-color: rgba(236, 22, 140, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .border-\[\#E5E7EB\],
+[data-admin-theme="dark"] .border-\[\#D4D4D8\] {
+  border-color: #27272a !important;
+}
+
+[data-admin-theme="dark"] .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+[data-admin-theme="dark"] .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.3) !important;
+}
+
+[data-admin-theme="dark"] .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#171717\] {
+  color: #fafafa !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#525252\] {
+  color: #d4d4d8 !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#737373\] {
+  color: #a1a1aa !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#A1A1AA\] {
+  color: #71717a !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#008C9E\] {
+  color: #22d3ee !important;
+}
+
+[data-admin-theme="dark"] .text-emerald-700,
+[data-admin-theme="dark"] .text-emerald-600 {
+  color: #34d399 !important;
+}
+
+[data-admin-theme="dark"] .text-rose-700,
+[data-admin-theme="dark"] .text-rose-600 {
+  color: #fb7185 !important;
+}
+
+[data-admin-theme="dark"] .text-amber-700,
+[data-admin-theme="dark"] .text-amber-600 {
+  color: #fbbf24 !important;
+}
+
+[data-admin-theme="dark"] .btn-secondary {
+  background: #18181b !important;
+  background-image: none !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] .btn-secondary:hover {
+  background: #18181d !important;
+  border-color: #3f3f46 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] .hover\:bg-\[\#F5F5F5\]:hover,
+[data-admin-theme="dark"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #27272a !important;
+}
+
+[data-admin-theme="dark"] .hover\:bg-\[\#FFF5FA\]:hover {
+  background-color: rgba(236, 22, 140, 0.16) !important;
+}
+
+[data-admin-theme="dark"] .hover\:text-\[\#171717\]:hover {
+  color: #ffffff !important;
+}
+
+[data-admin-theme="dark"] .divide-\[\#E5E7EB\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27272a !important;
+}
+
+[data-admin-theme="dark"] pre {
+  background-color: #18181b !important;
+  border-color: #27272a !important;
+  color: #e4e4e7 !important;
+}
+
+/* ==========================================================================
+   Admin Console Clean Light Theme (scoped to [data-admin-theme="light"])
+   Overrides global html.dark rules & remaps dark-authored Admin cards/text
+   so Light Mode is 100% crisp, high-contrast, and never shows white-on-white.
+   ========================================================================== */
+[data-admin-shell="true"][data-admin-theme="light"] {
+  color-scheme: light;
+  background-color: #f4f4f7 !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] > aside,
+[data-admin-shell="true"][data-admin-theme="light"] > div > header {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] > div > main {
+  background-color: #f4f4f7 !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .admin-panel {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+  color: #171717 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .admin-panel:hover {
+  border-color: #d4d4d8 !important;
+}
+
+/* Remap dark-authored Admin nested card surfaces to clean light surfaces */
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#09090B\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#0B0B10\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#101016\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#14141A\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#14141C\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#14141D\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#16161E\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#18181B\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#18181F\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#1A1A22\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#1C1C26\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#20202A\] {
+  background-color: #f8f8fb !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .bg-white,
+[data-admin-shell="true"][data-admin-theme="light"] .bg-white\/95 {
+  background-color: #ffffff !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#FAFAFA\] {
+  background-color: #f8f8fb !important;
+}
+
+/* Remap dark-authored borders to clean light borders */
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#23232D\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#27272A\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#2B2B36\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#E5E7EB\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-white\/10 {
+  border-color: #e4e4e7 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#23232D\] > :not([hidden]) ~ :not([hidden]),
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#27272A\] > :not([hidden]) ~ :not([hidden]),
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#2B2B36\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e4e4e7 !important;
+}
+
+/* Remap white/light text on dark cards to crisp dark text (preserving colored CTA buttons & gradient avatars) */
+[data-admin-shell="true"][data-admin-theme="light"] :not(.btn-primary):not([class*="bg-[#EC168C]"]):not([class*="bg-violet-"]):not([class*="bg-emerald-500"]):not([class*="bg-rose-500"]):not([class*="bg-gradient-to-"]).text-white,
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#FAFAFA\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#F4F4F5\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-100,
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-200,
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#171717\] {
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D4D4D8\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-300 {
+  color: #3f3f46 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#A1A1AA\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#8B8B95\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-400 {
+  color: #52525b !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#71717A\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#737373\] {
+  color: #71717a !important;
+}
+
+/* Keep white text inside solid primary/gradient pills & avatars */
+[data-admin-shell="true"][data-admin-theme="light"] .btn-primary,
+[data-admin-shell="true"][data-admin-theme="light"] .btn-primary *,
+[data-admin-shell="true"][data-admin-theme="light"] [class*="bg-gradient-to-"] {
+  color: #ffffff !important;
+}
+
+/* Light inputs, selects, textareas & pre blocks */
+[data-admin-shell="true"][data-admin-theme="light"] .admin-input,
+[data-admin-shell="true"][data-admin-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+[data-admin-shell="true"][data-admin-theme="light"] select,
+[data-admin-shell="true"][data-admin-theme="light"] textarea {
+  background-color: #ffffff !important;
+  border-color: #d4d4d8 !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] pre {
+  background-color: #f4f4f7 !important;
+  border-color: #e4e4e7 !important;
+  color: #27272a !important;
+}
+
+.card-hover {
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+.card-hover:hover {
+  border-color: rgba(236, 22, 140, 0.32);
+  box-shadow: none;
+}
+
+[data-admin-theme="dark"] .card-hover:hover {
+  border-color: #3f3f46 !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .vinyl-spin,
+  .eq-bar,
+  .page-enter,
+  .section-enter,
+  .cascade-children > *,
+  .cascade-drop > *,
+  [data-admin-shell="true"] > aside,
+  [data-admin-shell="true"] > div > header,
+  [data-admin-shell="true"] > div > main,
+  [data-admin-shell="true"] *,
+  .admin-login-cascade *,
+  .modal-backdrop,
+  .modal-panel,
+  .popover-enter,
+  .drawer-enter,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  .route-progress-track {
+    display: none !important;
+  }
+  .btn-primary::after,
+  .btn-logo::after,
+  .btn-neon::after {
+    display: none !important;
+  }
+  body {
+    animation: none !important;
+  }
+  .locale-transition-root,
+  .nav-dropdown,
+  .accordion-grid,
+  .card-hover,
+  .btn-primary,
+  .btn-logo,
+  .btn-neon,
+  .btn-secondary {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .app-shell-layout > aside,
+  .app-shell-layout > div > header,
+  .app-shell-layout > div > main,
+  .public-shell-layout > header,
+  .public-shell-layout > main,
+  .public-shell-layout > footer {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  [data-admin-shell="true"] > aside,
+  [data-admin-shell="true"] > div > header,
+  [data-admin-shell="true"] > div > main {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .card-hover:hover {
+    transform: none !important;
+  }
+}
+
+/* Clean custom scrollbars */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(115, 115, 115, 0.25) transparent;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(115, 115, 115, 0.25);
+  border-radius: 9999px;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(115, 115, 115, 0.4);
+}
+
+/* Calm, single-border controls for the Admin Console. */
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]),
+[data-admin-shell="true"] select,
+[data-admin-shell="true"] textarea,
+[data-admin-shell="true"] .admin-input {
+  border-width: 1px;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]):hover,
+[data-admin-shell="true"] select:hover,
+[data-admin-shell="true"] textarea:hover,
+[data-admin-shell="true"] .admin-input:hover {
+  border-color: #d4d4d8;
+}
+
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]):focus,
+[data-admin-shell="true"] select:focus,
+[data-admin-shell="true"] textarea:focus,
+[data-admin-shell="true"] .admin-input:focus {
+  outline: none;
+  border-color: rgba(236, 22, 140, 0.72);
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):hover,
+[data-admin-theme="dark"] select:hover,
+[data-admin-theme="dark"] textarea:hover,
+[data-admin-theme="dark"] .admin-input:hover {
+  border-color: #3f3f46 !important;
+}
+
+[data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):focus,
+[data-admin-theme="dark"] select:focus,
+[data-admin-theme="dark"] textarea:focus,
+[data-admin-theme="dark"] .admin-input:focus {
+  border-color: rgba(236, 22, 140, 0.72) !important;
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+ * Phase 4 — MusicKH AI Studio Dark Music-Production Theme Tokens
+ * Scoped strictly to .studio-workspace-dark (does NOT alter Public Website or Admin Console)
+ * ============================================================================ */
+.studio-workspace-dark {
+  --studio-bg: #09090B;
+  --studio-sidebar: #0C0C10;
+  --studio-workspace: #111116;
+  --studio-card: #18181F;
+  --studio-elevated: #20202A;
+  --studio-border: #2B2B36;
+  --studio-primary: #EC168C;
+  --studio-secondary: #F472B6;
+  --studio-highlight: #00B8CC;
+  --studio-text: #FAFAFA;
+  --studio-text-secondary: #A1A1AA;
+  --studio-text-muted: #71717A;
+  --studio-success: #22C55E;
+  --studio-warning: #F59E0B;
+  --studio-error: #EF4444;
+
+  /* Map shared variables inside Studio so every Studio page inherits dark tokens */
+  --bg-canvas: var(--studio-bg);
+  --bg-panel: var(--studio-card);
+  --bg-elevated: var(--studio-elevated);
+  --border-subtle: var(--studio-border);
+  --text-primary: var(--studio-text);
+  --text-secondary: var(--studio-text-secondary);
+  --text-muted: var(--studio-text-muted);
+  --accent-primary: var(--studio-primary);
+  color-scheme: dark;
+}
+
+.studio-workspace-dark .studio-ambient-glow {
+  background-image:
+    radial-gradient(640px circle at 12% 0%, rgba(236, 22, 140, 0.13), transparent 58%),
+    radial-gradient(520px circle at 88% 8%, rgba(0, 184, 204, 0.07), transparent 52%);
+}
+
+.studio-workspace-dark .studio-panel {
+  background-color: var(--studio-card);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+  box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.55);
+}
+
+.studio-workspace-dark .studio-input,
+.studio-workspace-dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+.studio-workspace-dark textarea,
+.studio-workspace-dark select {
+  background-color: var(--studio-workspace);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.studio-workspace-dark .studio-input:hover,
+.studio-workspace-dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):hover,
+.studio-workspace-dark textarea:hover,
+.studio-workspace-dark select:hover {
+  border-color: rgba(236, 22, 140, 0.3);
+}
+
+.studio-workspace-dark input::placeholder,
+.studio-workspace-dark textarea::placeholder {
+  color: var(--studio-text-muted);
+}
+
+.studio-workspace-dark .studio-input:focus,
+.studio-workspace-dark input:focus-visible,
+.studio-workspace-dark textarea:focus-visible,
+.studio-workspace-dark select:focus-visible {
+  border-color: rgba(236, 22, 140, 0.55);
+  outline: none;
+  box-shadow: none;
+}
+
+.studio-workspace-dark .btn-primary {
+  background: linear-gradient(135deg, #EC168C 0%, #D90B78 100%);
+  color: #FAFAFA;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  box-shadow: 0 6px 20px -6px rgba(236, 22, 140, 0.45);
+}
+
+.studio-workspace-dark .btn-primary:hover {
+  background: linear-gradient(135deg, #F43F9E 0%, #EC168C 100%);
+}
+
+.studio-workspace-dark .btn-secondary {
+  background-color: var(--studio-elevated);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+}
+
+.studio-workspace-dark .btn-secondary:hover {
+  background-color: #272733;
+  border-color: rgba(236, 22, 140, 0.4);
+}
+
+/* Studio shape system: balanced corners for cards and controls across pages. */
+.studio-workspace-dark .rounded-2xl,
+.studio-workspace-dark .rounded-xl,
+.studio-workspace-dark .studio-panel,
+.studio-workspace-dark .glossy-surface {
+  border-radius: 14px !important;
+}
+
+.studio-workspace-dark .rounded-lg,
+.studio-workspace-dark .btn-primary,
+.studio-workspace-dark .btn-secondary {
+  border-radius: 9px !important;
+}
+
+/* Harmonize legacy light utility classes inside existing Studio pages without duplicating markup */
+html.studio-body-dark,
+html.studio-body-dark body {
+  background-color: #09090B;
+  color: #FAFAFA;
+  color-scheme: dark;
+}
+
+.studio-workspace-dark .bg-white,
+.studio-workspace-dark .bg-white\/90,
+.studio-workspace-dark .bg-white\/95,
+.studio-workspace-dark .bg-white\/80 {
+  background-color: var(--studio-card);
+}
+
+.studio-workspace-dark .bg-\[\#FAFAFA\] {
+  background-color: var(--studio-workspace);
+}
+
+.studio-workspace-dark .bg-\[\#F5F5F5\],
+.studio-workspace-dark .bg-\[\#F4F4F5\] {
+  background-color: var(--studio-elevated);
+}
+
+.studio-workspace-dark .bg-\[\#FFF5FA\],
+.studio-workspace-dark .bg-violet-50,
+.studio-workspace-dark .bg-purple-50 {
+  background-color: rgba(236, 22, 140, 0.14);
+}
+
+.studio-workspace-dark .bg-rose-50 {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
+.studio-workspace-dark .bg-emerald-50 {
+  background-color: rgba(34, 197, 94, 0.14);
+}
+
+.studio-workspace-dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+.studio-workspace-dark .bg-sky-50,
+.studio-workspace-dark .bg-blue-50 {
+  background-color: rgba(0, 184, 204, 0.14);
+}
+
+.studio-workspace-dark .hover\:bg-\[\#F5F5F5\]:hover,
+.studio-workspace-dark .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: var(--studio-elevated);
+}
+
+.studio-workspace-dark .hover\:bg-\[\#FFF5FA\]:hover {
+  background-color: rgba(236, 22, 140, 0.2);
+}
+
+.studio-workspace-dark .hover\:bg-rose-50:hover {
+  background-color: rgba(239, 68, 68, 0.2);
+}
+
+.studio-workspace-dark .hover\:bg-emerald-50:hover {
+  background-color: rgba(34, 197, 94, 0.2);
+}
+
+.studio-workspace-dark .hover\:bg-amber-50:hover {
+  background-color: rgba(245, 158, 11, 0.2);
+}
+
+.studio-workspace-dark .border-\[\#E5E7EB\],
+.studio-workspace-dark .border-\[\#F4F4F5\] {
+  border-color: var(--studio-border);
+}
+
+.studio-workspace-dark .border-\[\#D4D4D8\],
+.studio-workspace-dark .hover\:border-\[\#D4D4D8\]:hover {
+  border-color: #3F3F52;
+}
+
+.studio-workspace-dark .border-rose-200,
+.studio-workspace-dark .border-rose-50 {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.studio-workspace-dark .border-emerald-200,
+.studio-workspace-dark .border-emerald-50 {
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.studio-workspace-dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.studio-workspace-dark .text-\[\#171717\],
+.studio-workspace-dark .hover\:text-\[\#171717\]:hover {
+  color: var(--studio-text);
+}
+
+.studio-workspace-dark .text-\[\#525252\],
+.studio-workspace-dark .text-\[\#737373\] {
+  color: var(--studio-text-secondary);
+}
+
+.studio-workspace-dark .text-rose-600,
+.studio-workspace-dark .text-rose-700,
+.studio-workspace-dark .text-rose-800 {
+  color: #FCA5A5;
+}
+
+.studio-workspace-dark .text-emerald-600,
+.studio-workspace-dark .text-emerald-700 {
+  color: #4ADE80;
+}
+
+.studio-workspace-dark .text-amber-600,
+.studio-workspace-dark .text-amber-700 {
+  color: #FBBF24;
+}
+
+.studio-workspace-dark .text-\[\#008C9E\] {
+  color: var(--studio-highlight);
+}
+
+.studio-workspace-dark table thead tr {
+  background-color: var(--studio-elevated);
+  color: var(--studio-text-secondary);
+}
+
+.studio-workspace-dark table tbody tr {
+  border-color: var(--studio-border);
+}
+
+.studio-workspace-dark table tbody tr:hover {
+  background-color: rgba(32, 32, 42, 0.65);
+}
+
+.studio-workspace-dark .studio-scroll::-webkit-scrollbar-thumb {
+  background-color: #2B2B36;
+}
+
+.studio-workspace-dark .studio-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #3F3F52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-workspace-dark *,
+  .studio-workspace-dark *::before,
+  .studio-workspace-dark *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Global Balanced Button Radius (Not too sharp, not too pill-round: 8px)
+   Applies across Public Website, MusicKH AI Studio, and Admin Console
+   while preserving circular avatars, icon circles, and role="switch" toggles.
+   ========================================================================== */
+:root {
+  --btn-radius: 0.5rem;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-logo,
+.btn-neon,
+button.rounded-xl:not([role="switch"]):not(.admin-panel),
+button.rounded-2xl:not([role="switch"]):not(.admin-panel),
+a.rounded-xl.btn-primary,
+a.rounded-xl.btn-secondary,
+a.rounded-2xl.btn-primary,
+a.rounded-2xl.btn-secondary,
+a.rounded-full.btn-primary,
+a.rounded-full.btn-secondary {
+  border-radius: var(--btn-radius) !important;
+}
+
+.admin-workspace-dark button[role="switch"].bg-\[\#D4D4D4\],
+.studio-workspace-dark button[role="switch"].bg-\[\#D4D4D4\] {
+  background-color: #23232e !important;
+  border: 1px solid #3f3f50;
+}

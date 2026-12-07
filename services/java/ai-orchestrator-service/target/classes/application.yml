@@ -1,0 +1,45 @@
+server:
+  port: ${PORT:8088}
+
+spring:
+  application:
+    name: ai-orchestrator-service
+  datasource:
+    url: ${JAVA_DATABASE_JDBC_URL:${DATABASE_URL}}
+    username: ${JAVA_DATABASE_USERNAME:${DATABASE_USERNAME}}
+    password: ${JAVA_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    table: flyway_schema_history_aiorchestrator
+
+musickh:
+  security:
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+  gpu-worker:
+    url: ${GPU_WORKER_URL:${RUNPOD_WORKER_URL:http://localhost:8100}}
+    shared-secret: ${GPU_WORKER_SHARED_SECRET:}
+    connect-timeout-ms: ${GPU_WORKER_CONNECT_TIMEOUT_MS:5000}
+    inference-timeout-ms: ${GPU_WORKER_INFERENCE_TIMEOUT_MS:600000}
+    enabled: ${GPU_WORKER_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized

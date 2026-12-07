@@ -1,0 +1,582 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Bell,
+  Check,
+  Eye,
+  EyeOff,
+  Globe,
+  KeyRound,
+  Laptop,
+  LogOut,
+  Monitor,
+  Moon,
+  Palette,
+  Settings,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { usePlayer } from "@/components/AudioPlayer";
+import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
+import { useI18n } from "@/i18n/I18nProvider";
+import { useToast } from "@/components/ToastProvider";
+import { apiFetch } from "@/lib/api";
+
+export type StudioSettingsSection = "security" | "language" | "appearance" | "notifications" | "audio" | "general";
+
+function parseDeviceInfo(ua: string | undefined, isKm: boolean): { label: string; isMobile: boolean } {
+  const raw = (ua || "").trim();
+  if (!raw) {
+    return { label: isKm ? "ឧបករណ៍មិនស្គាល់" : "Unknown Device", isMobile: false };
+  }
+  const isMobile = /iPhone|Android|Mobile|iPad/i.test(raw);
+  let browser = "Browser";
+  if (/Edg\//i.test(raw)) browser = "Edge";
+  else if (/OPR\/|Opera/i.test(raw)) browser = "Opera";
+  else if (/Chrome\//i.test(raw) && !/Chromium/i.test(raw)) browser = "Chrome";
+  else if (/Firefox\//i.test(raw)) browser = "Firefox";
+  else if (/Safari\//i.test(raw) && !/Chrome\//i.test(raw)) browser = "Safari";
+
+  let os = "";
+  if (/iPhone/i.test(raw)) os = "iPhone";
+  else if (/iPad/i.test(raw)) os = "iPad";
+  else if (/Android/i.test(raw)) os = "Android";
+  else if (/Mac OS X|Macintosh/i.test(raw)) os = "macOS";
+  else if (/Windows/i.test(raw)) os = "Windows";
+  else if (/Linux/i.test(raw)) os = "Linux";
+
+  return {
+    label: os ? `${browser} · ${os}` : browser,
+    isMobile,
+  };
+}
+
+function formatSessionIp(ip: string | undefined): string {
+  if (!ip) return "—";
+  if (ip === "::1" || ip === "127.0.0.1") return "Localhost";
+  return ip;
+}
+
+export function StudioSettingsView({ section }: { section: StudioSettingsSection }) {
+  const { theme, setTheme } = useTheme();
+  const { locale, setLocale, t } = useI18n();
+  const isKm = locale === "km";
+  const { pushToast } = useToast();
+  const { volume, muted, setVolume, toggleMute } = usePlayer();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showCurrentPass, setShowCurrentPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
+
+  const savePreferences = async (lang: "en" | "km", th: ThemeMode) => {
+    setLocale(lang);
+    setTheme(th);
+    try {
+      await apiFetch("/users/profile", { method: "PATCH", body: JSON.stringify({ preferred_language: lang, preferred_theme: th }) });
+      pushToast(t("settings.savedToast"), "success");
+    } catch { /* Local preference state is already updated. */ }
+  };
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPassword(true);
+    try {
+      await apiFetch("/users/change-password", { method: "POST", body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) });
+      pushToast(t("settings.passwordChangedToast"), "success");
+      setCurrentPassword("");
+      setNewPassword("");
+    } catch (err: any) {
+      pushToast(err.message || t("settings.passwordFailedToast"), "error");
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const loadSessions = useCallback(async () => {
+    try { setSessions((await apiFetch<{ items: any[] }>("/users/sessions")).items || []); } catch { setSessions([]); }
+  }, []);
+  const loadNotifications = useCallback(async () => {
+    try { setNotifications((await apiFetch<{ items: any[] }>("/users/notifications")).items || []); } catch { setNotifications([]); }
+  }, []);
+
+  useEffect(() => {
+    if (section === "security") loadSessions();
+    if (section === "notifications") loadNotifications();
+  }, [loadNotifications, loadSessions, section]);
+
+  const revokeSession = async (sessionId: string) => {
+    try {
+      await apiFetch(`/users/sessions/${sessionId}/revoke`, { method: "POST" });
+      pushToast(t("settings.sessionRevokedToast"), "success");
+      loadSessions();
+    } catch (err: any) { pushToast(err.message || t("settings.passwordFailedToast"), "error"); }
+  };
+
+  const headerMeta: Record<StudioSettingsSection, { title: string; subtitle: string; Icon: React.ComponentType<{ className?: string }> }> = {
+    security: {
+      title: isKm ? "សុវត្ថិភាពគណនី" : "Account Security",
+      subtitle: isKm ? "គ្រប់គ្រងពាក្យសម្ងាត់ និងសម័យចូលប្រើប្រាស់លើឧបករណ៍របស់អ្នក" : "Manage your password and active signed-in devices",
+      Icon: ShieldCheck,
+    },
+    language: {
+      title: t("settings.language"),
+      subtitle: isKm ? "ជ្រើសរើសភាសាបង្ហាញសម្រាប់ស្ទូឌីយោ" : "Choose your preferred Studio display language",
+      Icon: Globe,
+    },
+    appearance: {
+      title: t("settings.theme"),
+      subtitle: isKm ? "ជ្រើសរើសរូបរាងភ្លឺ ងងឹត ឬតាមប្រព័ន្ធ" : "Customize light, dark, or system appearance",
+      Icon: Palette,
+    },
+    audio: {
+      title: t("settings.audioSettings"),
+      subtitle: t("settings.audioNote"),
+      Icon: Volume2,
+    },
+    notifications: {
+      title: t("profile.notifications"),
+      subtitle: isKm ? "មើលការជូនដំណឹងថ្មីៗពីប្រព័ន្ធស្ទូឌីយោ" : "View recent notifications from Studio",
+      Icon: Bell,
+    },
+    general: {
+      title: t("settings.title"),
+      subtitle: isKm ? "ការកំណត់ទូទៅរបស់ស្ទូឌីយោ" : "General Studio preferences",
+      Icon: Settings,
+    },
+  };
+
+  const { title: pageTitle, subtitle: pageSubtitle, Icon: HeaderIcon } = headerMeta[section];
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5">
+      {/* Section Header Card */}
+      <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs">
+        <div className="flex items-center gap-3.5">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#EC168C]/25 bg-[#FFF5FA] text-[#EC168C]">
+            <HeaderIcon className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+              {isKm ? "ការកំណត់ស្ទូឌីយោ" : "Studio Settings"}
+            </p>
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#171717] truncate">
+              {pageTitle}
+            </h1>
+            <p className="mt-0.5 text-xs text-[#737373]">{pageSubtitle}</p>
+          </div>
+        </div>
+      </section>
+
+      {section === "language" && (
+        <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="pb-3 border-b border-[#E5E7EB]">
+            <h2 className="font-bold text-sm text-[#171717]">{t("settings.language")}</h2>
+            <p className="text-[11px] text-[#737373] mt-0.5">
+              {isKm ? "ជ្រើសរើសភាសាដែលអ្នកចង់ប្រើក្នុងស្ទូឌីយោទាំងមូល" : "Select your preferred display language across Studio"}
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => savePreferences("km", theme || "dark")}
+              aria-pressed={locale === "km"}
+              className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
+                locale === "km"
+                  ? "border-[#EC168C]/60 bg-[#FFF5FA]"
+                  : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/35"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <svg className="h-5 w-7 rounded-[3px] shrink-0 shadow-xs" viewBox="0 0 24 16" aria-hidden="true">
+                  <rect width="24" height="16" fill="#032EA1" />
+                  <rect y="4" width="24" height="8" fill="#E00025" />
+                  <path
+                    fill="#FFFFFF"
+                    d="M7.6 10.8H16.4V10.0H15.6V9.1H14.5V7.4L13.9 6.3L13.3 7.4V8.8H12.8V6.5L12 5.1L11.2 6.5V8.8H10.7V7.4L10.1 6.3L9.5 7.4V9.1H8.4V10.0H7.6Z"
+                  />
+                </svg>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#171717]">{t("language.km")}</div>
+                  <div className="text-[11px] text-[#737373]">Khmer (Cambodia)</div>
+                </div>
+              </div>
+              {locale === "km" && (
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EC168C] text-white">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => savePreferences("en", theme || "dark")}
+              aria-pressed={locale === "en"}
+              className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
+                locale === "en"
+                  ? "border-[#EC168C]/60 bg-[#FFF5FA]"
+                  : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/35"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <svg className="h-5 w-7 rounded-[3px] shrink-0 shadow-xs" viewBox="0 0 24 16" aria-hidden="true">
+                  <rect width="24" height="16" fill="#012169" />
+                  <path d="M0 0L24 16M24 0L0 16" stroke="#FFFFFF" strokeWidth="3.2" />
+                  <path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" strokeWidth="1.6" />
+                  <path d="M12 0V16M0 8H24" stroke="#FFFFFF" strokeWidth="5" />
+                  <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="3" />
+                </svg>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#171717]">{t("language.en")}</div>
+                  <div className="text-[11px] text-[#737373]">English (International)</div>
+                </div>
+              </div>
+              {locale === "en" && (
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EC168C] text-white">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+              )}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {section === "appearance" && (
+        <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="pb-3 border-b border-[#E5E7EB]">
+            <h2 className="font-bold text-sm text-[#171717]">{t("settings.theme")}</h2>
+            <p className="text-[11px] text-[#737373] mt-0.5">
+              {isKm ? "ជ្រើសរើសរូបរាងពណ៌ដែលសមនឹងភ្នែករបស់អ្នក" : "Choose the visual theme that suits your workspace"}
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-3">
+            {(
+              [
+                { value: "dark" as ThemeMode, label: t("settings.darkStudio"), desc: isKm ? "ផ្ទៃងងឹតបែបស្ទូឌីយោ" : "Dark studio interface", Icon: Moon },
+                { value: "light" as ThemeMode, label: t("settings.lightStudio"), desc: isKm ? "ផ្ទៃភ្លឺស្អាត" : "Clean bright interface", Icon: Sun },
+                { value: "system" as ThemeMode, label: t("settings.systemStudio"), desc: isKm ? "ប្តូរតាមឧបករណ៍" : "Match OS setting", Icon: Monitor },
+              ] as const
+            ).map(({ value, label, desc, Icon }) => {
+              const active = (theme || "dark") === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => savePreferences(locale, value)}
+                  aria-pressed={active}
+                  className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition ${
+                    active
+                      ? "border-[#EC168C]/60 bg-[#FFF5FA]"
+                      : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/35"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border ${
+                        active
+                          ? "border-[#EC168C] bg-[#EC168C] text-white"
+                          : "border-[#E5E7EB] bg-white text-[#737373]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    {active && (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#EC168C] text-white">
+                        <Check className="h-3 w-3" />
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[#171717]">{label}</div>
+                    <div className="text-[11px] text-[#737373] mt-0.5">{desc}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {section === "audio" && (
+        <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#00B8CC]/20 bg-[#00B8CC]/10 text-[#00B8CC]">
+                <Volume2 className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-bold text-sm text-[#171717]">{t("settings.audioSettings")}</h2>
+                <p className="text-[11px] text-[#737373]">{t("settings.audioNote")}</p>
+              </div>
+            </div>
+            <span className="rounded-md bg-[#FAFAFA] border border-[#E5E7EB] px-2.5 py-0.5 text-xs font-bold text-[#171717] tabular-nums">
+              {Math.round((muted ? 0 : volume) * 100)}%
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] text-[#171717] hover:border-[#EC168C]/40 transition"
+              aria-label={muted || volume === 0 ? t("settings.unmute") : t("settings.mute")}
+            >
+              {muted || volume === 0 ? <VolumeX className="h-4 w-4 text-rose-500" /> : <Volume2 className="h-4 w-4 text-[#00B8CC]" />}
+            </button>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={muted ? 0 : volume}
+              onChange={(event) => setVolume(Number(event.target.value))}
+              className="w-full accent-[#EC168C]"
+              aria-label={t("settings.volume")}
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            {[0, 0.5, 0.8, 1].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setVolume(preset)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold tabular-nums transition ${
+                  Math.abs((muted ? 0 : volume) - preset) < 0.03
+                    ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                    : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
+                }`}
+              >
+                {Math.round(preset * 100)}%
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {section === "notifications" && (
+        <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-3">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
+            <h2 className="font-bold text-sm text-[#171717]">{t("profile.notifications")}</h2>
+            <span className="rounded-md bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-semibold text-[#737373] tabular-nums">
+              {notifications.length}
+            </span>
+          </div>
+          {notifications.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#D4D4D8] px-4 py-6 text-center text-xs text-[#737373]">
+              {t("profile.noNotifications")}
+            </div>
+          ) : (
+            notifications.map((notification, index) => (
+              <div key={notification.id || `notification-${index}`} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5">
+                <div className="text-xs font-semibold text-[#171717]">{notification.title || notification.message}</div>
+                {notification.body && <div className="mt-1 text-[11px] text-[#737373]">{notification.body}</div>}
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
+      {section === "general" && (
+        <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="pb-3 border-b border-[#E5E7EB]">
+            <h2 className="font-bold text-sm text-[#171717]">{isKm ? "ការកំណត់រហ័ស" : "Quick Preferences"}</h2>
+            <p className="text-[11px] text-[#737373] mt-0.5">
+              {isKm ? "ចូលទៅកែប្រែចំណូលចិត្ត និងសុវត្ថិភាពគណនីរបស់អ្នក" : "Jump directly to your preferences and security controls"}
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {[
+              { href: "/settings/language", label: t("settings.language"), desc: locale === "km" ? t("language.km") : t("language.en"), Icon: Globe },
+              { href: "/settings/appearance", label: t("settings.theme"), desc: theme === "light" ? t("settings.lightStudio") : theme === "system" ? t("settings.systemStudio") : t("settings.darkStudio"), Icon: Palette },
+              { href: "/settings/audio", label: t("settings.audioSettings"), desc: `${Math.round((muted ? 0 : volume) * 100)}%`, Icon: Volume2 },
+              { href: "/settings", label: isKm ? "សុវត្ថិភាពគណនី" : "Account Security", desc: isKm ? "ពាក្យសម្ងាត់ និងសម័យចូលប្រើ" : "Password & active sessions", Icon: ShieldCheck },
+            ].map(({ href, label, desc, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 hover:border-[#EC168C]/40 transition group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EC168C]/20 bg-[#FFF5FA] text-[#EC168C]">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#171717] truncate">{label}</div>
+                    <div className="text-[11px] text-[#737373] truncate">{desc}</div>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-[#A1A1AA] group-hover:text-[#EC168C] shrink-0 transition" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {section === "security" && (
+        <>
+          {/* Change Password Card */}
+          <form onSubmit={changePassword} className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-[#E5E7EB]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#EC168C]/20 bg-[#FFF5FA] text-[#EC168C]">
+                <KeyRound className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-bold text-sm text-[#171717]">{t("settings.securityPassword")}</h2>
+                <p className="text-[11px] text-[#737373]">
+                  {isKm ? "ប្រើពាក្យសម្ងាត់រឹងមាំយ៉ាងតិច ៨ តួអក្សរ" : "Use a strong password with at least 8 characters"}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-medium text-[#737373] mb-1.5">
+                  {t("settings.currentPassword")}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPass ? "text" : "password"}
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="studio-input w-full h-10 rounded-xl pl-3.5 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPass((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]"
+                    aria-label="Toggle current password"
+                  >
+                    {showCurrentPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#737373] mb-1.5">
+                  {t("settings.newPassword")}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPass ? "text" : "password"}
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="studio-input w-full h-10 rounded-xl pl-3.5 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPass((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]"
+                    aria-label="Toggle new password"
+                  >
+                    {showNewPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-1 flex justify-end">
+              <button
+                type="submit"
+                disabled={savingPassword}
+                className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold disabled:opacity-50"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{savingPassword ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : t("settings.savePassword")}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Active Sessions Card */}
+          <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#00B8CC]/20 bg-[#00B8CC]/10 text-[#00B8CC]">
+                  <Laptop className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="font-bold text-sm text-[#171717]">{t("settings.sessionsTitle")}</h2>
+                  <p className="text-[11px] text-[#737373]">
+                    {isKm ? "ដកសិទ្ធិឧបករណ៍ដែលអ្នកលែងប្រើប្រាស់" : "Revoke access on devices you no longer recognize"}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-md bg-[#FAFAFA] border border-[#E5E7EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#737373] tabular-nums">
+                {sessions.length}
+              </span>
+            </div>
+
+            {sessions.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#D4D4D8] px-4 py-5 text-center text-xs text-[#737373]">
+                {t("settings.sessionsEmpty")}
+              </div>
+            ) : (
+              <div className="space-y-1.5 max-h-60 overflow-y-auto studio-scroll pr-0.5">
+                {sessions.map((session) => {
+                  const device = parseDeviceInfo(session.user_agent, isKm);
+                  const DeviceIcon = device.isMobile ? Smartphone : Laptop;
+                  return (
+                    <div
+                      key={session.id}
+                      className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
+                        session.is_current
+                          ? "border-[#00B8CC]/35 bg-[#00B8CC]/[0.06]"
+                          : "border-[#E5E7EB] bg-[#FAFAFA]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                            session.is_current
+                              ? "border-[#00B8CC]/30 bg-[#00B8CC]/15 text-[#00B8CC]"
+                              : "border-[#E5E7EB] bg-white text-[#737373]"
+                          }`}
+                        >
+                          <DeviceIcon className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#171717]">
+                            <span className="truncate">{device.label}</span>
+                            {session.is_current && (
+                              <span className="shrink-0 rounded-md bg-[#00B8CC]/15 border border-[#00B8CC]/30 px-1.5 py-0.2 text-[10px] font-semibold text-[#00B8CC]">
+                                {t("settings.currentSession")}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#737373] truncate">
+                            {formatSessionIp(session.ip_address)} · {new Date(session.created_at).toLocaleString(isKm ? "km-KH" : "en-US")}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => revokeSession(session.id)}
+                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-400 hover:bg-rose-500/20 transition"
+                      >
+                        <LogOut className="h-3 w-3" />
+                        <span>{t("settings.revokeSession")}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

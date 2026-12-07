@@ -1,0 +1,9 @@
+{
+  "bucket": "musickh-media",
+  "cors": [
+    { "allowedOrigins": ["https://musickh.ai", "https://studio.musickh.ai"], "allowedMethods": ["GET", "PUT"], "maxAgeSeconds": 3600 }
+  ],
+  "lifecycle": [
+    { "prefix": "tmp-uploads/", "expireDays": 7 }
+  ]
+}

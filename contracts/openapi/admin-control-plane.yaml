@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: MusicKH AI — Admin Control Plane API
+  version: 1.0.0
+  description: >
+    Centralized, versioned, audit-logged runtime configuration API allowing
+    authorized Administrators to control Studio tools, feature flags, credit costs,
+    limits, and maintenance mode without source-code changes or redeployment.
+paths:
+  /api/v1/admin/user-management/security-center:
+    get:
+      summary: Get security posture for registered and logged-in Studio customer accounts
+      description: Returns active sessions and recent authentication events for role=user accounts with an auth.register record and either an auth.login record or an issued session. Admin Console accounts are excluded.
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Customer security summary, active sessions, and recent authentication activity
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Admin privileges required
+  /api/v1/admin/user-management/security-center/sessions/{session_id}/revoke:
+    post:
+      summary: Revoke one active Studio customer session
+      description: Only sessions belonging to registered and logged-in role=user accounts can be revoked through this endpoint.
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Session revoked and action recorded in the audit log
+        "404":
+          description: Customer session not found
+        "409":
+          description: Session is no longer active
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Admin privileges required or CSRF validation failed
+  /api/v1/admin/control-plane/config:
+    get:
+      summary: Get current versioned Studio Control Plane configuration and history
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Current versioned configuration and rollback history
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Admin privileges required
+    put:
+      summary: Validate, persist, and publish a new Studio Control Plane configuration version
+      security:
+        - AdminCookieAuth: []
+      responses:
+        "200":
+          description: Published new version and recorded immutable audit log
+        "422":
+          description: Validation error (invalid limits, negative credit cost, unknown tool)
+  /api/v1/admin/control-plane/config/rollback/{version}:
+    post:
+      summary: Roll back Studio Control Plane configuration to a previous version
+      security:
+        - AdminCookieAuth: []
+      parameters:
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Rolled back to target version and recorded audit log
+        "404":
+          description: Target version not found
+  /api/v1/studio/runtime-config:
+    get:
+      summary: Read-only non-secret runtime policy for Studio UI and clients
+      responses:
+        "200":
+          description: Active non-secret Studio tool availability, costs, and maintenance flags
+components:
+  securitySchemes:
+    AdminCookieAuth:
+      type: apiKey
+      in: cookie
+      name: kh_admin_session

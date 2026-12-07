@@ -1,0 +1,11 @@
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/AnalyticsServiceApplication.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/config/CorrelationIdFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/controller/AnalyticsController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/controller/ServiceStatusController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/dto/ServiceStatusResponse.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/exception/GlobalExceptionHandler.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/messaging/DomainEventEnvelope.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/security/InternalServiceAuthFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/security/SecurityConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/service/DomainCoreService.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/analytics-service/src/main/java/com/musickh/analytics/service/ReadOnlyAnalyticsService.java
