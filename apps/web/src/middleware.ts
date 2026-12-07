@@ -185,6 +185,12 @@ export async function middleware(request: NextRequest) {
   if (isStudioHost && isAdminPath(pathname)) {
     return NextResponse.redirect(`${effectiveAdminOrigin}/admin`);
   }
+  if (isStudioHost && (pathname === "/login" || pathname === "/register")) {
+    const targetAppOrigin = hostname.endsWith("localhost")
+      ? `http://localhost${localPort}`
+      : appOrigin;
+    return NextResponse.redirect(`${targetAppOrigin}${pathname}${search}`);
+  }
 
   // Approved `/studio/*` aliases resolve to the existing guarded Studio pages.
   // This keeps one implementation per feature while presenting the approved IA.

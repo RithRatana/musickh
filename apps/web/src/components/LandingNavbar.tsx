@@ -24,7 +24,6 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
-import { useStudioHref } from "@/lib/use-site-urls";
 import { usePublicPricingEnabled } from "@/lib/use-public-pricing";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -297,8 +296,6 @@ export function LandingNavbar() {
   const pathname = usePathname();
   const router = useRouter();
   const isKm = locale === "km";
-  const studioLoginHref = useStudioHref("/login");
-  const studioHomeHref = useStudioHref("/");
   const isDark = themeMounted && theme === "dark";
 
   useEffect(() => {
@@ -685,14 +682,14 @@ export function LandingNavbar() {
             </button>
 
             <Link
-              href={studioLoginHref}
+              href={localizeHref("/login")}
               className="hidden md:inline-flex h-9 w-[92px] items-center justify-center px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-[#171717] hover:bg-[#F5F5F5] transition whitespace-nowrap shrink-0"
             >
               {t("nav.login")}
             </Link>
 
             <Link
-              href={studioHomeHref}
+              href={localizeHref("/register")}
               className="hidden md:inline-flex h-9 w-[126px] items-center justify-center px-3 rounded-lg btn-primary text-sm font-semibold transition whitespace-nowrap shrink-0"
             >
               {t("nav.register")}
@@ -796,7 +793,7 @@ export function LandingNavbar() {
 
               <div className="pt-3 flex flex-col sm:flex-row gap-2 border-t border-[#E5E7EB]">
                 <Link
-                  href={studioLoginHref}
+                  href={localizeHref("/login")}
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 inline-flex min-h-[44px] items-center justify-center rounded-lg btn-secondary text-sm font-medium"
@@ -804,7 +801,7 @@ export function LandingNavbar() {
                   {t("nav.login")}
                 </Link>
                 <Link
-                  href={studioHomeHref}
+                  href={localizeHref("/register")}
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 inline-flex min-h-[44px] items-center justify-center rounded-lg btn-primary text-sm font-semibold"
