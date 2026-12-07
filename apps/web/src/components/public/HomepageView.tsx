@@ -80,6 +80,7 @@ export function HomepageView() {
   const studioHomeHref = useStudioHref("/");
   const publicPricingEnabled = usePublicPricingEnabled();
   const [announcements, setAnnouncements] = useState<PublicAnnouncement[]>([]);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   useEffect(() => {
     let active = true;
@@ -148,7 +149,7 @@ export function HomepageView() {
         </div>
       )}
     </section>
-    <section className="space-y-8 pt-20"><SectionHeading eyebrow={{en:"FAQ",km:"សំណួរញឹកញាប់"}} title={{en:"Questions before you begin",km:"សំណួរមុនពេលចាប់ផ្ដើម"}} /><div className="mx-auto max-w-4xl space-y-3">{faqItems.map((item,index)=><details key={item.en} open={index===0} className="studio-panel group rounded-xl p-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold"><span>{isKm?item.km:item.en}</span><ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180" /></summary><p className="mt-4 border-t border-[var(--border-subtle)] pt-4 text-sm leading-7 text-[var(--text-secondary)]">{isKm?item.answer.km:item.answer.en}</p></details>)}</div></section>
+    <section className="space-y-8 pt-20"><SectionHeading eyebrow={{en:"FAQ",km:"សំណួរញឹកញាប់"}} title={{en:"Questions before you begin",km:"សំណួរមុនពេលចាប់ផ្ដើម"}} /><div className="mx-auto max-w-4xl space-y-3">{faqItems.map((item,index)=>{const isOpen=openFaqIndex===index;return <div key={item.en} className="studio-panel rounded-xl p-5"><button type="button" aria-expanded={isOpen} onClick={()=>setOpenFaqIndex(isOpen?null:index)} className="flex w-full cursor-pointer items-center justify-between gap-4 text-left font-semibold text-[var(--text-primary)]"><span>{isKm?item.km:item.en}</span><ChevronDown className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${isOpen?"rotate-180 text-[#EC168C]":""}`} /></button>{isOpen&&<p className="mt-4 border-t border-[var(--border-subtle)] pt-4 text-sm leading-7 text-[var(--text-secondary)]">{isKm?item.answer.km:item.answer.en}</p>}</div>;})}</div></section>
     <section className="mt-20 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-6 py-14 text-center sm:px-12"><h2 className="fluid-cta-title font-bold">{isKm?"ត្រៀមបង្កើតតន្ត្រីរបស់អ្នកហើយឬនៅ?":"Ready to create your music?"}</h2><p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[var(--text-secondary)]">{isKm?"បើក MusicKH AI Studio ដើម្បីចាប់ផ្ដើមជាមួយឧបករណ៍ដែលមានសិទ្ធិប្រើប្រាស់។":"Open MusicKH AI Studio to begin with the tools available to your account."}</p><Link href={studioHomeHref} className="btn-primary mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-7 text-sm font-semibold">{isKm?"បើកស្ទូឌីយោ":"Open Studio"}<ArrowRight className="h-4 w-4" /></Link></section>
   </main><PublicFooter /></div>;
 }

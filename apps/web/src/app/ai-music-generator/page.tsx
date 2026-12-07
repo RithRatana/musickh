@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
-import { PublicInventoryPage } from "@/components/public/PublicInventoryPage";
-export const metadata: Metadata = { title: "AI Music Generator", description: "Explore MusicKH AI music creation." };
-export default function Page() { return <PublicInventoryPage titleKm="បង្កើតតន្ត្រី AI" titleEn="AI Music Generator" descriptionKm="ស្វែងយល់អំពីការបង្កើតតន្ត្រី AI នៅ MusicKH AI។" descriptionEn="Explore AI music creation with MusicKH AI." categoryKm="បង្កើត" categoryEn="Create" studioPath="/create" />; }
+import { CreateToolLandingView } from "@/components/public/CreateToolLandingView";
+
+export const metadata: Metadata = {
+  title: "AI Music Generator",
+  description: "Generate complete Khmer and modern studio songs with vocals and instrumentation using MusicKH AI.",
+};
+
+export default function Page() {
+  return <CreateToolLandingView slug="ai-music-generator" />;
+}

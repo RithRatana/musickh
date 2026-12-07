@@ -115,6 +115,7 @@ export function FaqView() {
   const studioHomeHref = useStudioHref("/");
   const [category, setCategory] = useState<FaqCategory>("all");
   const [query, setQuery] = useState("");
+  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0]?.id ?? null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -204,21 +205,34 @@ export function FaqView() {
             </button>
           </div>
         ) : (
-          filtered.map((item, idx) => (
-            <details
-              key={item.id}
-              open={idx === 0}
-              className="studio-panel group rounded-xl p-5 sm:p-6"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm sm:text-base font-semibold text-[var(--text-primary)]">
-                <span>{isKm ? item.qKm : item.qEn}</span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-open:rotate-180 group-open:text-[#EC168C]" />
-              </summary>
-              <p className="mt-4 border-t border-[var(--border-subtle)] pt-4 text-sm leading-7 text-[var(--text-secondary)]">
-                {isKm ? item.aKm : item.aEn}
-              </p>
-            </details>
-          ))
+          filtered.map((item) => {
+            const isOpen = openFaqId === item.id;
+            return (
+              <div
+                key={item.id}
+                className="studio-panel rounded-xl p-5 sm:p-6"
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaqId(isOpen ? null : item.id)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 text-left text-sm sm:text-base font-semibold text-[var(--text-primary)]"
+                >
+                  <span>{isKm ? item.qKm : item.qEn}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
+                      isOpen ? "rotate-180 text-[#EC168C]" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="mt-4 border-t border-[var(--border-subtle)] pt-4 text-sm leading-7 text-[var(--text-secondary)]">
+                    {isKm ? item.aKm : item.aEn}
+                  </p>
+                )}
+              </div>
+            );
+          })
         )}
       </section>
 
