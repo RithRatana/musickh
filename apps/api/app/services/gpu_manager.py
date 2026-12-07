@@ -97,10 +97,12 @@ class RunPodPodAdapter(GPUProviderAdapter):
         return str(self._rt.get("api_key") or self.settings.RUNPOD_API_KEY or "").strip()
 
     def _effective_vast_api_key(self) -> str:
-        return str(self._rt.get("vast_api_key") or self.settings.VAST_API_KEY or "").strip()
+        vault_key = self._rt.get("api_key") if self._rt.get("source") == "dashboard" and self._provider_name == "vast_ai" else ""
+        return str(self._rt.get("vast_api_key") or vault_key or self.settings.VAST_API_KEY or "").strip()
 
     def _effective_vast_instance_id(self) -> str:
-        return str(self._rt.get("vast_instance_id") or self.settings.VAST_INSTANCE_ID or "").strip()
+        vault_id = self._rt.get("pod_template_id") if self._rt.get("source") == "dashboard" and self._provider_name == "vast_ai" else ""
+        return str(self._rt.get("vast_instance_id") or vault_id or self.settings.VAST_INSTANCE_ID or "").strip()
 
     def _vast_headers(self) -> Dict[str, str]:
         return {"Authorization": f"Bearer {self._effective_vast_api_key()}", "Content-Type": "application/json"}
