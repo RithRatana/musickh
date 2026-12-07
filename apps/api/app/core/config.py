@@ -88,12 +88,14 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 50
     MAX_AUDIO_DURATION_SECONDS: int = 600
 
-    GPU_PROVIDER: str = "mock"  # "mock" | "runpod_pod"
+    GPU_PROVIDER: str = "mock"  # "mock" | "runpod_pod" | "vast_ai"
     GPU_WORKER_URL: str = ""
     RUNPOD_API_KEY: str = ""
     RUNPOD_POD_TEMPLATE_ID: str = ""
     RUNPOD_GPU_TYPE_ID: str = "NVIDIA GeForce RTX 4090"
     RUNPOD_WORKER_URL: str = "http://localhost:8100"
+    VAST_API_KEY: str = ""
+    VAST_INSTANCE_ID: str = ""
     GPU_WORKER_SHARED_SECRET: str = ""
     GPU_STARTUP_TIMEOUT_SECONDS: int = 180
     GPU_IDLE_SHUTDOWN_SECONDS: int = 600
@@ -168,7 +170,13 @@ class Settings(BaseSettings):
             if not self.R2_ENDPOINT_URL.startswith("https://"):
                 errors.append("R2_ENDPOINT_URL must start with https:// when STORAGE_BACKEND=r2.")
         worker_url = self.effective_gpu_worker_url.lower()
-        if not worker_url.startswith("https://") or "localhost" in worker_url:
+        is_vast = self.GPU_PROVIDER == "vast_ai"
+        if is_vast:
+            if (not worker_url or "localhost" in worker_url or "127.0.0.1" in worker_url) and not (
+                self.VAST_API_KEY and self.VAST_INSTANCE_ID
+            ):
+                errors.append("GPU_WORKER_URL or (VAST_API_KEY + VAST_INSTANCE_ID) must be configured in production.")
+        elif not worker_url.startswith("https://") or "localhost" in worker_url:
             errors.append("GPU_WORKER_URL (or RUNPOD_WORKER_URL) must be a remote https:// endpoint in production.")
         return errors
 

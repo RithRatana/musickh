@@ -96,6 +96,55 @@ class RunPodPodAdapter(GPUProviderAdapter):
     def _effective_api_key(self) -> str:
         return str(self._rt.get("api_key") or self.settings.RUNPOD_API_KEY or "").strip()
 
+    def _effective_vast_api_key(self) -> str:
+        return str(self._rt.get("vast_api_key") or self.settings.VAST_API_KEY or "").strip()
+
+    def _effective_vast_instance_id(self) -> str:
+        return str(self._rt.get("vast_instance_id") or self.settings.VAST_INSTANCE_ID or "").strip()
+
+    def _vast_headers(self) -> Dict[str, str]:
+        return {"Authorization": f"Bearer {self._effective_vast_api_key()}", "Content-Type": "application/json"}
+
+    def _touch_activity_ts(self) -> None:
+        now = time.time()
+        self._last_activity_ts = now
+        try:
+            import redis
+            r = redis.Redis.from_url(self.settings.REDIS_URL, socket_connect_timeout=1.5)
+            r.set("musickh:gpu:last_activity_ts", str(now))
+        except Exception:
+            pass
+
+    def _get_last_activity_ts(self) -> float:
+        try:
+            import redis
+            r = redis.Redis.from_url(self.settings.REDIS_URL, socket_connect_timeout=1.5)
+            val = r.get("musickh:gpu:last_activity_ts")
+            if val:
+                return float(val)
+        except Exception:
+            pass
+        return self._last_activity_ts
+
+    def _resolve_vast_worker_url(self) -> str:
+        api_key = self._effective_vast_api_key()
+        inst_id = self._effective_vast_instance_id()
+        if not api_key or not inst_id:
+            return self._effective_url()
+        try:
+            with httpx.Client(timeout=10.0) as client:
+                resp = client.get(f"https://console.vast.ai/api/v0/instances/{inst_id}/", headers=self._vast_headers())
+                resp.raise_for_status()
+                inst = resp.json().get("instances") or {}
+                ip = (inst.get("public_ipaddr") or "").strip()
+                ports = inst.get("ports") or {}
+                mapped = (ports.get("10100/tcp") or [{}])[0].get("HostPort")
+                if ip and mapped:
+                    return f"http://{ip}:{mapped}"
+        except Exception:
+            pass
+        return self._effective_url()
+
     def _effective_template_id(self) -> str:
         return str(self._rt.get("pod_template_id") or self.settings.RUNPOD_POD_TEMPLATE_ID or "").strip()
 
@@ -116,6 +165,10 @@ class RunPodPodAdapter(GPUProviderAdapter):
 
     def health_check(self) -> GPUWorkerStatus:
         worker_url = self._effective_url()
+        if self._provider_name == "vast_ai" and self._effective_vast_api_key() and self._effective_vast_instance_id():
+            live_url = self._resolve_vast_worker_url()
+            if live_url:
+                worker_url = live_url
         if not worker_url:
             return GPUWorkerStatus(
                 provider=self._provider_name,
@@ -180,13 +233,31 @@ class RunPodPodAdapter(GPUProviderAdapter):
         if status.online:
             if status.active_jobs >= self.settings.GPU_MAX_CONCURRENT_JOBS:
                 raise RuntimeError("GPU worker is at maximum concurrent job capacity.")
-            self._last_activity_ts = time.time()
+            self._touch_activity_ts()
             return status
 
         if self._provider_name == "vast_ai":
-            raise RuntimeError(
-                "Vast.ai GPU worker is offline or not ready. Start your Vast.ai instance and verify the URL in Admin > Integrations."
-            )
+            vast_key = self._effective_vast_api_key()
+            vast_id = self._effective_vast_instance_id()
+            if not vast_key or not vast_id:
+                raise RuntimeError(
+                    "Vast.ai GPU worker is offline or not ready. Start your Vast.ai instance and verify the URL in Admin > Integrations."
+                )
+            with httpx.Client(timeout=20.0) as client:
+                resp = client.put(
+                    f"https://console.vast.ai/api/v0/instances/{vast_id}/",
+                    headers=self._vast_headers(),
+                    json={"state": "running"},
+                )
+                resp.raise_for_status()
+            deadline = time.time() + self.settings.GPU_STARTUP_TIMEOUT_SECONDS
+            while time.time() < deadline:
+                st = self.health_check()
+                if st.online:
+                    self._touch_activity_ts()
+                    return st
+                time.sleep(5)
+            raise TimeoutError("Vast.ai GPU worker failed to become ready before startup timeout.")
 
         if not self._effective_api_key() or not self._effective_template_id():
             raise RuntimeError("RunPod API key or Pod template ID is not configured.")
@@ -234,9 +305,26 @@ class RunPodPodAdapter(GPUProviderAdapter):
 
     def shutdown_if_idle(self, idle_seconds: Optional[int] = None) -> bool:
         limit = idle_seconds or self.settings.GPU_IDLE_SHUTDOWN_SECONDS
-        if not self._active_pod_id or not self.settings.RUNPOD_API_KEY:
+        last_ts = self._get_last_activity_ts()
+        if (time.time() - last_ts) < limit:
             return False
-        if (time.time() - self._last_activity_ts) < limit:
+        if self._provider_name == "vast_ai":
+            vast_key = self._effective_vast_api_key()
+            vast_id = self._effective_vast_instance_id()
+            if not vast_key or not vast_id:
+                return False
+            st = self.health_check()
+            if not st.online or st.active_jobs > 0:
+                return False
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.put(
+                    f"https://console.vast.ai/api/v0/instances/{vast_id}/",
+                    headers=self._vast_headers(),
+                    json={"state": "stopped"},
+                )
+                resp.raise_for_status()
+            return True
+        if not self._active_pod_id or not self.settings.RUNPOD_API_KEY:
             return False
         mutation = """
         mutation podTerminate($input: PodTerminateInput!) {
@@ -298,6 +386,6 @@ def resolve_gpu_runtime(
 def get_gpu_manager(settings: Optional[Settings] = None, db: Optional[object] = None) -> GPUProviderAdapter:
     cfg = settings or get_settings()
     rt = resolve_gpu_runtime(cfg, db=db)
-    if rt["use_remote"] and rt["worker_url"]:
+    if rt["use_remote"] and (rt["worker_url"] or (rt["provider"] == "vast_ai" and cfg.VAST_API_KEY and cfg.VAST_INSTANCE_ID)):
         return RunPodPodAdapter(cfg, runtime_override=rt)
     return MockGPUAdapter(cfg)

@@ -82,7 +82,8 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
 
         gpu_rt = resolve_gpu_runtime(settings, db=db)
         gpu_mgr = get_gpu_manager(settings, db=db)
-        gpu_mgr.ensure_worker_ready()
+        gpu_status = gpu_mgr.ensure_worker_ready()
+        worker_url = gpu_status.worker_url or gpu_rt["worker_url"]
 
         if not gpu_rt["use_remote"]:
             provider_err = settings.check_ai_provider_available("ACE-Step")
@@ -90,8 +91,8 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
                 raise RuntimeError(provider_err)
 
         adapter = (
-            ACEStepRemoteAdapter(gpu_rt["worker_url"], gpu_rt["shared_secret"])
-            if gpu_rt["use_remote"] and gpu_rt["worker_url"]
+            ACEStepRemoteAdapter(worker_url, gpu_rt["shared_secret"])
+            if gpu_rt["use_remote"] and worker_url
             else MockMusicAdapter()
         )
 
@@ -189,14 +190,14 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
         db.commit()
 
         gpu_rt = resolve_gpu_runtime(settings, db=db)
-        get_gpu_manager(settings, db=db).ensure_worker_ready()
+        gpu_status = get_gpu_manager(settings, db=db).ensure_worker_ready()
         if not gpu_rt["use_remote"]:
             provider_err = settings.check_ai_provider_available("RVC Voice Conversion")
             if provider_err:
                 raise RuntimeError(provider_err)
 
-        use_remote = bool(gpu_rt["use_remote"] and gpu_rt["worker_url"])
-        worker_url = gpu_rt["worker_url"]
+        worker_url = gpu_status.worker_url or gpu_rt["worker_url"]
+        use_remote = bool(gpu_rt["use_remote"] and worker_url)
         worker_secret = gpu_rt["shared_secret"]
         engine = _voice_conversion_engine(voice_model)
         if engine in {"soulx", "soulx-svc", "soulx_svc", "soulx-singer-svc"}:
@@ -319,15 +320,16 @@ def run_separation_job(job_id: str, payload: dict) -> dict:
         db.commit()
 
         gpu_rt = resolve_gpu_runtime(settings, db=db)
-        get_gpu_manager(settings, db=db).ensure_worker_ready()
+        gpu_status = get_gpu_manager(settings, db=db).ensure_worker_ready()
+        worker_url = gpu_status.worker_url or gpu_rt["worker_url"]
         if not gpu_rt["use_remote"]:
             provider_err = settings.check_ai_provider_available("Demucs/UVR Vocal Separation")
             if provider_err:
                 raise RuntimeError(provider_err)
 
         adapter = (
-            DemucsRemoteAdapter(gpu_rt["worker_url"], gpu_rt["shared_secret"])
-            if gpu_rt["use_remote"] and gpu_rt["worker_url"]
+            DemucsRemoteAdapter(worker_url, gpu_rt["shared_secret"])
+            if gpu_rt["use_remote"] and worker_url
             else MockSeparationAdapter()
         )
 
@@ -425,9 +427,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
         job.started_at = _utcnow()
         _record_stage(db, job, "analyzing_audio", 12, "Decoding and normalizing source song audio.")
 
-        get_gpu_manager(settings, db=db).ensure_worker_ready()
+        gpu_status = get_gpu_manager(settings, db=db).ensure_worker_ready()
 
-        worker_url = gpu_rt["worker_url"]
+        worker_url = gpu_status.worker_url or gpu_rt["worker_url"]
         worker_secret = gpu_rt["shared_secret"]
         engine = _voice_conversion_engine(voice_model)
         if engine in {"soulx", "soulx-svc", "soulx_svc", "soulx-singer-svc"}:
@@ -608,11 +610,24 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
         db.close()
 
 
+def _idle_gpu_watchdog() -> None:
+    import time
+    while True:
+        time.sleep(60)
+        try:
+            cfg = get_settings()
+            get_gpu_manager(cfg).shutdown_if_idle()
+        except Exception:
+            pass
+
+
 if __name__ == "__main__":
+    import threading
     import redis
     from rq import Worker
 
     cfg = get_settings()
+    threading.Thread(target=_idle_gpu_watchdog, daemon=True).start()
     conn = redis.Redis.from_url(cfg.REDIS_URL)
     worker = Worker(["music", "rvc", "separation", "audio"], connection=conn)
     worker.work(with_scheduler=True)
