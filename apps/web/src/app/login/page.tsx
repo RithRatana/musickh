@@ -158,11 +158,15 @@ export default function LoginPage() {
                     pushToast(isKm ? "សូមដាក់ GOOGLE_CLIENT_ID ក្នុង .env ជាមុនសិន" : "Set GOOGLE_CLIENT_ID in .env to enable Google Sign-In", "info");
                     return;
                   }
-                  const oauthStartBase =
+                  const isLocalHost =
                     typeof window !== "undefined" &&
-                    (window.location.hostname === "localhost" || window.location.hostname.endsWith(".localhost"))
-                      ? "/api/v1"
-                      : process.env.NEXT_PUBLIC_API_URL || "https://api.musickh.com/api/v1";
+                    (window.location.hostname === "localhost" || window.location.hostname.endsWith(".localhost"));
+                  const configuredApi = process.env.NEXT_PUBLIC_API_URL || "";
+                  const oauthStartBase = isLocalHost
+                    ? "/api/v1"
+                    : configuredApi.startsWith("http")
+                      ? configuredApi.replace(/\/$/, "")
+                      : "https://api.musickh.com/api/v1";
                   const cb =
                     typeof window !== "undefined"
                       ? new URLSearchParams(window.location.search).get("callbackUrl") || "/"
