@@ -48,7 +48,10 @@ LOCKOUT_WINDOW_SECONDS = 900  # 15 minutes temporary lockout
 
 
 def _admin_cookie_name(settings) -> str:
-    return f"__Host-{settings.ADMIN_COOKIE_NAME}" if settings.COOKIE_SECURE else settings.ADMIN_COOKIE_NAME
+    name = settings.ADMIN_COOKIE_NAME
+    if settings.COOKIE_SECURE and not name.startswith("__Host-"):
+        return f"__Host-{name}"
+    return name
 
 
 def _check_lockout(key: str) -> Optional[int]:
