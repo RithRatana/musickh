@@ -127,7 +127,7 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
-              placeholder="creator@khmusic.local"
+              placeholder="you@example.com"
             />
           </div>
           <div>
