@@ -26,13 +26,16 @@ class JobQueueService:
         self._memory_cancelled: set[str] = set()
         self._memory_dlq: list[Dict[str, Any]] = []
         self._redis = None
+        self._rq_redis = None
         try:
             import redis
 
             self._redis = redis.Redis.from_url(self.redis_url, decode_responses=True)
+            self._rq_redis = redis.Redis.from_url(self.redis_url, decode_responses=False)
             self._redis.ping()
         except Exception:
             self._redis = None
+            self._rq_redis = None
 
     def is_healthy(self) -> bool:
         if self._redis is None:
@@ -50,7 +53,7 @@ class JobQueueService:
         payload: Dict[str, Any],
         idempotency_key: str,
     ) -> Dict[str, Any]:
-        if self._redis is not None:
+        if self._redis is not None and self._rq_redis is not None:
             idem_redis_key = f"khmusic:idem:{idempotency_key}"
             existing = self._redis.get(idem_redis_key)
             if existing:
@@ -58,7 +61,7 @@ class JobQueueService:
             try:
                 from rq import Queue, Retry
 
-                q = Queue(name=queue_name, connection=self._redis)
+                q = Queue(name=queue_name, connection=self._rq_redis)
                 rq_job = q.enqueue(
                     func_path,
                     job_id,
@@ -98,7 +101,7 @@ class JobQueueService:
             try:
                 from rq.job import Job
 
-                rq_job = Job.fetch(full_id, connection=self._redis)
+                rq_job = Job.fetch(full_id, connection=self._rq_redis or self._redis)
                 rq_job.cancel()
                 return True
             except Exception:
