@@ -97,18 +97,19 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
 
   const handleToggleVerify = async (u: any) => {
     try {
-      const res = await apiFetch<{ is_verified: boolean }>(`/admin/user-management/users/${u.id}/verify`, {
+      const res = await apiFetch<{ is_verified: boolean; approval_status?: string }>(`/admin/user-management/users/${u.id}/verify`, {
         method: "PATCH",
       });
+      const approved = res.approval_status ? res.approval_status === "APPROVED" : res.is_verified;
       pushToast(
-        res.is_verified
-          ? isKm ? "បានផ្ទៀងផ្ទាត់គណនីអ្នកប្រើជោគជ័យ" : "Customer verified"
-          : isKm ? "បានដកការផ្ទៀងផ្ទាត់គណនី" : "Verification removed",
+        approved
+          ? isKm ? "បានអនុម័ត (Approve) គណនីជោគជ័យ" : "Customer approved & verified"
+          : isKm ? "បានដាក់គណនីទៅជា Pending Approval" : "Moved back to Pending Approval",
         "success",
       );
       void loadData();
     } catch (err: any) {
-      pushToast(err.message || "Verification update failed", "error");
+      pushToast(err.message || "Approval update failed", "error");
     }
   };
 
@@ -476,11 +477,32 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                               {u.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានផ្អាក" : "Suspended")}
                             </span>
                           </td>
-                          <td className="px-3 py-1.5 text-[#A1A1AA]">{u.is_verified ? (isKm ? "បានផ្ទៀងផ្ទាត់" : "Verified") : (isKm ? "មិនទាន់ផ្ទៀងផ្ទាត់" : "Pending")}</td>
+                          <td className="px-3 py-1.5">
+                            {u.approval_status === "PENDING_APPROVAL" ? (
+                              <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-400">
+                                {isKm ? "រង់ចាំអនុម័ត" : "Pending Approval"}
+                              </span>
+                            ) : u.is_verified ? (
+                              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-400">
+                                {isKm ? "បានអនុម័ត" : "Approved"}
+                              </span>
+                            ) : (
+                              <span className="text-[#A1A1AA]">{isKm ? "មិនទាន់ផ្ទៀងផ្ទាត់" : "Pending"}</span>
+                            )}
+                          </td>
                           <td className="px-3 py-1.5 text-right font-semibold tabular-nums text-[#00B8CC]">{balance.toLocaleString()}</td>
                           <td className="px-3 py-1.5">
                             <div className="flex justify-end gap-1">
-                              <button type="button" title={u.is_verified ? (isKm ? "ដកការផ្ទៀងផ្ទាត់" : "Unverify") : (isKm ? "ផ្ទៀងផ្ទាត់" : "Verify")} aria-label={u.is_verified ? "Unverify customer" : "Verify customer"} onClick={() => void handleToggleVerify(u)} className={`${actionClass} border-emerald-500/25 text-emerald-400`}><CheckCircle2 className="h-3 w-3" /></button>
+                              <button
+                                type="button"
+                                title={u.approval_status === "PENDING_APPROVAL" ? (isKm ? "អនុម័តគណនី (Approve)" : "Approve user") : u.is_verified ? (isKm ? "ដកការអនុម័ត" : "Revoke approval") : (isKm ? "អនុម័តគណនី" : "Approve user")}
+                                aria-label={u.approval_status === "PENDING_APPROVAL" ? "Approve customer" : "Toggle customer approval"}
+                                onClick={() => void handleToggleVerify(u)}
+                                className={`${u.approval_status === "PENDING_APPROVAL" ? "inline-flex h-6 items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 text-[9px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition" : `${actionClass} border-emerald-500/25 text-emerald-400`}`}
+                              >
+                                <CheckCircle2 className="h-3 w-3" />
+                                {u.approval_status === "PENDING_APPROVAL" && <span>{isKm ? "អនុម័ត" : "Approve"}</span>}
+                              </button>
                               <button type="button" title={isKm ? "កែប្រែក្រេឌីត" : "Adjust credits"} aria-label="Adjust customer credits" onClick={() => { setCreditTarget(u); setCreditDelta(100); setCreditReason(""); }} className={`${actionClass} border-[#00B8CC]/25 text-[#00B8CC]`}><Coins className="h-3 w-3" /></button>
                               <button type="button" title={isKm ? "ដកសិទ្ធិសម័យចូល" : "Revoke sessions"} aria-label="Revoke customer sessions" onClick={() => void handleRevokeSessions(u)} className={`${actionClass} border-[#E5E7EB] text-[#A1A1AA]`}><LogOut className="h-3 w-3" /></button>
                               <button type="button" title={u.is_active ? (isKm ? "ផ្អាកគណនី" : "Suspend") : (isKm ? "បើកគណនីឡើងវិញ" : "Reactivate")} aria-label={u.is_active ? "Suspend customer" : "Reactivate customer"} onClick={() => void handleToggleActive(u)} className={`${actionClass} ${u.is_active ? "border-rose-500/25 text-rose-400" : "border-emerald-500/25 text-emerald-400"}`}>{u.is_active ? <ShieldBan className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}</button>

@@ -70,14 +70,14 @@ extended_router = APIRouter(prefix="/admin/extended", tags=["admin-extended"])
 def _customer_has_signup():
     return select(AuditLog.id).where(
         AuditLog.actor_user_id == User.id,
-        AuditLog.action == "auth.register",
+        AuditLog.action.in_(("auth.register", "auth.oauth.google.registered_pending", "auth.oauth.google.login")),
     ).correlate(User).exists()
 
 
 def _customer_has_login():
     explicit_login = select(AuditLog.id).where(
         AuditLog.actor_user_id == User.id,
-        AuditLog.action == "auth.login",
+        AuditLog.action.in_(("auth.login", "auth.oauth.google.login")),
     ).correlate(User).exists()
     issued_session = select(SessionRecord.id).where(SessionRecord.user_id == User.id).correlate(User).exists()
     return or_(explicit_login, issued_session)
@@ -911,6 +911,7 @@ def list_customer_users(
             "role": "user",
             "is_active": u.is_active,
             "is_verified": u.is_verified,
+            "approval_status": getattr(u, "approval_status", "APPROVED"),
             "credits_balance": credit.balance if credit else 0,
             "created_at": u.created_at.isoformat(),
             "last_login_at": last_login.isoformat() if last_login else None,
@@ -994,7 +995,13 @@ def verify_customer_user(
     u = db.scalar(select(User).where(User.id == user_id, User.role == "user", User.deleted_at.is_(None)))
     if not u:
         raise HTTPException(status_code=404, detail="Customer user not found.")
-    u.is_verified = not u.is_verified
+    currently_approved = getattr(u, "approval_status", "APPROVED") == "APPROVED" and u.is_verified
+    if currently_approved:
+        u.is_verified = False
+        u.approval_status = "PENDING_APPROVAL"
+    else:
+        u.is_verified = True
+        u.approval_status = "APPROVED"
     record_audit_log(
         db,
         action="user_mgmt.verification_toggled",
@@ -1002,10 +1009,10 @@ def verify_customer_user(
         target_id=str(u.id),
         actor_user_id=admin.id,
         ip_address=request.client.host if request.client else None,
-        details={"email": u.email, "is_verified": u.is_verified},
+        details={"email": u.email, "is_verified": u.is_verified, "approval_status": u.approval_status},
     )
     db.commit()
-    return {"id": str(u.id), "is_verified": u.is_verified}
+    return {"id": str(u.id), "is_verified": u.is_verified, "approval_status": u.approval_status}
 
 
 @user_mgmt_router.post("/users/{user_id}/credits", dependencies=[Depends(require_admin), Depends(verify_csrf)])
