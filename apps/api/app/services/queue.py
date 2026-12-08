@@ -66,7 +66,7 @@ class JobQueueService:
                     func_path,
                     job_id,
                     payload,
-                    job_id=f"{queue_name}:{job_id}",
+                    job_id=f"{queue_name}_{job_id}",
                     job_timeout=self.default_timeout,
                     retry=Retry(max=self.max_retries, interval=[10, 30]),
                     result_ttl=86400,
@@ -81,7 +81,7 @@ class JobQueueService:
         for item in self._memory_queue:
             if item["idempotency_key"] == idempotency_key:
                 return {"enqueued": False, "duplicate": True, "rq_job_id": item["rq_job_id"]}
-        rq_id = f"{queue_name}:{job_id}:{uuid.uuid4().hex[:8]}"
+        rq_id = f"{queue_name}_{job_id}_{uuid.uuid4().hex[:8]}"
         self._memory_queue.append(
             {
                 "rq_job_id": rq_id,
@@ -95,7 +95,7 @@ class JobQueueService:
         return {"enqueued": True, "duplicate": False, "rq_job_id": rq_id}
 
     def cancel_job(self, queue_name: str, job_id: str) -> bool:
-        full_id = f"{queue_name}:{job_id}"
+        full_id = f"{queue_name}_{job_id}"
         if self._redis is not None:
             self._redis.setex(f"khmusic:cancel:{job_id}", 3600, "1")
             try:
