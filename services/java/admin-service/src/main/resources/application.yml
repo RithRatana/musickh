@@ -4,10 +4,14 @@ server:
 spring:
   application:
     name: admin-service
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
   datasource:
-    url: ${JAVA_DATABASE_JDBC_URL:${DATABASE_URL}}
-    username: ${JAVA_DATABASE_USERNAME:${DATABASE_USERNAME}}
-    password: ${JAVA_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
+    # Deliberately no DATABASE_URL fallback: Admin must fail closed when its
+    # dedicated PostgreSQL instance is not configured.
+    url: ${ADMIN_DATABASE_JDBC_URL:}
+    username: ${ADMIN_DATABASE_USERNAME:}
+    password: ${ADMIN_DATABASE_PASSWORD:}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:5}
       minimum-idle: 1
@@ -28,6 +32,10 @@ spring:
 musickh:
   security:
     internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+  isolation:
+    database-name: ${ADMIN_DATABASE_NAME:admin-db}
+    neon-project: ${ADMIN_NEON_PROJECT:music-ai-admin}
+    redis-url: ${ADMIN_REDIS_URL:}
 
 management:
   endpoints:

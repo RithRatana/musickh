@@ -7,7 +7,7 @@
 
 ## 1. Platform Overview & Technology Stack
 
-MusicKH AI is structured into **three clearly separated layers** backed by Neon PostgreSQL, an async message broker/queue, and S3-compatible object storage:
+MusicKH AI is structured into **three clearly separated layers** backed by an existing Customer data plane plus a dedicated Admin PostgreSQL/Redis control plane, an async message broker/queue, and S3-compatible object storage:
 
 | Layer | Technology | Location | Primary Responsibility |
 |---|---|---|---|
@@ -15,7 +15,7 @@ MusicKH AI is structured into **three clearly separated layers** backed by Neon 
 | **Main Business Backend** | Java 21+ + Spring Boot + JPA/Hibernate + Flyway | `services/java/` | 11 independently deployable domain microservices (Gateway, Auth, User, Admin, Subscription, Payment, Credit, Music, AI Orchestrator, Notification, Analytics) |
 | **AI Inference Backend** | Python 3.11+ + FastAPI | `services/python/` | 6 independent AI & audio processing services (AI Orchestrator, Music Generation, Vocal Separation, Voice Conversion, Audio Enhancement, Audio Processing) |
 | **Shared Packages & Contracts** | TypeScript + OpenAPI 3.1 + AsyncAPI 3.0 | `packages/`, `contracts/` | Acyclic shared types, schemas, API contracts, and versioned async event contracts |
-| **Data & Messaging** | Neon PostgreSQL + RabbitMQ / Redis + S3 / Cloudflare R2 | `infrastructure/` | Persistent relational storage (zero resets), async job queues with retry/DLQ, and audio/media object storage |
+| **Data & Messaging** | Customer Neon PostgreSQL + dedicated Admin PostgreSQL/Redis + RabbitMQ + S3/R2 | `infrastructure/` | Persistent relational storage (zero resets), isolated Admin state, async job queues with retry/DLQ, and audio/media object storage |
 
 ---
 
@@ -94,7 +94,7 @@ Every Java service is **100% standalone** (inherits `spring-boot-starter-parent`
 | `api-gateway` | `8080` | Edge routing, request authentication, rate limiting, `X-Correlation-Id`, API versioning, Strangler-Fig fallback |
 | `auth-service` | `8081` | Registration, login, sessions, password reset, MFA/2FA, token management, environment-scoped Super Admin validation |
 | `user-service` | `8082` | Customer profiles, preferences, verification, account status, lifecycle (`role="user"` only) |
-| `admin-service` | `8083` | Internal Admin accounts, roles, permissions, RBAC, immutable audit logs, Admin security (`role="admin"` only) |
+| `admin-service` | `8083` | Independent Admin accounts, roles, permissions, RBAC, MFA, sessions, access governance, and immutable audit events |
 | `subscription-service` | `8084` | Plans, pricing, active subscriptions, renewals, subscription history |
 | `payment-service` | `8085` | Payment providers, transactions, payment verification, refunds, HMAC-SHA256 webhook verification |
 | `credit-service` | `8086` | Credit balances, atomic deductions, refunds, credit packages, immutable credit ledger |
@@ -130,13 +130,13 @@ Every Python service uses the standard internal layout: `app/{api,core,schemas,s
 
 ## 5. Database Ownership
 
-MusicKH AI operates on the existing **Neon PostgreSQL** cluster initially (preserving all existing accounts and tables with **zero resets**), using Flyway (`baseline-on-migrate: true`) per Java service and clear ownership boundaries designed for future physical database separation:
+Customer services continue to preserve the existing **Neon PostgreSQL** cluster with **zero resets**. Admin uses a separate physical database and credential boundary, accepts only `ADMIN_DATABASE_JDBC_URL`, `ADMIN_DATABASE_USERNAME`, and `ADMIN_DATABASE_PASSWORD`, and fails closed when they are absent. Admin migrations are additive Flyway migrations in that dedicated database; there is no `DATABASE_URL` fallback and no Admin ownership of customer tables. Admin Redis uses `ADMIN_REDIS_URL` and is not shared:
 
 | Owning Service | Exclusive Tables |
 |---|---|
 | `auth-service` | `users`, `accounts`, `sessions` |
 | `user-service` | `user_profiles`, `abuse_reports` |
-| `admin-service` | `audit_logs`, `system_settings` |
+| `admin-service` | Dedicated Admin database: `admin_accounts`, `admin_roles`, `admin_permissions`, `admin_sessions`, `admin_mfa_factors`, `admin_invitations`, `admin_access_requests`, `admin_policies`, `admin_audit_events` |
 | `subscription-service` | `plans`, `subscriptions` |
 | `payment-service` | `payments` |
 | `credit-service` | `credits`, `credit_transactions` |

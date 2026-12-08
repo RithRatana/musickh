@@ -11,7 +11,7 @@ import {
   Lock,
   ShieldCheck,
 } from "lucide-react";
-import { apiFetch, setCsrfToken } from "@/lib/api";
+import { adminApiFetch, setCsrfToken } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await apiFetch<{
+      const res = await adminApiFetch<{
         mfa_required?: boolean;
         csrf_token?: string;
         admin?: { email: string; rbac_role: string };
@@ -82,7 +82,7 @@ export default function AdminLoginPage() {
     setErrorMsg(null);
     setRecoverySentMsg(null);
     try {
-      const res = await apiFetch<{ message: string }>("/admin/auth/recovery/request", {
+      const res = await adminApiFetch<{ message: string }>("/admin/auth/recovery/request", {
         method: "POST",
         body: JSON.stringify({ email: recoveryEmail }),
       });

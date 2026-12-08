@@ -10,3 +10,10 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+
+musickh:
+  security:
+    internal-service-token: test-internal-token
+  isolation:
+    database-name: isolated-admin-test
+    redis-url: ""

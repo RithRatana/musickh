@@ -39,7 +39,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { apiFetch, setAccessToken, setCsrfToken } from "@/lib/api";
+import { adminApiFetch, apiFetch, setAccessToken, setCsrfToken } from "@/lib/api";
 import { useI18n } from "@/i18n/I18nProvider";
 import { OFFICIAL_DOMAINS, getAppDestination, getStudioDestination } from "@/lib/site-url";
 import {
@@ -219,7 +219,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       }
     }
 
-    apiFetch<any>("/admin/auth/me")
+    adminApiFetch<any>("/admin/auth/me")
       .then((u) => {
         if (u.csrf_token) setCsrfToken(u.csrf_token);
         if (u.role !== "admin") {
@@ -303,7 +303,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
   const handleLogout = async () => {
     try {
-      await apiFetch("/admin/auth/logout", { method: "POST" });
+      await adminApiFetch("/admin/auth/logout", { method: "POST" });
     } catch {
       // ignore
     }

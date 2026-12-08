@@ -1,4 +1,38 @@
 const CONFIGURED_API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const ADMIN_JAVA_API_ENABLED = process.env.NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED === "true";
+const ADMIN_JAVA_API_BASE = process.env.NEXT_PUBLIC_ADMIN_JAVA_API_URL || "";
+
+export function isAdminJavaApiEnabled(): boolean {
+  return ADMIN_JAVA_API_ENABLED && Boolean(ADMIN_JAVA_API_BASE);
+}
+
+/**
+ * Controlled Phase 3C adapter. It is disabled by default and falls back to
+ * the existing Admin API until the Java route set passes cutover approval.
+ */
+export async function adminApiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+  if (!isAdminJavaApiEnabled()) return apiFetch<T>(path, options);
+  const headers = new Headers(options.headers || {});
+  if (!headers.has("Content-Type") && options.body !== undefined) headers.set("Content-Type", "application/json");
+  const method = (options.method || "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD" && typeof document !== "undefined") {
+    const csrf = document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith("kh_admin_csrf="))?.slice("kh_admin_csrf=".length);
+    if (csrf) headers.set("X-CSRF-Token", decodeURIComponent(csrf));
+  }
+  const response = await fetch(`${ADMIN_JAVA_API_BASE.replace(/\/$/, "")}${path}`, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.message === "string" ? body.message : `Admin API request failed (${response.status})`);
+  }
+  const csrfHeader = response.headers.get("X-CSRF-Token");
+  if (csrfHeader) setCsrfToken(csrfHeader);
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
 
 export function getApiBase(): string {
   // Always use same-origin /api/v1 (proxied via Next.js rewrites to API_INTERNAL_URL)

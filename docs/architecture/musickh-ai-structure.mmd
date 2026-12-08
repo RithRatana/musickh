@@ -54,6 +54,7 @@ flowchart TB
     subgraph INFRA["05 · SYSTEM INFRASTRUCTURE"]
         direction TB
         INF ~~~ I1["database/ (Neon PG · 38 Tables)"]
+        I1 ~~~ I1A["Dedicated Admin PG + Admin Redis (ADMIN_* only)"]
         I1 ~~~ I2["redis/ (Rate Limit & Local Queue)"]
         I2 ~~~ I3["message-broker/ (RabbitMQ + DLQ)"]
         I3 ~~~ I4["storage/ (Cloudflare R2 / S3)"]

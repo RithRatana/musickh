@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 @Service
 public class AdminRbacGovernanceService {
@@ -52,12 +54,36 @@ public class AdminRbacGovernanceService {
     @Transactional
     public AuditLogEntity recordAudit(UUID actorId, String action, String targetType, String targetId, String ip) {
         AuditLogEntity log = new AuditLogEntity();
-        log.setActorUserId(actorId);
+        log.setActorAdminId(actorId);
         log.setAction(action);
         log.setTargetType(targetType);
         log.setTargetId(targetId);
         log.setIpAddress(ip);
+        log.setEventHash(hash(actorId, action, targetType, targetId, ip, log.getCreatedAt()));
         return auditLogRepository.save(log);
+    }
+
+    /**
+     * Verifies the event's stored SHA-256 digest. This is integrity checking
+     * for an individual event, not a claim of a chained tamper-proof ledger.
+     */
+    public boolean isAuditIntegrityValid(AuditLogEntity log) {
+        if (log == null || log.getEventHash() == null) {
+            return false;
+        }
+        return log.getEventHash().equals(hash(log.getActorAdminId(), log.getAction(), log.getTargetType(),
+                log.getTargetId(), log.getIpAddress(), log.getCreatedAt()));
+    }
+
+    private String hash(UUID actorId, String action, String targetType, String targetId, String ip, java.time.Instant createdAt) {
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(String.join("|", String.valueOf(actorId), action, String.valueOf(targetType),
+                    String.valueOf(targetId), String.valueOf(ip), createdAt.toString()).getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(bytes);
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is required for audit integrity", ex);
+        }
     }
 
     @Transactional(readOnly = true)

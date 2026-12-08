@@ -13,7 +13,9 @@ public class DomainCoreService {
                 "admin-service",
                 "UP",
                 "1.0.0",
-                List.of("audit_logs", "system_settings"),
+                List.of("admin_accounts", "admin_roles", "admin_permissions", "admin_sessions",
+                        "admin_mfa_factors", "admin_invitations", "admin_access_requests", "admin_policies",
+                        "admin_audit_events"),
                 Instant.now()
         );
     }
