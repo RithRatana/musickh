@@ -453,7 +453,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             sep_res = sep_adapter.separate(normalized_wav, "demucs_htdemucs", "2stems", tmp)
 
             def _store_stem(role: str, path: Path, mime: str) -> GeneratedFile:
-                key = f"generated/{job.user_id}/song_conversion/{job.id}/{role}_{path.name}"
+                key = f"generated/{job.user_id}/song_conversion/{job.id}/{uuid.uuid4().hex[:8]}_{role}_{path.name}"
                 storage.put_file(key, path, mime)
                 gf = GeneratedFile(
                     user_id=job.user_id,
