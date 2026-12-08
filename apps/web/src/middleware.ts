@@ -53,10 +53,16 @@ async function verifySessionWithApi(
   cookieHeader: string,
   requireAdmin: boolean
 ): Promise<boolean> {
+  const configuredInternal = process.env.API_INTERNAL_URL || "";
+  const configuredPublic = process.env.NEXT_PUBLIC_API_URL || "";
+  const fallbackApi =
+    process.env.NODE_ENV === "development"
+      ? "http://127.0.0.1:8000/api/v1"
+      : "https://api.musickh.com/api/v1";
   const apiBase = (
-    process.env.API_INTERNAL_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:8000/api/v1"
+    (configuredInternal.startsWith("http") ? configuredInternal : "") ||
+    (configuredPublic.startsWith("http") ? configuredPublic : "") ||
+    fallbackApi
   ).replace(/\/$/, "");
 
   const endpoint = requireAdmin ? "/admin/auth/me" : "/auth/me";

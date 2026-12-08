@@ -1,12 +1,18 @@
 const CONFIGURED_API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 export function getApiBase(): string {
-  // On localhost / *.localhost, use same-origin /api/v1 (proxied via Next.js rewrites)
-  // so host-only HttpOnly cookies (like kh_admin_session on admin.localhost) are stored
+  // Always use same-origin /api/v1 (proxied via Next.js rewrites to API_INTERNAL_URL)
+  // on both local dev (*.localhost) and production (*.musickh.com) so host-only
+  // HttpOnly cookies (like __Host-kh_admin_session on admin.musickh.com) are stored
   // and sent cleanly to both middleware and API routes.
   if (typeof window !== "undefined") {
     const host = window.location.hostname.toLowerCase();
-    if (host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1") {
+    if (
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host === "127.0.0.1" ||
+      host.endsWith(".musickh.com")
+    ) {
       return "/api/v1";
     }
   }

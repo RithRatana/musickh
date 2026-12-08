@@ -21,8 +21,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
+    const defaultTarget =
+      process.env.NODE_ENV === "development"
+        ? "http://127.0.0.1:8000/api/v1"
+        : "https://api.musickh.com/api/v1";
     const apiTarget = (
-      process.env.API_INTERNAL_URL || "http://127.0.0.1:8000/api/v1"
+      process.env.API_INTERNAL_URL || defaultTarget
     ).replace(/\/$/, "");
     return [
       {
