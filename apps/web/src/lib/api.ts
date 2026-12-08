@@ -63,9 +63,22 @@ function localizeApiError(raw: string, status: number, locale: "en" | "km"): str
   if (lower.includes("too many requests") || status === 429) {
     return "មានសំណើច្រើនពេក។ សូមរង់ចាំបន្តិចរួចសាកល្បងម្តងទៀត។";
   }
+  if (status === 413) {
+    return "ឯកសារមានទំហំធំពេក។ សូមសាកល្បងឯកសារដែលមានទំហំតូចជាង 50MB។";
+  }
   if (status === 404) return "រកមិនឃើញទិន្នន័យដែលបានស្នើសុំទេ។";
   if (status >= 500) return `មានបញ្ហាប្រព័ន្ធម៉ាស៊ីនមេ (${status})។ សូមព្យាយាមម្តងទៀត។`;
   return raw;
+}
+
+function getDirectUploadApiBase(path: string, isFormData: boolean): string {
+  if (isFormData && !path.startsWith("/admin/") && typeof window !== "undefined") {
+    const host = window.location.hostname.toLowerCase();
+    if (host.endsWith(".musickh.com") || host === "musickh.com") {
+      return "https://api.musickh.com/api/v1";
+    }
+  }
+  return getApiBase();
 }
 
 export async function apiFetch<T = any>(
@@ -73,11 +86,14 @@ export async function apiFetch<T = any>(
   options: RequestInit = {}
 ): Promise<T> {
   const locale = getActiveLocale();
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const apiBase = getDirectUploadApiBase(path, isFormData);
+  const isCrossOriginDirect = apiBase.startsWith("https://api.musickh.com");
   const headers = new Headers(options.headers || {});
-  if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
+  if (!isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  if (!headers.has("Accept-Language")) {
+  if (!isCrossOriginDirect && !headers.has("Accept-Language")) {
     headers.set("Accept-Language", locale);
   }
   const method = (options.method || "GET").toUpperCase();
@@ -86,9 +102,10 @@ export async function apiFetch<T = any>(
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15_000);
+  const timeoutMs = isFormData ? 120_000 : 15_000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
-  const url = `${getApiBase()}${path}`;
+  const url = `${apiBase}${path}`;
   try {
     res = await fetch(url, {
       ...options,
