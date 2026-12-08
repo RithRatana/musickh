@@ -43,8 +43,10 @@ export default function RegisterPage() {
       setAccessToken("");
       if (res.csrf_token) setCsrfToken(res.csrf_token);
       pushToast(isKm ? "បង្កើតគណនីបានជោគជ័យ" : "Account created successfully", "success");
-      const rawCallback =
-        typeof window !== "undefined"
+      const isPending = res.user?.approval_status && res.user.approval_status !== "APPROVED";
+      const rawCallback = isPending
+        ? "/pending-approval"
+        : typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("callbackUrl")
           : null;
       const target = resolveSafeStudioCallback(rawCallback);

@@ -135,6 +135,7 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
         role="user",
         is_active=True,
         is_verified=False,
+        approval_status="PENDING_APPROVAL",
     )
     db.add(user)
     db.flush()
@@ -172,6 +173,7 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
             "id": str(user.id),
             "email": user.email,
             "role": user.role,
+            "approval_status": user.approval_status,
             "display_name": body.display_name.strip(),
         },
         **session_info,
@@ -206,6 +208,7 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
             "id": str(user.id),
             "email": user.email,
             "role": user.role,
+            "approval_status": getattr(user, "approval_status", "APPROVED"),
             "display_name": profile.display_name if profile else user.email,
             "preferred_language": profile.preferred_language if profile else "en",
             "preferred_theme": profile.preferred_theme if profile else "dark",

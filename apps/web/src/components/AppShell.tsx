@@ -49,6 +49,7 @@ export interface CurrentUser {
   id: string;
   email: string;
   role: string;
+  approval_status?: string;
   display_name: string;
   avatar_url?: string | null;
   credits_balance: number;
@@ -180,8 +181,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
     apiFetch<CurrentUser>("/auth/me")
       .then((u) => {
-        setUser(u);
         if (u.csrf_token) setCsrfToken(u.csrf_token);
+        if (
+          u.role === "user" &&
+          u.approval_status &&
+          u.approval_status !== "APPROVED" &&
+          pathname !== "/support"
+        ) {
+          router.replace("/pending-approval");
+          return;
+        }
+        setUser(u);
         apiFetch<{ unread_count: number; items?: Array<{ id?: string; title?: string; message?: string; body?: string; is_read?: boolean; created_at?: string }> }>("/users/notifications")
           .then((n) => {
             setUnreadCount(n.unread_count || 0);

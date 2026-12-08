@@ -33,8 +33,10 @@ export default function LoginPage() {
       setAccessToken("");
       if (res.csrf_token) setCsrfToken(res.csrf_token);
       pushToast(isKm ? "ចូលគណនីបានជោគជ័យ" : "Signed in successfully", "success");
-      const rawCallback =
-        typeof window !== "undefined"
+      const isPending = res.user?.approval_status && res.user.approval_status !== "APPROVED";
+      const rawCallback = isPending
+        ? "/pending-approval"
+        : typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("callbackUrl")
           : null;
       const target = resolveSafeStudioCallback(rawCallback);
