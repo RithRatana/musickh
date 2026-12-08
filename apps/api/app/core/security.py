@@ -165,10 +165,18 @@ def sanitize_filename(filename: str, fallback: str = "upload.bin") -> str:
     base = os.path.basename(filename or "").strip()
     if not base:
         return fallback
-    cleaned = _SAFE_FILENAME_RE.sub("_", base).strip("._")
-    if not cleaned:
+    raw_path = Path(base)
+    raw_ext = raw_path.suffix.lower()
+    raw_stem = raw_path.stem if raw_ext else base
+    clean_stem = _SAFE_FILENAME_RE.sub("_", raw_stem).strip("._")
+    clean_ext = re.sub(r"[^a-z0-9.]", "", raw_ext)
+    if clean_ext and not clean_ext.startswith("."):
+        clean_ext = f".{clean_ext}"
+    if not clean_stem and not clean_ext:
         return fallback
-    return cleaned[:120]
+    if not clean_stem:
+        clean_stem = "audio"
+    return f"{clean_stem[:100]}{clean_ext}"
 
 
 def resolve_safe_path(base_dir: str | Path, relative_path: str) -> Path:
