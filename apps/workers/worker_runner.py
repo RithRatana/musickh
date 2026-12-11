@@ -93,6 +93,17 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
             return {"status": "duplicate_or_not_queued"}
 
         if settings.ACE_STEP_API_URL.strip():
+            if settings.is_production:
+                api_url = settings.ACE_STEP_API_URL.strip().lower()
+                api_key = settings.ACE_STEP_API_KEY or ""
+                if (
+                    not api_url.startswith("https://")
+                    or "example.com" in api_url
+                    or len(api_key) < 24
+                    or "__SET_" in api_key
+                    or "change_me" in api_key.lower()
+                ):
+                    raise RuntimeError("ACE-Step production endpoint or API credentials are not securely configured.")
             adapter = ACEStepRemoteAdapter(
                 settings.ACE_STEP_API_URL,
                 settings.ACE_STEP_API_KEY,
