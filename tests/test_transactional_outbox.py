@@ -32,3 +32,31 @@ def test_terminal_dispatch_failure_marks_job_failed_and_refunds_once(monkeypatch
     assert job.status == "failed"
     assert len(calls) == 1
     assert calls[0][5] == str(job.id)
+
+
+def test_dispatcher_cycle_reports_work_and_emits_summary(monkeypatch, caplog):
+    monkeypatch.setattr(outbox, "reconcile_stale_processing_jobs", lambda: 2)
+    monkeypatch.setattr(outbox, "dispatch_pending_outbox", lambda: 3)
+
+    with caplog.at_level("INFO", logger=outbox.__name__):
+        result = outbox._run_outbox_dispatcher_cycle()
+
+    assert result == {"reconciled": 2, "delivered": 3}
+    assert "outbox_dispatcher_cycle_completed" in caplog.text
+
+
+def test_dispatcher_cycle_logs_failures_and_propagates(monkeypatch, caplog):
+    def fail_reconcile():
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(outbox, "reconcile_stale_processing_jobs", fail_reconcile)
+
+    with caplog.at_level("ERROR", logger=outbox.__name__):
+        try:
+            outbox._run_outbox_dispatcher_cycle()
+        except RuntimeError as exc:
+            assert str(exc) == "database unavailable"
+        else:
+            raise AssertionError("dispatcher cycle should propagate its failure")
+
+    assert "outbox_dispatcher_cycle_failed" in caplog.text
