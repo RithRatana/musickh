@@ -63,7 +63,7 @@ def _enqueue_committed_job(
     if not queue_result.get("enqueued") and not queue_result.get("duplicate"):
         db.refresh(job)
         job.status = "failed"
-        job.error_message = str(queue_result.get("error") or "Queue dispatch failed.")[:500]
+        job.error_message = "Queue dispatch failed; inspect server-side queue diagnostics."
         job.completed_at = datetime.now(timezone.utc)
         refund_or_grant_credits(
             db,
