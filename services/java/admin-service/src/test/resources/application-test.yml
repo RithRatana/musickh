@@ -18,5 +18,4 @@ musickh:
     database-name: isolated-admin-test
     redis-url: ""
 
-  admin:
-    mfa-encryption-key: dGVzdC1hZG1pbi1tZmEta2V5LWZvci10ZXN0cw==
+ADMIN_MFA_ENCRYPTION_KEY: dGVzdC1hZG1pbi1tZmEta2V5LWZvci10ZXN0cw==
