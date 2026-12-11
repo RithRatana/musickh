@@ -1,14 +1,15 @@
 """Create durable customer job dispatch outbox.
 
-Revision ID: 0007_transactional_outbox
-Revises: 0006_user_approval_status
+Revision ID: 0008_transactional_outbox
+Revises: 0007_user_approval_review_fields
 """
+
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision = "0007_transactional_outbox"
-down_revision = "0006_user_approval_status"
+revision = "0008_transactional_outbox"
+down_revision = "0007_user_approval_review_fields"
 branch_labels = None
 depends_on = None
 
