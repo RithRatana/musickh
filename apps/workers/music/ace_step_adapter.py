@@ -240,22 +240,35 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             if not isinstance(file_value, str) or not file_value:
                 raise RuntimeError("ACE-Step completed without an audio file URL.")
             audio_endpoint = self._audio_endpoint(file_value)
-            audio_response = client.get(
+            download_headers = (
+                {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+            )
+            with client.stream(
+                "GET",
                 f"{self.api_url}{audio_endpoint}",
-                headers={"Authorization": self._headers().get("Authorization", "")}
-                if self.api_key else {},
-            )
-            audio_response.raise_for_status()
-            audio_bytes = audio_response.content
-            if not audio_bytes or len(audio_bytes) > 250 * 1024 * 1024:
-                raise RuntimeError("ACE-Step audio output is empty or exceeds the 250 MB limit.")
-
-            mime_type = audio_response.headers.get("content-type", "audio/mpeg").split(";", 1)[0].lower()
-            extension, normalized_mime = self._AUDIO_MIME_EXTENSIONS.get(
-                mime_type, (".mp3", "audio/mpeg")
-            )
-            output_path = output_dir / f"ace_step_output{extension}"
-            output_path.write_bytes(audio_bytes)
+                headers=download_headers,
+            ) as audio_response:
+                audio_response.raise_for_status()
+                mime_type = audio_response.headers.get(
+                    "content-type", "audio/mpeg"
+                ).split(";", 1)[0].lower()
+                extension, normalized_mime = self._AUDIO_MIME_EXTENSIONS.get(
+                    mime_type, (".mp3", "audio/mpeg")
+                )
+                output_path = output_dir / f"ace_step_output{extension}"
+                downloaded_bytes = 0
+                try:
+                    with output_path.open("wb") as output_file:
+                        for chunk in audio_response.iter_bytes(chunk_size=1024 * 1024):
+                            downloaded_bytes += len(chunk)
+                            if downloaded_bytes > 250 * 1024 * 1024:
+                                raise RuntimeError("ACE-Step audio output exceeds the 250 MB limit.")
+                            output_file.write(chunk)
+                    if downloaded_bytes == 0:
+                        raise RuntimeError("ACE-Step audio output is empty.")
+                except Exception:
+                    output_path.unlink(missing_ok=True)
+                    raise
 
         metas = result_record.get("metas") or {}
         actual_duration = metas.get("duration") if isinstance(metas, dict) else None
