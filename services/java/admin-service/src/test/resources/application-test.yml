@@ -10,3 +10,7 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+
+musickh:
+  security:
+    admin-gateway-token: test-admin-gateway-token
