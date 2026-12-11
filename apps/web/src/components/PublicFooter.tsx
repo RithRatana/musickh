@@ -6,6 +6,8 @@ import Image from "next/image";
 import { ArrowUp, ChevronDown, Mail } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePublicPricingEnabled } from "@/lib/use-public-pricing";
+import styles from "./PublicFooter.module.css";
+import { localizePublicHref } from "./public-footer-navigation.mjs";
 
 interface FooterLinkItem {
   id: string;
@@ -82,11 +84,6 @@ export function PublicFooter() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const localizeHref = (href: string) => {
-    if (!isKm || !href.startsWith("/")) return href;
-    if (href === "/kh" || href.startsWith("/kh/")) return href;
-    return href === "/" ? "/kh" : `/kh${href}`;
-  };
 
   return (
     <footer
@@ -99,7 +96,7 @@ export function PublicFooter() {
           {/* Brand Info */}
           <div className="lg:col-span-4 space-y-4 lg:pr-8">
             <Link
-              href={localizeHref("/")}
+              href={localizePublicHref("/", locale)}
               className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC168C]/40"
               aria-label="MusicKH AI"
             >
@@ -145,7 +142,7 @@ export function PublicFooter() {
                   {col.items.map((item) => (
                     <li key={item.id}>
                       <Link
-                        href={localizeHref(item.href)}
+                        href={localizePublicHref(item.href, locale)}
                         className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                       >
                         {getItemLabel(item)}
@@ -186,8 +183,8 @@ export function PublicFooter() {
                       {col.items.map((item) => (
                         <li key={`mob-${item.id}`}>
                           <Link
-                            href={item.href}
-                            className="block py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                            href={localizePublicHref(item.href, locale)}
+                            className={styles.mobileLink}
                           >
                             {getItemLabel(item)}
                           </Link>
