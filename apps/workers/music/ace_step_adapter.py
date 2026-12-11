@@ -1,18 +1,21 @@
 """
-Modular AI Music Generation Adapter.
-- ACEStepRemoteAdapter: Calls a remote NVIDIA GPU worker running ACE-Step.
-- MockMusicAdapter: Local CPU / Apple Silicon M1 safe mode that synthesizes a real,
-  playable harmonic WAV/MP3 track using numpy + FFmpeg so full end-to-end workflows
-  (queue -> storage -> library -> waveform player -> download) can be tested locally.
+ACE-Step 1.5 remote inference adapter plus a development-only synthetic adapter.
+
+The remote adapter speaks the official asynchronous ACE-Step API:
+POST /release_task -> POST /query_result -> GET /v1/audio.
+It is intentionally separate from the RVC/Demucs GPU worker API.
 """
 
 from __future__ import annotations
 
+import json
+import time
 import wave
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
 
 import httpx
 import numpy as np
@@ -42,11 +45,99 @@ class MusicEngineAdapter(ABC):
 
 
 class ACEStepRemoteAdapter(MusicEngineAdapter):
-    """Remote NVIDIA GPU inference adapter for ACE-Step."""
+    """Client for the official ACE-Step 1.5 asynchronous REST API."""
 
-    def __init__(self, worker_url: str, shared_secret: str) -> None:
-        self.worker_url = worker_url.rstrip("/")
-        self.shared_secret = shared_secret
+    _AUDIO_MIME_EXTENSIONS = {
+        "audio/mpeg": (".mp3", "audio/mpeg"),
+        "audio/wav": (".wav", "audio/wav"),
+        "audio/x-wav": (".wav", "audio/wav"),
+        "audio/flac": (".flac", "audio/flac"),
+        "audio/ogg": (".ogg", "audio/ogg"),
+        "audio/aac": (".aac", "audio/aac"),
+        "application/octet-stream": (".mp3", "audio/mpeg"),
+    }
+
+    def __init__(
+        self,
+        api_url: str,
+        api_key: str,
+        *,
+        model_id: str = "acestep-v15-turbo",
+        thinking: bool = True,
+        poll_interval_seconds: float = 3.0,
+        generation_timeout_seconds: int = 840,
+        transport: Optional[httpx.BaseTransport] = None,
+    ) -> None:
+        parsed = urlsplit(api_url.strip())
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("ACE-Step API URL must be an absolute HTTP(S) URL.")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("ACE-Step API URL must not contain credentials, query, or fragment.")
+        self.api_url = api_url.rstrip("/")
+        self.api_key = api_key.strip()
+        self.model_id = model_id.strip() or "acestep-v15-turbo"
+        self.thinking = bool(thinking)
+        self.poll_interval_seconds = max(0.0, float(poll_interval_seconds))
+        self.generation_timeout_seconds = max(1, int(generation_timeout_seconds))
+        self.transport = transport
+
+    def _headers(self) -> dict[str, str]:
+        headers = {"Accept": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        return headers
+
+    @staticmethod
+    def _unwrap_response(response: httpx.Response, operation: str) -> Any:
+        response.raise_for_status()
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise RuntimeError(f"ACE-Step {operation} returned invalid JSON.") from exc
+        if not isinstance(body, dict):
+            raise RuntimeError(f"ACE-Step {operation} returned an invalid response.")
+        if body.get("error"):
+            raise RuntimeError(f"ACE-Step {operation} failed: {str(body['error'])[:300]}")
+        code = body.get("code")
+        if code is not None and str(code) not in ("0", "200"):
+            raise RuntimeError(f"ACE-Step {operation} failed with service code {code}.")
+        return body.get("data", body)
+
+    @staticmethod
+    def _task_record(data: Any, task_id: str) -> dict[str, Any]:
+        records = data if isinstance(data, list) else [data]
+        for record in records:
+            if isinstance(record, dict) and str(record.get("task_id", "")) == task_id:
+                return record
+        for record in records:
+            if isinstance(record, dict):
+                return record
+        raise RuntimeError("ACE-Step returned no task status record.")
+
+    @staticmethod
+    def _result_record(record: dict[str, Any]) -> dict[str, Any]:
+        result = record.get("result")
+        if isinstance(result, str):
+            try:
+                result = json.loads(result)
+            except ValueError as exc:
+                raise RuntimeError("ACE-Step returned malformed generation result JSON.") from exc
+        if isinstance(result, list):
+            result = result[0] if result else None
+        if not isinstance(result, dict):
+            raise RuntimeError("ACE-Step completed without an audio result.")
+        return result
+
+    @staticmethod
+    def _audio_endpoint(file_value: str) -> str:
+        parsed = urlsplit(file_value.strip())
+        # Ignore any host returned by the worker. Only call the configured
+        # ACE-Step origin and the documented audio endpoint.
+        if parsed.path != "/v1/audio" or not parsed.query:
+            raise RuntimeError("ACE-Step returned an invalid audio download location.")
+        if not any(part.startswith("path=") for part in parsed.query.split("&")):
+            raise RuntimeError("ACE-Step audio location is missing its path parameter.")
+        return f"/v1/audio?{parsed.query}"
 
     def generate(
         self,
@@ -56,29 +147,103 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         settings_json: Dict[str, Any],
         output_dir: Path,
     ) -> MusicGenResult:
-        headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
-        payload = {
-            "model": "ace-step",
+        seed = settings_json.get("seed")
+        payload: dict[str, Any] = {
             "prompt": prompt,
-            "negative_prompt": negative_prompt or "",
-            "duration_seconds": duration_seconds,
-            "bpm": settings_json.get("bpm", 110),
-            "guidance_scale": settings_json.get("guidance_scale", 7.5),
-            "seed": settings_json.get("seed"),
+            "lyrics": settings_json.get("lyrics") or "",
+            "vocal_language": settings_json.get("vocal_language") or "km",
+            "audio_duration": int(duration_seconds),
+            "audio_format": "mp3",
+            "model": self.model_id,
+            "thinking": self.thinking,
+            "inference_steps": 8,
+            "batch_size": 1,
+            "use_random_seed": seed is None,
+            "seed": int(seed) if seed is not None else -1,
+            "use_cot_caption": True,
+            "use_cot_language": True,
         }
-        with httpx.Client(timeout=600.0) as client:
-            resp = client.post(f"{self.worker_url}/infer/music", json=payload, headers=headers)
-            resp.raise_for_status()
-            out_file = output_dir / "ace_step_output.wav"
-            out_file.write_bytes(resp.content)
+        bpm = settings_json.get("bpm")
+        if bpm is not None:
+            payload["bpm"] = int(bpm)
+        if settings_json.get("guidance_scale") is not None:
+            payload["guidance_scale"] = float(settings_json["guidance_scale"])
+        if negative_prompt:
+            payload["lm_negative_prompt"] = str(negative_prompt)[:1000]
 
-        mp3_path = output_dir / "ace_step_output.mp3"
-        transcode_to_mp3(out_file, mp3_path)
+        timeout = httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0)
+        with httpx.Client(timeout=timeout, transport=self.transport) as client:
+            submit_response = client.post(
+                f"{self.api_url}/release_task",
+                json=payload,
+                headers=self._headers(),
+            )
+            submit_data = self._unwrap_response(submit_response, "task submission")
+            if not isinstance(submit_data, dict) or not submit_data.get("task_id"):
+                raise RuntimeError("ACE-Step did not return a generation task ID.")
+            task_id = str(submit_data["task_id"])
+
+            deadline = time.monotonic() + self.generation_timeout_seconds
+            result_record: Optional[dict[str, Any]] = None
+            while time.monotonic() < deadline:
+                query_response = client.post(
+                    f"{self.api_url}/query_result",
+                    json={"task_id_list": [task_id]},
+                    headers=self._headers(),
+                )
+                query_data = self._unwrap_response(query_response, "task polling")
+                record = self._task_record(query_data, task_id)
+                try:
+                    task_status = int(record.get("status", 0))
+                except (TypeError, ValueError):
+                    raise RuntimeError("ACE-Step returned an invalid task status.")
+                if task_status == 1:
+                    result_record = self._result_record(record)
+                    break
+                if task_status == 2:
+                    failure = record.get("error") or record.get("message") or record.get("result") or "generation failed"
+                    raise RuntimeError(f"ACE-Step generation failed: {str(failure)[:300]}")
+                if task_status != 0:
+                    raise RuntimeError(f"ACE-Step returned unsupported task status {task_status}.")
+                time.sleep(self.poll_interval_seconds)
+
+            if result_record is None:
+                raise TimeoutError(
+                    f"ACE-Step generation exceeded {self.generation_timeout_seconds} seconds."
+                )
+
+            file_value = result_record.get("file")
+            if not isinstance(file_value, str) or not file_value:
+                raise RuntimeError("ACE-Step completed without an audio file URL.")
+            audio_endpoint = self._audio_endpoint(file_value)
+            audio_response = client.get(
+                f"{self.api_url}{audio_endpoint}",
+                headers={"Authorization": self._headers().get("Authorization", "")}
+                if self.api_key else {},
+            )
+            audio_response.raise_for_status()
+            audio_bytes = audio_response.content
+            if not audio_bytes or len(audio_bytes) > 250 * 1024 * 1024:
+                raise RuntimeError("ACE-Step audio output is empty or exceeds the 250 MB limit.")
+
+            mime_type = audio_response.headers.get("content-type", "audio/mpeg").split(";", 1)[0].lower()
+            extension, normalized_mime = self._AUDIO_MIME_EXTENSIONS.get(
+                mime_type, (".mp3", "audio/mpeg")
+            )
+            output_path = output_dir / f"ace_step_output{extension}"
+            output_path.write_bytes(audio_bytes)
+
+        metas = result_record.get("metas") or {}
+        actual_duration = metas.get("duration") if isinstance(metas, dict) else None
+        try:
+            result_duration = float(actual_duration or duration_seconds)
+        except (TypeError, ValueError):
+            result_duration = float(duration_seconds)
         return MusicGenResult(
-            output_path=mp3_path,
-            mime_type="audio/mpeg",
-            duration_seconds=float(duration_seconds),
-            engine_used="ace-step-remote-gpu",
+            output_path=output_path,
+            mime_type=normalized_mime,
+            duration_seconds=result_duration,
+            engine_used="ace-step-1.5-remote",
         )
 
 
