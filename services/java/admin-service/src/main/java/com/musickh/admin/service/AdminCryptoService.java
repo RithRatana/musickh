@@ -17,7 +17,7 @@ public class AdminCryptoService {
     private final SecureRandom random = new SecureRandom();
     private final SecretKeySpec mfaKey;
 
-    public AdminCryptoService(@Value("${ADMIN_MFA_ENCRYPTION_KEY:}") String configuredKey) {
+    public AdminCryptoService(@Value("${musickh.admin.mfa-encryption-key:${ADMIN_MFA_ENCRYPTION_KEY:}}") String configuredKey) {
         if (configuredKey == null || configuredKey.isBlank()) {
             this.mfaKey = null;
         } else {
