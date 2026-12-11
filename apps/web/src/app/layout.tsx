@@ -89,7 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialAdminTheme = rawAdminTheme === "light" ? "light" : "dark";
   const rawWebTheme = cookieStore.get("kh_web_theme")?.value;
   const initialWebTheme = rawWebTheme === "light" ? "light" : "dark";
-  const siteUrlString = productionSiteUrl ? productionSiteUrl.toString().replace(/\/$/, "") : "https://musickh.ai";
+  const siteUrlString = productionSiteUrl ? productionSiteUrl.toString().replace(/\/$/, "") : "https://app.musickh.com";
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [

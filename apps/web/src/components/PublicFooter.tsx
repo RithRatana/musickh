@@ -186,7 +186,7 @@ export function PublicFooter() {
                       {col.items.map((item) => (
                         <li key={`mob-${item.id}`}>
                           <Link
-                            href={item.href}
+                            href={localizeHref(item.href)}
                             className="block py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                           >
                             {getItemLabel(item)}
