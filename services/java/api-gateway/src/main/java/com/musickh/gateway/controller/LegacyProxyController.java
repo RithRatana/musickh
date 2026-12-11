@@ -47,6 +47,15 @@ public class LegacyProxyController {
         boolean isMigratedJavaService = !base.equals(props.getLegacyApiBaseUrl().replaceAll("/+$", ""));
         URI targetUri = URI.create(query == null || query.isBlank() ? base + path : base + path + "?" + query);
 
+        boolean isAdminServiceRoute = path.startsWith("/api/v1/admin/");
+        String serviceToken = isAdminServiceRoute
+                ? props.getAdminGatewayInternalToken()
+                : props.getInternalServiceToken();
+        if (isMigratedJavaService && isAdminServiceRoute && (serviceToken == null || serviceToken.isBlank())) {
+            byte[] err = "{\"error\":\"admin_upstream_auth_not_configured\",\"message\":\"Dedicated gateway-to-admin-service authentication is not configured.\"}".getBytes();
+            return ResponseEntity.status(503).contentType(MediaType.APPLICATION_JSON).body(err);
+        }
+
         HttpMethod method = HttpMethod.valueOf(request.getMethod());
         try {
             var reqSpec = restClient.method(method)
@@ -58,7 +67,8 @@ public class LegacyProxyController {
                             if (!HOP_BY_HOP.contains(name.toLowerCase())
                                     && !name.equalsIgnoreCase("X-Internal-Token")
                                     && !name.equalsIgnoreCase("X-Actor-Id")
-                                    && !name.equalsIgnoreCase("X-Actor-Role")) {
+                                    && !name.equalsIgnoreCase("X-Actor-Role")
+                                    && !name.equalsIgnoreCase("X-Actor-Rbac-Role")) {
                                 var values = request.getHeaders(name);
                                 while (values.hasMoreElements()) {
                                     out.add(name, values.nextElement());
@@ -69,13 +79,17 @@ public class LegacyProxyController {
                         if (corrId != null && !corrId.isBlank()) {
                             out.set("X-Correlation-Id", corrId);
                         }
-                        if (isMigratedJavaService && props.getInternalServiceToken() != null && !props.getInternalServiceToken().isBlank()) {
-                            out.set("X-Internal-Token", props.getInternalServiceToken());
+                        if (isMigratedJavaService && serviceToken != null && !serviceToken.isBlank()) {
+                            out.set("X-Internal-Token", serviceToken);
                         }
                         Object actorId = request.getAttribute("musickh.actor.id");
                         Object actorRole = request.getAttribute("musickh.actor.role");
+                        Object actorRbacRole = request.getAttribute("musickh.actor.rbac_role");
                         if (actorId != null) out.set("X-Actor-Id", actorId.toString());
                         if (actorRole != null) out.set("X-Actor-Role", actorRole.toString());
+                        if (actorRbacRole != null && !actorRbacRole.toString().isBlank()) {
+                            out.set("X-Actor-Rbac-Role", actorRbacRole.toString());
+                        }
                         out.set("X-Forwarded-By", "musickh-api-gateway");
                     });
 
