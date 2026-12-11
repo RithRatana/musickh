@@ -27,7 +27,7 @@ export function PublicPageShell({ breadcrumbs, children }: PublicPageShellProps)
     <div className={`public-shell-layout ${styles.shell}`}>
       <LandingNavbar />
 
-      <main className={`site-container section-stack cascade-children ${styles.main}`}>
+      <main key={locale} className={`site-container section-stack cascade-children ${styles.main}`}>
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className={styles.breadcrumbs}>
             <Link href="/" className={styles.breadcrumbLink}>
