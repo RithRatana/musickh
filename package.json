@@ -16,6 +16,7 @@
     "java:test": "mvn -f services/java/pom.xml test -q",
     "java:build": "mvn -f services/java/pom.xml package -DskipTests -q",
     "isolation:check": "python3 scripts/check_service_isolation.py",
-    "python:test": "for d in services/python/*/; do (cd \"$d\" && PYTHONPATH=. ../../../apps/api/.venv/bin/pytest tests/ -q) || exit 1; done"
+    "python:test": "for d in services/python/*/; do (cd \"$d\" && PYTHONPATH=. ../../../apps/api/.venv/bin/pytest tests/ -q) || exit 1; done",
+    "web:isolation": "python3 scripts/check_frontend_surface_isolation.py"
   }
 }
