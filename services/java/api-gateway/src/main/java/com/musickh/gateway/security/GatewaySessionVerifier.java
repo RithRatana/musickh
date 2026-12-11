@@ -66,8 +66,11 @@ public class GatewaySessionVerifier {
                 JsonNode node = objectMapper.readTree(resp.getBody());
                 String userId = node.path("id").asText("");
                 String role = node.path("role").asText("").trim().toLowerCase();
+                // Older deployed Admin auth responses may not yet include rbac_role.
+                // Preserve compatibility with a least-privilege base Admin role;
+                // never infer SUPER_ADMIN from a missing field.
                 String rbacRole = adminPath
-                        ? node.path("rbac_role").asText("").trim().toLowerCase()
+                        ? (node.hasNonNull("rbac_role") ? node.path("rbac_role").asText("") : "admin").trim().toLowerCase()
                         : role;
                 String csrfToken = node.path("csrf_token").asText("");
                 if (adminPath && !"admin".equals(role)) {
