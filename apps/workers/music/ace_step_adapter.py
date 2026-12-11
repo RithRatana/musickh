@@ -182,7 +182,10 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         if settings_json.get("guidance_scale") is not None:
             payload["guidance_scale"] = float(settings_json["guidance_scale"])
         if negative_prompt:
-            payload["lm_negative_prompt"] = str(negative_prompt)[:1000]
+            if self.thinking:
+                payload["lm_negative_prompt"] = str(negative_prompt)[:1000]
+            else:
+                payload["prompt"] = f"{prompt}\nAvoid: {str(negative_prompt)[:1000]}"
 
         timeout = httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0)
         with httpx.Client(timeout=timeout, transport=self.transport) as client:
