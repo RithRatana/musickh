@@ -456,7 +456,7 @@ class SystemSetting(Base, TimestampMixin):
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
 
-class OutboxEvent(Base):
+class OutboxEvent(Base, TimestampMixin):
     """Durable dispatch intent committed atomically with a customer job."""
 
     __tablename__ = "outbox_events"
