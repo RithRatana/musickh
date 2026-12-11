@@ -92,21 +92,22 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
         if not job:
             return {"status": "duplicate_or_not_queued"}
 
-        gpu_rt = resolve_gpu_runtime(settings, db=db)
-        gpu_mgr = get_gpu_manager(settings, db=db)
-        gpu_status = gpu_mgr.ensure_worker_ready()
-        worker_url = gpu_status.worker_url or gpu_rt["worker_url"]
-
-        if not gpu_rt["use_remote"]:
-            provider_err = settings.check_ai_provider_available("ACE-Step")
-            if provider_err:
-                raise RuntimeError(provider_err)
-
-        adapter = (
-            ACEStepRemoteAdapter(worker_url, gpu_rt["shared_secret"])
-            if gpu_rt["use_remote"] and worker_url
-            else MockMusicAdapter()
-        )
+        if settings.ACE_STEP_API_URL.strip():
+            adapter = ACEStepRemoteAdapter(
+                settings.ACE_STEP_API_URL,
+                settings.ACE_STEP_API_KEY,
+                model_id=settings.ACE_STEP_MODEL_ID,
+                thinking=settings.ACE_STEP_THINKING,
+                poll_interval_seconds=settings.ACE_STEP_POLL_INTERVAL_SECONDS,
+                generation_timeout_seconds=settings.ACE_STEP_GENERATION_TIMEOUT_SECONDS,
+            )
+        elif not settings.is_production and settings.AI_MOCK_MODE:
+            adapter = MockMusicAdapter()
+        else:
+            raise RuntimeError(
+                "Real music inference is not configured. Set ACE_STEP_API_URL and ACE_STEP_API_KEY; "
+                "synthetic music fallback is disabled outside explicit development mock mode."
+            )
 
         with safe_temp_workspace("music_") as tmp:
             job.progress = 45
