@@ -111,6 +111,48 @@ def _fail_job_and_refund(db, event: OutboxEvent) -> None:
     )
 
 
+def reconcile_stale_processing_jobs(limit: int = 50) -> int:
+    """Fail and refund jobs whose RQ worker died after claiming them.
+
+    RQ job timeout is authoritative; the extra two-minute grace avoids racing
+    the worker's normal timeout/cleanup path. Jobs are not blindly re-executed
+    because external GPU/storage side effects are not exactly-once.
+    """
+    cfg = get_settings()
+    cutoff = _utcnow() - timedelta(seconds=cfg.JOB_TIMEOUT_SECONDS + 120)
+    db = SessionLocal()
+    reconciled = 0
+    try:
+        for model in (GenerationJob, ConversionJob, SeparationJob):
+            jobs = db.scalars(
+                select(model)
+                .where(
+                    model.status == "processing",
+                    model.started_at.is_not(None),
+                    model.started_at < cutoff,
+                )
+                .order_by(model.started_at)
+                .limit(limit)
+                .with_for_update(skip_locked=True)
+            ).all()
+            for job in jobs:
+                job.status = "failed"
+                job.completed_at = _utcnow()
+                job.error_message = "Worker stopped before completing this job; credits were refunded."
+                refund_or_grant_credits(
+                    db, job.user_id, job.credits_cost, "job_refund",
+                    "Refund for interrupted worker job", str(job.id),
+                )
+                reconciled += 1
+        db.commit()
+        return reconciled
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def dispatch_pending_outbox(limit: int = 25) -> int:
     """Claim a bounded batch with SKIP LOCKED so multiple dispatchers can coexist."""
     db = SessionLocal()
@@ -151,6 +193,7 @@ def run_outbox_dispatcher() -> None:
     cfg = get_settings()
     while cfg.OUTBOX_DISPATCH_ENABLED:
         try:
+            reconcile_stale_processing_jobs()
             dispatch_pending_outbox()
         except Exception:
             # Keep the dispatcher alive; application monitoring should surface DB errors.
