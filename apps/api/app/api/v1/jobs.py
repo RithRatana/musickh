@@ -23,6 +23,7 @@ from app.models.all_models import (
     UploadedFile,
     User,
     VoiceModel,
+    VoiceModelAuthorization,
 )
 from app.schemas.common import (
     BatchSubmitRequest,
@@ -207,7 +208,9 @@ def submit_rvc_job(
         raise HTTPException(status_code=404, detail="Source audio file not found.")
 
     if not body.consent_confirmed:
-        raise HTTPException(status_code=400, detail="Production artist authorization consent is required.")
+        raise HTTPException(status_code=400, detail="Explicit voice authorization confirmation is required.")
+    if not body.original_audio_rights_confirmed:
+        raise HTTPException(status_code=400, detail="Original source audio rights confirmation is required.")
     if body.reference_file_id:
         ref = db.scalar(select(UploadedFile).where(UploadedFile.id == body.reference_file_id, UploadedFile.user_id == user.id, UploadedFile.deleted_at.is_(None)))
         if not ref:
@@ -234,12 +237,28 @@ def submit_rvc_job(
         index_rate=body.index_rate,
         protect_ratio=body.protect_ratio,
         f0_method=body.f0_method,
+        voice_authorization_confirmed=True,
+        original_audio_rights_confirmed=True,
         status="queued",
         progress=0,
         credits_cost=cost,
     )
     db.add(job)
     db.flush()
+    db.add(
+        VoiceModelAuthorization(
+            user_id=user.id,
+            voice_model_id=vm.id,
+            conversion_job_id=job.id,
+            authorization_type=vm.license_type,
+            voice_rights_confirmed=True,
+            source_audio_rights_confirmed=True,
+            attestation_text=(
+                "User explicitly confirmed authorization to use the selected voice model "
+                "and rights to process the uploaded source audio."
+            ),
+        )
+    )
 
     q_res = _enqueue_committed_job(
         db,
@@ -538,7 +557,8 @@ def retry_job(
         index_rate=job.index_rate,
         protect_ratio=job.protect_ratio,
         f0_method=job.f0_method,
-        consent_confirmed=True,
+        consent_confirmed=job.voice_authorization_confirmed,
+        original_audio_rights_confirmed=job.original_audio_rights_confirmed,
         project_id=job.project_id,
     )
     return {"retried_from": str(job.id), **submit_rvc_job(req, user=user, db=db)}
