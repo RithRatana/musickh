@@ -3,7 +3,7 @@
 Status: source-level provider audit; no provider, cookie, layout, or authentication behavior changed.
 
 Inspected branch: `chore/app-public-css-modules`  
-Inspected commit: `e1869539d100a5f9fd16c3fbc938dc1b18f0694d` (targeted consumer samples; not a complete repository-wide scan)
+Inspected commit: `39ae1620c6030e70bba03ba2553587e32dd5379c` (targeted consumer samples; not a complete repository-wide scan)
 
 ## 1. Current Root Layout composition
 
@@ -130,7 +130,11 @@ GitHub code search used during this audit did not return branch-specific consume
 6. Verify Admin role/session cookies remain unchanged and never become shared customer state.
 7. Only then simplify Root Layout.
 
-## 7. Verification status
+## 7. Related CSS isolation audit
+
+See `docs/architecture/frontend-global-css-isolation-audit.md` for source evidence that broad `html.dark` selectors can cross Public, Studio and Admin DOM boundaries. Theme Provider extraction must address this risk with explicit surface scopes and host-level tests; do not treat separate Admin theme state as sufficient CSS isolation.
+
+## 8. Verification status
 
 - Source-level dependency edges: inspected.
 - Targeted consumer evidence: verified for the listed Admin, Public and Studio files above.
