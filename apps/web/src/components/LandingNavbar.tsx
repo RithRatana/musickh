@@ -611,7 +611,7 @@ export function LandingNavbar() {
               }}
               aria-label={isKm ? "ស្វែងរក" : "Search"}
               title={isKm ? "ស្វែងរក (⌘K)" : "Search (⌘K)"}
-              className="inline-flex h-10 w-10 xl:h-9 xl:w-44 2xl:w-52 xl:px-3 items-center justify-center xl:justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:bg-[#F5F5F5] hover:border-[#D4D4D8] hover:text-[#171717] transition shrink-0"
+              className="max-md:hidden inline-flex h-10 w-10 xl:h-9 xl:w-44 2xl:w-52 xl:px-3 items-center justify-center xl:justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:bg-[#F5F5F5] hover:border-[#D4D4D8] hover:text-[#171717] transition shrink-0"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Search className="h-4 w-4 shrink-0" />
@@ -637,7 +637,7 @@ export function LandingNavbar() {
                   : "Switch to Dark Mode"
               }
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="inline-flex h-10 xl:h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5] transition-colors duration-150 shrink-0"
+              className="max-md:hidden inline-flex h-10 xl:h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5] transition-colors duration-150 shrink-0"
             >
               {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -659,7 +659,7 @@ export function LandingNavbar() {
               }}
               title={isKm ? "Switch to English (/)" : "ប្ដូរទៅ ភាសាខ្មែរ (/kh)"}
               aria-label={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
-              className="inline-flex h-10 xl:h-9 w-10 xl:w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F5F5] transition-colors duration-150 shrink-0"
+              className="max-md:hidden inline-flex h-10 xl:h-9 w-10 xl:w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F5F5] transition-colors duration-150 shrink-0"
             >
               {isKm ? (
                 <svg className="h-4 w-6 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
@@ -698,7 +698,7 @@ export function LandingNavbar() {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label="Toggle menu"
+              aria-label={isKm ? "បើកម៉ឺនុយ" : "Open menu"}
               aria-expanded={mobileOpen}
               className="xl:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#171717] hover:bg-[#F5F5F5] transition shrink-0"
             >

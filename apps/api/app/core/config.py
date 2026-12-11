@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     PROVIDER_SECRETS_MASTER_KEY: str = ""
     INTERNAL_SERVICE_TOKEN: str = ""
     SMTP_HOST: str = ""
+    RESEND_API_KEY: str = ""
+    RESEND_FROM_EMAIL: str = "MusicKH AI <no-reply@musickh.com>"
+    PASSWORD_RESET_URL: str = "https://app.musickh.com/forgot-password"
 
     PYTHON_DATABASE_URL: str = ""
     DATABASE_URL: str = (

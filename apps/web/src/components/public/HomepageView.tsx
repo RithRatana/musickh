@@ -60,6 +60,12 @@ const whyItems: Array<Bilingual & { icon: typeof Sparkles }> = [
   { en: "One centralized creative workspace", km: "កន្លែងការងារច្នៃប្រឌិតកណ្ដាលមួយ", icon: CheckCircle2 },
 ];
 
+function getLocalizedPublicHref(href: string, isKm: boolean): string {
+  if (!isKm || !href.startsWith("/") || href.startsWith("//")) return href;
+  if (href === "/kh" || href.startsWith("/kh/")) return href;
+  return href === "/" ? "/kh" : `/kh${href}`;
+}
+
 function SectionHeading({ eyebrow, title, description }: { eyebrow: Bilingual; title: Bilingual; description?: Bilingual }) {
   const { locale } = useI18n();
   const isKm = locale === "km";
@@ -71,7 +77,7 @@ function ToolCard({ tool }: { tool: Tool }) {
   const isKm = locale === "km";
   const Icon = tool.icon;
   const studioToolHref = useStudioHref(tool.studioPath || "/");
-  return <article className="card-hover studio-panel flex h-full flex-col rounded-xl p-5"><div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent-pink)]"><Icon className="h-5 w-5" /></span><span className="rounded-full border border-[var(--border-subtle)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">AI</span></div><h3 className="mt-5 text-base font-semibold text-[var(--text-primary)]">{isKm ? tool.km : tool.en}</h3><p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-secondary)]">{isKm ? tool.description.km : tool.description.en}</p><div className="mt-5 flex flex-wrap items-center gap-3 text-xs font-semibold"><Link href={tool.href} className="text-[var(--accent-pink)] hover:underline">{isKm ? "ស្វែងយល់" : "Learn More"}</Link>{tool.studioPath && <Link href={studioToolHref} className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{isKm ? "សាកល្បង" : "Try Now"}<ArrowRight className="h-3.5 w-3.5" /></Link>}</div></article>;
+  return <article className="card-hover studio-panel flex h-full flex-col rounded-xl p-5"><div className="flex items-start justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent-pink)]"><Icon className="h-5 w-5" /></span><span className="rounded-full border border-[var(--border-subtle)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">AI</span></div><h3 className="mt-5 text-base font-semibold text-[var(--text-primary)]">{isKm ? tool.km : tool.en}</h3><p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-secondary)]">{isKm ? tool.description.km : tool.description.en}</p><div className="mt-5 flex flex-wrap items-center gap-3 text-xs font-semibold"><Link href={getLocalizedPublicHref(tool.href, isKm)} className="text-[var(--accent-pink)] hover:underline">{isKm ? "ស្វែងយល់" : "Learn More"}</Link>{tool.studioPath && <Link href={studioToolHref} className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{isKm ? "សាកល្បង" : "Try Now"}<ArrowRight className="h-3.5 w-3.5" /></Link>}</div></article>;
 }
 
 export function HomepageView() {
@@ -135,12 +141,12 @@ export function HomepageView() {
               : "Follow upcoming voice model releases, audio tools, and studio improvements here. Explore our current guides in the documentation hub or view transparent plans."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link href="/documentation" className="btn-secondary inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold">
+            <Link href={getLocalizedPublicHref("/documentation", isKm)} className="btn-secondary inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold">
               {isKm ? "មើលឯកសារណែនាំ" : "View Documentation"}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             {publicPricingEnabled && (
-              <Link href="/pricing" className="btn-primary inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold">
+              <Link href={getLocalizedPublicHref("/pricing", isKm)} className="btn-primary inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold">
                 {isKm ? "មើលតម្លៃកញ្ចប់" : "View Pricing"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>

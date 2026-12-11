@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -31,6 +32,7 @@ from app.schemas.common import (
     ResetPasswordRequest,
 )
 from app.services.audit import record_audit_log
+from app.services.password_reset_email import send_password_reset_email
 from app.services.integrations_vault import resolve_integration_runtime
 from app.services.google_oauth import (
     OAUTH_STATE_COOKIE,
@@ -264,7 +266,13 @@ def me(request: Request, user: User = Depends(get_current_user), db: Session = D
 @router.post("/forgot-password")
 def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
     settings = get_settings()
-    user = db.scalar(select(User).where(User.email == body.email.lower().strip(), User.deleted_at.is_(None)))
+    user = db.scalar(
+        select(User).where(
+            User.email == body.email.lower().strip(),
+            User.role == "user",
+            User.deleted_at.is_(None),
+        )
+    )
     dev_token = None
     if user:
         raw_token = secrets.token_urlsafe(32)
@@ -273,6 +281,19 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
         db.commit()
         if settings.APP_ENV == "development":
             dev_token = raw_token
+        else:
+            try:
+                reset_url = f"{settings.PASSWORD_RESET_URL}#{urlencode({'token': raw_token})}"
+                send_password_reset_email(
+                    to_email=user.email,
+                    reset_url=reset_url,
+                    settings=settings,
+                )
+            except Exception:
+                logging.getLogger(__name__).exception("Password reset email delivery failed.")
+                user.reset_token_hash = None
+                user.reset_token_expires_at = None
+                db.commit()
     resp = {"message": "If that email exists, password reset instructions have been generated."}
     if dev_token:
         resp["dev_reset_token"] = dev_token
@@ -282,7 +303,15 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
 @router.post("/reset-password")
 def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     token_hash = hash_token(body.token)
-    user = db.scalar(select(User).where(User.reset_token_hash == token_hash, User.deleted_at.is_(None)))
+    user = db.scalar(
+        select(User)
+        .where(
+            User.reset_token_hash == token_hash,
+            User.role == "user",
+            User.deleted_at.is_(None),
+        )
+        .with_for_update()
+    )
     if not user or not user.reset_token_expires_at or user.reset_token_expires_at < datetime.now(timezone.utc):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token.")
     user.password_hash = hash_password(body.new_password)

@@ -2096,3 +2096,81 @@ a.rounded-full.btn-secondary {
   background-color: #23232e !important;
   border: 1px solid #3f3f50;
 }
+
+
+/* Public website: calm, sequential top-to-bottom entrance on every viewport. */
+.public-shell-layout > header,
+.public-shell-layout > footer {
+  animation: dropCascade 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.public-shell-layout > footer { animation-delay: 360ms; }
+
+.public-shell-layout main.cascade-children > *,
+.public-shell-layout main > section {
+  animation: dropCascade 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+.public-shell-layout main.cascade-children > :nth-child(1),
+.public-shell-layout main > section:nth-child(1) { animation-delay: 70ms; }
+.public-shell-layout main.cascade-children > :nth-child(2),
+.public-shell-layout main > section:nth-child(2) { animation-delay: 140ms; }
+.public-shell-layout main.cascade-children > :nth-child(3),
+.public-shell-layout main > section:nth-child(3) { animation-delay: 210ms; }
+.public-shell-layout main.cascade-children > :nth-child(4),
+.public-shell-layout main > section:nth-child(4) { animation-delay: 280ms; }
+.public-shell-layout main.cascade-children > :nth-child(5),
+.public-shell-layout main > section:nth-child(5) { animation-delay: 350ms; }
+.public-shell-layout main.cascade-children > :nth-child(6),
+.public-shell-layout main > section:nth-child(6) { animation-delay: 420ms; }
+.public-shell-layout main.cascade-children > :nth-child(7),
+.public-shell-layout main > section:nth-child(7) { animation-delay: 490ms; }
+.public-shell-layout main.cascade-children > :nth-child(n + 8) { animation-delay: 560ms; }
+
+.public-shell-layout main .cascade-drop > *,
+.public-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > article,
+.public-shell-layout main .grid:not(.cascade-drop) > button[class*="rounded-"] {
+  animation: dropCascade 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+.public-shell-layout main .cascade-drop > :nth-child(1),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(1) { animation-delay: 80ms; }
+.public-shell-layout main .cascade-drop > :nth-child(2),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(2) { animation-delay: 150ms; }
+.public-shell-layout main .cascade-drop > :nth-child(3),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(3) { animation-delay: 220ms; }
+.public-shell-layout main .cascade-drop > :nth-child(4),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(4) { animation-delay: 290ms; }
+.public-shell-layout main .cascade-drop > :nth-child(5),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(5) { animation-delay: 360ms; }
+.public-shell-layout main .cascade-drop > :nth-child(6),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(6) { animation-delay: 430ms; }
+.public-shell-layout main .cascade-drop > :nth-child(n + 7),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(n + 7) { animation-delay: 500ms; }
+
+@media (max-width: 767px) {
+  .public-shell-layout main.cascade-children > *,
+  .public-shell-layout main > section { animation-duration: 560ms; }
+  .public-shell-layout main .cascade-drop > *,
+  .public-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+  .public-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+  .public-shell-layout main .grid:not(.cascade-drop) > article {
+    animation-duration: 540ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-shell-layout > header,
+  .public-shell-layout > main,
+  .public-shell-layout > footer,
+  .public-shell-layout main *,
+  .public-shell-layout main *::before,
+  .public-shell-layout main *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
