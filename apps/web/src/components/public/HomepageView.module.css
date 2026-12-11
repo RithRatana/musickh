@@ -1,0 +1,17 @@
+.page {
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.main {
+  padding-top: 104px;
+  padding-bottom: 4rem;
+}
+
+@media (min-width: 640px) {
+  .main {
+    padding-top: 120px;
+  }
+}
