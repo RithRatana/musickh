@@ -36,17 +36,9 @@ def upgrade() -> None:
     op.create_index("ix_outbox_dispatch", "outbox_events", ["status", "available_at", "locked_until"])
     op.create_index("ix_outbox_events_job_id", "outbox_events", ["job_id"])
     op.create_index("ix_outbox_events_status", "outbox_events", ["status"])
-    op.create_index(
-        "uq_credit_job_refund_reference",
-        "credit_transactions",
-        ["reference_id"],
-        unique=True,
-        postgresql_where=sa.text("tx_type = 'job_refund' AND reference_id IS NOT NULL"),
-    )
 
 
 def downgrade() -> None:
-    op.drop_index("uq_credit_job_refund_reference", table_name="credit_transactions")
     op.drop_index("ix_outbox_events_status", table_name="outbox_events")
     op.drop_index("ix_outbox_events_job_id", table_name="outbox_events")
     op.drop_index("ix_outbox_dispatch", table_name="outbox_events")
