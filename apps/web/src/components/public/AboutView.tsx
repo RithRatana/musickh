@@ -59,14 +59,14 @@ export function AboutView() {
       title: isKm ? "ប្រព័ន្ធដំណើរការ AI ដាច់ដោយឡែក" : "Isolated AI & Audio Processing",
       desc: isKm
         ? "ការងារដំណើរការ AI និង GPU ត្រូវបានបំបែកដាច់ពីវេបសាយ ដើម្បីធានាល្បឿន ស្ថិរភាព និងសុវត្ថិភាពខ្ពស់។"
-        : "AI model inference and audio DSP run in isolated asynchronous worker pipelines so the web experience stays fast and reliable.",
+        : "The platform is designed to separate web requests from resource-intensive audio jobs where processing workers are enabled; actual availability depends on configured services.",
     },
     {
       icon: Lock,
       title: isKm ? "ការការពារគណនី និងទិន្នន័យ" : "Strict Account & Workspace Security",
       desc: isKm
         ? "បំបែកដាច់រវាងវេបសាយសាធារណៈ Studio អ្នកប្រើប្រាស់ និងប្រព័ន្ធគ្រប់គ្រង ជាមួយការអ៊ិនគ្រីប និងការត្រួតពិនិត្យសិទ្ធិ។"
-        : "Public pages, authenticated Studio workspaces, and internal operations are strictly separated with server-enforced access control.",
+        : "Public pages, authenticated Studio workspaces, and internal operations are designed as separate areas with access controls based on account roles and sessions.",
     },
     {
       icon: Globe,
@@ -77,10 +77,10 @@ export function AboutView() {
     },
     {
       icon: ShieldCheck,
-      title: isKm ? "ភាពស្មោះត្រង់ និងតម្លាភាព" : "Transparent System Operations",
+      title: isKm ? "ភាពស្មោះត្រង់ និងតម្លាភាព" : "Clear Service Information",
       desc: isKm
-        ? "បង្ហាញស្ថានភាពឧបករណ៍ និងការបង្វិលក្រេឌីតស្វ័យប្រវត្តិពេលការងារបរាជ័យ ដោយមិនលាក់បាំង។"
-        : "Honest tool availability reporting, clear audit trails, and automatic credit refunds whenever a processing job fails.",
+        ? "បង្ហាញព័ត៌មានអំពីស្ថានភាពមុខងារ និងផ្ដល់ផ្លូវទាក់ទងជំនួយ ប្រសិនបើការងារមានបញ្ហា។"
+        : "Clear feature-availability information and a support path when a processing job encounters a problem.",
     },
   ];
 
@@ -95,8 +95,8 @@ export function AboutView() {
       ? "ឯកសារអូឌីយ៉ូ និងគម្រោងរបស់អ្នកប្រើប្រាស់ត្រូវបានរក្សាទុកជាឯកជនក្នុងគណនីផ្ទាល់ខ្លួន។"
       : "User audio uploads and generated tracks stay private to your own Studio library by default.",
     isKm
-      ? "មានប្រព័ន្ធរាយការណ៍ការបំពាន និងក្រុមការងារត្រួតពិនិត្យដើម្បីការពារសហគមន៍។"
-      : "Dedicated moderation and abuse reporting workflows to keep the creator community safe.",
+      ? "លើកទឹកចិត្តឱ្យរាយការណ៍មាតិកាដែលសង្ស័យថាបំពាន ដើម្បីឱ្យមានការពិនិត្យតាមព័ត៌មានដែលបានផ្ដល់។"
+      : "Users can report suspected violations for review based on the information provided.",
   ];
 
   return (
