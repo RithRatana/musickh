@@ -72,22 +72,31 @@ function isLocalHost(hostname: string): boolean {
  * Prefers NEXT_PUBLIC_APP_URL (https://app.musickh.com), falling back to FRONTEND_URL.
  */
 export function getProductionSiteUrl(): URL | undefined {
-  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.FRONTEND_URL;
-  if (!configuredUrl) return undefined;
+  const configuredUrls = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.FRONTEND_URL,
+    OFFICIAL_DOMAINS.app,
+  ];
 
-  try {
-    const url = new URL(configuredUrl);
-    const hostname = url.hostname.toLowerCase();
-    const isPlaceholderDomain =
-      hostname === "example.com" || hostname.endsWith(".example.com");
+  for (const configuredUrl of configuredUrls) {
+    if (!configuredUrl) continue;
 
-    if (url.protocol !== "https:" || isLocalHost(hostname) || isPlaceholderDomain) {
-      return undefined;
+    try {
+      const url = new URL(configuredUrl);
+      const hostname = url.hostname.toLowerCase();
+      const isPlaceholderDomain =
+        hostname === "example.com" || hostname.endsWith(".example.com");
+
+      if (url.protocol !== "https:" || isLocalHost(hostname) || isPlaceholderDomain) {
+        continue;
+      }
+      return new URL("/", url);
+    } catch {
+      // Ignore an invalid optional override and try the next canonical source.
     }
-    return new URL("/", url);
-  } catch {
-    return undefined;
   }
+
+  return undefined;
 }
 
 /**
