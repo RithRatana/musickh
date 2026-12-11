@@ -15,6 +15,7 @@ public class GatewaySessionVerifier {
             int statusCode,
             String userId,
             String role,
+            String rbacRole,
             String csrfToken,
             String errorMessage
     ) {}
@@ -64,19 +65,25 @@ public class GatewaySessionVerifier {
             if (code == 200 && resp.getBody() != null) {
                 JsonNode node = objectMapper.readTree(resp.getBody());
                 String userId = node.path("id").asText("");
-                String role = node.path("role").asText("");
+                String role = node.path("role").asText("").trim().toLowerCase();
+                String rbacRole = adminPath
+                        ? node.path("rbac_role").asText("").trim().toLowerCase()
+                        : role;
                 String csrfToken = node.path("csrf_token").asText("");
-                if (adminPath && !"admin".equalsIgnoreCase(role)) {
-                    return new SessionVerificationResult(false, 403, userId, role, "", "Administrator privileges required.");
+                if (adminPath && !"admin".equals(role)) {
+                    return new SessionVerificationResult(false, 403, userId, role, rbacRole, "", "Administrator privileges required.");
                 }
-                return new SessionVerificationResult(true, 200, userId, role, csrfToken, null);
+                if (adminPath && (userId.isBlank() || !rbacRole.matches("[a-z][a-z0-9_-]{0,63}"))) {
+                    return new SessionVerificationResult(false, 403, userId, role, rbacRole, "", "Verified administrator identity or RBAC role is missing.");
+                }
+                return new SessionVerificationResult(true, 200, userId, role, rbacRole, csrfToken, null);
             }
             if (code == 403) {
-                return new SessionVerificationResult(false, 403, "", "", "", "Forbidden: insufficient role or scope.");
+                return new SessionVerificationResult(false, 403, "", "", "", "", "Forbidden: insufficient role or scope.");
             }
-            return new SessionVerificationResult(false, 401, "", "", "", "Invalid or expired session.");
+            return new SessionVerificationResult(false, 401, "", "", "", "", "Invalid or expired session.");
         } catch (Exception e) {
-            return new SessionVerificationResult(false, 503, "", "", "", "Session verification service unavailable.");
+            return new SessionVerificationResult(false, 503, "", "", "", "", "Session verification service unavailable.");
         }
     }
 }
