@@ -7,7 +7,7 @@ import { I18nProvider, type Locale } from "@/i18n/I18nProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 import { PlayerProvider } from "@/components/AudioPlayer";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
-import { getProductionSiteUrl } from "@/lib/site-url";
+import { getProductionSiteUrl, OFFICIAL_DOMAINS } from "@/lib/site-url";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -32,7 +32,8 @@ const description =
 const productionSiteUrl = getProductionSiteUrl();
 
 export const metadata: Metadata = {
-  ...(productionSiteUrl ? { metadataBase: productionSiteUrl } : {}),
+  metadataBase: productionSiteUrl ?? new URL(OFFICIAL_DOMAINS.app),
+  alternates: { canonical: "/" },
   title: {
     default: title,
     template: "%s | MusicKH AI",
@@ -89,7 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialAdminTheme = rawAdminTheme === "light" ? "light" : "dark";
   const rawWebTheme = cookieStore.get("kh_web_theme")?.value;
   const initialWebTheme = rawWebTheme === "light" ? "light" : "dark";
-  const siteUrlString = productionSiteUrl ? productionSiteUrl.toString().replace(/\/$/, "") : "https://musickh.ai";
+  const siteUrlString = (productionSiteUrl ?? new URL(OFFICIAL_DOMAINS.app)).toString().replace(/\/$/, "");
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
