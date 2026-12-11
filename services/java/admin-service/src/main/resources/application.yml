@@ -5,9 +5,11 @@ spring:
   application:
     name: admin-service
   datasource:
-    url: ${JAVA_DATABASE_JDBC_URL:${DATABASE_URL}}
-    username: ${JAVA_DATABASE_USERNAME:${DATABASE_USERNAME}}
-    password: ${JAVA_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
+    # Admin must never fall back to the shared/customer DATABASE_URL.
+    # Missing dedicated credentials intentionally prevent application startup.
+    url: ${JAVA_DATABASE_JDBC_URL}
+    username: ${JAVA_DATABASE_USERNAME}
+    password: ${JAVA_DATABASE_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:5}
       minimum-idle: 1
@@ -27,7 +29,8 @@ spring:
 
 musickh:
   security:
-    internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+    # A missing token is a configuration error; it must not silently disable gateway authentication.
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN}
 
 management:
   endpoints:
