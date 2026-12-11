@@ -7,6 +7,8 @@
 
 .footerLink {
   color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   transition: color 160ms ease-out;
 }
 
