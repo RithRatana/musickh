@@ -5,7 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch, setAccessToken, setCsrfToken } from "@/lib/api";
-import { resolveSafeStudioCallback } from "@/lib/site-url";
+import { getAppDestination, resolveSafeStudioCallback } from "@/lib/site-url";
 import { useToast } from "@/components/ToastProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -49,7 +49,9 @@ export default function RegisterPage() {
         : typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("callbackUrl")
           : null;
-      const target = resolveSafeStudioCallback(rawCallback);
+      const target = isPending
+        ? getAppDestination("/pending-approval")
+        : resolveSafeStudioCallback(rawCallback);
       if (target.startsWith("http")) {
         window.location.replace(target);
       } else {
