@@ -24,6 +24,7 @@ const PUBLIC_PATHS: Array<{
   { path: "/music-cover-generator", changeFrequency: "weekly", priority: 0.8 },
   { path: "/voice-studio", changeFrequency: "weekly", priority: 0.9 },
   { path: "/voice-studio/convert", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/voice-conversion", changeFrequency: "weekly", priority: 0.8 },
   { path: "/voice-studio/models", changeFrequency: "weekly", priority: 0.8 },
   { path: "/voice-cloning", changeFrequency: "weekly", priority: 0.8 },
   { path: "/text-to-speech", changeFrequency: "weekly", priority: 0.8 },
