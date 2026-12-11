@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SURFACES = ROOT / "apps" / "web" / "src" / "surfaces"
 OWNERS = ("public", "studio", "admin", "shared")
 IMPORT_RE = re.compile(
-    r"""(?:from\s*|import\s*\()\s*["']([^"']+)["']""",
+    r"""(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']""",
     re.MULTILINE,
 )
 
@@ -24,10 +24,18 @@ def owner_of(path: Path) -> str:
     return path.relative_to(SURFACES).parts[0]
 
 
-def imported_surface(specifier: str) -> str | None:
+def imported_surface(specifier: str, source: Path) -> str | None:
     normalized = specifier.replace("\\", "/")
-    match = re.match(r"^(?:@/surfaces/|(?:\.\./)+surfaces/)(public|studio|admin|shared)(?:/|$)", normalized)
-    return match.group(1) if match else None
+    alias = re.match(r"^@/surfaces/(public|studio|admin|shared)(?:/|$)", normalized)
+    if alias:
+        return alias.group(1)
+    if normalized.startswith("."):
+        target = (source.parent / normalized).resolve()
+        try:
+            return target.relative_to(SURFACES.resolve()).parts[0]
+        except (ValueError, IndexError):
+            return None
+    return None
 
 
 def check() -> list[str]:
@@ -49,7 +57,7 @@ def check() -> list[str]:
         owner = owner_of(source)
         text = source.read_text(encoding="utf-8")
         for specifier in IMPORT_RE.findall(text):
-            target = imported_surface(specifier)
+            target = imported_surface(specifier, source)
             if not target:
                 continue
             forbidden = (owner == "shared" and target != "shared") or (owner != "shared" and target not in {owner, "shared"})
