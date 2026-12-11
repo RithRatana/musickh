@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
@@ -17,9 +17,21 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<"request" | "confirm">("request");
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
+  const [tokenFromLink, setTokenFromLink] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const resetToken = params.get("token");
+    if (resetToken) {
+      setToken(resetToken);
+      setTokenFromLink(true);
+      setStep("confirm");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
 
   const requestReset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,9 +43,14 @@ export default function ForgotPasswordPage() {
       });
       if (res.dev_reset_token) {
         setToken(res.dev_reset_token);
+        setStep("confirm");
       }
-      pushToast(isKm ? "បានផ្ញើកូដកំណត់ពាក្យសម្ងាត់ឡើងវិញ" : res.message, "info");
-      setStep("confirm");
+      pushToast(
+        isKm
+          ? "ប្រសិនបើអ៊ីមែលនេះមានគណនី សូមពិនិត្យ Inbox របស់អ្នក ដើម្បីទទួលតំណកំណត់ពាក្យសម្ងាត់ឡើងវិញ។"
+          : "If an account exists for this email, check your inbox for a password reset link.",
+        "info",
+      );
     } catch (err: any) {
       pushToast(err.message || (isKm ? "សំណើបរាជ័យ" : "Request failed"), "error");
     } finally {
@@ -79,8 +96,8 @@ export default function ForgotPasswordPage() {
           </h1>
           <p className="text-xs text-[#737373] mt-1">
             {step === "request"
-              ? isKm ? "បញ្ចូលអ៊ីមែលគណនីរបស់អ្នក ដើម្បីទទួលកូដកំណត់ឡើងវិញ" : "Enter your email to receive a reset token"
-              : isKm ? "បញ្ចូលកូដ និងពាក្យសម្ងាត់ថ្មីរបស់អ្នក" : "Enter your reset token and new password"}
+              ? isKm ? "បញ្ចូលអ៊ីមែលគណនីរបស់អ្នក ដើម្បីទទួលតំណកំណត់ពាក្យសម្ងាត់ឡើងវិញ" : "Enter your email to receive a secure reset link"
+              : isKm ? (tokenFromLink ? "បញ្ចូលពាក្យសម្ងាត់ថ្មីរបស់អ្នក" : "បញ្ចូលកូដ និងពាក្យសម្ងាត់ថ្មីរបស់អ្នក") : (tokenFromLink ? "Enter your new password" : "Enter your reset token and new password")}
           </p>
         </div>
 
@@ -106,24 +123,26 @@ export default function ForgotPasswordPage() {
             >
               {loading
                 ? isKm ? "កំពុងផ្ញើ..." : "Sending..."
-                : isKm ? "ស្នើសុំកូដកំណត់ឡើងវិញ" : "Request Reset Token"}
+                : isKm ? "ផ្ញើតំណកំណត់ឡើងវិញ" : "Send Reset Link"}
             </button>
           </form>
         ) : (
           <form onSubmit={confirmReset} className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-[#737373] mb-1">
-                {isKm ? "កូដកំណត់ឡើងវិញ" : "Reset Token"}
-              </label>
-              <input
-                type="text"
-                required
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder={isKm ? "បញ្ចូលកូដ" : "Reset token"}
-                className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
-              />
-            </div>
+            {!tokenFromLink && (
+              <div>
+                <label className="block text-xs font-medium text-[#737373] mb-1">
+                  {isKm ? "កូដកំណត់ឡើងវិញ" : "Reset Token"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder={isKm ? "បញ្ចូលកូដ" : "Reset token"}
+                  className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-[#737373] mb-1">
                 {isKm ? "ពាក្យសម្ងាត់ថ្មី" : "New Password"}
