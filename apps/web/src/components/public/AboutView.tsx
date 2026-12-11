@@ -294,7 +294,59 @@ export function AboutView() {
         </ul>
       </section>
 
-      {/* 6. Contact & Closing CTA */}
+            {/* 6. How creators use MusicKH AI */}
+      <section className="space-y-6">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EC168C]">{isKm ? "របៀបប្រើប្រាស់" : "How It Works"}</p>
+          <h2 className="fluid-h2 font-bold text-[var(--text-primary)]">{isKm ? "ពីគំនិតដំបូង ទៅជាស្នាដៃសំឡេងរបស់អ្នក" : "Move from an idea to your own audio creation"}</h2>
+          <p className="text-sm leading-7 text-[var(--text-secondary)]">
+            {isKm ? "MusicKH AI ត្រូវបានរៀបចំជាលំហូរការងារងាយយល់ ដោយអ្នកអាចជ្រើសរើសឧបករណ៍តាមគោលបំណង ហើយត្រួតពិនិត្យលទ្ធផលមុនយកទៅប្រើប្រាស់។" : "MusicKH AI is organized around clear creative workflows. Choose a tool for your goal, provide material you have the right to use, and review the result before using it."}
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            { number: "01", title: isKm ? "ស្វែងរកឧបករណ៍" : "Choose a workflow", description: isKm ? "ស្វែងយល់ពី Music Generation, Voice និង Audio Tools ដើម្បីជ្រើសរើសមុខងារដែលសមស្របនឹងគម្រោងរបស់អ្នក។" : "Explore music generation, voice, and audio tools to find the workflow that fits your project." },
+            { number: "02", title: isKm ? "ធ្វើការនៅ Studio" : "Create in Studio", description: isKm ? "បើក Studio ហើយផ្ដល់ Prompt ឬឯកសារដែលចាំបាច់ ដោយគោរពសិទ្ធិ និងការយល់ព្រមរបស់ម្ចាស់មាតិកា។" : "Open Studio and provide the prompts or source files required, respecting the rights and consent of content owners." },
+            { number: "03", title: isKm ? "ស្ដាប់ និងពិនិត្យលទ្ធផល" : "Review your result", description: isKm ? "ស្ដាប់ ពិនិត្យគុណភាព និងសិទ្ធិប្រើប្រាស់ មុនពេលទាញយក ចែករំលែក ឬបោះពុម្ពផ្សាយ។" : "Listen, check quality and usage rights, and make sure the result is suitable before downloading or publishing it." },
+          ].map((step) => (
+            <article key={step.number} className="studio-panel rounded-xl p-6 space-y-3">
+              <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-2 text-xs font-bold text-[#EC168C]">{step.number}</span>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">{step.title}</h3>
+              <p className="text-sm leading-7 text-[var(--text-secondary)]">{step.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 7. Principles and transparent availability */}
+      <section className="grid gap-5 lg:grid-cols-2">
+        <article className="studio-panel rounded-xl p-6 sm:p-8 space-y-4">
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">{isKm ? "គោលការណ៍ដែលយើងប្រកាន់ខ្ជាប់" : "Principles We Work By"}</h2>
+          <ul className="space-y-3 text-sm leading-7 text-[var(--text-secondary)]">
+            {[
+              isKm ? "ភាពច្នៃប្រឌិត៖ ផ្ដល់ឧបករណ៍ជួយបម្លែងគំនិតទៅជាការងារសំឡេង។" : "Creativity: provide tools that help turn ideas into audio work.",
+              isKm ? "ការយល់ព្រម៖ មិនគាំទ្រការប្រើសំឡេង ឬមាតិកាដែលគ្មានសិទ្ធិ។" : "Consent: do not misuse voices or content without authorization.",
+              isKm ? "ភាពច្បាស់លាស់៖ បញ្ជាក់ថាមុខងារខ្លះអាចមានកម្រិត ឬមិនទាន់បើក។" : "Clarity: communicate when a feature is limited or not yet available.",
+              isKm ? "ការទទួលខុសត្រូវ៖ អ្នកបង្កើតត្រូវពិនិត្យលទ្ធផលមុនប្រើប្រាស់។" : "Responsibility: creators review outputs before putting them to use.",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#EC168C]" /><span>{item}</span></li>
+            ))}
+          </ul>
+        </article>
+        <article className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 sm:p-8 space-y-3">
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">{isKm ? "ភាពអាចប្រើប្រាស់បាន និងតម្លាភាព" : "Availability & Transparency"}</h2>
+          <p className="text-sm leading-7 text-[var(--text-secondary)]">
+            {isKm ? "មុខងារ AI អាចអាស្រ័យលើស្ថានភាពប្រព័ន្ធ ម៉ូដែល និងការថែទាំ។ មុខងារដែលបង្ហាញនៅលើគេហទំព័រមិនមានន័យថាគ្រប់មុខងារដំណើរការគ្រប់ពេល ឬធានាលទ្ធផលដូចគ្នាទេ។ សូមពិនិត្យស្ថានភាព និងការណែនាំនៅក្នុង Studio មុនចាប់ផ្ដើមការងារ។" : "AI features may depend on system status, model availability, and maintenance. A feature listed on the website is not a promise of uninterrupted availability or identical results every time. Check the status and guidance in Studio before starting a job."}
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Link href="/terms" className="text-xs font-semibold text-[#EC168C] hover:underline">{isKm ? "អានលក្ខខណ្ឌប្រើប្រាស់" : "Read the Terms"}</Link>
+            <span className="text-[var(--text-muted)]">·</span>
+            <Link href="/help" className="text-xs font-semibold text-[#EC168C] hover:underline">{isKm ? "មជ្ឈមណ្ឌលជំនួយ" : "Help Center"}</Link>
+          </div>
+        </article>
+      </section>
+
+      {/* 8. Contact & Closing CTA */}
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-6 py-12 text-center sm:px-12 space-y-5">
         <h2 className="fluid-cta-title font-bold text-[var(--text-primary)]">
           {isKm ? "មានសំណួរ ឬចង់សហការជាមួយ MusicKH AI?" : "Have questions or want to collaborate?"}
