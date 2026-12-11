@@ -121,3 +121,27 @@ These are database-recorded checksums, not source verification. The repository m
 5. Implement and test the complete Java Admin account, session, MFA, recovery, and RBAC lifecycle before enabling any Admin auth or routing cutover.
 6. Reconcile Phase A / B against current Main and pass fresh CI.
 7. Verify staging deployment, gateway reachability, backup/restore, canary, monitoring, and rollback before any production routing change.
+
+
+## Phase B.5 — Java Admin migration and persistence source audit (2026-12-12)
+
+Read-only inspection of the current Main source confirms additional blockers:
+
+### Migration source mismatch
+
+- Admin Service V1 source is a no-op `SELECT 1` baseline and its comment explicitly describes preserving 39 existing tables, including `alembic_version` at `0005_scoped_identities`. That is not evidence of a dedicated Admin schema baseline; the comment describes the legacy Python-domain schema shape.
+- V2 creates `studio_control_plane_configs` and `studio_control_plane_versions`.
+- V3 creates `studio_navigation_items` and `studio_navigation_versions`.
+- These V1–V3 files do not explain the dedicated Admin identity schema recorded in Production Flyway history V4–V8. GitHub path history for the expected V4–V8 filenames returns no commits; only the migration directory's initial repository commit is present.
+- Consequently, no V4–V8 SQL source can currently be recovered from the inspected Git repository history. The DB history's script names and integer checksums are insufficient to reconstruct authoritative migration SQL.
+
+### Persistence and audit implementation mismatch
+
+- `AuditLogEntity` maps `audit_logs` and `actor_user_id`, with no `event_hash`, `correlation_id`, `outcome`, or `metadata_json` fields.
+- `AuditLogRepository` extends `JpaRepository`, exposing generic persistence operations that are incompatible with the database's append-only audit contract unless carefully restricted; the live table has a trigger rejecting UPDATE and DELETE.
+- `AdminGovernanceController` exposes a `Page<AuditLogEntity>` directly and has no explicit DTO compatibility layer in the inspected controller.
+- The Main Admin datasource still falls back to generic DATABASE_URL / DATABASE_USERNAME / DATABASE_PASSWORD. Flyway is enabled with baseline-on-migrate=true and baseline-version=0. This must be reviewed against the real schema provenance and must not be run against an unverified target.
+
+### Phase B.5 decision
+
+Do not write guessed V4–V8 migrations, do not remap the audit entity yet, and do not enable Hibernate/Flyway against Production. The next safe implementation work is to define Java domain interfaces and test contracts independently of the live schema, then implement repositories only after the authoritative migration source, hash algorithm, and exact Admin schema contract have been recovered. Existing Admin Production data and audit records must remain untouched.
