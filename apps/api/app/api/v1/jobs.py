@@ -89,6 +89,24 @@ def _enforce_ai_provider_ready(db: Session, service_name: str) -> str:
     return settings.ai_execution_mode
 
 
+def _enforce_music_inference_ready() -> str:
+    """Music generation uses its own ACE-Step 1.5 service, not the RVC/Demucs worker."""
+    settings = get_settings()
+    if settings.ACE_STEP_API_URL.strip():
+        if settings.is_production and not settings.ACE_STEP_API_KEY.strip():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="ACE-Step API authentication is not configured.",
+            )
+        return "remote_ace_step"
+    if not settings.is_production and settings.AI_MOCK_MODE:
+        return "mock_dev"
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Real music generation is unavailable: configure the dedicated ACE_STEP_API_URL and ACE_STEP_API_KEY service.",
+    )
+
+
 @router.post("/music", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(verify_csrf)])
 def submit_music_job(
     body: MusicGenerateRequest,
@@ -99,7 +117,7 @@ def submit_music_job(
     # Availability is checked before provider selection so Coming Soon remains
     # the authoritative response even when an AI provider is not configured.
     enforce_studio_tool_policy(db, "ai_music_generator")
-    execution_mode = _enforce_ai_provider_ready(db, "AI MusicKH Generator")
+    execution_mode = _enforce_music_inference_ready()
 
     # Server-side authorization & capability check (never trust frontend visibility)
     try:
@@ -107,6 +125,7 @@ def submit_music_job(
             db,
             requested_slug=body.music_engine,
             instrumental=body.instrumental,
+            language=body.vocal_language.lower(),
             duration_seconds=body.duration_seconds,
         )
     except EngineRoutingError as exc:
@@ -151,6 +170,9 @@ def submit_music_job(
         settings_json={
             "title": body.title or body.prompt[:60],
             "genre": body.genre,
+            "lyrics": body.lyrics,
+            "vocal_language": body.vocal_language.lower(),
+            "instrumental": body.instrumental,
             "bpm": body.bpm,
             "guidance_scale": body.guidance_scale,
             "seed": body.seed,
@@ -503,6 +525,8 @@ def retry_job(
             title=settings_json.get("title"),
             prompt=job.prompt,
             negative_prompt=job.negative_prompt,
+            lyrics=settings_json.get("lyrics"),
+            vocal_language=settings_json.get("vocal_language", "km"),
             genre=settings_json.get("genre"),
             duration_seconds=job.duration_seconds,
             bpm=settings_json.get("bpm"),
