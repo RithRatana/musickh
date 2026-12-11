@@ -1,4 +1,4 @@
-""""API, Database, Redis, Storage, and GPU Worker Health Monitoring."""
+"""API, Database, Redis, Storage, and GPU Worker Health Monitoring."""
 
 from __future__ import annotations
 
