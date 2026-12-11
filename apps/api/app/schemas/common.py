@@ -73,7 +73,8 @@ class RVCConvertRequest(BaseModel):
     voice_model_id: Optional[UUID] = None
     reference_file_id: Optional[UUID] = None
     full_song_remix: bool = True
-    consent_confirmed: bool = True
+    consent_confirmed: bool = False
+    original_audio_rights_confirmed: bool = False
     project_id: Optional[UUID] = None
     pitch_shift: int = Field(default=0, ge=-24, le=24)
     index_rate: float = Field(default=0.75, ge=0.0, le=1.0)
