@@ -5,6 +5,7 @@ provide deduplication; the database outbox remains the source of truth.
 """
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -21,6 +22,7 @@ from app.services.queue import JobQueueService
 
 MAX_ATTEMPTS = 10
 LEASE_SECONDS = 120
+logger = logging.getLogger(__name__)
 
 
 def _utcnow() -> datetime:
@@ -81,11 +83,19 @@ def dispatch_outbox_event(event_id: str) -> dict:
             event.status = "dead_letter"
             _fail_job_and_refund(db, event)
             db.commit()
+            logger.error(
+                "outbox_event_dead_lettered event_id=%s queue=%s attempts=%s",
+                event.id, event.queue_name, event.attempts,
+            )
             return {"dispatched": False, "dead_letter": True}
         event.status = "pending"
         delay = min(300, 2 ** min(event.attempts, 8))
         event.available_at = _utcnow() + timedelta(seconds=delay)
         db.commit()
+        logger.warning(
+            "outbox_event_retry_scheduled event_id=%s queue=%s attempts=%s retry_in_seconds=%s",
+            event.id, event.queue_name, event.attempts, delay,
+        )
         return {"dispatched": False, "deferred": True, "retry_in_seconds": delay}
     except Exception:
         db.rollback()
@@ -145,6 +155,8 @@ def reconcile_stale_processing_jobs(limit: int = 50) -> int:
                 )
                 reconciled += 1
         db.commit()
+        if reconciled:
+            logger.warning("outbox_stale_jobs_reconciled count=%s", reconciled)
         return reconciled
     except Exception:
         db.rollback()
@@ -178,24 +190,52 @@ def dispatch_pending_outbox(limit: int = 25) -> int:
         db.close()
 
     delivered = 0
+    failed = 0
     for event_id in ids:
         try:
             if dispatch_outbox_event(event_id).get("dispatched"):
                 delivered += 1
         except Exception:
             # Leave the lease to expire; the next scheduler pass will reclaim it.
-            continue
+            failed += 1
+            logger.exception("outbox_event_dispatch_failed event_id=%s", event_id)
+    if delivered or failed:
+        logger.info(
+            "outbox_dispatch_batch_completed claimed=%s delivered=%s failed=%s",
+            len(ids), delivered, failed,
+        )
     return delivered
+
+
+def _run_outbox_dispatcher_cycle() -> dict[str, int]:
+    """Run one observable poll cycle; separated for deterministic unit testing."""
+    reconciled = reconcile_stale_processing_jobs()
+    delivered = dispatch_pending_outbox()
+    stats = {"reconciled": reconciled, "delivered": delivered}
+    if reconciled or delivered:
+        logger.info(
+            "outbox_dispatcher_cycle_completed reconciled=%s delivered=%s",
+            reconciled, delivered,
+        )
+    return stats
 
 
 def run_outbox_dispatcher() -> None:
     """Long-running worker-side poller; safe to run in more than one process."""
     cfg = get_settings()
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    logger.info(
+        "outbox_dispatcher_started poll_interval_seconds=%s",
+        cfg.OUTBOX_POLL_INTERVAL_SECONDS,
+    )
     while cfg.OUTBOX_DISPATCH_ENABLED:
         try:
-            reconcile_stale_processing_jobs()
-            dispatch_pending_outbox()
+            _run_outbox_dispatcher_cycle()
         except Exception:
-            # Keep the dispatcher alive; application monitoring should surface DB errors.
-            pass
+            # Keep the dispatcher alive, but make persistent DB/queue failures visible.
+            logger.exception("outbox_dispatcher_cycle_failed")
         time.sleep(max(1, cfg.OUTBOX_POLL_INTERVAL_SECONDS))
+    logger.info("outbox_dispatcher_stopped")
