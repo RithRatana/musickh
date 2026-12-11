@@ -540,7 +540,7 @@ export function LandingNavbar() {
     <>
       <header
         ref={headerRef}
-        className={`public-nav-drop ${styles.header}`}
+        className={`${styles.navDrop} ${styles.header}`}
       >
         <div className="site-container h-[72px] flex items-center justify-between gap-3">
           {/* Official MusicKH AI Logo */}
