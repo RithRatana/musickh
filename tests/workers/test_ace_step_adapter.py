@@ -11,6 +11,8 @@ def test_ace_step_remote_adapter_submits_polls_and_downloads_audio(tmp_path):
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"data": {"status": "ok"}, "code": 200})
         if request.url.path == "/release_task":
             body = json.loads(request.content)
             assert body["prompt"] == "Khmer pop ballad"
@@ -79,6 +81,7 @@ def test_ace_step_remote_adapter_submits_polls_and_downloads_audio(tmp_path):
     assert result.duration_seconds == pytest.approx(29.8)
     assert result.engine_used == "ace-step-1.5-remote"
     assert [request.url.path for request in requests] == [
+        "/health",
         "/release_task",
         "/query_result",
         "/v1/audio",
@@ -87,6 +90,8 @@ def test_ace_step_remote_adapter_submits_polls_and_downloads_audio(tmp_path):
 
 def test_ace_step_remote_adapter_raises_on_failed_generation(tmp_path):
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"data": {"status": "ok"}, "code": 200})
         if request.url.path == "/release_task":
             return httpx.Response(200, json={"data": {"task_id": "task-fail"}, "code": 200})
         return httpx.Response(
@@ -116,6 +121,8 @@ def test_ace_step_remote_adapter_raises_on_failed_generation(tmp_path):
 
 def test_ace_step_remote_adapter_rejects_untrusted_download_path(tmp_path):
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"data": {"status": "ok"}, "code": 200})
         if request.url.path == "/release_task":
             return httpx.Response(200, json={"data": {"task_id": "task-unsafe"}, "code": 200})
         return httpx.Response(
