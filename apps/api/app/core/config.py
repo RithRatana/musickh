@@ -104,6 +104,14 @@ class Settings(BaseSettings):
     GPU_MAX_CONCURRENT_JOBS: int = 2
     GPU_DAILY_SPEND_LIMIT_USD: float = 25.00
 
+    # Dedicated ACE-Step 1.5 API service; separate from the RVC/Demucs GPU worker.
+    ACE_STEP_API_URL: str = ""
+    ACE_STEP_API_KEY: str = ""
+    ACE_STEP_MODEL_ID: str = "acestep-v15-turbo"
+    ACE_STEP_THINKING: bool = True
+    ACE_STEP_POLL_INTERVAL_SECONDS: int = 3
+    ACE_STEP_GENERATION_TIMEOUT_SECONDS: int = 840
+
     @property
     def effective_database_url(self) -> str:
         """Return canonical Python SQLAlchemy DB URL, rejecting Java JDBC URLs."""
@@ -171,6 +179,14 @@ class Settings(BaseSettings):
                 errors.append("R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY are required when STORAGE_BACKEND=r2.")
             if not self.R2_ENDPOINT_URL.startswith("https://"):
                 errors.append("R2_ENDPOINT_URL must start with https:// when STORAGE_BACKEND=r2.")
+        ace_step_url = self.ACE_STEP_API_URL.strip()
+        if not ace_step_url.startswith("https://") or "localhost" in ace_step_url.lower():
+            errors.append("ACE_STEP_API_URL must be a private or public HTTPS endpoint in production.")
+        if not self.ACE_STEP_API_KEY or len(self.ACE_STEP_API_KEY) < 24:
+            errors.append("ACE_STEP_API_KEY must be configured with at least 24 characters in production.")
+        if not self.ACE_STEP_MODEL_ID.strip():
+            errors.append("ACE_STEP_MODEL_ID must not be empty in production.")
+
         worker_url = self.effective_gpu_worker_url.lower()
         is_vast = self.GPU_PROVIDER == "vast_ai"
         if is_vast:
