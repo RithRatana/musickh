@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowUp, ChevronDown, Mail } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePublicPricingEnabled } from "@/lib/use-public-pricing";
+import styles from "./PublicFooter.module.css";
 
 interface FooterLinkItem {
   id: string;
@@ -91,7 +92,7 @@ export function PublicFooter() {
   return (
     <footer
       aria-label="MusicKH AI Footer"
-      className="mt-20 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      className={styles.footer}
     >
       <div className="site-container">
         {/* Top Section: 4 cols Brand + 4 x 2 cols Links */}
@@ -146,7 +147,7 @@ export function PublicFooter() {
                     <li key={item.id}>
                       <Link
                         href={localizeHref(item.href)}
-                        className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                        className={styles.footerLink}
                       >
                         {getItemLabel(item)}
                       </Link>
@@ -187,7 +188,7 @@ export function PublicFooter() {
                         <li key={`mob-${item.id}`}>
                           <Link
                             href={item.href}
-                            className="block py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                            className={`block py-1 text-sm ${styles.footerLink}`}
                           >
                             {getItemLabel(item)}
                           </Link>
@@ -212,7 +213,7 @@ export function PublicFooter() {
             type="button"
             onClick={handleScrollTop}
             aria-label={t("footer.backToTop")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[#EC168C]/40 hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC168C]/40 transition-colors"
+            className={styles.backToTop}
           >
             <ArrowUp className="h-3.5 w-3.5 text-[#EC168C] shrink-0" aria-hidden="true" />
             <span>{t("footer.backToTop")}</span>
