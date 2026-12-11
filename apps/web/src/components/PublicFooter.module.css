@@ -1,0 +1,17 @@
+.mobileLink {
+  display: block;
+  padding-block: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  transition: color 160ms ease;
+}
+
+.mobileLink:hover {
+  color: var(--text-primary);
+}
+
+.mobileLink:focus-visible {
+  outline: 2px solid var(--accent-pink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
