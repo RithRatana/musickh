@@ -173,6 +173,14 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
 
         timeout = httpx.Timeout(connect=15.0, read=120.0, write=30.0, pool=15.0)
         with httpx.Client(timeout=timeout, transport=self.transport) as client:
+            health_response = client.get(
+                f"{self.api_url}/health",
+                headers=self._headers(),
+            )
+            health_data = self._unwrap_response(health_response, "health check")
+            if not isinstance(health_data, dict) or str(health_data.get("status", "")).lower() != "ok":
+                raise RuntimeError("ACE-Step health check did not report a healthy service.")
+
             submit_response = client.post(
                 f"{self.api_url}/release_task",
                 json=payload,
