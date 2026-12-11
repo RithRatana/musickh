@@ -95,8 +95,15 @@ async def security_headers_and_rate_limit(request: Request, call_next):
         bucket = "api"
 
     try:
+        strict_limit = settings.is_production and (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            or bucket in ("auth", "admin_auth")
+        )
         allowed, remaining = rate_limiter.check(
-            f"rl:{client_ip}:{bucket}", limit=limit, window_seconds=60
+            f"rl:{client_ip}:{bucket}",
+            limit=limit,
+            window_seconds=60,
+            fail_closed=strict_limit,
         )
     except RateLimiterUnavailable:
         return JSONResponse(
