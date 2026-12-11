@@ -204,7 +204,7 @@ export function AdminAiAgentAccessView() {
               onClick={() => setShowCreate(true)}
               disabled={!data?.enabled}
               title={!data?.enabled ? (isKm ? "សូមបើកការចូលប្រើជាមុនសិន" : "Enable access first") : undefined}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E91E8C] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#B026FF] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
               {isKm ? "បង្កើត API Key" : "Create API Key"}
@@ -213,7 +213,7 @@ export function AdminAiAgentAccessView() {
               type="button"
               onClick={() => void loadData()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] hover:border-[#E91E8C]/40 hover:text-[#E91E8C] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/40 hover:text-[#B026FF] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
@@ -222,13 +222,13 @@ export function AdminAiAgentAccessView() {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600">
+          <div className="flex items-center gap-2 rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-4 py-3 text-sm text-[#FF2BD6]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {notice && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700">
+          <div className="flex items-center gap-2 rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/10 px-4 py-3 text-sm text-[#B026FF]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -236,9 +236,9 @@ export function AdminAiAgentAccessView() {
 
         {/* One-time token reveal */}
         {createdToken && (
-          <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+          <div className="space-y-2 rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/10 p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-emerald-700">
+              <p className="text-xs font-bold text-[#B026FF]">
                 {isKm
                   ? "API Key ថ្មីត្រូវបានបង្កើត — សូមចម្លងទុកឥឡូវនេះ វានឹងមិនបង្ហាញម្ដងទៀតទេ"
                   : "New API key created — copy it now. It will not be shown again."}
@@ -258,7 +258,7 @@ export function AdminAiAgentAccessView() {
               <button
                 type="button"
                 onClick={() => void copyToken()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#B026FF] px-3 py-2 text-xs font-bold text-white hover:opacity-90"
               >
                 <Copy className="h-3.5 w-3.5" />
                 {copied ? (isKm ? "បានចម្លង" : "Copied") : isKm ? "ចម្លង" : "Copy"}
@@ -273,7 +273,7 @@ export function AdminAiAgentAccessView() {
             <div className="flex items-center gap-2.5">
               <div
                 className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                  data?.enabled ? "bg-emerald-500/15 text-emerald-600" : "bg-neutral-500/15 text-[#737373]"
+                  data?.enabled ? "bg-[#B026FF]/15 text-[#B026FF]" : "bg-neutral-500/15 text-[#737373]"
                 }`}
               >
                 {data?.enabled ? <ShieldCheck className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
@@ -301,8 +301,8 @@ export function AdminAiAgentAccessView() {
               onClick={() => void handleToggleEnabled()}
               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 ${
                 data?.enabled
-                  ? "border-emerald-500 bg-emerald-500"
-                  : "border-[#3F3F50] bg-[#23232E]"
+                  ? "border-[#B026FF]/35 bg-[#B026FF]"
+                  : "border-[#252D5C] bg-[#192044]"
               }`}
             >
               <span
@@ -316,7 +316,7 @@ export function AdminAiAgentAccessView() {
           <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-[#737373]">{isKm ? "Key កំពុងសកម្ម" : "Active Keys"}</span>
-              <KeyRound className="h-4 w-4 text-[#E91E8C]" />
+              <KeyRound className="h-4 w-4 text-[#B026FF]" />
             </div>
             <p className="mt-1.5 text-2xl font-bold text-[#171717]">
               {activeCount} <span className="text-sm font-medium text-[#737373]">/ {data?.max_active_keys ?? 10}</span>
@@ -328,7 +328,7 @@ export function AdminAiAgentAccessView() {
               <span className="text-xs font-medium text-[#737373]">
                 {isKm ? "សកម្មភាព AI ថ្មីៗ" : "Recent Agent Activity"}
               </span>
-              <Bot className="h-4 w-4 text-sky-500" />
+              <Bot className="h-4 w-4 text-[#D896FF]" />
             </div>
             <p className="mt-1.5 text-2xl font-bold text-[#171717]">{data?.recent_activity.length ?? 0}</p>
           </div>
@@ -397,7 +397,7 @@ export function AdminAiAgentAccessView() {
                         <td className="px-3 py-2.5 align-middle">
                           <span
                             className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                              k.scope === "write" ? "bg-amber-500/15 text-amber-600" : "bg-sky-500/15 text-sky-600"
+                              k.scope === "write" ? "bg-[#FF2BD6]/15 text-[#FF2BD6]" : "bg-[#B026FF]/15 text-[#B026FF]"
                             }`}
                           >
                             {k.scope === "write" ? (isKm ? "អាន + កែប្រែ" : "Read & Write") : isKm ? "អានប៉ុណ្ណោះ" : "Read-only"}
@@ -416,10 +416,10 @@ export function AdminAiAgentAccessView() {
                           <span
                             className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                               st === "active"
-                                ? "bg-emerald-500/15 text-emerald-600"
+                                ? "bg-[#B026FF]/15 text-[#B026FF]"
                                 : st === "expired"
                                 ? "bg-neutral-500/15 text-[#737373]"
-                                : "bg-red-500/15 text-red-500"
+                                : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                             }`}
                           >
                             {st === "active"
@@ -441,7 +441,7 @@ export function AdminAiAgentAccessView() {
                               type="button"
                               title={isKm ? "ដកសិទ្ធិ Key" : "Revoke key"}
                               onClick={() => setRevokeTarget(k)}
-                              className="inline-flex items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 p-1.5 text-red-500 hover:bg-red-500/20"
+                              className="inline-flex items-center justify-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-1.5 text-[#FF8CE8] hover:bg-[#FF2BD6]/20"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -526,7 +526,7 @@ export function AdminAiAgentAccessView() {
                 placeholder={isKm ? "ឈ្មោះ AI (ឧ. Claude Admin Agent)" : "Agent name (e.g. Claude Admin Agent)"}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <div className="grid grid-cols-2 gap-2">
                 {(["read", "write"] as const).map((s) => (
@@ -535,7 +535,7 @@ export function AdminAiAgentAccessView() {
                     type="button"
                     onClick={() => setNewScope(s)}
                     className={`rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
-                      newScope === s ? "border-[#E91E8C] bg-[#E91E8C]/10" : "border-[#E5E7EB] bg-[#FAFAFA]"
+                      newScope === s ? "border-[#B026FF] bg-[#B026FF]/10" : "border-[#E5E7EB] bg-[#FAFAFA]"
                     }`}
                   >
                     <p className="font-bold text-[#171717]">
@@ -570,10 +570,10 @@ export function AdminAiAgentAccessView() {
                 placeholder={isKm ? "បញ្ជាក់ពាក្យសម្ងាត់ Admin របស់អ្នក" : "Confirm your admin password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               {newScope === "write" && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700">
+                <p className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3 py-2 text-[11px] text-[#FF2BD6]">
                   {isKm
                     ? "ព្រមាន៖ Key ប្រភេទ «អាន + កែប្រែ» អនុញ្ញាតឱ្យ AI ផ្លាស់ប្ដូរប្រព័ន្ធបាន។ សូមផ្ដល់ឱ្យតែ AI ដែលអ្នកទុកចិត្ត។"
                     : "Warning: Write keys can mutate regular Admin API data and settings. They are not limited to Studio controls. Only issue one to a trusted tool caller."}
@@ -590,7 +590,7 @@ export function AdminAiAgentAccessView() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-xl bg-[#E91E8C] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="rounded-xl bg-[#B026FF] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   {busy ? (isKm ? "កំពុងបង្កើត..." : "Creating...") : isKm ? "បង្កើត Key" : "Create Key"}
                 </button>
@@ -621,7 +621,7 @@ export function AdminAiAgentAccessView() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleRevoke()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF2BD6] px-4 py-2 text-xs font-bold text-white hover:bg-[#FF2BD6] disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {isKm ? "ដកសិទ្ធិ" : "Revoke"}

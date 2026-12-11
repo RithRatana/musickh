@@ -55,7 +55,7 @@ function KpiCard({
     <div className="admin-panel rounded-xl p-4 flex flex-col justify-between gap-2 min-w-0 overflow-hidden">
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="text-[11px] font-medium text-[#737373] truncate">{label}</span>
-        {Icon && <Icon className="h-4 w-4 text-[#EC168C]/80 shrink-0" />}
+        {Icon && <Icon className="h-4 w-4 text-[#B026FF]/80 shrink-0" />}
       </div>
       <div
         title={valStr}
@@ -75,8 +75,8 @@ function StatusPill({ ok, okLabel, failLabel }: { ok: boolean; okLabel: string; 
     <span
       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${
         ok
-          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-500"
-          : "border-amber-500/35 bg-amber-500/10 text-amber-500"
+          ? "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#D896FF]"
+          : "border-[#FF2BD6]/35 bg-[#FF2BD6]/10 text-[#FF8CE8]"
       }`}
     >
       {ok ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
@@ -108,9 +108,9 @@ export function renderSpecializedAdminView({
       <div className="space-y-5">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KpiCard label={isKm ? "ការជាវសរុប" : "Total Subscriptions"} value={subs.length} icon={CreditCard} />
-          <KpiCard label={isKm ? "កំពុងសកម្ម" : "Active Subscriptions"} value={activeSubs.length} tone="text-emerald-400" icon={CheckCircle2} />
-          <KpiCard label={isKm ? "បានបញ្ឈប់ / ផុតកំណត់" : "Cancelled / Expired"} value={cancelledSubs.length} tone="text-amber-400" icon={History} />
-          <KpiCard label={isKm ? "គម្រោងសកម្ម" : "Available Plans"} value={plans.filter((p) => p.is_active !== false).length} tone="text-[#00B8CC]" icon={Sparkles} />
+          <KpiCard label={isKm ? "កំពុងសកម្ម" : "Active Subscriptions"} value={activeSubs.length} tone="text-[#D896FF]" icon={CheckCircle2} />
+          <KpiCard label={isKm ? "បានបញ្ឈប់ / ផុតកំណត់" : "Cancelled / Expired"} value={cancelledSubs.length} tone="text-[#FF8CE8]" icon={History} />
+          <KpiCard label={isKm ? "គម្រោងសកម្ម" : "Available Plans"} value={plans.filter((p) => p.is_active !== false).length} tone="text-[#B026FF]" icon={Sparkles} />
         </div>
 
         <section className="admin-panel rounded-xl p-6 space-y-4">
@@ -120,7 +120,7 @@ export function renderSpecializedAdminView({
                 ? isKm ? "ប្រវត្តិការជាវ និងការបន្តគម្រោង" : "Subscription Lifecycle & Renewal History"
                 : isKm ? "ការជាវសកម្មរបស់អ្នកប្រើប្រាស់" : "Active Customer Subscriptions"}
             </h2>
-            <Link href="/admin/subscriptions/plans" className="text-xs font-semibold text-[#EC168C] hover:underline">
+            <Link href="/admin/subscriptions/plans" className="text-xs font-semibold text-[#B026FF] hover:underline">
               {isKm ? "គ្រប់គ្រងគម្រោង & តម្លៃ →" : "Manage Plans & Pricing →"}
             </Link>
           </div>
@@ -194,7 +194,7 @@ export function renderSpecializedAdminView({
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-xs">
                   <span className="text-[#737373]">{gw.region} · {txCount} tx</span>
-                  <Link href="/admin/settings/integrations" className="font-semibold text-[#EC168C] hover:underline inline-flex items-center gap-1">
+                  <Link href="/admin/settings/integrations" className="font-semibold text-[#B026FF] hover:underline inline-flex items-center gap-1">
                     {isKm ? "កំណត់ Keys" : "Configure"} <ArrowUpRight className="h-3 w-3" />
                   </Link>
                 </div>
@@ -225,7 +225,7 @@ export function renderSpecializedAdminView({
               </div>
               <div className="flex justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5">
                 <span className="text-[#737373]">{isKm ? "ការផ្ទៀងផ្ទាត់ Webhook" : "Webhook Signature"}</span>
-                <span className="font-mono text-emerald-500">HMAC-SHA256</span>
+                <span className="font-mono text-[#D896FF]">HMAC-SHA256</span>
               </div>
               <div className="flex justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5">
                 <span className="text-[#737373]">{isKm ? "ដែនកំណត់ចំណាយ AI ប្រចាំថ្ងៃ" : "AI Daily Hard Cap"}</span>
@@ -236,17 +236,17 @@ export function renderSpecializedAdminView({
           <section className="admin-panel rounded-xl p-5 space-y-3">
             <h2 className="text-sm font-bold text-[#171717]">{isKm ? "តំណភ្ជាប់គ្រប់គ្រងរហ័ស" : "Quick Financial Controls"}</h2>
             <div className="grid gap-2 text-xs">
-              <Link href="/admin/settings/integrations" className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-semibold hover:border-[#EC168C]/40">
+              <Link href="/admin/settings/integrations" className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-semibold hover:border-[#B026FF]/40">
                 <span>{isKm ? "កំណត់ Payment Gateway API Keys" : "Configure Payment Gateway Keys"}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#EC168C]" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#B026FF]" />
               </Link>
-              <Link href="/admin/subscriptions/plans" className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-semibold hover:border-[#EC168C]/40">
+              <Link href="/admin/subscriptions/plans" className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-semibold hover:border-[#B026FF]/40">
                 <span>{isKm ? "កំណត់តម្លៃគម្រោងជាវ" : "Manage Subscription Plans & Pricing"}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#EC168C]" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#B026FF]" />
               </Link>
-              <Link href="/admin/credit-management/pricing" className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-semibold hover:border-[#EC168C]/40">
+              <Link href="/admin/credit-management/pricing" className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-semibold hover:border-[#B026FF]/40">
                 <span>{isKm ? "កំណត់តម្លៃក្រេឌីតតាម Tool" : "Configure Per-Tool Credit Pricing"}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#EC168C]" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#B026FF]" />
               </Link>
             </div>
           </section>
@@ -258,10 +258,10 @@ export function renderSpecializedAdminView({
     return (
       <div className="space-y-5">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard label={isKm ? "ចំណូលសរុប (USD)" : "Total Revenue"} value={`$${totalRevenue.toFixed(2)}`} tone="text-emerald-400" icon={TrendingUp} />
+          <KpiCard label={isKm ? "ចំណូលសរុប (USD)" : "Total Revenue"} value={`$${totalRevenue.toFixed(2)}`} tone="text-[#D896FF]" icon={TrendingUp} />
           <KpiCard label={isKm ? "វិក្កយបត្របានបង់" : "Paid Invoices"} value={paid.length} icon={Receipt} />
-          <KpiCard label={isKm ? "មធ្យមក្នុង ១ ការទូទាត់" : "Avg Order Value"} value={`$${avgOrder.toFixed(2)}`} tone="text-[#00B8CC]" icon={CreditCard} />
-          <KpiCard label={isKm ? "សំណង / បរាជ័យ" : "Refunds & Failed"} value={refunded.length} tone={refunded.length > 0 ? "text-amber-400" : "text-[#737373]"} icon={RotateCcw} />
+          <KpiCard label={isKm ? "មធ្យមក្នុង ១ ការទូទាត់" : "Avg Order Value"} value={`$${avgOrder.toFixed(2)}`} tone="text-[#B026FF]" icon={CreditCard} />
+          <KpiCard label={isKm ? "សំណង / បរាជ័យ" : "Refunds & Failed"} value={refunded.length} tone={refunded.length > 0 ? "text-[#FF8CE8]" : "text-[#737373]"} icon={RotateCcw} />
         </div>
 
         <section className="admin-panel rounded-xl p-6 space-y-4">
@@ -315,14 +315,14 @@ export function renderSpecializedAdminView({
         <div className="space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiCard label={isKm ? "អ្នកប្រើប្រាស់សរុប" : "Total Users"} value={totals.total_users ?? totals.users ?? 0} icon={Users} />
-            <KpiCard label={isKm ? "អ្នកប្រើសកម្ម" : "Active Users"} value={totals.active_users ?? totals.users ?? 0} tone="text-emerald-400" icon={CheckCircle2} />
-            <KpiCard label={isKm ? "អ្នកប្រើថ្មី (30 ថ្ងៃ)" : "New Users (30d)"} value={totals.new_users_30d ?? 0} tone="text-[#00B8CC]" icon={TrendingUp} />
-            <KpiCard label={isKm ? "គម្រោងបង់ប្រាក់" : "Paid Subscribers"} value={totals.active_subscriptions ?? 0} tone="text-[#EC168C]" icon={CreditCard} />
+            <KpiCard label={isKm ? "អ្នកប្រើសកម្ម" : "Active Users"} value={totals.active_users ?? totals.users ?? 0} tone="text-[#D896FF]" icon={CheckCircle2} />
+            <KpiCard label={isKm ? "អ្នកប្រើថ្មី (30 ថ្ងៃ)" : "New Users (30d)"} value={totals.new_users_30d ?? 0} tone="text-[#B026FF]" icon={TrendingUp} />
+            <KpiCard label={isKm ? "គម្រោងបង់ប្រាក់" : "Paid Subscribers"} value={totals.active_subscriptions ?? 0} tone="text-[#B026FF]" icon={CreditCard} />
           </div>
           <section className="admin-panel rounded-xl p-6 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#171717]">{isKm ? "សង្ខេបការវិភាគអ្នកប្រើប្រាស់" : "Customer Growth & Retention Summary"}</h2>
-              <Link href="/admin/user-management/all" className="text-xs font-semibold text-[#EC168C] hover:underline">
+              <Link href="/admin/user-management/all" className="text-xs font-semibold text-[#B026FF] hover:underline">
                 {isKm ? "មើលបញ្ជីអ្នកប្រើ →" : "View All Users →"}
               </Link>
             </div>
@@ -341,14 +341,14 @@ export function renderSpecializedAdminView({
         <div className="space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiCard label={isKm ? "ចម្រៀងផលិតសរុប" : "Total Songs"} value={totals.total_songs ?? totals.songs ?? 0} icon={Music2} />
-            <KpiCard label={isKm ? "ការងារ AI សរុប" : "Total AI Jobs"} value={totals.total_jobs ?? totals.jobs ?? 0} tone="text-[#00B8CC]" icon={Activity} />
-            <KpiCard label={isKm ? "ការងារជោគជ័យ" : "Completed Jobs"} value={totals.completed_jobs ?? 0} tone="text-emerald-400" icon={CheckCircle2} />
-            <KpiCard label={isKm ? "ការងារបរាជ័យ" : "Failed Jobs"} value={totals.failed_jobs ?? 0} tone="text-rose-400" icon={AlertTriangle} />
+            <KpiCard label={isKm ? "ការងារ AI សរុប" : "Total AI Jobs"} value={totals.total_jobs ?? totals.jobs ?? 0} tone="text-[#B026FF]" icon={Activity} />
+            <KpiCard label={isKm ? "ការងារជោគជ័យ" : "Completed Jobs"} value={totals.completed_jobs ?? 0} tone="text-[#D896FF]" icon={CheckCircle2} />
+            <KpiCard label={isKm ? "ការងារបរាជ័យ" : "Failed Jobs"} value={totals.failed_jobs ?? 0} tone="text-[#FF8CE8]" icon={AlertTriangle} />
           </div>
           <section className="admin-panel rounded-xl p-6 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#171717]">{isKm ? "ប្រសិទ្ធភាពការផលិតតន្ត្រី AI" : "Music & Audio Generation Pipeline"}</h2>
-              <Link href="/admin/music-ops/jobs" className="text-xs font-semibold text-[#EC168C] hover:underline">
+              <Link href="/admin/music-ops/jobs" className="text-xs font-semibold text-[#B026FF] hover:underline">
                 {isKm ? "ពិនិត្យការងារ AI →" : "Inspect AI Jobs →"}
               </Link>
             </div>
@@ -366,9 +366,9 @@ export function renderSpecializedAdminView({
       return (
         <div className="space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <KpiCard label={isKm ? "ចំណូលសរុប" : "Total Revenue"} value={`$${Number(totals.total_revenue_usd ?? totals.revenue_usd ?? 0).toFixed(2)}`} tone="text-emerald-400" icon={TrendingUp} />
-            <KpiCard label={isKm ? "ការជាវសកម្ម" : "Active Plans"} value={totals.active_subscriptions ?? 0} tone="text-[#EC168C]" icon={CreditCard} />
-            <KpiCard label={isKm ? "ក្រេឌីតប្រើប្រាស់សរុប" : "Credits Consumed"} value={Number(totals.credits_spent ?? 0).toLocaleString()} tone="text-[#00B8CC]" icon={Sparkles} />
+            <KpiCard label={isKm ? "ចំណូលសរុប" : "Total Revenue"} value={`$${Number(totals.total_revenue_usd ?? totals.revenue_usd ?? 0).toFixed(2)}`} tone="text-[#D896FF]" icon={TrendingUp} />
+            <KpiCard label={isKm ? "ការជាវសកម្ម" : "Active Plans"} value={totals.active_subscriptions ?? 0} tone="text-[#B026FF]" icon={CreditCard} />
+            <KpiCard label={isKm ? "ក្រេឌីតប្រើប្រាស់សរុប" : "Credits Consumed"} value={Number(totals.credits_spent ?? 0).toLocaleString()} tone="text-[#B026FF]" icon={Sparkles} />
             <KpiCard label={isKm ? "ប្រតិបត្តិការជោគជ័យ" : "Paid Transactions"} value={totals.paid_payments ?? 0} icon={Receipt} />
           </div>
           <section className="admin-panel rounded-xl p-6 flex items-center justify-between gap-3">
@@ -393,7 +393,7 @@ export function renderSpecializedAdminView({
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#171717]">{isKm ? "ចំណាត់ថ្នាក់ការប្រើប្រាស់ឧបករណ៍ Studio" : "Studio Tool Usage Breakdown"}</h2>
-            <Link href="/admin/dashboard-tools/management" className="text-xs font-semibold text-[#EC168C] hover:underline">
+            <Link href="/admin/dashboard-tools/management" className="text-xs font-semibold text-[#B026FF] hover:underline">
               {isKm ? "គ្រប់គ្រងឧបករណ៍ →" : "Manage Tools →"}
             </Link>
           </div>
@@ -413,7 +413,7 @@ export function renderSpecializedAdminView({
                       <span className="font-mono text-[#737373]">{count.toLocaleString()}</span>
                     </div>
                     <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#EC168C] to-[#00B8CC]" style={{ width: `${Math.max(4, pct)}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#B026FF] to-[#B026FF]" style={{ width: `${Math.max(4, pct)}%` }} />
                     </div>
                   </div>
                 );
@@ -442,9 +442,9 @@ export function renderSpecializedAdminView({
         <div className="space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiCard label={isKm ? "សម័យកំពុងប្រើប្រាស់" : "Active Sessions"} value={sessions.length} icon={Lock} />
-            <KpiCard label={isKm ? "គោលការណ៍ Cookie Admin" : "Admin Cookie Scope"} value="Host-Only" tone="text-emerald-400" icon={ShieldCheck} />
-            <KpiCard label={isKm ? "ប្រព័ន្ធការពារ CSRF" : "CSRF Enforcement"} value={isKm ? "បើកសកម្ម" : "Enforced"} tone="text-emerald-400" icon={KeyRound} />
-            <KpiCard label={isKm ? "ការចូលបរាជ័យថ្មីៗ" : "Failed Sign-ins"} value={riskEvents.length} tone={riskEvents.length > 0 ? "text-amber-400" : "text-[#737373]"} icon={ShieldAlert} />
+            <KpiCard label={isKm ? "គោលការណ៍ Cookie Admin" : "Admin Cookie Scope"} value="Host-Only" tone="text-[#D896FF]" icon={ShieldCheck} />
+            <KpiCard label={isKm ? "ប្រព័ន្ធការពារ CSRF" : "CSRF Enforcement"} value={isKm ? "បើកសកម្ម" : "Enforced"} tone="text-[#D896FF]" icon={KeyRound} />
+            <KpiCard label={isKm ? "ការចូលបរាជ័យថ្មីៗ" : "Failed Sign-ins"} value={riskEvents.length} tone={riskEvents.length > 0 ? "text-[#FF8CE8]" : "text-[#737373]"} icon={ShieldAlert} />
           </div>
           <section className="admin-panel rounded-xl p-6 space-y-3">
             <h2 className="text-sm font-bold text-[#171717]">{isKm ? "គោលការណ៍សុវត្ថិភាពការចូល Admin Console" : "Admin Console Authentication & MFA Policy"}</h2>
@@ -468,8 +468,8 @@ export function renderSpecializedAdminView({
       <div className="space-y-5">
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           <KpiCard label={isKm ? "ព្រឹត្តិការណ៍សរុប" : "Total Events"} value={events.length} icon={Activity} />
-          <KpiCard label={isKm ? "សញ្ញាហានិភ័យ / បរាជ័យ" : "Risk / Failed Signals"} value={riskEvents.length} tone={riskEvents.length > 0 ? "text-rose-400" : "text-emerald-400"} icon={ShieldAlert} />
-          <KpiCard label={isKm ? "សម័យកំពុងសកម្ម" : "Active Sessions"} value={sessions.length} tone="text-[#00B8CC]" icon={Lock} />
+          <KpiCard label={isKm ? "សញ្ញាហានិភ័យ / បរាជ័យ" : "Risk / Failed Signals"} value={riskEvents.length} tone={riskEvents.length > 0 ? "text-[#FF8CE8]" : "text-[#D896FF]"} icon={ShieldAlert} />
+          <KpiCard label={isKm ? "សម័យកំពុងសកម្ម" : "Active Sessions"} value={sessions.length} tone="text-[#B026FF]" icon={Lock} />
         </div>
         <section className="admin-panel rounded-xl p-6 space-y-3">
           <h2 className="text-sm font-bold text-[#171717]">
@@ -479,7 +479,7 @@ export function renderSpecializedAdminView({
           </h2>
           {shownEvents.length === 0 ? (
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-8 text-center text-xs text-[#737373]">
-              <ShieldCheck className="h-5 w-5 mx-auto mb-2 text-emerald-500" />
+              <ShieldCheck className="h-5 w-5 mx-auto mb-2 text-[#D896FF]" />
               {pageKey === "risk-detection"
                 ? isKm ? "មិនមានសញ្ញាហានិភ័យ ឬការវាយប្រហារគួរឱ្យសង្ស័យទេ។" : "No suspicious activity or failed auth spikes detected."
                 : isKm ? "មិនទាន់មានព្រឹត្តិការណ៍សុវត្ថិភាពនៅឡើយទេ។" : "No security events recorded yet."}
@@ -514,9 +514,9 @@ export function renderSpecializedAdminView({
       <div className="space-y-5">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KpiCard label={isKm ? "ចំនួន Snapshot" : "Metadata Snapshots"} value={snapshots.length} icon={Database} />
-          <KpiCard label={isKm ? "Neon PITR" : "Neon PITR"} value={isKm ? "បើកដំណើរការ" : "Managed"} tone="text-emerald-400" icon={ShieldCheck} />
+          <KpiCard label={isKm ? "Neon PITR" : "Neon PITR"} value={isKm ? "បើកដំណើរការ" : "Managed"} tone="text-[#D896FF]" icon={ShieldCheck} />
           <KpiCard label={isKm ? "អ្នកប្រើប្រាស់ក្នុង DB" : "Users in DB"} value={counts.users ?? 0} icon={Users} />
-          <KpiCard label={isKm ? "ចម្រៀងក្នុង DB" : "Songs in DB"} value={counts.songs ?? 0} tone="text-[#00B8CC]" icon={Music2} />
+          <KpiCard label={isKm ? "ចម្រៀងក្នុង DB" : "Songs in DB"} value={counts.songs ?? 0} tone="text-[#B026FF]" icon={Music2} />
         </div>
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -525,7 +525,7 @@ export function renderSpecializedAdminView({
                 ? isKm ? "ប្រវត្តិ និងគោលការណ៍ស្ដារទិន្នន័យឡើងវិញ" : "Recovery Drills & Restoration Policy"
                 : isKm ? "បណ្ណសារ Snapshot មូលដ្ឋានទិន្នន័យ" : "Database Snapshot Archive"}
             </h2>
-            <Link href="/admin/backups/database" className="text-xs font-semibold text-[#EC168C] hover:underline">
+            <Link href="/admin/backups/database" className="text-xs font-semibold text-[#B026FF] hover:underline">
               {isKm ? "បង្កើត Snapshot ថ្មី →" : "Create Snapshot →"}
             </Link>
           </div>
@@ -572,13 +572,13 @@ export function renderSpecializedAdminView({
           <KpiCard
             label={isKm ? "ស្ថានភាពតភ្ជាប់ DB" : "Database Status"}
             value={isHealthy ? (isKm ? "ភ្ជាប់ល្អ" : "Online") : "Offline"}
-            tone={isHealthy ? "text-emerald-400" : "text-rose-400"}
+            tone={isHealthy ? "text-[#D896FF]" : "text-[#FF8CE8]"}
             icon={Database}
           />
           <KpiCard
             label="Alembic Revision"
             value={data?.alembic_revision || "head"}
-            tone="text-[#00B8CC]"
+            tone="text-[#B026FF]"
             icon={FileText}
           />
           <KpiCard
@@ -680,8 +680,8 @@ export function renderSpecializedAdminView({
       <div className="space-y-5">
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           <KpiCard label={isKm ? "សេវា Cloud សរុប" : "Cloud Services"} value={integrations.length} icon={Cloud} />
-          <KpiCard label={isKm ? "បានភ្ជាប់រួច" : "Configured"} value={configured} tone="text-emerald-400" icon={CheckCircle2} />
-          <KpiCard label={isKm ? "មិនទាន់ភ្ជាប់" : "Not Configured"} value={integrations.length - configured} tone="text-amber-400" icon={AlertTriangle} />
+          <KpiCard label={isKm ? "បានភ្ជាប់រួច" : "Configured"} value={configured} tone="text-[#D896FF]" icon={CheckCircle2} />
+          <KpiCard label={isKm ? "មិនទាន់ភ្ជាប់" : "Not Configured"} value={integrations.length - configured} tone="text-[#FF8CE8]" icon={AlertTriangle} />
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {integrations.map((svc: any) => (
@@ -693,7 +693,7 @@ export function renderSpecializedAdminView({
                 </div>
                 <StatusPill ok={Boolean(svc.configured)} okLabel={isKm ? "ភ្ជាប់រួច" : "Ready"} failLabel={isKm ? "មិនទាន់ភ្ជាប់" : "Not Set"} />
               </div>
-              <Link href="/admin/settings/integrations" className="text-xs font-semibold text-[#EC168C] hover:underline inline-flex items-center gap-1">
+              <Link href="/admin/settings/integrations" className="text-xs font-semibold text-[#B026FF] hover:underline inline-flex items-center gap-1">
                 {isKm ? "កែសម្រួលក្នុង Vault" : "Configure in Vault"} <ArrowUpRight className="h-3 w-3" />
               </Link>
             </div>
@@ -711,9 +711,9 @@ export function renderSpecializedAdminView({
       <div className="space-y-5">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KpiCard label={isKm ? "ភាសាគាំទ្រ" : "Supported Locales"} value="2 (KM / EN)" icon={Globe} />
-          <KpiCard label={isKm ? "ភាសាលំនាំដើម" : "Default Locale"} value={isKm ? "ភាសាខ្មែរ (km)" : "Khmer (km)"} tone="text-[#EC168C]" icon={CheckCircle2} />
-          <KpiCard label={isKm ? "ពាក្យបកប្រែ i18n" : "i18n Keys Parity"} value="100%" tone="text-emerald-400" icon={FileText} />
-          <KpiCard label={isKm ? "ពុម្ពអក្សរផ្លូវការ" : "Typography"} value="Kantumruy Pro" tone="text-[#00B8CC]" icon={Sparkles} />
+          <KpiCard label={isKm ? "ភាសាលំនាំដើម" : "Default Locale"} value={isKm ? "ភាសាខ្មែរ (km)" : "Khmer (km)"} tone="text-[#B026FF]" icon={CheckCircle2} />
+          <KpiCard label={isKm ? "ពាក្យបកប្រែ i18n" : "i18n Keys Parity"} value="100%" tone="text-[#D896FF]" icon={FileText} />
+          <KpiCard label={isKm ? "ពុម្ពអក្សរផ្លូវការ" : "Typography"} value="Kantumruy Pro" tone="text-[#B026FF]" icon={Sparkles} />
         </div>
         <section className="admin-panel rounded-xl p-6 space-y-3 text-xs">
           <h2 className="text-sm font-bold text-[#171717]">{isKm ? "ការកំណត់ភាសា និងពុម្ពអក្សរវេទិកា" : "Platform Localization Configuration"}</h2>
@@ -739,8 +739,8 @@ export function renderSpecializedAdminView({
     return (
       <div className="space-y-5">
         <div className="grid sm:grid-cols-3 gap-4">
-          <KpiCard label={isKm ? "ស្ថានភាព SMTP" : "SMTP Delivery"} value={configured ? (isKm ? "ភ្ជាប់រួច" : "Configured") : (isKm ? "មិនទាន់ភ្ជាប់" : "Not Configured")} tone={configured ? "text-emerald-400" : "text-amber-400"} icon={Mail} />
-          <KpiCard label={isKm ? "ការជូនដំណឹងក្នុងកម្មវិធី" : "In-App Notifications"} value={isKm ? "សកម្ម" : "Active"} tone="text-emerald-400" icon={CheckCircle2} />
+          <KpiCard label={isKm ? "ស្ថានភាព SMTP" : "SMTP Delivery"} value={configured ? (isKm ? "ភ្ជាប់រួច" : "Configured") : (isKm ? "មិនទាន់ភ្ជាប់" : "Not Configured")} tone={configured ? "text-[#D896FF]" : "text-[#FF8CE8]"} icon={Mail} />
+          <KpiCard label={isKm ? "ការជូនដំណឹងក្នុងកម្មវិធី" : "In-App Notifications"} value={isKm ? "សកម្ម" : "Active"} tone="text-[#D896FF]" icon={CheckCircle2} />
           <KpiCard label={isKm ? "កំណត់ SMTP ក្នុង Vault" : "Vault Setup"} value="TLS / Port 587" icon={KeyRound} />
         </div>
         <section className="admin-panel rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
@@ -769,23 +769,23 @@ export function renderSpecializedAdminView({
       <div className="space-y-5">
         <div className="grid sm:grid-cols-3 gap-4">
           <KpiCard label={isKm ? "របាយការណ៍សហគមន៍" : "Community Flags"} value={reports.length} icon={ShieldAlert} />
-          <KpiCard label={isKm ? "សេចក្ដីប្រកាសសាធារណៈ" : "Announcements"} value={isKm ? "គ្រប់គ្រងផ្ទាល់" : "Live"} tone="text-[#00B8CC]" icon={Globe} />
-          <KpiCard label={isKm ? "មជ្ឈមណ្ឌលជំនួយ" : "Help Center"} value={isKm ? "សកម្ម" : "Active"} tone="text-emerald-400" icon={CheckCircle2} />
+          <KpiCard label={isKm ? "សេចក្ដីប្រកាសសាធារណៈ" : "Announcements"} value={isKm ? "គ្រប់គ្រងផ្ទាល់" : "Live"} tone="text-[#B026FF]" icon={Globe} />
+          <KpiCard label={isKm ? "មជ្ឈមណ្ឌលជំនួយ" : "Help Center"} value={isKm ? "សកម្ម" : "Active"} tone="text-[#D896FF]" icon={CheckCircle2} />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Link href="/admin/support/announcements" className="admin-panel rounded-xl p-5 flex items-center justify-between hover:border-[#EC168C]/40">
+          <Link href="/admin/support/announcements" className="admin-panel rounded-xl p-5 flex items-center justify-between hover:border-[#B026FF]/40">
             <div>
               <div className="text-sm font-bold text-[#171717]">{isKm ? "គ្រប់គ្រងសេចក្ដីប្រកាសសាធារណៈ" : "Public Announcements"}</div>
               <div className="text-xs text-[#737373] mt-1">{isKm ? "បង្ហោះព័ត៌មានថ្មីៗទៅលើវេបសាយ និង Studio" : "Publish updates to the public site and Studio."}</div>
             </div>
-            <ArrowUpRight className="h-4 w-4 text-[#EC168C]" />
+            <ArrowUpRight className="h-4 w-4 text-[#B026FF]" />
           </Link>
-          <Link href="/admin/support/user-reports" className="admin-panel rounded-xl p-5 flex items-center justify-between hover:border-[#EC168C]/40">
+          <Link href="/admin/support/user-reports" className="admin-panel rounded-xl p-5 flex items-center justify-between hover:border-[#B026FF]/40">
             <div>
               <div className="text-sm font-bold text-[#171717]">{isKm ? "ពិនិត្យរបាយការណ៍បំពានគោលការណ៍" : "Abuse & Moderation Queue"}</div>
               <div className="text-xs text-[#737373] mt-1">{isKm ? "ពិនិត្យ និងដោះស្រាយរបាយការណ៍ពីអ្នកប្រើប្រាស់" : "Review and resolve flagged content from users."}</div>
             </div>
-            <ArrowUpRight className="h-4 w-4 text-[#EC168C]" />
+            <ArrowUpRight className="h-4 w-4 text-[#B026FF]" />
           </Link>
         </div>
       </div>

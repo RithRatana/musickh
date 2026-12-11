@@ -3,8 +3,8 @@
 Date: 2026-12-03
 
 This document describes the non-production deployment boundary for the Song
-Cover RVC/Demucs worker. No GPU, model, or paid resource is created by this
-repository change.
+Cover RVC, separation, SoulX-Singer-SVC, and ACE-Step worker. No GPU or paid
+resource is created by this repository change.
 
 ## Worker image
 
@@ -31,9 +31,10 @@ reviewed for the intended use. This repository does not grant or infer those
 rights.
 
 SoulX is installed into a separate `/opt/soulx-venv` with its pinned
-PyTorch/torchaudio 2.2.0 CUDA 12.1 pair. It is intentionally isolated from the
-RVC/Demucs environment; the two environments must not be merged because their
-dependency pins are different.
+PyTorch/torchaudio 2.2.0 CUDA 12.1 pair. BS-RoFormer and ACE-Step share a
+separate `/opt/ai-model-venv` so their dependency upgrades do not alter the
+RVC/Demucs environment. Keep all three environments separate because their
+dependency pins differ.
 
 ## Required model files
 
@@ -77,6 +78,16 @@ Demucs:
 - Demucs local-repository loading is based on the upstream `--repo` behavior;
   see the [official Demucs pretrained model implementation](https://github.com/facebookresearch/demucs/blob/main/demucs/pretrained.py).
 
+BS-RoFormer:
+
+- `BS_ROFORMER_MODEL_DIR` must contain the configured
+  `BS_ROFORMER_MODEL` checkpoint. `/ready` reports `bs_roformer_ready: false`
+  until the runtime and exact checkpoint file are present.
+- The worker invokes Audio Separator directly with the requested
+  `bs_roformer` engine. A missing model returns an error; the worker does not
+  substitute Demucs or mock separation.
+- `BS_ROFORMER_PYTHON` points to the isolated `/opt/ai-model-venv` interpreter.
+
 SoulX:
 
 - `SOULX_MODEL_DIR` must be mounted externally and contain
@@ -88,17 +99,28 @@ SoulX:
 - Set `SOULX_ENABLED=true` only after the approved model, RMVPE asset, voice
   consent policy, and `/ready` checks have been verified.
 
+ACE-Step:
+
+- `/opt/ace-step/infer.py` is the official runtime entrypoint. The worker
+  supplies request-specific parameters through a temporary DataSampler input
+  file and invokes the supported `--checkpoint_path` / `--output_path` options.
+- `ACE_STEP_MODEL_DIR` must contain a Hugging Face snapshot with the
+  `ace_step_transformer`, `music_dcae_f8c8`, `music_vocoder`, and `umt5-base`
+  model files. `/ready` reports `ace_step_ready: false` until all are present.
+- `ACE_STEP_PYTHON` points to `/opt/ai-model-venv`; inference is bounded by the
+  worker's job semaphore and writes no checkpoint into the image.
+
 ## Readiness and security contract
 
 - `/health` reports process liveness only.
 - `/ready` reports CUDA availability, PyTorch CUDA version, GPU name, runtime
-  presence, model repository presence, loaded-model state, limits, and the
-  overall readiness result.
+  presence, per-engine checkpoint readiness, loaded-model state, limits, and
+  the overall readiness result.
 - `/ready` is `ready: false` when the shared secret, CUDA, RVC runtime/model
   repository, Demucs executable/model repository, or required markers are
   missing.
-- `/infer/rvc` and `/infer/separate` require `X-Worker-Secret`; an empty
-  configured secret fails closed with `503`.
+- Every `/infer/*` route requires `X-Worker-Secret`; an empty configured secret
+  fails closed with `503`.
 - Uploads are streamed into a temporary directory with a byte limit.
 - Inference uses a bounded semaphore, a subprocess timeout, redacted failure
   diagnostics, and `TemporaryDirectory` cleanup.
@@ -123,5 +145,6 @@ SoulX:
    idle timeout, and daily spend breaker enabled. Stop the worker after the
    approved test window and reconcile any orphaned resource.
 
-No production deployment, model download, or real inference is claimed by this
-documentation.
+This procedure is not evidence of a production deployment or a completed
+inference test; record those results separately with model revisions,
+checksums, GPU metrics, output validation, and error details.

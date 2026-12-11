@@ -193,7 +193,7 @@ export function DocumentationView() {
       <section className="section-enter pt-6 pb-10 sm:pt-10 sm:pb-12 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <BookOpen className="h-3.5 w-3.5 text-[#EC168C]" />
+            <BookOpen className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? "ឯកសារណែនាំ MusicKH AI" : "MusicKH AI Documentation"}</span>
           </div>
 
@@ -216,7 +216,7 @@ export function DocumentationView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={isKm ? "ស្វែងរកក្នុងឯកសារ (ឧ. RVC, Demucs, WAV)..." : "Search docs (e.g., RVC, Demucs, Pitch, WAV)..."}
-                className="w-full h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#EC168C] focus:outline-none transition"
+                className="w-full h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#B026FF] focus:outline-none transition"
               />
             </div>
           </div>
@@ -250,7 +250,7 @@ export function DocumentationView() {
           const Icon = spec.icon;
           return (
             <div key={spec.label} className="studio-panel rounded-xl p-4 flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
                 <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
@@ -275,7 +275,7 @@ export function DocumentationView() {
                 <a
                   key={sec.id}
                   href={`#${sec.id}`}
-                  className="block rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[#EC168C] transition"
+                  className="block rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[#B026FF] transition"
                 >
                   {isKm ? sec.badgeKm : sec.badgeEn}
                 </a>
@@ -288,15 +288,15 @@ export function DocumentationView() {
               {isKm ? "ត្រូវការជំនួយបន្ថែម?" : "Need more help?"}
             </div>
             <div className="space-y-2 text-xs">
-              <Link href="/tutorials" className="flex items-center justify-between text-[var(--text-secondary)] hover:text-[#EC168C] transition">
+              <Link href="/tutorials" className="flex items-center justify-between text-[var(--text-secondary)] hover:text-[#B026FF] transition">
                 <span>{isKm ? "មើលមេរៀនជាជំហានៗ" : "Step-by-Step Tutorials"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <Link href="/faq" className="flex items-center justify-between text-[var(--text-secondary)] hover:text-[#EC168C] transition">
+              <Link href="/faq" className="flex items-center justify-between text-[var(--text-secondary)] hover:text-[#B026FF] transition">
                 <span>{isKm ? "សំណួរញឹកញាប់ (FAQ)" : "Frequently Asked Questions"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <Link href="/help/contact" className="flex items-center justify-between text-[var(--text-secondary)] hover:text-[#EC168C] transition">
+              <Link href="/help/contact" className="flex items-center justify-between text-[var(--text-secondary)] hover:text-[#B026FF] transition">
                 <span>{isKm ? "ទាក់ទងក្រុមជំនួយ" : "Contact Support"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -333,7 +333,7 @@ export function DocumentationView() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
                     <div className="space-y-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#EC168C]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B026FF]">
                         <Icon className="h-3.5 w-3.5" />
                         {isKm ? sec.badgeKm : sec.badgeEn}
                       </span>
@@ -349,7 +349,7 @@ export function DocumentationView() {
                   <ul className="space-y-3">
                     {steps.map((step, i) => (
                       <li key={step} className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
-                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EC168C]/12 text-[11px] font-bold text-[#EC168C] tabular-nums">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#B026FF]/12 text-[11px] font-bold text-[#B026FF] tabular-nums">
                           {i + 1}
                         </span>
                         <span>{step}</span>
@@ -358,8 +358,8 @@ export function DocumentationView() {
                   </ul>
 
                   {note && (
-                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 flex items-start gap-2.5 text-xs leading-6 text-[var(--text-secondary)]">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                    <div className="rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/[0.06] px-4 py-3 flex items-start gap-2.5 text-xs leading-6 text-[var(--text-secondary)]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D896FF]" />
                       <span>{note}</span>
                     </div>
                   )}
@@ -368,7 +368,7 @@ export function DocumentationView() {
                     <div className="pt-1">
                       <Link
                         href={studioHomeHref}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF] hover:underline"
                       >
                         {isKm ? "សាកល្បងដំណើរការនេះក្នុង Studio" : "Try this workflow in Studio"}
                         <ArrowRight className="h-3.5 w-3.5" />

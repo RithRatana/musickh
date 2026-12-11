@@ -161,11 +161,11 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
       {/* Section Header Card */}
       <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs">
         <div className="flex items-center gap-3.5">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#EC168C]/25 bg-[#FFF5FA] text-[#EC168C]">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/12 text-[#B026FF]">
             <HeaderIcon className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
               {isKm ? "ការកំណត់ស្ទូឌីយោ" : "Studio Settings"}
             </p>
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#171717] truncate">
@@ -191,8 +191,8 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
               aria-pressed={locale === "km"}
               className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
                 locale === "km"
-                  ? "border-[#EC168C]/60 bg-[#FFF5FA]"
-                  : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/35"
+                  ? "border-[#B026FF]/60 bg-[#B026FF]/12"
+                  : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#B026FF]/35"
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -210,7 +210,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                 </div>
               </div>
               {locale === "km" && (
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EC168C] text-white">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#B026FF] text-white">
                   <Check className="h-3.5 w-3.5" />
                 </span>
               )}
@@ -222,17 +222,17 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
               aria-pressed={locale === "en"}
               className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
                 locale === "en"
-                  ? "border-[#EC168C]/60 bg-[#FFF5FA]"
-                  : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/35"
+                  ? "border-[#B026FF]/60 bg-[#B026FF]/12"
+                  : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#B026FF]/35"
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <svg className="h-5 w-7 rounded-[3px] shrink-0 shadow-xs" viewBox="0 0 24 16" aria-hidden="true">
                   <rect width="24" height="16" fill="#012169" />
                   <path d="M0 0L24 16M24 0L0 16" stroke="#FFFFFF" strokeWidth="3.2" />
-                  <path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" strokeWidth="1.6" />
+                  <path d="M0 0L24 16M24 0L0 16" stroke="#FF2BD6" strokeWidth="1.6" />
                   <path d="M12 0V16M0 8H24" stroke="#FFFFFF" strokeWidth="5" />
-                  <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="3" />
+                  <path d="M12 0V16M0 8H24" stroke="#FF2BD6" strokeWidth="3" />
                 </svg>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-[#171717]">{t("language.en")}</div>
@@ -240,7 +240,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                 </div>
               </div>
               {locale === "en" && (
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EC168C] text-white">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#B026FF] text-white">
                   <Check className="h-3.5 w-3.5" />
                 </span>
               )}
@@ -274,22 +274,22 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                   aria-pressed={active}
                   className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition ${
                     active
-                      ? "border-[#EC168C]/60 bg-[#FFF5FA]"
-                      : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/35"
+                      ? "border-[#B026FF]/60 bg-[#B026FF]/12"
+                      : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#B026FF]/35"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span
                       className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border ${
                         active
-                          ? "border-[#EC168C] bg-[#EC168C] text-white"
+                          ? "border-[#B026FF] bg-[#B026FF] text-white"
                           : "border-[#E5E7EB] bg-white text-[#737373]"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                     </span>
                     {active && (
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#EC168C] text-white">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#B026FF] text-white">
                         <Check className="h-3 w-3" />
                       </span>
                     )}
@@ -309,7 +309,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
         <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#00B8CC]/20 bg-[#00B8CC]/10 text-[#00B8CC]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#B026FF]/20 bg-[#B026FF]/10 text-[#B026FF]">
                 <Volume2 className="h-4 w-4" />
               </span>
               <div>
@@ -326,10 +326,10 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
             <button
               type="button"
               onClick={toggleMute}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] text-[#171717] hover:border-[#EC168C]/40 transition"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] text-[#171717] hover:border-[#B026FF]/40 transition"
               aria-label={muted || volume === 0 ? t("settings.unmute") : t("settings.mute")}
             >
-              {muted || volume === 0 ? <VolumeX className="h-4 w-4 text-rose-500" /> : <Volume2 className="h-4 w-4 text-[#00B8CC]" />}
+              {muted || volume === 0 ? <VolumeX className="h-4 w-4 text-[#FF8CE8]" /> : <Volume2 className="h-4 w-4 text-[#B026FF]" />}
             </button>
             <input
               type="range"
@@ -338,7 +338,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
               step="0.05"
               value={muted ? 0 : volume}
               onChange={(event) => setVolume(Number(event.target.value))}
-              className="w-full accent-[#EC168C]"
+              className="w-full accent-[#B026FF]"
               aria-label={t("settings.volume")}
             />
           </div>
@@ -351,7 +351,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                 onClick={() => setVolume(preset)}
                 className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold tabular-nums transition ${
                   Math.abs((muted ? 0 : volume) - preset) < 0.03
-                    ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                    ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                     : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                 }`}
               >
@@ -403,10 +403,10 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
               <Link
                 key={href}
                 href={href}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 hover:border-[#EC168C]/40 transition group"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 hover:border-[#B026FF]/40 transition group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EC168C]/20 bg-[#FFF5FA] text-[#EC168C]">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B026FF]/20 bg-[#B026FF]/12 text-[#B026FF]">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
@@ -414,7 +414,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                     <div className="text-[11px] text-[#737373] truncate">{desc}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="h-4 w-4 text-[#A1A1AA] group-hover:text-[#EC168C] shrink-0 transition" />
+                <ArrowUpRight className="h-4 w-4 text-[#A1A1AA] group-hover:text-[#B026FF] shrink-0 transition" />
               </Link>
             ))}
           </div>
@@ -426,7 +426,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
           {/* Change Password Card */}
           <form onSubmit={changePassword} className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-[#E5E7EB]">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#EC168C]/20 bg-[#FFF5FA] text-[#EC168C]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#B026FF]/20 bg-[#B026FF]/12 text-[#B026FF]">
                 <KeyRound className="h-4 w-4" />
               </span>
               <div>
@@ -504,7 +504,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
           <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#00B8CC]/20 bg-[#00B8CC]/10 text-[#00B8CC]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#B026FF]/20 bg-[#B026FF]/10 text-[#B026FF]">
                   <Laptop className="h-4 w-4" />
                 </span>
                 <div>
@@ -533,7 +533,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                       key={session.id}
                       className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
                         session.is_current
-                          ? "border-[#00B8CC]/35 bg-[#00B8CC]/[0.06]"
+                          ? "border-[#B026FF]/35 bg-[#B026FF]/[0.06]"
                           : "border-[#E5E7EB] bg-[#FAFAFA]"
                       }`}
                     >
@@ -541,7 +541,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                         <span
                           className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
                             session.is_current
-                              ? "border-[#00B8CC]/30 bg-[#00B8CC]/15 text-[#00B8CC]"
+                              ? "border-[#B026FF]/30 bg-[#B026FF]/15 text-[#B026FF]"
                               : "border-[#E5E7EB] bg-white text-[#737373]"
                           }`}
                         >
@@ -551,7 +551,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#171717]">
                             <span className="truncate">{device.label}</span>
                             {session.is_current && (
-                              <span className="shrink-0 rounded-md bg-[#00B8CC]/15 border border-[#00B8CC]/30 px-1.5 py-0.2 text-[10px] font-semibold text-[#00B8CC]">
+                              <span className="shrink-0 rounded-md bg-[#B026FF]/15 border border-[#B026FF]/30 px-1.5 py-0.2 text-[10px] font-semibold text-[#B026FF]">
                                 {t("settings.currentSession")}
                               </span>
                             )}
@@ -564,7 +564,7 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
                       <button
                         type="button"
                         onClick={() => revokeSession(session.id)}
-                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-400 hover:bg-rose-500/20 transition"
+                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition"
                       >
                         <LogOut className="h-3 w-3" />
                         <span>{t("settings.revokeSession")}</span>

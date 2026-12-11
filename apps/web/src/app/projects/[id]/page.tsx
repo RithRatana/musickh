@@ -90,7 +90,7 @@ export default function ProjectDetailPage() {
             <div className="space-y-1">
               <Link
                 href="/projects"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[#EC168C] transition"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[#B026FF] transition"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> {isKm ? "ត្រឡប់ទៅគម្រោង" : "Back to Projects"}
               </Link>
@@ -99,7 +99,7 @@ export default function ProjectDetailPage() {
             <button
               type="button"
               onClick={deleteProject}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 px-3.5 text-xs font-semibold hover:bg-rose-500/20 transition"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 text-[#FF2BD6] px-3.5 text-xs font-semibold hover:bg-[#FF2BD6]/20 transition"
             >
               <Trash2 className="h-3.5 w-3.5" /> {isKm ? "លុបគម្រោង" : "Delete Project"}
             </button>
@@ -135,8 +135,8 @@ export default function ProjectDetailPage() {
               >
                 {isKm ? "រក្សាទុកព័ត៌មាន" : "Save Details"}
               </button>
-              <label className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 text-xs font-semibold cursor-pointer hover:border-[#EC168C]/40 transition">
-                <ImagePlus className="h-4 w-4 text-[#EC168C]" />
+              <label className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 text-xs font-semibold cursor-pointer hover:border-[#B026FF]/40 transition">
+                <ImagePlus className="h-4 w-4 text-[#B026FF]" />
                 <span>
                   {project.cover_file_id
                     ? isKm

@@ -1,0 +1,172 @@
+.panel {
+  border-radius: 1rem;
+  border: 1px solid rgba(176, 38, 255, 0.28);
+  background: linear-gradient(155deg, #080b1a 0%, #111632 60%, #170f2e 100%);
+  color: #f8fafc;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 12px 32px rgba(8, 11, 26, 0.35);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 0.75rem;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 43, 214, 0.45);
+  background: rgba(255, 43, 214, 0.14);
+  color: #ff9be9;
+}
+
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .modeGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.modeCard {
+  text-align: left;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.85rem;
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+
+.modeCard:hover {
+  border-color: rgba(176, 38, 255, 0.6);
+  background: rgba(176, 38, 255, 0.1);
+}
+
+.modeCardActive {
+  border-color: #ff2bd6;
+  background: linear-gradient(135deg, rgba(176, 38, 255, 0.22), rgba(255, 43, 214, 0.16));
+  box-shadow: 0 0 0 1px rgba(255, 43, 214, 0.4);
+}
+
+.modeTitle {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.modeDesc {
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .grid3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 0.35rem;
+}
+
+.selectInput,
+.numberInput {
+  width: 100%;
+  height: 2.3rem;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(176, 38, 255, 0.35);
+  background: rgba(8, 11, 26, 0.85);
+  color: #f8fafc;
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
+  outline: none;
+}
+
+.selectInput:focus,
+.numberInput:focus {
+  border-color: #ff2bd6;
+}
+
+.chipGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chipActive {
+  border-color: #b026ff;
+  background: rgba(176, 38, 255, 0.28);
+  color: #ffffff;
+}
+
+.copyrightBox {
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 43, 214, 0.32);
+  background: rgba(255, 43, 214, 0.08);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.legalNote {
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: #f5d0fe;
+}

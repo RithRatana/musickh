@@ -79,11 +79,11 @@ export function AdminInfrastructureOverview() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#FFF5FA] border border-[#EC168C]/25 text-[#EC168C] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
               <Cpu className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
                 {isKm ? "ការគ្រប់គ្រងហេដ្ឋារចនាសម្ព័ន្ធ MusicKH AI" : "MusicKH AI Infrastructure Control Plane"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -111,7 +111,7 @@ export function AdminInfrastructureOverview() {
         {/* 3-Layer MusicKH AI Architecture Live Status */}
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2 pb-3 border-b border-[#E5E7EB]">
-            <Layers className="h-4 w-4 text-[#EC168C]" />
+            <Layers className="h-4 w-4 text-[#B026FF]" />
             <span>{isKm ? "ស្ថានភាពបច្ចេកវិទ្យា ៣ ស្រទាប់របស់ MusicKH AI" : "MusicKH AI 3-Layer Architecture Status"}</span>
           </h2>
 
@@ -119,9 +119,9 @@ export function AdminInfrastructureOverview() {
             {/* Layer 1: Frontend */}
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#EC168C]">Layer 1 · Frontend</span>
-                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#B026FF]">Layer 1 · Frontend</span>
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D896FF]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#B026FF]" />
                   Online
                 </span>
               </div>
@@ -134,15 +134,15 @@ export function AdminInfrastructureOverview() {
             {/* Layer 2: Business API & Data */}
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#00B8CC]">Layer 2 · API & Data</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#B026FF]">Layer 2 · API & Data</span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                     dbOnline && redisOnline
-                      ? "bg-emerald-500/15 text-emerald-400"
-                      : "bg-amber-500/15 text-amber-400"
+                      ? "bg-[#B026FF]/15 text-[#D896FF]"
+                      : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${dbOnline && redisOnline ? "bg-emerald-400" : "bg-amber-400"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${dbOnline && redisOnline ? "bg-[#B026FF]" : "bg-[#FF2BD6]"}`} />
                   {dbOnline && redisOnline ? "Healthy" : "Degraded"}
                 </span>
               </div>
@@ -156,13 +156,13 @@ export function AdminInfrastructureOverview() {
             {/* Layer 3: AI & GPU Inference */}
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Layer 3 · AI & GPU</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF8CE8]">Layer 3 · AI & GPU</span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                    gpuOnline ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"
+                    gpuOnline ? "bg-[#B026FF]/15 text-[#D896FF]" : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${gpuOnline ? "bg-emerald-400" : "bg-amber-400"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${gpuOnline ? "bg-[#B026FF]" : "bg-[#FF2BD6]"}`} />
                   {gpuOnline ? "GPU Online" : isKm ? "មិនទាន់ភ្ជាប់" : "Not Connected"}
                 </span>
               </div>
@@ -178,59 +178,59 @@ export function AdminInfrastructureOverview() {
 
         {/* 4 Live Infrastructure KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link href="/admin/infrastructure/gpu-workers" className="admin-panel rounded-xl p-4 hover:border-[#EC168C]/45 transition group">
+          <Link href="/admin/infrastructure/gpu-workers" className="admin-panel rounded-xl p-4 hover:border-[#B026FF]/45 transition group">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ម៉ាស៊ីន GPU Workers" : "GPU Workers"}</span>
-              <Cpu className="h-4 w-4 text-[#EC168C]" />
+              <Cpu className="h-4 w-4 text-[#B026FF]" />
             </div>
-            <div className={`text-xl font-extrabold mt-2 ${gpuOnline ? "text-emerald-400" : "text-amber-400"}`}>
+            <div className={`text-xl font-extrabold mt-2 ${gpuOnline ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
               {gpuOnline ? "Online" : isKm ? "មិនទាន់ភ្ជាប់" : "Offline"}
             </div>
             <div className="text-[11px] text-[#737373] mt-1 flex items-center justify-between">
               <span>{workers.length} {isKm ? "បានចុះឈ្មោះ" : "registered"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#EC168C]" />
+              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#B026FF]" />
             </div>
           </Link>
 
-          <Link href="/admin/infrastructure/job-queue" className="admin-panel rounded-xl p-4 hover:border-[#00B8CC]/45 transition group">
+          <Link href="/admin/infrastructure/job-queue" className="admin-panel rounded-xl p-4 hover:border-[#B026FF]/45 transition group">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ជួររង់ចាំ Redis" : "Redis Job Queue"}</span>
-              <Server className="h-4 w-4 text-[#00B8CC]" />
+              <Server className="h-4 w-4 text-[#B026FF]" />
             </div>
-            <div className={`text-xl font-extrabold mt-2 ${redisOnline ? "text-emerald-400" : "text-rose-400"}`}>
+            <div className={`text-xl font-extrabold mt-2 ${redisOnline ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
               {redisOnline ? "Online" : "Offline"}
             </div>
             <div className="text-[11px] text-[#737373] mt-1 flex items-center justify-between">
               <span>{overview?.active_jobs ?? 0} active · {overview?.failed_jobs ?? 0} failed</span>
-              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#00B8CC]" />
+              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#B026FF]" />
             </div>
           </Link>
 
-          <Link href="/admin/infrastructure/storage" className="admin-panel rounded-xl p-4 hover:border-[#EC168C]/45 transition group">
+          <Link href="/admin/infrastructure/storage" className="admin-panel rounded-xl p-4 hover:border-[#B026FF]/45 transition group">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "កន្លែងផ្ទុកសំឡេង" : "Audio Storage"}</span>
-              <HardDrive className="h-4 w-4 text-amber-400" />
+              <HardDrive className="h-4 w-4 text-[#FF8CE8]" />
             </div>
             <div className="text-xl font-extrabold text-[#171717] mt-2 tabular-nums">
               {formatBytes(storage?.total_bytes ?? 0)}
             </div>
             <div className="text-[11px] text-[#737373] mt-1 flex items-center justify-between">
               <span className="uppercase">{storage?.storage_backend || "local"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#EC168C]" />
+              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#B026FF]" />
             </div>
           </Link>
 
-          <Link href="/admin/infrastructure/database-health" className="admin-panel rounded-xl p-4 hover:border-emerald-500/45 transition group">
+          <Link href="/admin/infrastructure/database-health" className="admin-panel rounded-xl p-4 hover:border-[#B026FF]/35 transition group">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "មូលដ្ឋានទិន្នន័យ" : "PostgreSQL DB"}</span>
-              <Database className="h-4 w-4 text-emerald-400" />
+              <Database className="h-4 w-4 text-[#D896FF]" />
             </div>
-            <div className={`text-xl font-extrabold mt-2 ${dbOnline ? "text-emerald-400" : "text-rose-400"}`}>
+            <div className={`text-xl font-extrabold mt-2 ${dbOnline ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
               {dbOnline ? "Healthy" : "Error"}
             </div>
             <div className="text-[11px] text-[#737373] mt-1 flex items-center justify-between">
               <span className="font-mono truncate">{dbHealth?.alembic_revision || "PostgreSQL"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-emerald-400" />
+              <ArrowUpRight className="h-3.5 w-3.5 group-hover:text-[#D896FF]" />
             </div>
           </Link>
         </div>
@@ -240,10 +240,10 @@ export function AdminInfrastructureOverview() {
           <section className="lg:col-span-7 admin-panel rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
               <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                <Cloud className="h-4 w-4 text-[#00B8CC]" />
+                <Cloud className="h-4 w-4 text-[#B026FF]" />
                 <span>{isKm ? "ស្ថានភាពសេវាកម្ម Cloud & ការតភ្ជាប់" : "Cloud Services & Integrations"}</span>
               </h2>
-              <Link href="/admin/infrastructure/cloud-services" className="text-xs font-semibold text-[#EC168C] hover:underline">
+              <Link href="/admin/infrastructure/cloud-services" className="text-xs font-semibold text-[#B026FF] hover:underline">
                 {isKm ? "មើលលម្អិត →" : "Full details →"}
               </Link>
             </div>
@@ -257,7 +257,7 @@ export function AdminInfrastructureOverview() {
                 ].map((svc) => (
                   <div key={svc.name} className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 flex items-center justify-between">
                     <span className="font-semibold text-[#171717]">{svc.name}</span>
-                    <span className={`inline-flex items-center gap-1 font-semibold ${svc.ok ? "text-emerald-400" : "text-amber-400"}`}>
+                    <span className={`inline-flex items-center gap-1 font-semibold ${svc.ok ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
                       {svc.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
                       {svc.ok ? "Configured" : "Not Configured"}
                     </span>
@@ -271,7 +271,7 @@ export function AdminInfrastructureOverview() {
                   return (
                     <div key={svc.name || idx} className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <span className="font-semibold text-[#171717] truncate">{svc.name || svc.service}</span>
-                      <span className={`shrink-0 text-[11px] font-semibold ${ok ? "text-emerald-400" : "text-amber-400"}`}>
+                      <span className={`shrink-0 text-[11px] font-semibold ${ok ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
                         {ok ? "Configured" : "Not Configured"}
                       </span>
                     </div>
@@ -283,7 +283,7 @@ export function AdminInfrastructureOverview() {
 
           <section className="lg:col-span-5 admin-panel rounded-xl p-6 space-y-4">
             <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2 pb-3 border-b border-[#E5E7EB]">
-              <Activity className="h-4 w-4 text-[#EC168C]" />
+              <Activity className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "ធនធានម៉ាស៊ីន Backend API" : "Backend Host Resources"}</span>
             </h2>
             <div className="space-y-2.5 text-xs">
@@ -299,7 +299,7 @@ export function AdminInfrastructureOverview() {
               </div>
               <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 flex items-center justify-between">
                 <span className="text-[#737373]">Python Runtime</span>
-                <span className="font-mono font-semibold text-[#00B8CC] truncate max-w-[180px]">
+                <span className="font-mono font-semibold text-[#B026FF] truncate max-w-[180px]">
                   {sysResources?.python_version || "Python 3.11+"}
                 </span>
               </div>

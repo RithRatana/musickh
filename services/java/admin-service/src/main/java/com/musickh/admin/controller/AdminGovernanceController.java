@@ -4,6 +4,7 @@ import com.musickh.admin.entity.AuditLogEntity;
 import com.musickh.admin.service.AdminRbacGovernanceService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,6 +17,7 @@ public class AdminGovernanceController {
     }
 
     @GetMapping("/audit-logs")
+    @PreAuthorize("hasAuthority('PERM_admin.audit.view')")
     public Page<AuditLogEntity> listAuditLogs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size

@@ -102,12 +102,21 @@ const STYLE_CATALOG: StyleCard[] = [
   },
 ];
 
-function StudioActionLink({ path, label }: { path: string; label: string }) {
-  const href = useStudioHref(path);
+function StudioActionLink({
+  path,
+  label,
+  isKm,
+}: {
+  path: string;
+  label: string;
+  isKm: boolean;
+}) {
+  const publicPath = path === "/create" ? "/ai-music-generator" : path;
+  const href = isKm ? `/kh${publicPath}` : publicPath;
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C] hover:underline"
+      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF] hover:underline"
     >
       <span>{label}</span>
       <ArrowRight className="h-3.5 w-3.5" />
@@ -115,11 +124,110 @@ function StudioActionLink({ path, label }: { path: string; label: string }) {
   );
 }
 
+export function DiscoverStyleBlueprintsSection({
+  isKm: controlledIsKm,
+}: {
+  isKm?: boolean;
+} = {}) {
+  const { locale } = useI18n();
+  const isKm = controlledIsKm ?? locale === "km";
+  const [filter, setFilter] = useState<"all" | StyleCard["tag"]>("all");
+  const visibleStyles =
+    filter === "all" ? STYLE_CATALOG : STYLE_CATALOG.filter((item) => item.tag === filter);
+
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+            {isKm ? "គំរូរចនាប័ទ្ម និង Prompt សម្រាប់សាកល្បង" : "Curated Style Blueprints & Prompt Starters"}
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {isKm
+              ? "ជ្រើសរើសរចនាប័ទ្មខាងក្រោមដើម្បីយកទៅអនុវត្តក្នុង Studio"
+              : "Pick any blueprint below to jump straight into Studio creation"}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ["all", isKm ? "ទាំងអស់" : "All"],
+              ["khmer", isKm ? "រចនាប័ទ្មខ្មែរ" : "Khmer"],
+              ["vocal", isKm ? "សំឡេងច្រៀង" : "Vocal"],
+              ["instrumental", isKm ? "ភ្លេងសុទ្ធ" : "Instrumental"],
+              ["modern", isKm ? "ទំនើប" : "Modern"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`h-8 rounded-lg px-3 text-[11px] font-semibold transition ${
+                filter === key
+                  ? "bg-[#B026FF]/15 text-[#B026FF] border border-[#B026FF]/35"
+                  : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="cascade-drop grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {visibleStyles.map((card) => (
+          <article key={card.id} className="studio-panel flex h-full flex-col rounded-xl p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
+                {card.tag === "vocal" ? (
+                  <Mic2 className="h-5 w-5" />
+                ) : card.tag === "instrumental" ? (
+                  <Disc3 className="h-5 w-5" />
+                ) : card.tag === "khmer" ? (
+                  <Music2 className="h-5 w-5" />
+                ) : (
+                  <AudioWaveform className="h-5 w-5" />
+                )}
+              </span>
+              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-muted)]">
+                {card.bpm}
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                {isKm ? card.titleKm : card.titleEn}
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {isKm ? card.moodKm : card.moodEn}
+              </p>
+            </div>
+
+            <div className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-[11px] leading-5 text-[var(--text-secondary)] font-mono">
+              {card.promptEn}
+            </div>
+
+            <div className="pt-1 flex items-center justify-between border-t border-[var(--border-subtle)]">
+              <StudioActionLink
+                path={card.studioPath}
+                label={isKm ? "សាកល្បងក្នុង Studio" : "Try in Studio"}
+                isKm={isKm}
+              />
+              <Link href={isKm ? "/kh/tutorials" : "/tutorials"} className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition">
+                {isKm ? "មើលមេរៀន →" : "Guide →"}
+              </Link>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
   const { locale } = useI18n();
   const isKm = locale === "km";
   const studioHomeHref = useStudioHref("/create");
-  const [filter, setFilter] = useState<"all" | StyleCard["tag"]>("all");
 
   const meta = {
     explore: {
@@ -159,11 +267,8 @@ export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
 
   const HeroIcon = meta.icon;
 
-  const visibleStyles =
-    filter === "all" ? STYLE_CATALOG : STYLE_CATALOG.filter((item) => item.tag === filter);
-
   const navTabs = [
-    { id: "explore", href: "/discover", km: "ស្វែងរកទាំងអស់", en: "Explore", icon: Compass },
+    { id: "explore", href: "/explore", km: "ស្វែងរកទាំងអស់", en: "Explore", icon: Compass },
     { id: "trending", href: "/discover/trending", km: "កំពុងពេញនិយម", en: "Trending", icon: Flame },
     { id: "featured", href: "/discover/featured", km: "ស្នាដៃពិសេស", en: "Featured", icon: Star },
     { id: "community", href: "/community", km: "សហគមន៍", en: "Community", icon: Users },
@@ -175,7 +280,7 @@ export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
       <section className="section-enter pt-6 pb-8 sm:pt-10 sm:pb-10 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <HeroIcon className="h-3.5 w-3.5 text-[#EC168C]" />
+            <HeroIcon className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? meta.badgeKm : meta.badgeEn}</span>
           </div>
 
@@ -198,7 +303,7 @@ export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
                   href={tab.href}
                   className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition ${
                     active
-                      ? "bg-[#EC168C] text-white shadow-xs"
+                      ? "bg-[#B026FF] text-white shadow-xs"
                       : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -214,7 +319,7 @@ export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
       {/* Honest Public Showcase Notice */}
       <section className="studio-panel rounded-xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#00B8CC]/25 bg-[#00B8CC]/10 text-[#00B8CC]">
+          <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/10 text-[#B026FF]">
             <Lock className="h-5 w-5" />
           </span>
           <div className="space-y-1">
@@ -238,88 +343,7 @@ export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
       </section>
 
       {/* Style Blueprints & Prompt Inspiration */}
-      <section className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
-              {isKm ? "គំរូរចនាប័ទ្ម និង Prompt សម្រាប់សាកល្បង" : "Curated Style Blueprints & Prompt Starters"}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {isKm ? "ជ្រើសរើសរចនាប័ទ្មខាងក្រោមដើម្បីយកទៅអនុវត្តក្នុង Studio" : "Pick any blueprint below to jump straight into Studio creation"}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                ["all", isKm ? "ទាំងអស់" : "All"],
-                ["khmer", isKm ? "រចនាប័ទ្មខ្មែរ" : "Khmer"],
-                ["vocal", isKm ? "សំឡេងច្រៀង" : "Vocal"],
-                ["instrumental", isKm ? "ភ្លេងសុទ្ធ" : "Instrumental"],
-                ["modern", isKm ? "ទំនើប" : "Modern"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                className={`h-8 rounded-lg px-3 text-[11px] font-semibold transition ${
-                  filter === key
-                    ? "bg-[#EC168C]/15 text-[#EC168C] border border-[#EC168C]/35"
-                    : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="cascade-drop grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {visibleStyles.map((card) => (
-            <article key={card.id} className="studio-panel flex h-full flex-col rounded-xl p-5 space-y-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
-                  {card.tag === "vocal" ? (
-                    <Mic2 className="h-5 w-5" />
-                  ) : card.tag === "instrumental" ? (
-                    <Disc3 className="h-5 w-5" />
-                  ) : card.tag === "khmer" ? (
-                    <Music2 className="h-5 w-5" />
-                  ) : (
-                    <AudioWaveform className="h-5 w-5" />
-                  )}
-                </span>
-                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-muted)]">
-                  {card.bpm}
-                </span>
-              </div>
-
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-[var(--text-primary)]">
-                  {isKm ? card.titleKm : card.titleEn}
-                </h3>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  {isKm ? card.moodKm : card.moodEn}
-                </p>
-              </div>
-
-              <div className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-[11px] leading-5 text-[var(--text-secondary)] font-mono">
-                {card.promptEn}
-              </div>
-
-              <div className="pt-1 flex items-center justify-between border-t border-[var(--border-subtle)]">
-                <StudioActionLink
-                  path={card.studioPath}
-                  label={isKm ? "សាកល្បងក្នុង Studio" : "Try in Studio"}
-                />
-                <Link href="/tutorials" className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition">
-                  {isKm ? "មើលមេរៀន →" : "Guide →"}
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <DiscoverStyleBlueprintsSection isKm={isKm} />
     </PublicPageShell>
   );
 }

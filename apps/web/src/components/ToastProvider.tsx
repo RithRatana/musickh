@@ -38,28 +38,28 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto page-enter flex items-center gap-3 rounded-xl border border-[#2B2B36] bg-[#18181F] px-4 py-3 shadow-2xl text-sm text-[#FAFAFA]"
+            className="pointer-events-auto page-enter flex items-center gap-3 rounded-xl border border-[#252D5C] bg-[#121733] px-4 py-3 shadow-2xl text-sm text-[#F5F3FF]"
           >
             {t.type === "success" && (
-              <span className="h-7 w-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <span className="h-7 w-7 rounded-lg bg-[#B026FF]/15 border border-[#B026FF]/35 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="h-4 w-4 text-[#D896FF]" />
               </span>
             )}
             {t.type === "error" && (
-              <span className="h-7 w-7 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
-                <AlertCircle className="h-4 w-4 text-rose-400" />
+              <span className="h-7 w-7 rounded-lg bg-[#FF2BD6]/15 border border-[#FF2BD6]/35 flex items-center justify-center shrink-0">
+                <AlertCircle className="h-4 w-4 text-[#FF8CE8]" />
               </span>
             )}
             {t.type === "info" && (
-              <span className="h-7 w-7 rounded-lg border bg-[#EC168C]/15 border-[#EC168C]/35 flex items-center justify-center shrink-0">
-                <Info className="h-4 w-4 text-[#F472B6]" />
+              <span className="h-7 w-7 rounded-lg border bg-[#B026FF]/15 border-[#B026FF]/40 flex items-center justify-center shrink-0">
+                <Info className="h-4 w-4 text-[#B026FF]" />
               </span>
             )}
             <span className="flex-1 text-xs sm:text-sm font-medium leading-snug">{t.message}</span>
             <button
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
               aria-label={translate("common.dismiss")}
-              className="p-1 rounded-lg text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#20202A] transition"
+              className="p-1 rounded-lg text-[#B8B3D1] hover:text-[#F5F3FF] hover:bg-[#192044] transition"
             >
               <X className="h-3.5 w-3.5" />
             </button>

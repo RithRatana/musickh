@@ -32,8 +32,13 @@ public class SecurityConfig {
             .addFilterAfter(adminSessionAuthFilter, InternalServiceAuthFilter.class)
             .addFilterAfter(adminCsrfFilter, AdminSessionAuthFilter.class)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**", "/api/v1/admin/status",
-                        "/api/v1/admin/auth/login", "/api/v1/admin/auth/recovery/**").permitAll()
+                .requestMatchers("/api/v1/admin/auth/mfa/enroll", "/api/v1/admin/auth/mfa/verify")
+                    .hasAnyAuthority("ROLE_MFA_ENROLLMENT", "ROLE_ADMIN")
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                    .hasAuthority("ROLE_SUPER_ADMIN")
+                .requestMatchers("/actuator/health", "/actuator/info", "/api/v1/admin/status",
+                        "/api/v1/admin/auth/login", "/api/v1/admin/auth/recovery/**",
+                        "/api/v1/public/auth-settings/social-login").permitAll()
                 .anyRequest().authenticated()
             );
         return http.build();

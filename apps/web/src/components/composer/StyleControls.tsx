@@ -66,7 +66,7 @@ export function StyleSelector({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-1.5 text-xs font-bold text-[#FAFAFA]">
-        <Music2 className="h-3.5 w-3.5 text-[#EC168C]" />
+        <Music2 className="h-3.5 w-3.5 text-[#B026FF]" />
         <span>{isKm ? "ប្រភេទ និងស្ទីលតន្ត្រី" : "Genre & Music Style"}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -79,8 +79,8 @@ export function StyleSelector({
               onClick={() => onGenreChange(g)}
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                 active
-                  ? "border-[#EC168C] bg-[#EC168C]/15 text-[#F472B6]"
-                  : "border-[#2B2B36] bg-[#20202A] text-[#A1A1AA] hover:border-[#EC168C]/35 hover:text-[#FAFAFA]"
+                  ? "border-[#B026FF] bg-[#B026FF]/15 text-[#D896FF]"
+                  : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:border-[#B026FF]/35 hover:text-[#FAFAFA]"
               }`}
             >
               {g}
@@ -97,7 +97,7 @@ export function StyleSelector({
             type="text"
             value={genre}
             onChange={(e) => onGenreChange(e.target.value)}
-            className="w-full h-9 rounded-lg border border-[#2B2B36] bg-[#111116] px-3 text-xs text-[#FAFAFA]"
+            className="w-full h-9 rounded-lg border border-[#252D5C] bg-[#0B0F21] px-3 text-xs text-[#FAFAFA]"
           />
         </div>
         {showExclude && (
@@ -110,7 +110,7 @@ export function StyleSelector({
               value={excludeStyles}
               onChange={(e) => onExcludeChange(e.target.value)}
               placeholder={isKm ? "ឧ. heavy metal, screaming..." : "e.g. heavy distortion, harsh drums..."}
-              className="w-full h-9 rounded-lg border border-[#2B2B36] bg-[#111116] px-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
+              className="w-full h-9 rounded-lg border border-[#252D5C] bg-[#0B0F21] px-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
             />
           </div>
         )}
@@ -131,7 +131,7 @@ export function MoodSelector({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs font-bold text-[#FAFAFA]">
-        <Heart className="h-3.5 w-3.5 text-[#EC168C]" />
+        <Heart className="h-3.5 w-3.5 text-[#B026FF]" />
         <span>{isKm ? "អារម្មណ៍ (Mood)" : "Mood"}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -144,8 +144,8 @@ export function MoodSelector({
               onClick={() => onToggle(m.id)}
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                 active
-                  ? "border-[#EC168C] bg-[#EC168C]/15 text-[#F472B6]"
-                  : "border-[#2B2B36] bg-[#20202A] text-[#A1A1AA] hover:border-[#EC168C]/35 hover:text-[#FAFAFA]"
+                  ? "border-[#B026FF] bg-[#B026FF]/15 text-[#D896FF]"
+                  : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:border-[#B026FF]/35 hover:text-[#FAFAFA]"
               }`}
             >
               {isKm ? m.km : m.id}
@@ -174,7 +174,7 @@ export function VocalSelector({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-[#FAFAFA]">
-          <Mic2 className="h-3.5 w-3.5 text-[#EC168C]" />
+          <Mic2 className="h-3.5 w-3.5 text-[#B026FF]" />
           <span>{isKm ? "ប្រភេទសំឡេងច្រៀង" : "Vocal Type"}</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
@@ -187,8 +187,8 @@ export function VocalSelector({
                 onClick={() => onVocalTypeChange(v.id)}
                 className={`h-8 rounded-lg border text-[11px] font-semibold transition ${
                   active
-                    ? "border-[#EC168C] bg-[#EC168C]/15 text-[#F472B6]"
-                    : "border-[#2B2B36] bg-[#20202A] text-[#A1A1AA] hover:border-[#EC168C]/35 hover:text-[#FAFAFA]"
+                    ? "border-[#B026FF] bg-[#B026FF]/15 text-[#D896FF]"
+                    : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:border-[#B026FF]/35 hover:text-[#FAFAFA]"
                 }`}
               >
                 {isKm ? v.km : v.en}
@@ -213,8 +213,8 @@ export function VocalSelector({
                 onClick={() => onSongLanguageChange(l.id)}
                 className={`h-8 rounded-lg border text-[11px] font-semibold transition disabled:opacity-40 ${
                   active && vocalType !== "instrumental"
-                    ? "border-[#00B8CC] bg-[#00B8CC]/15 text-[#00B8CC]"
-                    : "border-[#2B2B36] bg-[#20202A] text-[#A1A1AA] hover:border-[#00B8CC]/40 hover:text-[#FAFAFA]"
+                    ? "border-[#B026FF] bg-[#B026FF]/15 text-[#B026FF]"
+                    : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:border-[#B026FF]/40 hover:text-[#FAFAFA]"
                 }`}
               >
                 {isKm ? l.km : l.en}
@@ -239,7 +239,7 @@ export function InstrumentSelector({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs font-bold text-[#FAFAFA]">
-        <Guitar className="h-3.5 w-3.5 text-[#00B8CC]" />
+        <Guitar className="h-3.5 w-3.5 text-[#B026FF]" />
         <span>{isKm ? "ឧបករណ៍ភ្លេង" : "Instruments"}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -252,8 +252,8 @@ export function InstrumentSelector({
               onClick={() => onToggle(inst.id)}
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                 active
-                  ? "border-[#00B8CC] bg-[#00B8CC]/15 text-[#00B8CC]"
-                  : "border-[#2B2B36] bg-[#20202A] text-[#A1A1AA] hover:border-[#00B8CC]/40 hover:text-[#FAFAFA]"
+                  ? "border-[#B026FF] bg-[#B026FF]/15 text-[#B026FF]"
+                  : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:border-[#B026FF]/40 hover:text-[#FAFAFA]"
               }`}
             >
               {isKm ? inst.km : inst.id}

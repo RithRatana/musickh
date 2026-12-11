@@ -4,7 +4,7 @@ topology:
     note: Java Spring Boot and Python GPU services NEVER run inside Cloudflare Workers.
   java_backend:
     provider: Independent Container Host (Hetzner / Cloud Run / Kubernetes)
-    runtime: Eclipse Temurin Java 21
+    runtime: Eclipse Temurin Java 25
   python_ai_gpu:
     provider: Independent GPU Worker Host (RunPod / Dedicated NVIDIA GPU Nodes)
     runtime: Python 3.11 + CUDA + Lazy Model Loader

@@ -14,4 +14,8 @@ public interface AdminSessionRepository extends JpaRepository<AdminSessionEntity
     @Modifying
     @Query("update AdminSessionEntity s set s.revokedAt = :now where s.id = :id and s.revokedAt is null")
     int revoke(@Param("id") UUID id, @Param("now") Instant now);
+
+    @Modifying
+    @Query("update AdminSessionEntity s set s.revokedAt = :now where s.adminId = :adminId and s.revokedAt is null")
+    int revokeAllActiveForAdmin(@Param("adminId") UUID adminId, @Param("now") Instant now);
 }

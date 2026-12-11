@@ -267,3 +267,597 @@ def analyze_audio_quality(
         is_acceptable=is_acceptable,
         warnings=warnings,
     )
+
+
+@dataclass
+class MelodyAnalysisReport:
+    estimated_bpm: float
+    estimated_key: str
+    voiced_ratio: float
+    pitch_range_hz: tuple[float, float]
+    note_count: int
+    note_events: List[Dict[str, float]] = field(default_factory=list)
+
+
+@dataclass
+class MasteringReport:
+    engine_used: str
+    input_lufs: float
+    target_lufs: float
+    output_lufs: float
+    true_peak_db: float
+    crest_factor_db: float
+    sample_rate: int
+    bit_depth: int
+    matchering_applied: bool = False
+
+
+_NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+
+def _hz_to_midi(hz: float) -> int:
+    return int(round(69 + 12 * math.log2(max(hz, 20.0) / 440.0)))
+
+
+def extract_melody_and_tempo(vocal_path: Path, max_note_events: int = 120) -> MelodyAnalysisReport:
+    """Extract real F0 pitch contour, note events, key estimate, and BPM from separated vocals."""
+    sr = 16000
+    with safe_temp_workspace("kh_melody_") as tmp:
+        wav_path = tmp / "melody_src.wav"
+        normalize_audio_to_wav(vocal_path, wav_path, sample_rate=sr, channels=1)
+        with wave.open(str(wav_path), "rb") as wf:
+            frames = wf.readframes(wf.getnframes())
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+
+    if len(samples) < sr // 2:
+        return MelodyAnalysisReport(
+            estimated_bpm=100.0,
+            estimated_key="C major",
+            voiced_ratio=0.0,
+            pitch_range_hz=(0.0, 0.0),
+            note_count=0,
+            note_events=[],
+        )
+
+    # 1. Estimate BPM from onset energy envelope autocorrelation (60..180 BPM)
+    hop = 160  # 10 ms
+    win = 400  # 25 ms
+    n_frames = max(1, (len(samples) - win) // hop)
+    rms_env = np.empty(n_frames, dtype=np.float32)
+    for i in range(n_frames):
+        seg = samples[i * hop : i * hop + win]
+        rms_env[i] = float(np.sqrt(np.mean(seg * seg)))
+    onset_env = np.maximum(0.0, np.diff(rms_env, prepend=rms_env[0]))
+    onset_env -= np.mean(onset_env)
+    estimated_bpm = 100.0
+    if np.std(onset_env) > 1e-6 and len(onset_env) > 150:
+        ac = np.correlate(onset_env, onset_env, mode="full")[len(onset_env) - 1 :]
+        min_lag = max(1, int((60.0 / 180.0) * (sr / hop)))
+        max_lag = min(len(ac) - 1, int((60.0 / 60.0) * (sr / hop)))
+        if max_lag > min_lag:
+            best_lag = min_lag + int(np.argmax(ac[min_lag : max_lag + 1]))
+            estimated_bpm = round(60.0 / (best_lag * (hop / sr)), 1)
+
+    # 2. Frame-level autocorrelation F0 tracking (65 Hz .. 1400 Hz for high notes & screams)
+    f0_hop = 320  # 20 ms
+    f0_win = 1024
+    min_p = int(sr / 1400.0)
+    max_p = int(sr / 65.0)
+    f0_hz: List[float] = []
+    times: List[float] = []
+    for start in range(0, max(1, len(samples) - f0_win), f0_hop):
+        frame = samples[start : start + f0_win]
+        energy = float(np.sqrt(np.mean(frame * frame)))
+        times.append(round(start / sr, 3))
+        if energy < 0.015:
+            f0_hz.append(0.0)
+            continue
+        frame_c = frame - np.mean(frame)
+        corr = np.correlate(frame_c, frame_c, mode="full")[len(frame_c) - 1 :]
+        if corr[0] <= 1e-8:
+            f0_hz.append(0.0)
+            continue
+        norm_corr = corr / corr[0]
+        if max_p >= len(norm_corr):
+            f0_hz.append(0.0)
+            continue
+        segment = norm_corr[min_p : max_p + 1]
+        best_idx = int(np.argmax(segment))
+        if segment[best_idx] > 0.35:
+            f0_hz.append(round(sr / float(min_p + best_idx), 2))
+        else:
+            f0_hz.append(0.0)
+
+    voiced = [f for f in f0_hz if f > 0.0]
+    voiced_ratio = round(len(voiced) / max(1, len(f0_hz)), 3)
+    pitch_range = (round(min(voiced), 1), round(max(voiced), 1)) if voiced else (0.0, 0.0)
+
+    # Group contiguous frames with same MIDI note into note events
+    note_events: List[Dict[str, float]] = []
+    pitch_class_counts = [0] * 12
+    cur_midi: int | None = None
+    cur_start = 0.0
+    cur_freqs: List[float] = []
+    for t, f in zip(times, f0_hz):
+        if f <= 0.0:
+            if cur_midi is not None and (t - cur_start) >= 0.06:
+                note_events.append({
+                    "start_sec": round(cur_start, 2),
+                    "end_sec": round(t, 2),
+                    "midi_note": cur_midi,
+                    "freq_hz": round(float(np.mean(cur_freqs)), 1),
+                })
+            cur_midi = None
+            cur_freqs = []
+            continue
+        midi = _hz_to_midi(f)
+        pitch_class_counts[midi % 12] += 1
+        if cur_midi is None:
+            cur_midi = midi
+            cur_start = t
+            cur_freqs = [f]
+        elif abs(midi - cur_midi) <= 1:
+            cur_freqs.append(f)
+        else:
+            if (t - cur_start) >= 0.06:
+                note_events.append({
+                    "start_sec": round(cur_start, 2),
+                    "end_sec": round(t, 2),
+                    "midi_note": cur_midi,
+                    "freq_hz": round(float(np.mean(cur_freqs)), 1),
+                })
+            cur_midi = midi
+            cur_start = t
+            cur_freqs = [f]
+
+    if cur_midi is not None and times and (times[-1] - cur_start) >= 0.06:
+        note_events.append({
+            "start_sec": round(cur_start, 2),
+            "end_sec": round(times[-1], 2),
+            "midi_note": cur_midi,
+            "freq_hz": round(float(np.mean(cur_freqs)), 1),
+        })
+
+    tonic_idx = int(np.argmax(pitch_class_counts)) if sum(pitch_class_counts) > 0 else 0
+    minor_third = pitch_class_counts[(tonic_idx + 3) % 12]
+    major_third = pitch_class_counts[(tonic_idx + 4) % 12]
+    mode = "minor" if minor_third > major_third else "major"
+    estimated_key = f"{_NOTE_NAMES[tonic_idx]} {mode}"
+
+    return MelodyAnalysisReport(
+        estimated_bpm=estimated_bpm,
+        estimated_key=estimated_key,
+        voiced_ratio=voiced_ratio,
+        pitch_range_hz=pitch_range,
+        note_count=len(note_events),
+        note_events=note_events[:max_note_events],
+    )
+
+
+def select_dynamic_mastering_target(
+    input_lufs: float,
+    crest_factor_db: float,
+    *,
+    genre: str | None = None,
+    requested_target_lufs: float | None = None,
+) -> float:
+    """Choose a controlled LUFS target (-16.0 to -13.0) from source dynamics and genre."""
+    if requested_target_lufs is not None:
+        return round(max(-16.5, min(-13.0, float(requested_target_lufs))), 2)
+
+    g = (genre or "").strip().lower()
+    if any(k in g for k in ("ballad", "acoustic", "folk", "lo-fi", "lofi", "ambient", "classical")):
+        base_target = -15.5
+    elif any(k in g for k in ("edm", "dance", "electronic", "synthwave", "rock", "hiphop", "hip-hop")):
+        base_target = -13.2
+    else:
+        base_target = -14.0
+
+    # Protect high-dynamic-range or quiet intimate material from excessive gain/limiting
+    if crest_factor_db >= 14.0 or input_lufs <= -22.0:
+        base_target = min(base_target, -15.5)
+    elif crest_factor_db >= 11.5:
+        base_target = min(base_target, -14.5)
+
+    return round(max(-16.0, min(-13.0, base_target)), 2)
+
+
+def master_audio_with_pyloudnorm(
+    input_wav: Path,
+    output_wav: Path,
+    target_lufs: float | None = None,
+    true_peak_ceiling_db: float = -1.0,
+    reference_master_path: Path | None = None,
+    genre: str | None = None,
+) -> MasteringReport:
+    """Master stereo WAV using optional Matchering (if installed + authorized ref) and dynamic-aware pyloudnorm."""
+    import pyloudnorm as pyln  # type: ignore[import-untyped]
+
+    working_wav = input_wav
+    matchering_applied = False
+    if reference_master_path and reference_master_path.is_file():
+        try:
+            import matchering as mg  # type: ignore[import-not-found]
+
+            matched_wav = output_wav.with_name(f"matched_{output_wav.name}")
+            mg.process(
+                target=str(input_wav),
+                reference=str(reference_master_path),
+                results=[mg.pcm16(str(matched_wav))],
+            )
+            if matched_wav.is_file():
+                working_wav = matched_wav
+                matchering_applied = True
+        except ImportError:
+            matchering_applied = False
+
+    with wave.open(str(working_wav), "rb") as wf:
+        sr = wf.getframerate()
+        n_channels = wf.getnchannels()
+        raw = wf.readframes(wf.getnframes())
+    data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
+    if n_channels > 1:
+        data = data.reshape(-1, n_channels)
+
+    meter = pyln.Meter(sr)
+    input_lufs = float(meter.integrated_loudness(data))
+    safe_in_lufs = input_lufs if math.isfinite(input_lufs) and input_lufs > -70.0 else -24.0
+    in_peak = float(np.max(np.abs(data))) if data.size else 1e-9
+    in_rms = float(np.sqrt(np.mean(data * data))) + 1e-9
+    in_crest = 20.0 * math.log10(max(in_peak, 1e-9) / in_rms)
+
+    chosen_target = select_dynamic_mastering_target(
+        safe_in_lufs,
+        in_crest,
+        genre=genre,
+        requested_target_lufs=target_lufs,
+    )
+
+    if math.isfinite(input_lufs) and input_lufs > -70.0:
+        # Cap upward gain to +9 dB so quiet acoustic passages are never over-boosted
+        effective_target = min(chosen_target, input_lufs + 9.0)
+        normalized = pyln.normalize.loudness(data, input_lufs, effective_target)
+    else:
+        normalized = data
+
+    # Brickwall soft-clipper / limiter at true_peak_ceiling_db (e.g. -1.0 dBTP)
+    ceiling_lin = 10.0 ** (true_peak_ceiling_db / 20.0)
+    peak = float(np.max(np.abs(normalized))) if normalized.size else 0.0
+    if peak > ceiling_lin and peak > 0.0:
+        normalized = np.tanh(normalized / ceiling_lin) * ceiling_lin
+
+    output_lufs = float(meter.integrated_loudness(normalized))
+    final_peak = float(np.max(np.abs(normalized))) if normalized.size else 1e-9
+    final_rms = float(np.sqrt(np.mean(normalized * normalized))) + 1e-9
+    true_peak_db = round(20.0 * math.log10(max(final_peak, 1e-9)), 2)
+    crest_factor_db = round(20.0 * math.log10(max(final_peak, 1e-9) / final_rms), 2)
+
+    pcm16 = np.int16(np.clip(normalized, -1.0, 1.0) * 32767.0)
+    with wave.open(str(output_wav), "wb") as wf:
+        wf.setnchannels(n_channels)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm16.tobytes())
+
+    return MasteringReport(
+        engine_used="matchering+pyloudnorm" if matchering_applied else "pyloudnorm+ffmpeg",
+        input_lufs=round(safe_in_lufs, 2),
+        target_lufs=chosen_target,
+        output_lufs=round(output_lufs, 2) if math.isfinite(output_lufs) else chosen_target,
+        true_peak_db=true_peak_db,
+        crest_factor_db=crest_factor_db,
+        sample_rate=sr,
+        bit_depth=16,
+        matchering_applied=matchering_applied,
+    )
+
+
+def mix_and_master_song(
+    converted_vocals_path: Path,
+    instrumental_path: Path,
+    output_wav: Path,
+    output_mp3: Path,
+    *,
+    vocal_gain: float = 1.08,
+    instrumental_gain: float = 0.92,
+    target_lufs: float | None = None,
+    genre: str | None = None,
+    bitrate: str = "320k",
+    reference_master_path: Path | None = None,
+) -> MasteringReport:
+    """Synchronize converted vocals + instrumental, apply EQ/dynamics, master via dynamic-aware pyloudnorm, export WAV & MP3."""
+    with safe_temp_workspace("kh_master_") as tmp:
+        premix_wav = tmp / "premix.wav"
+        filter_complex = (
+            f"[0:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=80,"
+            f"equalizer=f=2800:t=q:w=1.2:g=1.8,equalizer=f=6500:t=q:w=1.8:g=-1.5,"
+            f"volume={vocal_gain:.2f}[v];"
+            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=30,"
+            f"equalizer=f=250:t=q:w=1.4:g=-1.5,"
+            f"equalizer=f=2800:t=q:w=1.4:g=-1.8,volume={instrumental_gain:.2f}[i];"
+            "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
+            "acompressor=threshold=-12dB:ratio=1.8:attack=25:release=220[out]"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", str(converted_vocals_path),
+            "-i", str(instrumental_path),
+            "-filter_complex", filter_complex,
+            "-map", "[out]",
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            str(premix_wav),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0 or not premix_wav.exists():
+            normalize_audio_to_wav(converted_vocals_path, premix_wav, sample_rate=44100, channels=2)
+
+        report = master_audio_with_pyloudnorm(
+            premix_wav,
+            output_wav,
+            target_lufs=target_lufs,
+            reference_master_path=reference_master_path,
+            genre=genre,
+        )
+        transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
+        return report
+
+
+@dataclass
+class VocalQualityComparisonReport:
+    original_rms_db: float
+    converted_rms_db: float
+    original_dynamic_range_db: float
+    converted_dynamic_range_db: float
+    converted_lufs: float
+    converted_true_peak_db: float
+    clipping_ratio: float
+    f0_voiced_continuity: float
+    pitch_stability_cents: float
+    vibrato_detected_orig: bool
+    vibrato_preserved: bool
+    spectral_flux_spike_ratio: float
+    passed: bool
+
+
+def prepare_vocal_for_conversion(
+    input_path: Path,
+    output_wav: Path,
+    *,
+    snr_db: float | None = None,
+) -> Path:
+    """Condition source vocal before RVC/SoulX: 75Hz HPF, conditional denoise, transparent peak protection."""
+    filters = ["aresample=44100", "highpass=f=75"]
+    if snr_db is not None and snr_db < 18.0:
+        filters.append("afftdn=nf=-28")
+    filters.append("alimiter=limit=0.93:attack=2:release=45:level=disabled")
+    cmd = [
+        "ffmpeg", "-y", "-i", str(input_path), "-vn",
+        "-af", ",".join(filters),
+        "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0 or not output_wav.exists():
+        return normalize_audio_to_wav(input_path, output_wav, sample_rate=44100, channels=2)
+    return output_wav
+
+
+def enhance_converted_vocal(
+    converted_path: Path,
+    output_wav: Path,
+    output_mp3: Path | None = None,
+) -> Path:
+    """Post-conversion vocal conditioning: preserve scream dynamics, tame harsh sibilance, protect peaks."""
+    af = (
+        "aresample=44100,highpass=f=80,"
+        "equalizer=f=2800:t=q:w=1.2:g=1.5,"
+        "equalizer=f=6500:t=q:w=1.8:g=-1.8,"
+        "treble=g=1.0:f=10500,"
+        "acompressor=threshold=-12dB:ratio=1.6:attack=25:release=220,"
+        "alimiter=limit=0.891:attack=2:release=50:level=disabled"
+    )
+    cmd = [
+        "ffmpeg", "-y", "-i", str(converted_path), "-vn",
+        "-af", af, "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0 or not output_wav.exists():
+        normalize_audio_to_wav(converted_path, output_wav, sample_rate=44100, channels=2)
+    if output_mp3 is not None:
+        transcode_to_mp3(output_wav, output_mp3, bitrate="256k")
+        return output_mp3
+    return output_wav
+
+
+def _extract_f0_series(samples: np.ndarray, sr: int = 16000) -> np.ndarray:
+    hop = 320
+    win = 1024
+    min_p = int(sr / 1400.0)
+    max_p = int(sr / 65.0)
+    out: List[float] = []
+    for start in range(0, max(1, len(samples) - win), hop):
+        frame = samples[start : start + win]
+        if float(np.sqrt(np.mean(frame * frame))) < 0.015:
+            out.append(0.0)
+            continue
+        fc = frame - np.mean(frame)
+        corr = np.correlate(fc, fc, mode="full")[len(fc) - 1 :]
+        if corr[0] <= 1e-8 or max_p >= len(corr):
+            out.append(0.0)
+            continue
+        seg = (corr / corr[0])[min_p : max_p + 1]
+        idx = int(np.argmax(seg))
+        out.append(sr / float(min_p + idx) if seg[idx] > 0.35 else 0.0)
+    return np.asarray(out, dtype=np.float64)
+
+
+def _has_natural_vibrato(f0: np.ndarray, hop_sec: float = 0.02) -> bool:
+    voiced = f0[f0 > 0.0]
+    if len(voiced) < 25:
+        return False
+    cents = 1200.0 * np.log2(voiced / np.median(voiced))
+    cents = cents - np.mean(cents)
+    if np.std(cents) < 6.0:
+        return False
+    fft_mag = np.abs(np.fft.rfft(cents))
+    freqs = np.fft.rfftfreq(len(cents), d=hop_sec)
+    vib_band = (freqs >= 3.5) & (freqs <= 8.5)
+    if not np.any(vib_band):
+        return False
+    vib_energy = float(np.max(fft_mag[vib_band]))
+    total_energy = float(np.sum(fft_mag[1:])) + 1e-9
+    return (vib_energy / total_energy) > 0.12
+
+
+def evaluate_vocal_quality(original_vocal: Path, converted_vocal: Path) -> VocalQualityComparisonReport:
+    """Measure real vocal stability, dynamic range, loudness, clipping, vibrato, and artifacts."""
+    import pyloudnorm as pyln  # type: ignore[import-untyped]
+
+    def _load_mono16k(p: Path) -> np.ndarray:
+        with safe_temp_workspace("kh_eval_") as tmp:
+            w = tmp / "eval.wav"
+            normalize_audio_to_wav(p, w, sample_rate=16000, channels=1)
+            with wave.open(str(w), "rb") as wf:
+                raw = wf.readframes(wf.getnframes())
+            return np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
+
+    orig = _load_mono16k(original_vocal)
+    conv = _load_mono16k(converted_vocal)
+
+    def _rms_and_dr(sig: np.ndarray) -> tuple[float, float]:
+        if len(sig) < 1600:
+            return -60.0, 0.0
+        rms = float(np.sqrt(np.mean(sig * sig))) + 1e-9
+        rms_db = round(20.0 * math.log10(rms), 2)
+        frames = sig[: (len(sig) // 800) * 800].reshape(-1, 800)
+        fdb = 20.0 * np.log10(np.sqrt(np.mean(frames * frames, axis=1)) + 1e-9)
+        active = fdb[fdb > -50.0]
+        dr = round(float(np.percentile(active, 95) - np.percentile(active, 10)), 2) if len(active) >= 4 else 0.0
+        return rms_db, dr
+
+    orig_rms, orig_dr = _rms_and_dr(orig)
+    conv_rms, conv_dr = _rms_and_dr(conv)
+
+    meter = pyln.Meter(16000)
+    conv_lufs = float(meter.integrated_loudness(conv)) if len(conv) >= 6400 else -24.0
+    if not math.isfinite(conv_lufs):
+        conv_lufs = -24.0
+    peak = float(np.max(np.abs(conv))) if len(conv) else 1e-9
+    conv_tp = round(20.0 * math.log10(max(peak, 1e-9)), 2)
+    clip_ratio = round(float(np.mean(np.abs(conv) >= 0.999)) if len(conv) else 0.0, 6)
+
+    f0_orig = _extract_f0_series(orig)
+    f0_conv = _extract_f0_series(conv)
+    voiced_cont = round(float(np.mean(f0_conv > 0.0)) if len(f0_conv) else 0.0, 3)
+
+    # Frame-to-frame cent jitter on voiced frames
+    voiced_c = f0_conv[f0_conv > 0.0]
+    if len(voiced_c) >= 3:
+        diffs = np.abs(1200.0 * np.log2(voiced_c[1:] / voiced_c[:-1]))
+        pitch_stab = round(float(np.median(diffs)), 2)
+    else:
+        pitch_stab = 0.0
+
+    vib_orig = _has_natural_vibrato(f0_orig)
+    vib_conv = _has_natural_vibrato(f0_conv)
+
+    # Relative spectral flux spike ratio (detects broadband digital clicks / harsh discontinuities)
+    if len(conv) >= 2048:
+        hop = 512
+        specs = []
+        for s in range(0, len(conv) - 1024, hop):
+            specs.append(np.abs(np.fft.rfft(conv[s : s + 1024] * np.hanning(1024))))
+        if len(specs) >= 3:
+            s_arr = np.asarray(specs)
+            flux = np.sqrt(np.sum(np.diff(s_arr, axis=0) ** 2, axis=1))
+            frame_energy = np.sqrt(np.sum(s_arr[:-1] ** 2, axis=1)) + 1e-9
+            rel_flux = flux / frame_energy
+            spike_ratio = round(float(np.mean(rel_flux > 1.35)), 4)
+        else:
+            spike_ratio = 0.0
+    else:
+        spike_ratio = 0.0
+
+    passed = (
+        clip_ratio <= 0.001
+        and conv_tp <= -0.3
+        and spike_ratio <= 0.08
+        and (not vib_orig or vib_conv or pitch_stab < 80.0)
+    )
+    return VocalQualityComparisonReport(
+        original_rms_db=orig_rms,
+        converted_rms_db=conv_rms,
+        original_dynamic_range_db=orig_dr,
+        converted_dynamic_range_db=conv_dr,
+        converted_lufs=round(conv_lufs, 2),
+        converted_true_peak_db=conv_tp,
+        clipping_ratio=clip_ratio,
+        f0_voiced_continuity=voiced_cont,
+        pitch_stability_cents=pitch_stab,
+        vibrato_detected_orig=vib_orig,
+        vibrato_preserved=vib_conv,
+        spectral_flux_spike_ratio=spike_ratio,
+        passed=passed,
+    )
+
+
+@dataclass
+class MixQualityReport:
+    stereo_correlation: float
+    mono_retention_ratio: float
+    integrated_lufs: float
+    target_lufs: float | None
+    true_peak_db: float
+    crest_factor_db: float
+    clipping_ratio: float
+    passed: bool
+
+
+def evaluate_mix_quality(mix_path: Path, *, target_lufs: float | None = None) -> MixQualityReport:
+    """Evaluate stereo phase compatibility, mono retention, LUFS, true peak, and crest factor."""
+    import pyloudnorm as pyln  # type: ignore[import-untyped]
+
+    with safe_temp_workspace("kh_mix_eval_") as tmp:
+        wav_path = tmp / "mix_eval.wav"
+        normalize_audio_to_wav(mix_path, wav_path, sample_rate=44100, channels=2)
+        with wave.open(str(wav_path), "rb") as wf:
+            raw = wf.readframes(wf.getnframes())
+        stereo = (np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0).reshape(-1, 2)
+
+    if len(stereo) < 4410:
+        return MixQualityReport(1.0, 1.0, -24.0, -3.0, 10.0, 0.0, True)
+
+    left = stereo[:, 0]
+    right = stereo[:, 1]
+    l_std = float(np.std(left))
+    r_std = float(np.std(right))
+    if l_std > 1e-8 and r_std > 1e-8:
+        corr = float(np.corrcoef(left, right)[0, 1])
+    else:
+        corr = 1.0
+
+    stereo_energy = float(np.mean(left**2 + right**2)) + 1e-12
+    mono = 0.5 * (left + right)
+    mono_energy = float(np.mean(mono**2)) * 2.0
+    mono_retention = round(min(1.5, mono_energy / stereo_energy), 3)
+
+    meter = pyln.Meter(44100)
+    lufs = float(meter.integrated_loudness(stereo))
+    if not math.isfinite(lufs):
+        lufs = -24.0
+    peak = float(np.max(np.abs(stereo)))
+    tp_db = round(20.0 * math.log10(max(peak, 1e-9)), 2)
+    rms = float(np.sqrt(np.mean(stereo**2))) + 1e-9
+    crest = round(20.0 * math.log10(max(peak, 1e-9) / rms), 2)
+    clip_ratio = round(float(np.mean(np.abs(stereo) >= 0.999)), 6)
+
+    passed = corr >= -0.15 and mono_retention >= 0.45 and tp_db <= -0.3 and clip_ratio <= 0.001
+    return MixQualityReport(
+        stereo_correlation=round(corr, 3),
+        mono_retention_ratio=mono_retention,
+        integrated_lufs=round(lufs, 2),
+        target_lufs=target_lufs,
+        true_peak_db=tp_db,
+        crest_factor_db=crest,
+        clipping_ratio=clip_ratio,
+        passed=passed,
+    )

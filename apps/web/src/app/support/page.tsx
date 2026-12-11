@@ -100,10 +100,10 @@ export default function StudioSupportPage() {
               <a
                 key={item.labelEn}
                 href={item.href}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#2B2B36] bg-[#18181F] p-4 hover:border-[#EC168C]/50 transition"
+                className="flex items-center justify-between gap-2 rounded-xl border border-[#252D5C] bg-[#121733] p-4 hover:border-[#B026FF]/50 transition"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="h-4 w-4 text-[#F472B6] shrink-0" />
+                  <Icon className="h-4 w-4 text-[#D896FF] shrink-0" />
                   <span className="text-xs font-semibold text-[#FAFAFA] truncate">
                     {isKm ? item.labelKm : item.labelEn}
                   </span>
@@ -114,7 +114,7 @@ export default function StudioSupportPage() {
           })}
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="rounded-xl border border-[#252D5C] bg-[#121733] p-6 space-y-4">
           <div className="space-y-1">
             <h2 className="text-sm font-bold text-[#FAFAFA]">
               {isKm ? "ផ្ញើសំណើជំនួយ" : "Submit a Support Request"}
@@ -127,8 +127,8 @@ export default function StudioSupportPage() {
           </div>
 
           {ticketId && (
-            <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/30 p-4 flex items-center gap-2.5 text-xs text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <div className="rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/15 p-4 flex items-center gap-2.5 text-xs text-[#D896FF]">
+              <CheckCircle2 className="h-4 w-4 text-[#D896FF] shrink-0" />
               <span>
                 {isKm
                   ? `បានកត់ត្រាសំណើជំនួយរបស់អ្នកដោយជោគជ័យ៖ ${ticketId}`
@@ -138,7 +138,7 @@ export default function StudioSupportPage() {
           )}
 
           {error && (
-            <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-950/30 p-3.5 text-xs text-rose-200">
+            <div role="alert" className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 p-3.5 text-xs text-[#FF8CE8]">
               {error}
             </div>
           )}
@@ -154,7 +154,7 @@ export default function StudioSupportPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full h-10 rounded-xl border border-[#2B2B36] bg-[#111116] px-3.5 text-xs text-[#FAFAFA] focus:border-[#EC168C] focus:outline-none"
+                className="w-full h-10 rounded-xl border border-[#252D5C] bg-[#0B0F21] px-3.5 text-xs text-[#FAFAFA] focus:border-[#B026FF] focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
@@ -167,7 +167,7 @@ export default function StudioSupportPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-10 rounded-xl border border-[#2B2B36] bg-[#111116] px-3.5 text-xs text-[#FAFAFA] focus:border-[#EC168C] focus:outline-none"
+                className="w-full h-10 rounded-xl border border-[#252D5C] bg-[#0B0F21] px-3.5 text-xs text-[#FAFAFA] focus:border-[#B026FF] focus:outline-none"
               />
             </div>
           </div>
@@ -181,7 +181,7 @@ export default function StudioSupportPage() {
                 id="sup-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-10 rounded-xl border border-[#2B2B36] bg-[#111116] px-3 text-xs text-[#FAFAFA] focus:border-[#EC168C] focus:outline-none"
+                className="w-full h-10 rounded-xl border border-[#252D5C] bg-[#0B0F21] px-3 text-xs text-[#FAFAFA] focus:border-[#B026FF] focus:outline-none"
               >
                 <option value="technical">{isKm ? "បច្ចេកទេស" : "Technical"}</option>
                 <option value="credits">{isKm ? "ក្រេឌីត និងគណនី" : "Credits & Account"}</option>
@@ -201,7 +201,7 @@ export default function StudioSupportPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={isKm ? "សង្ខេបបញ្ហារបស់អ្នក" : "Brief summary of your issue"}
-                className="w-full h-10 rounded-xl border border-[#2B2B36] bg-[#111116] px-3.5 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#EC168C] focus:outline-none"
+                className="w-full h-10 rounded-xl border border-[#252D5C] bg-[#0B0F21] px-3.5 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#B026FF] focus:outline-none"
               />
             </div>
           </div>
@@ -218,18 +218,18 @@ export default function StudioSupportPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={isKm ? "បញ្ជាក់ Job ID ឬព័ត៌មានលម្អិតអំពីបញ្ហា..." : "Include Job ID or reproduction steps if applicable..."}
-              className="w-full rounded-xl border border-[#2B2B36] bg-[#111116] p-3.5 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#EC168C] focus:outline-none"
+              className="w-full rounded-xl border border-[#252D5C] bg-[#0B0F21] p-3.5 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#B026FF] focus:outline-none"
             />
           </div>
 
           <div className="flex items-center justify-between gap-4 pt-2">
-            <a href="mailto:support@rithratana.com" className="text-xs text-[#F472B6] hover:underline">
+            <a href="mailto:support@rithratana.com" className="text-xs text-[#D896FF] hover:underline">
               support@rithratana.com
             </a>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#EC168C] hover:bg-[#D90B78] px-5 text-xs font-semibold text-white transition disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#B026FF] hover:bg-[#8A12D6] px-5 text-xs font-semibold text-white transition disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{submitting ? (isKm ? "កំពុងផ្ញើ..." : "Submitting...") : (isKm ? "ផ្ញើសំណើ" : "Submit Request")}</span>

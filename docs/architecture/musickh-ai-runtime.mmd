@@ -9,7 +9,7 @@ flowchart TB
         LEGACY["apps/api (:8000)\nLegacy FastAPI Strangler Upstream\n(161 Existing Routes Preserved)"]
     end
 
-    subgraph JavaDomain["3. Main Business Backend (Java 21+ • Spring Boot 3.4 • X-Internal-Token)"]
+    subgraph JavaDomain["3. Main Business Backend (Java 25+ • Spring Boot 3.5 • X-Internal-Token)"]
         subgraph IdentitySec["Identity & Governance"]
             AUTH["auth-service (:8081)\nSessions • MFA • Env Super Admin"]
             USER["user-service (:8082)\nrole='user' Profiles • IDOR Guard"]

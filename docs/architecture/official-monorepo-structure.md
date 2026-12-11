@@ -14,7 +14,7 @@ musickh-ai/
 │   ├── studio-web/          # Authenticated AI Music Production Workspace (studio.musickh.com)
 │   └── admin-web/           # Isolated Internal Admin Console (admin.musickh.com)
 ├── services/
-│   ├── java-api/            # Authoritative Java 21+ / Spring Boot 3.4+ business backend
+│   ├── java-api/            # Authoritative Java 25+ / Spring Boot 3.5+ business backend
 │   └── python-ai/           # Python 3.11+ / FastAPI AI inference & FFmpeg audio backend
 ├── packages/
 │   ├── ui/                  # Shared React UI primitives & design tokens

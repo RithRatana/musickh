@@ -57,12 +57,22 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         output_dir: Path,
     ) -> MusicGenResult:
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
+        recreation_mode = str(settings_json.get("recreation_mode") or "original_composition")
+        arrangement = settings_json.get("arrangement") or {}
+        instruments = settings_json.get("instruments") or []
         payload = {
             "model": "ace-step",
             "prompt": prompt,
             "negative_prompt": negative_prompt or "",
             "duration_seconds": duration_seconds,
             "bpm": settings_json.get("bpm", 110),
+            "genre": settings_json.get("genre", "pop"),
+            "mood": settings_json.get("mood", "uplifting"),
+            "instruments": instruments,
+            "arrangement": arrangement,
+            "recreation_mode": recreation_mode,
+            "instrumental_only": True,
+            "audio_conditioning_enabled": False,  # Never condition on original instrumental
             "guidance_scale": settings_json.get("guidance_scale", 7.5),
             "seed": settings_json.get("seed"),
         }
@@ -72,18 +82,52 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             out_file = output_dir / "ace_step_output.wav"
             out_file.write_bytes(resp.content)
 
-        mp3_path = output_dir / "ace_step_output.mp3"
-        transcode_to_mp3(out_file, mp3_path)
         return MusicGenResult(
-            output_path=mp3_path,
-            mime_type="audio/mpeg",
+            output_path=out_file,
+            mime_type="audio/wav",
             duration_seconds=float(duration_seconds),
             engine_used="ace-step-remote-gpu",
         )
 
 
+def build_instrumental_prompt(
+    *,
+    genre: str,
+    mood: str,
+    bpm: float,
+    instruments: list[str] | None = None,
+    arrangement: Dict[str, Any] | None = None,
+    recreation_mode: str = "original_composition",
+    melody_summary: Dict[str, Any] | None = None,
+) -> str:
+    """Build text-only ACE-Step conditioning prompt without ever referencing original instrumental audio."""
+    arr = arrangement or {}
+    inst_text = ", ".join(instruments) if instruments else "piano, bass, drums, synth pad"
+    drums = arr.get("drums_style") or "modern studio drums"
+    bass = arr.get("bass_style") or "warm rhythmic bassline"
+    chords = arr.get("chord_progression") or "original harmonic progression"
+    harmony = arr.get("harmony_texture") or "layered atmospheric pads"
+    dynamics = arr.get("dynamics") or "dynamic verse-to-chorus build"
+    structure = arr.get("structure") or "intro, verse, chorus, outro"
+
+    parts = [
+        f"Instrumental-only {genre} arrangement, {mood} mood, {round(float(bpm))} BPM.",
+        f"Featured instruments: {inst_text}.",
+        f"Drums & percussion: {drums}. Bass line: {bass}.",
+        f"Chord progression: {chords}. Harmony & texture: {harmony}.",
+        f"Song structure: {structure}. Dynamics: {dynamics}.",
+    ]
+    if recreation_mode == "authorized_melody_recreation" and melody_summary:
+        key_hint = melody_summary.get("estimated_key")
+        if key_hint:
+            parts.append(f"Harmonic key alignment: {key_hint} (new original backing arrangement only, no vocals).")
+    else:
+        parts.append("Completely original composition, original melody and chord progression, no vocals.")
+    return " ".join(parts)
+
+
 class MockMusicAdapter(MusicEngineAdapter):
-    """CPU/M1-safe mock adapter producing real playable pentatonic/harmonic audio."""
+    """CPU/M1-safe mock adapter synthesizing a multi-layer arrangement (drums, bass, chords, pad) for local testing."""
 
     def generate(
         self,
@@ -93,31 +137,71 @@ class MockMusicAdapter(MusicEngineAdapter):
         settings_json: Dict[str, Any],
         output_dir: Path,
     ) -> MusicGenResult:
-        sr = 22050
-        dur = min(max(int(duration_seconds), 5), 30)  # Cap local mock synthesis to 30s for fast dev
-        t = np.linspace(0, dur, int(sr * dur), endpoint=False)
-        # Khmer pentatonic-inspired chord progression (C, D, E, G, A)
-        freqs = [261.63, 293.66, 329.63, 392.00, 440.00]
-        seed = abs(hash(prompt)) % len(freqs)
-        base_f = freqs[seed]
-        envelope = np.sin(np.pi * (t % 2.0) / 2.0) ** 0.7
-        signal = (
-            0.35 * np.sin(2 * np.pi * base_f * t)
-            + 0.20 * np.sin(2 * np.pi * (base_f * 1.5) * t)
-            + 0.12 * np.sin(2 * np.pi * (base_f * 2.0) * t)
-        ) * envelope
-        pcm = np.int16(np.clip(signal, -0.95, 0.95) * 32767)
+        sr = 44100
+        dur = min(max(int(duration_seconds), 4), 180)
+        n_samples = int(sr * dur)
+        t = np.linspace(0, dur, n_samples, endpoint=False)
+        bpm = float(settings_json.get("bpm") or 105.0)
+        bpm = max(60.0, min(180.0, bpm))
+        beat_sec = 60.0 / bpm
+
+        # Original chord progression (vi - IV - I - V or Khmer pentatonic progression)
+        chords_hz = [
+            (220.00, 261.63, 329.63),  # Am
+            (174.61, 220.00, 261.63),  # F
+            (261.63, 329.63, 392.00),  # C
+            (196.00, 246.94, 293.66),  # G
+        ]
+        seed = abs(hash(prompt)) % len(chords_hz)
+        bar_sec = beat_sec * 4.0
+        signal = np.zeros(n_samples, dtype=np.float64)
+
+        # Chords + Bass per sample block
+        for i, chord in enumerate(chords_hz):
+            root = chord[0] / 2.0
+            mask = ((t // bar_sec).astype(int) + seed) % len(chords_hz) == i
+            if not np.any(mask):
+                continue
+            tm = t[mask]
+            pad_env = 0.5 + 0.5 * np.sin(np.pi * (tm % bar_sec) / bar_sec)
+            chord_wave = (
+                0.14 * np.sin(2 * np.pi * chord[0] * tm)
+                + 0.11 * np.sin(2 * np.pi * chord[1] * tm)
+                + 0.09 * np.sin(2 * np.pi * chord[2] * tm)
+            ) * pad_env
+            bass_env = np.exp(-3.5 * (tm % beat_sec))
+            bass_wave = 0.22 * np.sin(2 * np.pi * root * tm) * bass_env
+            signal[mask] += chord_wave + bass_wave
+
+        # Kick + hi-hat percussion grid
+        beat_phase = t % beat_sec
+        kick = 0.28 * np.sin(2 * np.pi * (55.0 + 70.0 * np.exp(-25.0 * beat_phase)) * beat_phase) * np.exp(-12.0 * beat_phase)
+        sub_phase = t % (beat_sec / 2.0)
+        rng = np.random.default_rng(seed + 42)
+        hat_noise = rng.uniform(-1.0, 1.0, size=n_samples)
+        hihat = 0.045 * hat_noise * np.exp(-45.0 * sub_phase)
+        signal += kick + hihat
+
+        # Soft fade in/out for clean arrangement edges
+        fade_len = min(int(0.05 * sr), n_samples // 4)
+        if fade_len > 0:
+            fade = np.linspace(0.0, 1.0, fade_len)
+            signal[:fade_len] *= fade
+            signal[-fade_len:] *= fade[::-1]
+
+        pcm = np.int16(np.clip(signal, -0.92, 0.92) * 32767)
 
         wav_path = output_dir / "mock_music.wav"
         with wave.open(str(wav_path), "wb") as wf:
-            wf.setnchannels(1)
+            wf.setnchannels(2)
             wf.setsampwidth(2)
             wf.setframerate(sr)
-            wf.writeframes(pcm.tobytes())
+            stereo = np.column_stack([pcm, pcm]).ravel()
+            wf.writeframes(stereo.tobytes())
 
         mp3_path = output_dir / "mock_music.mp3"
         try:
-            transcode_to_mp3(wav_path, mp3_path)
+            transcode_to_mp3(wav_path, mp3_path, bitrate="192k")
             return MusicGenResult(mp3_path, "audio/mpeg", float(dur), "ace-step-mock-cpu")
         except Exception:
             return MusicGenResult(wav_path, "audio/wav", float(dur), "ace-step-mock-cpu")

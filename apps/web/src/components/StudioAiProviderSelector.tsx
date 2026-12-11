@@ -77,7 +77,7 @@ export function StudioAiProviderSelector({
     return (
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Cpu className="h-4 w-4 text-[#EC168C] shrink-0" />
+          <Cpu className="h-4 w-4 text-[#B026FF] shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold text-[var(--text-primary)] truncate">
               {primary?.name || "AI MusicKH"}
@@ -87,7 +87,7 @@ export function StudioAiProviderSelector({
             </div>
           </div>
         </div>
-        <span className="rounded-md bg-[#EC168C]/10 border border-[#EC168C]/25 px-2 py-0.5 text-[10px] font-bold text-[#EC168C] shrink-0">
+        <span className="rounded-md bg-[#B026FF]/10 border border-[#B026FF]/25 px-2 py-0.5 text-[10px] font-bold text-[#B026FF] shrink-0">
           AI MusicKH
         </span>
       </div>
@@ -101,9 +101,9 @@ export function StudioAiProviderSelector({
       <div className="flex items-center justify-between gap-2">
         <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] inline-flex items-center gap-1.5">
           {mode === "music" ? (
-            <Cpu className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Cpu className="h-3.5 w-3.5 text-[#B026FF]" />
           ) : (
-            <Sparkles className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#B026FF]" />
           )}
           <span>
             {mode === "music"

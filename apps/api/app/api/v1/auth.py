@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
+import json
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 
 from typing import Optional
 from urllib.parse import urlencode
+from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import (
+    PENDING_APPROVAL_STATUSES,
+    SUSPENDED_APPROVAL_STATUSES,
+    assert_customer_account_active_and_approved,
+    get_current_user,
+)
 from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
@@ -125,7 +133,9 @@ def _issue_session(db: Session, user: User, request: Request, response: Response
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(body: RegisterRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    settings = get_settings()
     email = body.email.lower().strip()
+    display_name = body.display_name.strip()
     if db.scalar(select(User).where(User.email == email, User.role == "user")):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered.")
 
@@ -143,7 +153,7 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
     db.add(
         UserProfile(
             user_id=user.id,
-            display_name=body.display_name.strip(),
+            display_name=display_name,
             preferred_language=body.preferred_language,
             preferred_theme="dark",
         )
@@ -158,7 +168,11 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
             description="Welcome studio credits",
         )
     )
-    session_info = _issue_session(db, user, request, response)
+    # Never issue an authenticated session or cookie to a PENDING_APPROVAL account.
+    cookie_domain = _resolve_user_cookie_domain(request, settings)
+    if cookie_domain:
+        response.delete_cookie("kh_session", path="/", domain=cookie_domain)
+    response.delete_cookie("kh_session", path="/")
     record_audit_log(
         db,
         action="auth.register",
@@ -174,9 +188,10 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
             "email": user.email,
             "role": user.role,
             "approval_status": user.approval_status,
-            "display_name": body.display_name.strip(),
+            "display_name": display_name,
         },
-        **session_info,
+        "pending_approval": True,
+        "message": "Your account has been created and is pending administrator approval.",
     }
 
 
@@ -189,8 +204,29 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
     )
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
-    if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is suspended.")
+
+    # Server-side account status & approval enforcement before any session is issued
+    try:
+        assert_customer_account_active_and_approved(user)
+    except HTTPException as exc:
+        approval = (getattr(user, "approval_status", "APPROVED") or "APPROVED").strip().upper()
+        if not user.is_active or approval in SUSPENDED_APPROVAL_STATUSES:
+            audit_action = "auth.login_denied_suspended"
+        elif approval == "REJECTED":
+            audit_action = "auth.login_denied_rejected"
+        else:
+            audit_action = "auth.login_denied_pending"
+        record_audit_log(
+            db,
+            action=audit_action,
+            target_type="user",
+            target_id=str(user.id),
+            actor_user_id=user.id,
+            details={"approval_status": approval, "is_active": user.is_active},
+            ip_address=request.client.host if request.client else None,
+        )
+        db.commit()
+        raise exc
 
     session_info = _issue_session(db, user, request, response)
     record_audit_log(
@@ -293,6 +329,99 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     return {"message": "Password reset successfully."}
 
 
+_DEFAULT_SOCIAL_PROVIDER_POLICY = {
+    "enabled": True,
+    "showButton": True,
+    "allowLogin": True,
+    "allowSignUp": True,
+}
+_SOCIAL_POLICY_CACHE: dict[str, object] = {"expires_at": 0.0, "data": None}
+
+
+def _default_social_policy() -> dict[str, dict[str, bool]]:
+    return {
+        "google": dict(_DEFAULT_SOCIAL_PROVIDER_POLICY),
+        "apple": dict(_DEFAULT_SOCIAL_PROVIDER_POLICY),
+    }
+
+
+def _normalize_provider_policy(raw: object) -> dict[str, bool]:
+    if not isinstance(raw, dict):
+        return dict(_DEFAULT_SOCIAL_PROVIDER_POLICY)
+    enabled = bool(raw.get("enabled", True))
+    if not enabled:
+        return {"enabled": False, "showButton": False, "allowLogin": False, "allowSignUp": False}
+    return {
+        "enabled": True,
+        "showButton": bool(raw.get("showButton", True)),
+        "allowLogin": bool(raw.get("allowLogin", True)),
+        "allowSignUp": bool(raw.get("allowSignUp", True)),
+    }
+
+
+def get_social_login_policy(settings) -> dict[str, dict[str, bool]]:
+    """Fetch public social login availability from Java Admin with short TTL caching."""
+    now = time.monotonic()
+    cached_data = _SOCIAL_POLICY_CACHE.get("data")
+    if cached_data is not None and now < float(_SOCIAL_POLICY_CACHE.get("expires_at") or 0.0):
+        return cached_data  # type: ignore[return-value]
+
+    admin_base = (getattr(settings, "ADMIN_JAVA_API_URL", "") or "").strip().rstrip("/")
+    if not admin_base:
+        return _default_social_policy()
+
+    try:
+        req = UrlRequest(f"{admin_base}/api/v1/public/auth-settings/social-login", method="GET")
+        with urlopen(req, timeout=1.5) as resp:
+            if resp.status == 200:
+                payload = json.loads(resp.read().decode("utf-8"))
+                parsed = {
+                    "google": _normalize_provider_policy(payload.get("google")),
+                    "apple": _normalize_provider_policy(payload.get("apple")),
+                }
+                _SOCIAL_POLICY_CACHE["data"] = parsed
+                _SOCIAL_POLICY_CACHE["expires_at"] = now + 15.0
+                return parsed
+    except Exception:
+        if cached_data is not None:
+            return cached_data  # type: ignore[return-value]
+    return _default_social_policy()
+
+
+def _enforce_social_provider_policy(settings, provider: str, intent: str) -> None:
+    if provider not in ("google", "apple"):
+        return
+    policy = get_social_login_policy(settings).get(provider, _DEFAULT_SOCIAL_PROVIDER_POLICY)
+    if not policy["enabled"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{provider.capitalize()} Sign-In is currently disabled by administrator policy.",
+        )
+    if intent == "register" and not policy["allowSignUp"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{provider.capitalize()} Sign-Up is currently disabled by administrator policy.",
+        )
+    if intent != "register" and not policy["allowLogin"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{provider.capitalize()} Login is currently disabled by administrator policy.",
+        )
+
+
+@router.get("/oauth/providers")
+def list_oauth_providers(db: Session = Depends(get_db)):
+    """Public availability for Google & Apple social login buttons (never exposes secrets)."""
+    settings = get_settings()
+    policy = get_social_login_policy(settings)
+    google_configured = bool(resolve_integration_runtime(db, "google_oauth", settings=settings)["configured"])
+    apple_configured = bool(resolve_integration_runtime(db, "apple_oauth", settings=settings)["configured"])
+    return {
+        "google": {**policy["google"], "configured": google_configured},
+        "apple": {**policy["apple"], "configured": apple_configured},
+    }
+
+
 @router.get("/oauth/{provider}/status")
 def oauth_provider_status(provider: str, db: Session = Depends(get_db)):
     settings = get_settings()
@@ -313,10 +442,12 @@ def oauth_start(
     provider: str,
     request: Request,
     callbackUrl: Optional[str] = Query(default="/"),
+    intent: str = Query(default="login"),
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
     p = provider.lower()
+    _enforce_social_provider_policy(settings, p, intent.lower().strip())
 
     if p == "google":
         google_rt = resolve_integration_runtime(db, "google_oauth", settings=settings)
@@ -519,12 +650,14 @@ def google_oauth_callback(
         )
         if not user or not user.is_active:
             return _error_redirect("account_inactive")
+        _enforce_social_provider_policy(settings, "google", "login")
     else:
         # Check duplicate customer email safely (prevent pre-account takeover)
         existing_customer = db.scalar(
             select(User).where(User.email == google_email, User.role == "user", User.deleted_at.is_(None))
         )
         if existing_customer:
+            _enforce_social_provider_policy(settings, "google", "login")
             if not existing_customer.is_active:
                 return _error_redirect("account_inactive")
             if not existing_customer.is_verified:
@@ -555,6 +688,7 @@ def google_oauth_callback(
                 ip_address=request.client.host if request.client else None,
             )
         else:
+            _enforce_social_provider_policy(settings, "google", "register")
             # New Google customer starts in PENDING_APPROVAL (cannot run protected AI jobs until approved)
             user = User(
                 email=google_email,
@@ -594,13 +728,37 @@ def google_oauth_callback(
                 ip_address=request.client.host if request.client else None,
             )
 
-    # 6. Always issue a brand-new session (prevents session fixation)
+    # 6. Enforce server-side approval status BEFORE issuing any session
+    approval = (getattr(user, "approval_status", "APPROVED") or "APPROVED").strip().upper()
+    if approval != "APPROVED":
+        if approval == "REJECTED":
+            dest = f"{studio_origin}/login?oauth_error=account_rejected"
+        elif approval in SUSPENDED_APPROVAL_STATUSES:
+            dest = f"{studio_origin}/login?oauth_error=account_inactive"
+        else:
+            dest = f"{studio_origin}/pending-approval"
+        redirect_resp = RedirectResponse(dest, status_code=302)
+        redirect_resp.headers["Cache-Control"] = "no-store, private"
+        redirect_resp.delete_cookie(OAUTH_STATE_COOKIE, path="/api/v1/auth/oauth")
+        cookie_domain = _resolve_user_cookie_domain(request, settings)
+        if cookie_domain:
+            redirect_resp.delete_cookie("kh_session", path="/", domain=cookie_domain)
+        redirect_resp.delete_cookie("kh_session", path="/")
+        record_audit_log(
+            db,
+            action="auth.oauth.google.denied_unapproved",
+            target_type="user",
+            target_id=str(user.id),
+            actor_user_id=user.id,
+            details={"approval_status": approval},
+            ip_address=request.client.host if request.client else None,
+        )
+        db.commit()
+        return redirect_resp
+
+    # 7. Always issue a brand-new session for APPROVED accounts (prevents session fixation)
     safe_target = sanitize_studio_callback_path(stored.get("callback_path"))
-    dest = (
-        f"{studio_origin}{safe_target}"
-        if getattr(user, "approval_status", "APPROVED") == "APPROVED"
-        else f"{studio_origin}/pending-approval"
-    )
+    dest = f"{studio_origin}{safe_target}"
     redirect_resp = RedirectResponse(dest, status_code=302)
     redirect_resp.headers["Cache-Control"] = "no-store, private"
     redirect_resp.delete_cookie(OAUTH_STATE_COOKIE, path="/api/v1/auth/oauth")
@@ -612,7 +770,7 @@ def google_oauth_callback(
         target_type="user",
         target_id=str(user.id),
         actor_user_id=user.id,
-        details={"approval_status": getattr(user, "approval_status", "APPROVED")},
+        details={"approval_status": approval},
         ip_address=request.client.host if request.client else None,
     )
     db.commit()

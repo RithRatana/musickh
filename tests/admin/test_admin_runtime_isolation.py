@@ -49,14 +49,14 @@ def test_internal_auth_does_not_accept_actor_role_header():
 def test_navigation_contract_has_exact_order():
     navigation = (ROOT / "apps/web/src/lib/admin-navigation.ts").read_text()
     expected = [
-        "Admin Management",
-        "Roles & Permissions",
-        "Authentication & MFA",
-        "Privileged Access",
-        "Access & Sessions",
-        "Access Monitoring",
-        "Audit & Compliance",
+        "Admin List",
+        "Create Admin",
+        "Role Management",
+        "Permission Management",
+        "Admin Teams",
+        "Admin Activity Logs",
+        "Admin Account Status",
     ]
     positions = [navigation.index(f'label: "{label}"') for label in expected]
     assert positions == sorted(positions)
-    assert navigation.count('label: "Admin & Access Management"') >= 1
+    assert navigation.count('label: "Admin & RBAC Management"') >= 1

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -14,10 +14,25 @@ class RegisterRequest(BaseModel):
     display_name: str = Field(min_length=2, max_length=120)
     preferred_language: str = Field(default="en", pattern="^(en|km)$")
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def _strip_email(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def _strip_display_name(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
 
 class LoginRequest(BaseModel):
     email: Annotated[str, Field(min_length=5, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _strip_email(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -74,6 +89,8 @@ class RVCConvertRequest(BaseModel):
     reference_file_id: Optional[UUID] = None
     full_song_remix: bool = True
     consent_confirmed: bool = True
+    original_audio_rights_confirmed: bool = False
+    commercial_use_requested: bool = False
     project_id: Optional[UUID] = None
     pitch_shift: int = Field(default=0, ge=-24, le=24)
     index_rate: float = Field(default=0.75, ge=0.0, le=1.0)

@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
+    profiles: ["local-postgres"]
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-khmusic}
@@ -33,21 +34,25 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     env_file:
-      - .env
+      - .env.development
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-khmusic}:${POSTGRES_PASSWORD:-khmusic_dev_password}@postgres:5432/${POSTGRES_DB:-khmusic_db}
+      PYTHON_DATABASE_URL: ${PYTHON_DATABASE_URL:?Set PYTHON_DATABASE_URL using --env-file .env.development}
+      DATABASE_URL: ""
       REDIS_URL: redis://redis:6379/0
       STORAGE_BACKEND: local
       LOCAL_STORAGE_PATH: /app/storage_data
       AI_MOCK_MODE: "true"
       GPU_PROVIDER: mock
+      RUN_DATABASE_MIGRATIONS: "false"
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
     ports:
       - "8000:8000"
     volumes:
       - storage_data:/app/storage_data
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
 
@@ -57,19 +62,22 @@ services:
       dockerfile: apps/workers/Dockerfile
     restart: unless-stopped
     env_file:
-      - .env
+      - .env.development
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-khmusic}:${POSTGRES_PASSWORD:-khmusic_dev_password}@postgres:5432/${POSTGRES_DB:-khmusic_db}
+      PYTHON_DATABASE_URL: ${PYTHON_DATABASE_URL:?Set PYTHON_DATABASE_URL using --env-file .env.development}
+      DATABASE_URL: ""
       REDIS_URL: redis://redis:6379/0
       STORAGE_BACKEND: local
       LOCAL_STORAGE_PATH: /app/storage_data
       AI_MOCK_MODE: "true"
       GPU_PROVIDER: mock
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
     volumes:
       - storage_data:/app/storage_data
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
 
@@ -79,7 +87,12 @@ services:
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      NEXT_PUBLIC_STUDIO_URL: ${NEXT_PUBLIC_STUDIO_URL:-http://studio.localhost:3000}
+      NEXT_PUBLIC_ADMIN_URL: ${NEXT_PUBLIC_ADMIN_URL:-http://admin.localhost:3000}
+      NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED: ${NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED:-false}
+      NEXT_PUBLIC_ADMIN_JAVA_API_URL: ${NEXT_PUBLIC_ADMIN_JAVA_API_URL:-}
     ports:
       - "3000:3000"
     depends_on:

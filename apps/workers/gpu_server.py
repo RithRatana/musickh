@@ -1,4 +1,4 @@
-"""Real, fail-closed RVC, Demucs and SoulX-Singer-SVC GPU worker for Song Cover."""
+"""Real, fail-closed GPU worker for RVC, separation, SoulX-Singer-SVC and ACE-Step."""
 
 from __future__ import annotations
 
@@ -6,11 +6,13 @@ import asyncio
 import hashlib
 import hmac
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from typing import Optional
@@ -53,6 +55,15 @@ SOULX_F0_PREPARER = Path(os.getenv("SOULX_F0_PREPARER_PATH", "/opt/kh-gpu-worker
 SOULX_MIN_REFERENCE_SECONDS = int(os.getenv("SOULX_MIN_REFERENCE_SECONDS", "15"))
 SOULX_MAX_REFERENCE_SECONDS = int(os.getenv("SOULX_MAX_REFERENCE_SECONDS", "60"))
 SOULX_N_STEPS = int(os.getenv("SOULX_N_STEPS", "32"))
+BS_ROFORMER_ENABLED = os.getenv("BS_ROFORMER_ENABLED", "false").strip().lower() == "true"
+BS_ROFORMER_MODEL = os.getenv("BS_ROFORMER_MODEL", "model_bs_roformer_ep_317_sdr_12.9755.ckpt").strip()
+BS_ROFORMER_MODEL_DIR = Path(os.getenv("BS_ROFORMER_MODEL_DIR", "/opt/bs-roformer-models")).resolve()
+BS_ROFORMER_PYTHON = os.getenv("BS_ROFORMER_PYTHON", sys.executable).strip()
+ACE_STEP_ENABLED = os.getenv("ACE_STEP_ENABLED", "false").strip().lower() == "true"
+ACE_STEP_ROOT = Path(os.getenv("ACE_STEP_RUNTIME_ROOT", "/opt/ace-step")).resolve()
+ACE_STEP_CLI = Path(os.getenv("ACE_STEP_CLI_PATH", "/opt/ace-step/infer.py")).resolve()
+ACE_STEP_PYTHON = os.getenv("ACE_STEP_PYTHON", sys.executable).strip()
+ACE_STEP_MODEL_DIR = Path(os.getenv("ACE_STEP_MODEL_DIR", "/opt/ace-step/checkpoints")).resolve()
 _slots = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
 _active_jobs = 0
 _loaded_rvc: set[str] = set()
@@ -86,6 +97,71 @@ def _has_files(root: Path, marker: str) -> bool:
         return False
 
 
+def _python_has_module(python: str, module: str) -> bool:
+    if not Path(python).is_file():
+        return False
+    try:
+        result = subprocess.run(
+            [
+                python,
+                "-c",
+                "import importlib.util,sys; raise SystemExit(0 if importlib.util.find_spec(sys.argv[1]) else 1)",
+                module,
+            ],
+            capture_output=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
+
+
+def _ace_step_checkpoint_path() -> Optional[Path]:
+    required_files = (
+        "ace_step_transformer/diffusion_pytorch_model.safetensors",
+        "music_dcae_f8c8/diffusion_pytorch_model.safetensors",
+        "music_vocoder/diffusion_pytorch_model.safetensors",
+        "umt5-base/model.safetensors",
+    )
+    candidates = [ACE_STEP_MODEL_DIR]
+    if ACE_STEP_MODEL_DIR.is_dir():
+        candidates.extend(ACE_STEP_MODEL_DIR.glob("models--*/snapshots/*"))
+    for candidate in candidates:
+        if all((candidate / name).is_file() for name in required_files):
+            return candidate.resolve()
+    return None
+
+
+def _ace_step_input_params(payload: dict, prompt: str, duration: int, guidance: float) -> dict:
+    try:
+        seed = int(payload["seed"]) if payload.get("seed") is not None else 0
+        infer_step = max(1, min(int(payload.get("infer_step", 27)), 120))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(400, "ACE-Step seed and inference steps must be integers.") from exc
+
+    lyrics = "" if payload.get("instrumental_only", True) else str(payload.get("lyrics") or "")
+    return {
+        "audio_duration": duration,
+        "prompt": prompt,
+        "lyrics": lyrics,
+        "infer_step": infer_step,
+        "guidance_scale": guidance,
+        "scheduler_type": "euler",
+        "cfg_type": "apg",
+        "omega_scale": 10.0,
+        "actual_seeds": [seed],
+        "guidance_interval": 0.5,
+        "guidance_interval_decay": 0.0,
+        "min_guidance_scale": 3.0,
+        "use_erg_tag": False,
+        "use_erg_lyric": False,
+        "use_erg_diffusion": False,
+        "oss_steps": [],
+        "guidance_scale_text": 0.0,
+        "guidance_scale_lyric": 0.0,
+    }
+
+
 def _status() -> dict:
     try:
         if torch is None:
@@ -93,9 +169,11 @@ def _status() -> dict:
         cuda = bool(torch.cuda.is_available())
         cuda_version = torch.version.cuda
         gpu = torch.cuda.get_device_name(0) if cuda else None
+        vram_alloc_mb = round(torch.cuda.memory_allocated(0) / (1024 * 1024), 1) if cuda else 0.0
+        vram_total_mb = round(torch.cuda.get_device_properties(0).total_memory / (1024 * 1024), 1) if cuda else 0.0
         torch_error = None
     except Exception as exc:  # pragma: no cover
-        cuda, cuda_version, gpu, torch_error = False, None, None, type(exc).__name__
+        cuda, cuda_version, gpu, vram_alloc_mb, vram_total_mb, torch_error = False, None, None, 0.0, 0.0, type(exc).__name__
     gpu_name_ok = not REQUIRED_GPU_NAME or (gpu is not None and REQUIRED_GPU_NAME in gpu.lower())
     soulx_model = _inside(SOULX_MODEL, SOULX_MODEL_ROOT, "SOULX_MODEL_PATH") if SOULX_MODEL else SOULX_MODEL_ROOT / "missing"
     checks = {
@@ -103,6 +181,8 @@ def _status() -> dict:
         "cuda_available": cuda,
         "torch_cuda_version": cuda_version,
         "gpu_name": gpu,
+        "vram_allocated_mb": vram_alloc_mb,
+        "vram_total_mb": vram_total_mb,
         "required_gpu_name": REQUIRED_GPU_NAME or None,
         "gpu_name_matches_requirement": gpu_name_ok,
         "torch_error": torch_error,
@@ -127,7 +207,32 @@ def _status() -> dict:
         "soulx_f0_preparer": SOULX_F0_PREPARER.is_file(),
         "soulx_dependencies": SOULX_ROOT.is_dir() and (SOULX_ROOT / "soulxsinger").is_dir(),
         "soulx_python": Path(SOULX_PYTHON).is_file(),
+        "bs_roformer_enabled": BS_ROFORMER_ENABLED,
+        "bs_roformer_runtime": _python_has_module(BS_ROFORMER_PYTHON, "audio_separator"),
+        "bs_roformer_model_dir": BS_ROFORMER_MODEL_DIR.is_dir(),
+        "bs_roformer_model_file": (BS_ROFORMER_MODEL_DIR / BS_ROFORMER_MODEL).is_file(),
+        "ace_step_enabled": ACE_STEP_ENABLED,
+        "ace_step_runtime": (
+            ACE_STEP_CLI.is_file()
+            and (ACE_STEP_ROOT / "acestep" / "pipeline_ace_step.py").is_file()
+            and _python_has_module(ACE_STEP_PYTHON, "acestep")
+        ),
+        "ace_step_model_repository": _ace_step_checkpoint_path() is not None,
     }
+    checks["bs_roformer_ready"] = all(
+        checks[key] for key in (
+            "shared_secret_configured", "cuda_available", "bs_roformer_enabled",
+            "bs_roformer_runtime", "bs_roformer_model_dir", "bs_roformer_model_file",
+            "gpu_name_matches_requirement", "ffprobe_available",
+        )
+    )
+    checks["ace_step_ready"] = all(
+        checks[key] for key in (
+            "shared_secret_configured", "cuda_available", "ace_step_enabled",
+            "ace_step_runtime", "ace_step_model_repository", "gpu_name_matches_requirement",
+            "ffprobe_available",
+        )
+    )
     checks["soulx_ready"] = all(
         checks[key] for key in (
             "shared_secret_configured", "cuda_available", "soulx_runtime", "soulx_model_file",
@@ -243,6 +348,7 @@ async def infer_rvc(
     global _active_jobs
     async with _slots:
         _active_jobs += 1
+        t0 = time.monotonic()
         try:
             with tempfile.TemporaryDirectory(prefix="musickh-rvc-") as tmp:
                 root = Path(tmp)
@@ -260,7 +366,13 @@ async def infer_rvc(
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
                 _loaded_rvc.add(model.name)
-                return Response(output.read_bytes(), media_type="audio/wav")
+                dur = round(time.monotonic() - t0, 3)
+                gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
+                return Response(
+                    output.read_bytes(),
+                    media_type="audio/wav",
+                    headers={"X-Inference-Duration-Sec": str(dur), "X-GPU-Name": gpu_name},
+                )
         finally:
             _active_jobs -= 1
 
@@ -271,6 +383,8 @@ async def infer_soulx_svc(
     reference: UploadFile = File(...),
     model_path: str = Form(default=SOULX_MODEL),
     pitch_shift: int = Form(default=0),
+    n_steps: int = Form(default=SOULX_N_STEPS),
+    auto_shift: bool = Form(default=True),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     """Run the official SoulX-Singer-SVC CLI with local, pre-staged assets."""
@@ -280,6 +394,7 @@ async def infer_soulx_svc(
         raise HTTPException(503, "GPU worker is not ready for SoulX-Singer-SVC inference.")
     if not -24 <= pitch_shift <= 24:
         raise HTTPException(400, "SoulX pitch shift is outside the allowed range.")
+    clamped_steps = max(16, min(64, n_steps))
     model = _inside(model_path, SOULX_MODEL_ROOT, "model_path")
     if not model.is_file():
         raise HTTPException(503, "Required SoulX-Singer-SVC checkpoint is missing.")
@@ -287,6 +402,7 @@ async def infer_soulx_svc(
     global _active_jobs
     async with _slots:
         _active_jobs += 1
+        t0_soulx = time.monotonic()
         try:
             with tempfile.TemporaryDirectory(prefix="musickh-soulx-") as tmp:
                 root = Path(tmp)
@@ -314,20 +430,31 @@ async def infer_soulx_svc(
                     SOULX_ROOT,
                     {"PYTHONPATH": f"{SOULX_ROOT}:{os.environ.get('PYTHONPATH', '')}"},
                 )
+                soulx_cmd = [
+                    SOULX_PYTHON, str(SOULX_CLI), "--device", "cuda", "--model_path", str(model),
+                    "--config", str(SOULX_CONFIG), "--prompt_wav_path", str(prompt),
+                    "--target_wav_path", str(source), "--prompt_f0_path", str(prompt_f0),
+                    "--target_f0_path", str(target_f0), "--save_dir", str(output_dir),
+                    "--pitch_shift", str(pitch_shift), "--n_steps", str(clamped_steps), "--fp16",
+                ]
+                if auto_shift:
+                    soulx_cmd.append("--auto_shift")
                 await asyncio.to_thread(
                     _run,
-                    [SOULX_PYTHON, str(SOULX_CLI), "--device", "cuda", "--model_path", str(model),
-                     "--config", str(SOULX_CONFIG), "--prompt_wav_path", str(prompt),
-                     "--target_wav_path", str(source), "--prompt_f0_path", str(prompt_f0),
-                     "--target_f0_path", str(target_f0), "--save_dir", str(output_dir),
-                     "--auto_shift", "--pitch_shift", str(pitch_shift), "--n_steps", str(SOULX_N_STEPS), "--fp16"],
+                    soulx_cmd,
                     SOULX_ROOT,
                     {"PYTHONPATH": f"{SOULX_ROOT}:{os.environ.get('PYTHONPATH', '')}"},
                 )
                 output = output_dir / "generated.wav"
                 if not output.is_file() or output.stat().st_size == 0:
                     raise HTTPException(502, "SoulX-Singer-SVC returned no output audio.")
-                return Response(output.read_bytes(), media_type="audio/wav")
+                dur = round(time.monotonic() - t0_soulx, 3)
+                gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
+                return Response(
+                    output.read_bytes(),
+                    media_type="audio/wav",
+                    headers={"X-Inference-Duration-Sec": str(dur), "X-GPU-Name": gpu_name},
+                )
         finally:
             _active_jobs -= 1
 
@@ -340,47 +467,164 @@ async def infer_separate(
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     _auth(x_worker_secret)
-    if not _status()["checks"]["demucs_ready"]:
-        raise HTTPException(503, "GPU worker is not ready for Demucs inference.")
-    model = engine_name.removeprefix("demucs_")
-    if model != DEMUCS_NAME or stems_mode != "2stems":
-        raise HTTPException(400, "Only the configured local Demucs two-stem model is enabled.")
+    status = _status()
+    if stems_mode != "2stems":
+        raise HTTPException(400, "Only 2stems vocal/instrumental separation is supported.")
+
+    use_roformer = engine_name == "bs_roformer"
+    if use_roformer:
+        if not status["checks"]["bs_roformer_ready"]:
+            raise HTTPException(503, "GPU worker is not ready for BS-RoFormer separation.")
+    else:
+        if not status["checks"]["demucs_ready"]:
+            raise HTTPException(503, "GPU worker is not ready for Demucs inference.")
+        model = engine_name.removeprefix("demucs_")
+        if model != DEMUCS_NAME:
+            raise HTTPException(400, "Only the configured local Demucs two-stem model is enabled.")
+
     global _active_jobs
     async with _slots:
         _active_jobs += 1
+        t0_sep = time.monotonic()
         try:
-            with tempfile.TemporaryDirectory(prefix="musickh-demucs-") as tmp:
+            with tempfile.TemporaryDirectory(prefix="musickh-sep-") as tmp:
                 root = Path(tmp)
                 source, out_dir = root / "input.wav", root / "out"
+                out_dir.mkdir(parents=True, exist_ok=True)
                 await _save(audio, source)
                 _validate_audio_duration(source)
-                command = [sys.executable, "-m", "demucs", "--repo", str(DEMUCS_MODELS),
-                           "-n", DEMUCS_NAME, "--two-stems=vocals", "--mp3",
-                           "-o", str(out_dir), str(source)]
-                await asyncio.to_thread(_run, command)
-                vocals = next(out_dir.rglob("vocals.mp3"), None)
-                instrumental = next(out_dir.rglob("no_vocals.mp3"), None)
-                if instrumental is None:
-                    instrumental = next(out_dir.rglob("instrumental.mp3"), None)
+                if use_roformer:
+                    command = [
+                        BS_ROFORMER_PYTHON, "-c",
+                        "from audio_separator.utils.cli import main; main()",
+                        str(source),
+                        "--model_filename", BS_ROFORMER_MODEL,
+                        "--model_file_dir", str(BS_ROFORMER_MODEL_DIR),
+                        "--output_dir", str(out_dir),
+                        "--output_format", "WAV",
+                    ]
+                    await asyncio.to_thread(_run, command)
+                    vocals = next((p for p in out_dir.rglob("*.wav") if "vocal" in p.name.lower()), None)
+                    instrumental = next((p for p in out_dir.rglob("*.wav") if "instrumental" in p.name.lower() or "no_vocal" in p.name.lower()), None)
+                else:
+                    command = [sys.executable, "-m", "demucs", "--repo", str(DEMUCS_MODELS),
+                               "-n", DEMUCS_NAME, "--two-stems=vocals",
+                               "-o", str(out_dir), str(source)]
+                    await asyncio.to_thread(_run, command)
+                    vocals = next(out_dir.rglob("vocals.wav"), None)
+                    instrumental = next(out_dir.rglob("no_vocals.wav"), None)
+                    if instrumental is None:
+                        instrumental = next(out_dir.rglob("instrumental.wav"), None)
                 if vocals is None or instrumental is None:
-                    raise HTTPException(502, "Demucs runtime returned incomplete stems.")
-                _loaded_demucs.add(DEMUCS_NAME)
+                    raise HTTPException(502, "Separation runtime returned incomplete stems.")
+                _loaded_demucs.add("bs_roformer" if use_roformer else DEMUCS_NAME)
                 archive = root / "stems.zip"
                 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
-                    zf.write(vocals, "vocals.mp3")
-                    zf.write(instrumental, "instrumental.mp3")
+                    zf.write(vocals, "vocals.wav")
+                    zf.write(instrumental, "instrumental.wav")
+                dur = round(time.monotonic() - t0_sep, 3)
+                gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
                 return Response(
                     archive.read_bytes(),
                     media_type="application/zip",
-                    headers={"Content-Disposition": 'attachment; filename="stems.zip"'},
+                    headers={
+                        "Content-Disposition": 'attachment; filename="stems.zip"',
+                        "X-Inference-Duration-Sec": str(dur),
+                        "X-GPU-Name": gpu_name,
+                    },
                 )
         finally:
             _active_jobs -= 1
 
 
+_ACE_STEP_RUNNER = (
+    "import os, runpy, sys\n"
+    "try:\n"
+    "    import soundfile as _sf, torch as _torch, torchaudio as _ta\n"
+    "    _orig_save = _ta.save\n"
+    "    def _safe_save(uri, src, sample_rate, channels_first=True, format=None, **kw):\n"
+    "        try:\n"
+    "            return _orig_save(uri, src, sample_rate, channels_first=channels_first, format=format, **kw)\n"
+    "        except (OSError, RuntimeError, ImportError):\n"
+    "            arr = src.detach().cpu().float().numpy()\n"
+    "            if arr.ndim == 2 and channels_first:\n"
+    "                arr = arr.T\n"
+    "            fmt = str(format).upper() if format else None\n"
+    "            _sf.write(str(uri), arr, int(sample_rate), format=fmt)\n"
+    "    _ta.save = _safe_save\n"
+    "    _orig_load = _ta.load\n"
+    "    def _safe_load(uri, *a, **kw):\n"
+    "        try:\n"
+    "            return _orig_load(uri, *a, **kw)\n"
+    "        except (OSError, RuntimeError, ImportError):\n"
+    "            data, sr = _sf.read(str(uri), dtype='float32', always_2d=True)\n"
+    "            return _torch.from_numpy(data.T), int(sr)\n"
+    "    _ta.load = _safe_load\n"
+    "except ImportError:\n"
+    "    pass\n"
+    "_cli = sys.argv[1]\n"
+    "sys.path.insert(0, os.path.dirname(os.path.abspath(_cli)))\n"
+    "sys.argv = sys.argv[1:]\n"
+    "runpy.run_path(_cli, run_name='__main__')\n"
+)
+
+
 @app.post("/infer/music")
-def infer_music(x_worker_secret: Optional[str] = Header(default=None)):
-    """Preserve the legacy route while keeping ACE-Step outside Song Cover."""
+async def infer_music(
+    payload: dict,
+    x_worker_secret: Optional[str] = Header(default=None),
+):
+    """Run ACE-Step text-conditioned instrumental generation when configured on the GPU worker."""
     _auth(x_worker_secret)
-    raise HTTPException(501, "ACE-Step is not part of the Song Cover worker contract.")
+    status = _status()
+    if not status["checks"]["ace_step_ready"]:
+        raise HTTPException(503, "GPU worker is not ready for ACE-Step music generation.")
+    prompt = str(payload.get("prompt") or "").strip()
+    if not prompt:
+        raise HTTPException(400, "Prompt is required for ACE-Step instrumental generation.")
+    duration_seconds = max(5, min(int(payload.get("duration_seconds") or 30), MAX_AUDIO_SECONDS))
+    guidance = float(payload.get("guidance_scale") or 7.5)
+    if str(payload.get("negative_prompt") or "").strip():
+        raise HTTPException(400, "ACE-Step inference does not support negative_prompt.")
+
+    global _active_jobs
+    async with _slots:
+        _active_jobs += 1
+        t0_music = time.monotonic()
+        try:
+            with tempfile.TemporaryDirectory(prefix="musickh-acestep-") as tmp:
+                root = Path(tmp)
+                out_wav = root / "ace_step_out.wav"
+                sample_dir = root / "examples" / "default" / "input_params"
+                sample_dir.mkdir(parents=True, exist_ok=True)
+                input_params = _ace_step_input_params(payload, prompt, duration_seconds, guidance)
+                (sample_dir / "request.json").write_text(
+                    json.dumps(input_params),
+                    encoding="utf-8",
+                )
+                checkpoint_path = _ace_step_checkpoint_path()
+                if checkpoint_path is None:
+                    raise HTTPException(503, "ACE-Step model checkpoints are missing.")
+                command = [
+                    ACE_STEP_PYTHON, "-c", _ACE_STEP_RUNNER, str(ACE_STEP_CLI),
+                    "--checkpoint_path", str(checkpoint_path),
+                    "--bf16", "true",
+                    "--torch_compile", "false",
+                    "--cpu_offload", "true",
+                    "--overlapped_decode", "false",
+                    "--device_id", "0",
+                    "--output_path", str(out_wav),
+                ]
+                await asyncio.to_thread(_run, command, root)
+                if not out_wav.is_file() or out_wav.stat().st_size == 0:
+                    raise HTTPException(502, "ACE-Step runtime returned no output audio.")
+                dur = round(time.monotonic() - t0_music, 3)
+                gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
+                return Response(
+                    out_wav.read_bytes(),
+                    media_type="audio/wav",
+                    headers={"X-Inference-Duration-Sec": str(dur), "X-GPU-Name": gpu_name},
+                )
+        finally:
+            _active_jobs -= 1
 

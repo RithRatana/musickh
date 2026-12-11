@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
@@ -15,13 +15,16 @@ from app.services.control_plane import enforce_studio_tool_policy
 from app.services.studio_navigation import assert_studio_feature_accessible
 from app.db.session import get_db
 from app.models.all_models import (
+    AuditLog,
     ConversionJob,
     GenerationJob,
+    ProcessingEvent,
     SeparationJob,
     SystemSetting,
     UploadedFile,
     User,
     VoiceModel,
+    VoiceModelAuthorization,
 )
 from app.schemas.common import (
     BatchSubmitRequest,
@@ -149,12 +152,24 @@ def submit_music_job(
     }
 
 
-@router.post("/rvc", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(verify_csrf)])
-def submit_rvc_job(
+PROTECTED_HERITAGE_SLUGS = {"keo-sarath", "pen-ran", "sinn-sisamouth", "in-yeng"}
+
+
+def _is_protected_heritage_model(vm: VoiceModel) -> bool:
+    caps = vm.capabilities_json or {}
+    return (
+        vm.slug.lower() in PROTECTED_HERITAGE_SLUGS
+        or vm.license_type in {"protected_heritage", "non_commercial", "research_only"}
+        or bool(caps.get("protected_heritage"))
+    )
+
+
+def _create_rvc_job_impl(
     body: RVCConvertRequest,
-    user: User = Depends(require_approved_user),
-    db: Session = Depends(get_db),
-):
+    user: User,
+    db: Session,
+    client_ip: str | None = None,
+) -> dict:
     _enforce_tool_enabled(db, "song-voice-converter")
     enforce_studio_tool_policy(db, "voice_conversion")
     execution_mode = _enforce_ai_provider_ready(db, "RVC Voice Converter")
@@ -177,15 +192,66 @@ def submit_rvc_job(
 
     if not body.consent_confirmed:
         raise HTTPException(status_code=400, detail="Production artist authorization consent is required.")
+
+    ref = None
     if body.reference_file_id:
-        ref = db.scalar(select(UploadedFile).where(UploadedFile.id == body.reference_file_id, UploadedFile.user_id == user.id, UploadedFile.deleted_at.is_(None)))
+        ref = db.scalar(
+            select(UploadedFile).where(
+                UploadedFile.id == body.reference_file_id,
+                UploadedFile.user_id == user.id,
+                UploadedFile.deleted_at.is_(None),
+            )
+        )
         if not ref:
-            raise HTTPException(status_code=404, detail="Reference voice sample not found.")
-        vm = db.scalar(select(VoiceModel).where(VoiceModel.is_active.is_(True)))
+            raise HTTPException(status_code=404, detail="Reference voice sample not found or not owned by user.")
+
+        if body.voice_model_id:
+            vm = db.scalar(
+                select(VoiceModel).where(VoiceModel.id == body.voice_model_id, VoiceModel.is_active.is_(True))
+            )
+            if not vm:
+                raise HTTPException(status_code=404, detail="Authorized voice model not found.")
+            if not vm.supports_reference_audio:
+                raise HTTPException(status_code=400, detail="Selected voice model does not support reference audio.")
+            if _is_protected_heritage_model(vm):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Protected heritage voice models cannot be used in zero-shot reference conversion.",
+                )
+        else:
+            candidates = db.scalars(
+                select(VoiceModel)
+                .where(VoiceModel.is_active.is_(True), VoiceModel.supports_reference_audio.is_(True))
+                .order_by(VoiceModel.created_at)
+            ).all()
+            vm = next((c for c in candidates if not _is_protected_heritage_model(c)), None)
+            if not vm:
+                raise HTTPException(
+                    status_code=400,
+                    detail="No authorized reference-capable voice model is available.",
+                )
     else:
+        if not body.voice_model_id:
+            raise HTTPException(status_code=400, detail="voice_model_id is required when reference_file_id is not provided.")
         vm = db.scalar(select(VoiceModel).where(VoiceModel.id == body.voice_model_id, VoiceModel.is_active.is_(True)))
-    if not vm:
-        raise HTTPException(status_code=404, detail="Authorized voice model not found.")
+        if not vm:
+            raise HTTPException(status_code=404, detail="Authorized voice model not found.")
+        caps = vm.capabilities_json or {}
+        engine = str(caps.get("engine") or vm.model_type or "rvc_v2").strip().lower()
+        if engine in {"soulx", "soulx-svc", "soulx_svc", "soulx-singer-svc"}:
+            raise HTTPException(status_code=400, detail="SoulX-Singer-SVC requires an authorized reference voice file.")
+
+    is_protected = _is_protected_heritage_model(vm)
+    caps = vm.capabilities_json or {}
+    model_allows_commercial = (
+        bool(caps.get("commercial_use_allowed", vm.license_type in {"authorized_original", "commercial_licensed"}))
+        and not is_protected
+    )
+    if body.commercial_use_requested and not model_allows_commercial:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Selected voice model is not licensed for commercial distribution.",
+        )
 
     cost = 8
     try:
@@ -193,16 +259,31 @@ def submit_rvc_job(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(exc))
 
+    copyright_governance = {
+        "recreation_mode": "classic_cover",
+        "voice_license_type": vm.license_type,
+        "is_protected_heritage_model": is_protected,
+        "voice_authorization_confirmed": True,
+        "original_audio_rights_confirmed": bool(body.original_audio_rights_confirmed or body.consent_confirmed),
+        "commercial_use_requested": body.commercial_use_requested,
+        "commercial_export_allowed": bool(body.commercial_use_requested and model_allows_commercial),
+        "copyright_review_status": "commercial_licensed" if (body.commercial_use_requested and model_allows_commercial) else "approved_for_private",
+    }
+
     job = ConversionJob(
         user_id=user.id,
         project_id=body.project_id,
         idempotency_key=idem_key,
         source_file_id=src.id,
+        reference_file_id=ref.id if ref else None,
         voice_model_id=vm.id,
         pitch_shift=body.pitch_shift,
         index_rate=body.index_rate,
         protect_ratio=body.protect_ratio,
         f0_method=body.f0_method,
+        settings_json={"copyright_governance": copyright_governance, "full_song_remix": body.full_song_remix},
+        voice_authorization_confirmed=True,
+        original_audio_rights_confirmed=bool(body.original_audio_rights_confirmed or body.consent_confirmed),
         status="queued",
         progress=0,
         credits_cost=cost,
@@ -210,11 +291,48 @@ def submit_rvc_job(
     db.add(job)
     db.flush()
 
+    db.add(
+        VoiceModelAuthorization(
+            user_id=user.id,
+            voice_model_id=vm.id,
+            conversion_job_id=job.id,
+            authorization_type="reference_conditioned" if ref else vm.license_type,
+            voice_rights_confirmed=True,
+            source_audio_rights_confirmed=bool(body.original_audio_rights_confirmed or body.consent_confirmed),
+            attestation_text="User confirmed voice model/reference authorization and source audio rights via /jobs/rvc.",
+            ip_address=client_ip,
+        )
+    )
+    db.add(
+        ProcessingEvent(
+            conversion_job_id=job.id,
+            stage="queued",
+            progress=0,
+            message="Conversion job queued.",
+            metadata_json={"has_reference": bool(ref), "voice_model": vm.slug},
+        )
+    )
+    db.add(
+        AuditLog(
+            actor_user_id=user.id,
+            action="jobs.rvc.create",
+            target_type="conversion_job",
+            target_id=str(job.id),
+            ip_address=client_ip,
+            details_json={
+                "voice_model": vm.slug,
+                "has_reference": bool(ref),
+                "commercial_use_requested": body.commercial_use_requested,
+                "credits": cost,
+            },
+        )
+    )
+
     q_res = _queue().enqueue_job(
         "rvc",
         "apps.workers.worker_runner.run_rvc_conversion_job",
         str(job.id),
-        {"job_id": str(job.id), "user_id": str(user.id), "reference_file_id": str(body.reference_file_id) if body.reference_file_id else None, "full_song_remix": body.full_song_remix},
+        {"job_id": str(job.id), "user_id": str(user.id), "reference_file_id": str(ref.id) if ref else None, "full_song_remix": body.full_song_remix},
         idem_key,
     )
     db.commit()
@@ -225,6 +343,17 @@ def submit_rvc_job(
         "execution_mode": execution_mode,
         "queue": q_res,
     }
+
+
+@router.post("/rvc", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(verify_csrf)])
+def submit_rvc_job(
+    body: RVCConvertRequest,
+    request: Request,
+    user: User = Depends(require_approved_user),
+    db: Session = Depends(get_db),
+):
+    client_ip = request.client.host if request.client else None
+    return _create_rvc_job_impl(body, user=user, db=db, client_ip=client_ip)
 
 
 @router.post("/separation", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(verify_csrf)])
@@ -306,7 +435,7 @@ def submit_batch(body: BatchSubmitRequest, user: User = Depends(require_approved
                 created.append({"index": idx, "job_type": "music", **res})
             elif item.job_type == "rvc":
                 req = RVCConvertRequest(**{**item.params, "project_id": item.params.get("project_id") or body.project_id})
-                res = submit_rvc_job(req, user=user, db=db)
+                res = _create_rvc_job_impl(req, user=user, db=db)
                 job = db.get(ConversionJob, uuid.UUID(res["job_id"]))
                 if job:
                     job.batch_id = batch_id
@@ -501,6 +630,7 @@ def retry_job(
     req = RVCConvertRequest(
         source_file_id=job.source_file_id,
         voice_model_id=job.voice_model_id,
+        reference_file_id=job.reference_file_id,
         pitch_shift=job.pitch_shift,
         index_rate=job.index_rate,
         protect_ratio=job.protect_ratio,
@@ -508,4 +638,4 @@ def retry_job(
         consent_confirmed=True,
         project_id=job.project_id,
     )
-    return {"retried_from": str(job.id), **submit_rvc_job(req, user=user, db=db)}
+    return {"retried_from": str(job.id), **_create_rvc_job_impl(req, user=user, db=db)}

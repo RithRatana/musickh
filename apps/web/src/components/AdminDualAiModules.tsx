@@ -25,10 +25,10 @@ interface ModuleProps {
 
 const KHMER_STATUS_LABELS: Record<string, { km: string; en: string; cls: string }> = {
   untested: { km: "មិនទាន់សាកល្បង", en: "Untested", cls: "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]" },
-  testing: { km: "កំពុងសាកល្បង", en: "Testing", cls: "bg-amber-50 border-amber-200 text-amber-700" },
-  verified: { km: "បានផ្ទៀងផ្ទាត់ខ្មែរ", en: "Khmer Verified", cls: "bg-emerald-50 border-emerald-200 text-emerald-700" },
-  failed: { km: "មិនជាប់", en: "Failed", cls: "bg-rose-50 border-rose-200 text-rose-700" },
-  unsupported: { km: "មិនគាំទ្រសំឡេងច្រៀង", en: "Unsupported", cls: "bg-rose-50 border-rose-200 text-rose-700" },
+  testing: { km: "កំពុងសាកល្បង", en: "Testing", cls: "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]" },
+  verified: { km: "បានផ្ទៀងផ្ទាត់ខ្មែរ", en: "Khmer Verified", cls: "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" },
+  failed: { km: "មិនជាប់", en: "Failed", cls: "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]" },
+  unsupported: { km: "មិនគាំទ្រសំឡេងច្រៀង", en: "Unsupported", cls: "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]" },
 };
 
 export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: ModuleProps) {
@@ -135,7 +135,7 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Sparkles className="h-4 w-4 text-[#EC168C]" />
+              <Sparkles className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "AI Assistant Providers (ទំនុកច្រៀង · បកប្រែ · វិភាគ · ជជែក AI)" : "AI Assistant Providers (Lyrics · Translation · Analysis · Chat)"}</span>
             </h2>
             <p className="text-xs text-[#737373] mt-0.5">
@@ -173,7 +173,7 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
             >
               <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3.5">
                 <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#EC168C]" />
+                  <Sparkles className="h-4 w-4 text-[#B026FF]" />
                   <span>{isKm ? "បន្ថែម AI Assistant Provider ថ្មី" : "Add AI Assistant Provider"}</span>
                 </h3>
                 <button
@@ -240,10 +240,10 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-sm text-[#171717]">{p.name}</span>
-                    <span className="rounded-md bg-[#FFF5FA] border border-[#EC168C]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#EC168C]">
+                    <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#B026FF]">
                       {p.provider_kind}
                     </span>
-                    <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${p.enabled ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-[#E5E7EB] text-[#737373]"}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${p.enabled ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : "bg-white border-[#E5E7EB] text-[#737373]"}`}>
                       {p.enabled ? "Enabled" : p.status}
                     </span>
                   </div>
@@ -257,8 +257,8 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
                     onClick={() => toggleEnabled(p)}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                       p.enabled
-                        ? "border-rose-200 bg-rose-50 text-rose-700"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 text-[#FF2BD6]"
+                        : "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#B026FF]"
                     }`}
                   >
                     {p.enabled ? (isKm ? "បិទ" : "Disable") : (isKm ? "បើក" : "Enable")}
@@ -267,7 +267,7 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
                     type="button"
                     onClick={() => deleteProvider(p)}
                     title={isKm ? "លុប" : "Delete"}
-                    className="rounded-lg border border-[#E5E7EB] bg-white p-1.5 text-[#737373] hover:text-rose-600"
+                    className="rounded-lg border border-[#E5E7EB] bg-white p-1.5 text-[#737373] hover:text-[#FF2BD6]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -276,7 +276,7 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
 
               <div className="flex items-center justify-between text-[11px] text-[#737373]">
                 <span className="inline-flex items-center gap-1">
-                  <KeyRound className="h-3 w-3 text-[#EC168C]" />
+                  <KeyRound className="h-3 w-3 text-[#B026FF]" />
                   {p.has_api_key ? `Encrypted: ${p.key_hint}` : isKm ? "មិនទាន់មាន API Key" : "No API Key stored"}
                 </span>
                 <span className="tabular-nums">
@@ -305,7 +305,7 @@ export function AdminAiProvidersModule({ data, isKm, onRefresh, pushToast }: Mod
                   onClick={() => testConn(p.id)}
                   className="btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1 shrink-0"
                 >
-                  <PlugZap className="h-3.5 w-3.5 text-[#008C9E]" />
+                  <PlugZap className="h-3.5 w-3.5 text-[#B026FF]" />
                   {isKm ? "តេស្ត" : "Test"}
                 </button>
               </div>
@@ -371,7 +371,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
       {/* Hard USD 10.00 Testing Budget Guard */}
       <section className="admin-panel rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#EC168C] flex items-center gap-1.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#B026FF] flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>{isKm ? "ដែនកំណត់ថវិកាសាកល្បង API ខាងក្រៅ (Hard Cap)" : "External Music API Hard Testing Budget Cap"}</span>
           </div>
@@ -388,7 +388,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
           </div>
           <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2">
             <div className="text-[10px] text-[#737373] uppercase">{isKm ? "នៅសល់" : "Remaining"}</div>
-            <div className="text-base font-bold text-emerald-600">${Number(budget.remaining_usd).toFixed(2)} / ${Number(budget.global_cap_usd).toFixed(2)}</div>
+            <div className="text-base font-bold text-[#B026FF]">${Number(budget.remaining_usd).toFixed(2)} / ${Number(budget.global_cap_usd).toFixed(2)}</div>
           </div>
         </div>
       </section>
@@ -396,7 +396,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-            <Music2 className="h-4 w-4 text-[#EC168C]" />
+            <Music2 className="h-4 w-4 text-[#B026FF]" />
             <span>{isKm ? "ម៉ាស៊ីនបង្កើតតន្ត្រី AI (ACE-Step · Lyria · Eleven Music · Stability)" : "AI Music Generation Engines (ACE-Step · Lyria · Eleven Music · Stability)"}</span>
           </h2>
           <span className="text-xs text-[#737373] tabular-nums">{items.length} engines</span>
@@ -413,11 +413,11 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-[#171717]">{e.name}</span>
                       {e.is_primary && (
-                        <span className="rounded-md bg-[#EC168C]/15 border border-[#EC168C]/30 px-2 py-0.5 text-[10px] font-bold uppercase text-[#EC168C]">
+                        <span className="rounded-md bg-[#B026FF]/15 border border-[#B026FF]/30 px-2 py-0.5 text-[10px] font-bold uppercase text-[#B026FF]">
                           Primary
                         </span>
                       )}
-                      <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${e.enabled ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-[#E5E7EB] text-[#737373]"}`}>
+                      <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${e.enabled ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : "bg-white border-[#E5E7EB] text-[#737373]"}`}>
                         {e.enabled ? `Enabled · ${e.status}` : e.status}
                       </span>
                     </div>
@@ -440,8 +440,8 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                       onClick={() => patchEngine(e.id, { enabled: !e.enabled }, "Engine status updated.")}
                       className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                         e.enabled
-                          ? "border-rose-200 bg-rose-50 text-rose-700"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 text-[#FF2BD6]"
+                          : "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#B026FF]"
                       }`}
                     >
                       {e.enabled ? (isKm ? "បិទ" : "Disable") : (isKm ? "បើក" : "Enable")}
@@ -451,7 +451,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
 
                 {/* Capability Pills */}
                 <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                  <span className={`rounded-md border px-2 py-0.5 ${caps.vocals ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-[#E5E7EB] text-[#737373]"}`}>
+                  <span className={`rounded-md border px-2 py-0.5 ${caps.vocals ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : "bg-white border-[#E5E7EB] text-[#737373]"}`}>
                     {caps.vocals ? "✓ Vocals" : "✗ Instrumental Only"}
                   </span>
                   {caps.male_vocal && <span className="rounded-md border border-[#E5E7EB] bg-white px-2 py-0.5 text-[#525252]">Male</span>}
@@ -467,7 +467,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                 <div className="grid sm:grid-cols-2 gap-2 text-xs">
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5">
                     <span className="text-[#737373] inline-flex items-center gap-1 truncate">
-                      <Cpu className="h-3.5 w-3.5 text-[#008C9E] shrink-0" />
+                      <Cpu className="h-3.5 w-3.5 text-[#B026FF] shrink-0" />
                       <span>{isKm ? "ច្រៀងខ្មែរ:" : "Khmer:"}</span>
                     </span>
                     <AdminSelect
@@ -481,9 +481,9 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                       }
                       options={[
                         { value: "untested", label: "Untested", dot: "bg-zinc-400" },
-                        { value: "testing", label: "Testing", dot: "bg-amber-400" },
-                        { value: "verified", label: "Verified", dot: "bg-emerald-400" },
-                        { value: "failed", label: "Failed", dot: "bg-rose-400" },
+                        { value: "testing", label: "Testing", dot: "bg-[#FF2BD6]" },
+                        { value: "verified", label: "Verified", dot: "bg-[#B026FF]" },
+                        { value: "failed", label: "Failed", dot: "bg-[#FF2BD6]" },
                         { value: "unsupported", label: "Unsupported", dot: "bg-zinc-500" },
                       ]}
                     />
@@ -497,7 +497,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                       }
                       className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
                         e.user_selectable
-                          ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                          ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]"
                           : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"
                       }`}
                     >
@@ -528,7 +528,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                 {/* Encrypted Credentials & Connection Test */}
                 <div className="flex items-center justify-between text-[11px] text-[#737373]">
                   <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className={`h-3 w-3 ${e.has_api_key || e.engine_kind === "ace_step_local" ? "text-emerald-500" : "text-[#A1A1AA]"}`} />
+                    <CheckCircle2 className={`h-3 w-3 ${e.has_api_key || e.engine_kind === "ace_step_local" ? "text-[#D896FF]" : "text-[#A1A1AA]"}`} />
                     {e.engine_kind === "ace_step_local"
                       ? isKm ? "Local Worker (គ្មានថ្លៃ API ខាងក្រៅ)" : "Local Worker ($0 external API)"
                       : e.has_api_key
@@ -565,7 +565,7 @@ export function AdminMusicEnginesModule({ data, isKm, onRefresh, pushToast }: Mo
                     onClick={() => testEngine(e.id)}
                     className="btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1 shrink-0"
                   >
-                    <PlugZap className="h-3.5 w-3.5 text-[#008C9E]" />
+                    <PlugZap className="h-3.5 w-3.5 text-[#B026FF]" />
                     {isKm ? "តេស្តការភ្ជាប់" : "Test Connection"}
                   </button>
                 </div>

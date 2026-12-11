@@ -21,6 +21,17 @@ def test_python_database_url_rejects_jdbc_and_prefers_canonical():
     assert s_ok.effective_database_url.startswith("postgresql+psycopg://")
 
 
+def test_python_database_url_does_not_fall_back_to_generic_database_url():
+    settings = Settings(
+        _env_file=None,
+        PYTHON_DATABASE_URL="",
+        DATABASE_URL="postgresql://admin.example/neondb",
+    )
+
+    with pytest.raises(ValueError, match="DATABASE_URL is not accepted as a fallback"):
+        _ = settings.effective_database_url
+
+
 def test_gpu_worker_url_prefers_canonical_over_legacy_runpod():
     s = Settings(GPU_WORKER_URL="https://gpu.internal.musickh.com", RUNPOD_WORKER_URL="http://localhost:8100")
     assert s.effective_gpu_worker_url == "https://gpu.internal.musickh.com"

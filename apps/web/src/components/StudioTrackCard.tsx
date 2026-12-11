@@ -82,7 +82,7 @@ export function StudioTrackCard({
       <div
         className={`card-hover studio-panel rounded-xl p-3.5 flex flex-col justify-between gap-3.5 group ${
           isCurrent
-            ? "border-[#EC168C]/50 ring-1 ring-[#EC168C]/20 bg-[#EC168C]/[0.02]"
+            ? "border-[#B026FF]/50 ring-1 ring-[#B026FF]/20 bg-[#B026FF]/[0.02]"
             : "hover:border-[#D4D4D8]"
         }`}
       >
@@ -98,7 +98,7 @@ export function StudioTrackCard({
               activePlay ? "vinyl-spin" : ""
             }`}
           >
-            <span className="h-7 w-7 rounded-full bg-[#EC168C] border-2 border-white/90 flex items-center justify-center">
+            <span className="h-7 w-7 rounded-full bg-[#B026FF] border-2 border-white/90 flex items-center justify-center">
               <span className="h-2 w-2 rounded-full bg-white" />
             </span>
           </div>
@@ -143,13 +143,13 @@ export function StudioTrackCard({
             </span>
             {activePlay && (
               <span className="inline-flex items-end gap-[2px] h-4">
-                <span className="w-1 h-full rounded-xs bg-[#00B8CC] eq-bar" />
+                <span className="w-1 h-full rounded-xs bg-[#B026FF] eq-bar" />
                 <span
                   className="w-1 h-full rounded-xs bg-white eq-bar"
                   style={{ animationDelay: "160ms" }}
                 />
                 <span
-                  className="w-1 h-full rounded-xs bg-[#EC168C] eq-bar"
+                  className="w-1 h-full rounded-xs bg-[#B026FF] eq-bar"
                   style={{ animationDelay: "320ms" }}
                 />
               </span>
@@ -160,7 +160,7 @@ export function StudioTrackCard({
         {/* Title + Mini Waveform + Actions */}
         <div className="space-y-3">
           <div className="min-w-0">
-            <h3 className="font-semibold text-sm sm:text-base text-[#171717] truncate group-hover:text-[#EC168C] transition-colors">
+            <h3 className="font-semibold text-sm sm:text-base text-[#171717] truncate group-hover:text-[#B026FF] transition-colors">
               {song.title}
             </h3>
             <p className="text-[11px] text-[#737373] truncate mt-0.5 tabular-nums">
@@ -181,7 +181,7 @@ export function StudioTrackCard({
                 }}
                 className={`flex-1 rounded-xs transition-colors ${
                   activePlay
-                    ? `bg-[#00B8CC] ${i % 4 === 0 ? "eq-bar" : ""}`
+                    ? `bg-[#B026FF] ${i % 4 === 0 ? "eq-bar" : ""}`
                     : "bg-[#D4D4D8] group-hover:bg-[#A1A1AA]"
                 }`}
               />
@@ -197,8 +197,8 @@ export function StudioTrackCard({
                   aria-label="Toggle favorite"
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all duration-200 ease-out ${
                     song.is_favorite
-                      ? "border-[#EC168C]/35 bg-[#EC168C]/10 text-[#EC168C]"
-                      : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#EC168C] hover:border-[#EC168C]/30"
+                      ? "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#B026FF]"
+                      : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#B026FF] hover:border-[#B026FF]/30"
                   }`}
                 >
                   <Heart className="h-3.5 w-3.5" fill={song.is_favorite ? "currentColor" : "none"} />
@@ -220,7 +220,7 @@ export function StudioTrackCard({
               <button
                 type="button"
                 onClick={onDelete}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-all duration-200 ease-out"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#FF2BD6] hover:bg-[#FF2BD6]/14 hover:border-[#FF2BD6]/35 transition-all duration-200 ease-out"
                 aria-label="Delete track"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -236,7 +236,7 @@ export function StudioTrackCard({
     <div
       className={`card-hover studio-panel rounded-xl p-3 sm:p-3.5 flex items-center gap-3.5 group ${
         isCurrent
-          ? "border-[#EC168C]/50 bg-[#EC168C]/[0.02] ring-1 ring-[#EC168C]/20"
+          ? "border-[#B026FF]/50 bg-[#B026FF]/[0.02] ring-1 ring-[#B026FF]/20"
           : "hover:border-[#D4D4D8]"
       }`}
     >
@@ -252,7 +252,7 @@ export function StudioTrackCard({
             activePlay ? "vinyl-spin" : ""
           }`}
         >
-          <span className="h-3 w-3 rounded-full bg-[#EC168C] border-2 border-white" />
+          <span className="h-3 w-3 rounded-full bg-[#B026FF] border-2 border-white" />
         </div>
 
         <span
@@ -274,18 +274,18 @@ export function StudioTrackCard({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-semibold text-sm text-[#171717] truncate group-hover:text-[#EC168C] transition-colors">
+          <span className="font-semibold text-sm text-[#171717] truncate group-hover:text-[#B026FF] transition-colors">
             {song.title}
           </span>
           {activePlay && (
             <span className="inline-flex items-end gap-[2px] h-3.5 shrink-0" aria-hidden="true">
-              <span className="w-[2.5px] h-full rounded-xs bg-[#00B8CC] eq-bar" />
+              <span className="w-[2.5px] h-full rounded-xs bg-[#B026FF] eq-bar" />
               <span
-                className="w-[2.5px] h-full rounded-xs bg-[#EC168C] eq-bar"
+                className="w-[2.5px] h-full rounded-xs bg-[#B026FF] eq-bar"
                 style={{ animationDelay: "160ms" }}
               />
               <span
-                className="w-[2.5px] h-full rounded-xs bg-[#00B8CC] eq-bar"
+                className="w-[2.5px] h-full rounded-xs bg-[#B026FF] eq-bar"
                 style={{ animationDelay: "320ms" }}
               />
             </span>
@@ -315,7 +315,7 @@ export function StudioTrackCard({
             }}
             className={`flex-1 rounded-xs transition-colors ${
               activePlay
-                ? `bg-[#00B8CC] ${i % 4 === 0 ? "eq-bar" : ""}`
+                ? `bg-[#B026FF] ${i % 4 === 0 ? "eq-bar" : ""}`
                 : "bg-[#E5E7EB] group-hover:bg-[#D4D4D8]"
             }`}
           />
@@ -329,8 +329,8 @@ export function StudioTrackCard({
             onClick={onToggleFavorite}
             className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-all duration-200 ease-out ${
               song.is_favorite
-                ? "border-[#EC168C]/35 bg-[#EC168C]/10 text-[#EC168C]"
-                : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#EC168C] hover:border-[#EC168C]/30"
+                ? "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#B026FF]"
+                : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#B026FF] hover:border-[#B026FF]/30"
             }`}
             aria-label="Favorite"
           >
@@ -353,7 +353,7 @@ export function StudioTrackCard({
           <button
             type="button"
             onClick={onDelete}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-all duration-200 ease-out"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#FF2BD6] hover:bg-[#FF2BD6]/14 hover:border-[#FF2BD6]/35 transition-all duration-200 ease-out"
             aria-label="Delete track"
           >
             <Trash2 className="h-4 w-4" />

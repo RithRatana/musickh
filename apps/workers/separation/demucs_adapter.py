@@ -65,19 +65,22 @@ class DemucsRemoteAdapter(SeparationAdapter):
                             raise ValueError(f"Unsafe archive member path: {member}")
                     zf.extractall(output_dir)
 
-        vocals = output_dir / "vocals.mp3"
-        inst = output_dir / "instrumental.mp3"
-        if not vocals.is_file() or not inst.is_file():
+        vocals = next((output_dir / name for name in ("vocals.wav", "vocals.mp3") if (output_dir / name).is_file()), None)
+        inst = next((output_dir / name for name in ("instrumental.wav", "instrumental.mp3") if (output_dir / name).is_file()), None)
+        if not vocals or not inst:
             raise RuntimeError("Remote Demucs worker returned incomplete stems.")
         extra: dict[str, Path] = {}
         for stem_name in ("drums", "bass", "other"):
-            candidate = output_dir / f"{stem_name}.mp3"
-            if candidate.exists():
-                extra[stem_name] = candidate
+            for ext in ("wav", "mp3"):
+                candidate = output_dir / f"{stem_name}.{ext}"
+                if candidate.exists():
+                    extra[stem_name] = candidate
+                    break
+        mime = "audio/wav" if vocals.suffix.lower() == ".wav" else "audio/mpeg"
         return SeparationResult(
             vocals_path=vocals,
             instrumental_path=inst,
-            mime_type="audio/mpeg",
+            mime_type=mime,
             engine_used=f"{engine_name}-remote-gpu",
             extra_stems=extra or None,
         )
@@ -124,3 +127,23 @@ class MockSeparationAdapter(SeparationAdapter):
             mime_type="audio/mpeg",
             engine_used=f"{engine_name}-mock-cpu",
         )
+
+
+class BSRoFormerRemoteAdapter(DemucsRemoteAdapter):
+    """Remote GPU adapter targeting BS-RoFormer vocal separation with explicit Demucs fallback if unavailable."""
+
+    def separate(
+        self,
+        source_path: Path,
+        engine_name: str,
+        stems_mode: str,
+        output_dir: Path,
+    ) -> SeparationResult:
+        try:
+            return super().separate(source_path, "bs_roformer", stems_mode, output_dir)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (400, 501, 503):
+                res = super().separate(source_path, "demucs_htdemucs", stems_mode, output_dir)
+                res.engine_used = "demucs_htdemucs-fallback-remote-gpu"
+                return res
+            raise

@@ -44,7 +44,7 @@ export default function HistoryPage() {
       <div className="max-w-7xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2.5 text-[#171717]">
-            <span className="h-9 w-9 rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+            <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
               <History className="h-5 w-5" />
             </span>
             <span>{t("history.title")}</span>
@@ -85,7 +85,7 @@ export default function HistoryPage() {
                     <td className="px-5 py-3.5">
                       <StatusBadge status={j.status} progress={j.progress} />
                     </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#EC168C] tabular-nums">
+                    <td className="px-5 py-3.5 font-semibold text-[#B026FF] tabular-nums">
                       {j.credits_cost}
                     </td>
                     <td className="px-5 py-3.5 text-xs text-[#737373] tabular-nums">
@@ -96,7 +96,7 @@ export default function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => cancelJob(j.job_type, j.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition"
                         >
                           <XCircle className="h-3.5 w-3.5" /> {t("common.cancel")}
                         </button>

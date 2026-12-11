@@ -114,8 +114,8 @@ export function AdminSelect({
   const toneClass = current?.pill
     ? current.pill
     : open
-    ? "border-[#EC168C] bg-[#16161C] text-white"
-    : "border-[#2B2B36] bg-[#14141A] text-[#E4E4E7] hover:border-[#3F3F50]";
+    ? "border-[#B026FF] bg-[#16161C] text-white"
+    : "border-[#252D5C] bg-[#121733] text-[#DDD6F3] hover:border-[#252D5C]";
 
   return (
     <div className={`relative ${className || "w-full"}`}>
@@ -144,7 +144,7 @@ export function AdminSelect({
             <span
               className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
                 current.badgeTone === "ok"
-                  ? "bg-emerald-500/15 text-emerald-400"
+                  ? "bg-[#B026FF]/15 text-[#D896FF]"
                   : "bg-zinc-500/15 text-zinc-400"
               }`}
             >
@@ -154,7 +154,7 @@ export function AdminSelect({
         </span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 opacity-75 transition-transform ${
-            open ? "rotate-180 text-[#EC168C]" : ""
+            open ? "rotate-180 text-[#B026FF]" : ""
           }`}
         />
       </button>
@@ -172,7 +172,7 @@ export function AdminSelect({
               width: pos.width,
               transform: pos.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="popover-enter z-[9999] max-h-64 overflow-y-auto rounded-xl border border-[#2B2B36] bg-[#18181F] p-1 shadow-2xl"
+            className="popover-enter z-[9999] max-h-64 overflow-y-auto rounded-xl border border-[#252D5C] bg-[#121733] p-1 shadow-2xl"
           >
             {options.map((opt) => {
               const active = opt.value === value;
@@ -188,8 +188,8 @@ export function AdminSelect({
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
                     active
-                      ? "bg-[#EC168C]/15 font-semibold text-white"
-                      : "text-[#D4D4D8] hover:bg-[#23232E] hover:text-white"
+                      ? "bg-[#B026FF]/15 font-semibold text-white"
+                      : "text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
                   }`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -203,7 +203,7 @@ export function AdminSelect({
                       <span
                         className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
                           opt.badgeTone === "ok"
-                            ? "bg-emerald-500/15 text-emerald-400"
+                            ? "bg-[#B026FF]/15 text-[#D896FF]"
                             : "bg-zinc-500/15 text-zinc-400"
                         }`}
                       >
@@ -212,7 +212,7 @@ export function AdminSelect({
                     )}
                   </span>
                   {active && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#EC168C]" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B026FF]" />
                   )}
                 </button>
               );

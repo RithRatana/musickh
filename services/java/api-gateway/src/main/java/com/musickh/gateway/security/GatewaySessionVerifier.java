@@ -40,7 +40,8 @@ public class GatewaySessionVerifier {
             String correlationId
     ) {
         String endpoint = adminPath ? "/api/v1/admin/auth/me" : "/api/v1/auth/me";
-        String url = props.getLegacyApiBaseUrl().replaceAll("/+$", "") + endpoint;
+        String baseUrl = props.resolveUpstreamBaseUrl(endpoint);
+        String url = baseUrl.replaceAll("/+$", "") + endpoint;
 
         try {
             ResponseEntity<String> resp = restClient.get()
@@ -66,7 +67,7 @@ public class GatewaySessionVerifier {
                 String userId = node.path("id").asText("");
                 String role = node.path("role").asText("");
                 String csrfToken = node.path("csrf_token").asText("");
-                if (adminPath && !"admin".equalsIgnoreCase(role)) {
+                if (adminPath && !"admin".equalsIgnoreCase(role) && !"super_admin".equalsIgnoreCase(role)) {
                     return new SessionVerificationResult(false, 403, userId, role, "", "Administrator privileges required.");
                 }
                 return new SessionVerificationResult(true, 200, userId, role, csrfToken, null);

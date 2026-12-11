@@ -58,32 +58,54 @@ export function HelpHubView() {
   const isKm = locale === "km";
 
   return (
-    <PublicPageShell breadcrumbs={[{ labelKm: "ជំនួយ", labelEn: "Help" }]}>
-      <section className="space-y-4 max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-3 py-1 text-xs font-semibold text-[#EC168C]">
-          <HelpCircle className="h-3.5 w-3.5" />
-          <span>{isKm ? "មជ្ឈមណ្ឌលជំនួយ MusicKH AI" : "MusicKH AI Help Center"}</span>
+    <PublicPageShell>
+      {/* Clean Centered Editorial Hero */}
+      <section className="section-enter pt-6 pb-10 sm:pt-10 sm:pb-14 text-center">
+        <div className="mx-auto max-w-3xl space-y-5">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+            <HelpCircle className="h-3.5 w-3.5 text-[#B026FF]" />
+            <span>{isKm ? "មជ្ឈមណ្ឌលជំនួយ MusicKH AI" : "MusicKH AI Help Center"}</span>
+          </div>
+
+          <h1 className="fluid-hero-title font-bold tracking-tight text-[var(--text-primary)]">
+            {isKm ? "តើអ្នកត្រូវការជំនួយអ្វីដែរ?" : "How can we help you create?"}
+          </h1>
+
+          <p className="fluid-body mx-auto max-w-2xl text-[var(--text-secondary)]">
+            {isKm
+              ? "ស្វែងរកឯកសារណែនាំ សំណួរញឹកញាប់ ការកំណត់ក្រេឌីត និងវិធីទាក់ទងក្រុមការងារ MusicKH AI។"
+              : "Browse studio documentation, frequently asked questions, credit guidelines, and support channels."}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/help/contact"
+              className="btn-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-6 text-sm font-semibold"
+            >
+              <Mail className="h-4 w-4" />
+              {isKm ? "ទាក់ទងជំនួយ" : "Contact Support"}
+            </Link>
+            <Link
+              href="/help/documentation"
+              className="btn-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium"
+            >
+              {isKm ? "ឯកសារណែនាំ" : "Documentation"}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-          {isKm ? "តើអ្នកត្រូវការជំនួយអ្វីដែរ?" : "How can we help you create?"}
-        </h1>
-        <p className="text-base text-[var(--text-muted)] leading-relaxed">
-          {isKm
-            ? "ស្វែងរកឯកសារណែនាំ សំណួរញឹកញាប់ ការកំណត់ក្រេឌីត និងវិធីទាក់ទងក្រុមការងារ MusicKH AI។"
-            : "Browse studio documentation, frequently asked questions, credit guidelines, and support channels."}
-        </p>
       </section>
 
       <section className="grid md:grid-cols-3 gap-6">
         <Link
           href="/help/documentation"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
-          <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+          <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
             <BookOpen className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-lg font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-lg font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "ឯកសារណែនាំ (Documentation)" : "Documentation"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-1.5 leading-relaxed">
@@ -92,20 +114,20 @@ export function HelpHubView() {
                 : "Guides for Khmer lyrics prompting, 30–45s voice cloning, Demucs stems, and studio credit costs."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "អានឯកសារ" : "Read Docs"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
         <Link
           href="/help/faq"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
-          <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+          <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
             <HelpCircle className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-lg font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-lg font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "សំណួរញឹកញាប់ (FAQ)" : "Frequently Asked Questions"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-1.5 leading-relaxed">
@@ -114,20 +136,20 @@ export function HelpHubView() {
                 : "Quick answers on audio formats, voice licensing, credit refunds, and private storage."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "មើល FAQ" : "Browse FAQ"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
         <Link
           href="/help/contact"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
-          <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+          <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
             <Mail className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-lg font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-lg font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "ទាក់ទងជំនួយ (Contact Support)" : "Contact Support"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-1.5 leading-relaxed">
@@ -136,7 +158,7 @@ export function HelpHubView() {
                 : "Reach our team for technical assistance, artist model onboarding, or copyright inquiries."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "ទាក់ទងឥឡូវ" : "Get Support"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
@@ -196,7 +218,7 @@ export function HelpDocumentationView() {
             },
           ].map((doc) => (
             <article key={doc.titleEn} className="studio-panel rounded-xl p-6 space-y-2.5">
-              <h2 className="font-bold text-base sm:text-lg text-[#EC168C]">
+              <h2 className="font-bold text-base sm:text-lg text-[#B026FF]">
                 {isKm ? doc.titleKm : doc.titleEn}
               </h2>
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -209,29 +231,29 @@ export function HelpDocumentationView() {
         <aside className="space-y-5">
           <div className="studio-panel rounded-xl p-6 space-y-4">
             <div className="flex items-center gap-2 font-bold text-sm">
-              <FileText className="h-4 w-4 text-[#EC168C]" />
+              <FileText className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "តារាងក្រេឌីតក្នុងស្ទូឌីយោ" : "Studio Credit Reference"}</span>
             </div>
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-muted)]">{isKm ? "បង្កើតតន្ត្រី (≤ 60s)" : "AI Music (≤ 60s)"}</span>
-                <span className="font-bold text-[#EC168C]">10 Credits</span>
+                <span className="font-bold text-[#B026FF]">10 Credits</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-muted)]">{isKm ? "បង្កើតតន្ត្រី (> 60s)" : "AI Music (> 60s)"}</span>
-                <span className="font-bold text-[#EC168C]">20 Credits</span>
+                <span className="font-bold text-[#B026FF]">20 Credits</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-muted)]">{isKm ? "ក្លូនសំឡេងពេញមួយបទ" : "Voice Conversion"}</span>
-                <span className="font-bold text-[#EC168C]">8 Credits</span>
+                <span className="font-bold text-[#B026FF]">8 Credits</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-muted)]">{isKm ? "បំបែកសំឡេង Demucs" : "Vocal Separation"}</span>
-                <span className="font-bold text-[#EC168C]">6 Credits</span>
+                <span className="font-bold text-[#B026FF]">6 Credits</span>
               </div>
               <div className="flex justify-between py-2">
                 <span className="text-[var(--text-muted)]">{isKm ? "បម្លែងទ្រង់ទ្រាយ FFmpeg" : "Audio Converter"}</span>
-                <span className="font-bold text-emerald-700">{isKm ? "ឥតគិតថ្លៃ (0)" : "Free (0)"}</span>
+                <span className="font-bold text-[#B026FF]">{isKm ? "ឥតគិតថ្លៃ (0)" : "Free (0)"}</span>
               </div>
             </div>
           </div>
@@ -295,7 +317,7 @@ export function HelpFaqView() {
           return (
             <div
               key={item.qEn}
-              className={`studio-panel rounded-xl transition ${isOpen ? "border-[#EC168C]/40" : ""}`}
+              className={`studio-panel rounded-xl transition ${isOpen ? "border-[#B026FF]/40" : ""}`}
             >
               <button
                 type="button"
@@ -305,7 +327,7 @@ export function HelpFaqView() {
               >
                 <span className="font-bold text-sm sm:text-base">{isKm ? item.qKm : item.qEn}</span>
                 <ChevronDown
-                  className={`h-4 w-4 text-[#EC168C] shrink-0 transition-transform ${
+                  className={`h-4 w-4 text-[#B026FF] shrink-0 transition-transform ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -347,7 +369,7 @@ export function HelpContactView() {
 
       <section className="grid md:grid-cols-2 gap-6 max-w-4xl">
         <div className="studio-panel rounded-xl p-6 space-y-4">
-          <span className="h-10 w-10 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+          <span className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
             <Mail className="h-5 w-5" />
           </span>
           <div>
@@ -370,7 +392,7 @@ export function HelpContactView() {
         </div>
 
         <div className="studio-panel rounded-xl p-6 space-y-4">
-          <span className="h-10 w-10 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+          <span className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
@@ -385,7 +407,7 @@ export function HelpContactView() {
           </div>
           <Link
             href="/copyright"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#EC168C]/30 bg-[#EC168C]/10 px-5 text-xs font-bold text-[#EC168C] hover:bg-[#EC168C]/15"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#B026FF]/30 bg-[#B026FF]/10 px-5 text-xs font-bold text-[#B026FF] hover:bg-[#B026FF]/15"
           >
             <span>{isKm ? "មើលគោលការណ៍សិទ្ធិអ្នកនិពន្ធ" : "View Copyright Notice"}</span>
             <ArrowRight className="h-3.5 w-3.5" />

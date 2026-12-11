@@ -147,7 +147,7 @@ export default function AudioEditorPage() {
                 onClick={() => setOperation(op.id)}
                 className={`px-3 py-1.5 rounded-md font-semibold transition ${
                   operation === op.id
-                    ? "bg-[#EC168C] text-white"
+                    ? "bg-[#B026FF] text-white"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -157,8 +157,8 @@ export default function AudioEditorPage() {
           </div>
 
           <div className={`grid gap-4 ${operation === "mix" || operation === "merge" ? "sm:grid-cols-2" : ""}`}>
-            <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 cursor-pointer hover:border-[#EC168C]/50 text-center">
-              <Upload className="h-5 w-5 text-[#EC168C]" />
+            <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 cursor-pointer hover:border-[#B026FF]/50 text-center">
+              <Upload className="h-5 w-5 text-[#B026FF]" />
               <span className="text-xs font-semibold truncate max-w-full">
                 {file1 ? file1.name : isKm ? "១. បញ្ចូលឯកសារសំឡេងទី ១" : "1. Upload Audio Track A"}
               </span>
@@ -166,8 +166,8 @@ export default function AudioEditorPage() {
             </label>
 
             {(operation === "mix" || operation === "merge") && (
-              <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#EC168C]/40 bg-[var(--bg-elevated)] p-5 cursor-pointer hover:border-[#EC168C] text-center">
-                <Upload className="h-5 w-5 text-[#EC168C]" />
+              <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#B026FF]/40 bg-[var(--bg-elevated)] p-5 cursor-pointer hover:border-[#B026FF] text-center">
+                <Upload className="h-5 w-5 text-[#B026FF]" />
                 <span className="text-xs font-semibold truncate max-w-full">
                   {file2 ? file2.name : isKm ? "២. បញ្ចូលឯកសារសំឡេងទី ២" : "2. Upload Audio Track B"}
                 </span>
@@ -202,33 +202,33 @@ export default function AudioEditorPage() {
               <div className="grid sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">{t("common.pitchShift")} ({pitchShift > 0 ? `+${pitchShift}` : pitchShift} st)</label>
-                  <input type="range" min={-12} max={12} value={pitchShift} onChange={(e) => setPitchShift(Number(e.target.value))} className="w-full accent-[#EC168C]" />
+                  <input type="range" min={-12} max={12} value={pitchShift} onChange={(e) => setPitchShift(Number(e.target.value))} className="w-full accent-[#B026FF]" />
                 </div>
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">{t("common.tempo")} ({tempoRate.toFixed(2)}x)</label>
-                  <input type="range" min={0.5} max={1.8} step={0.05} value={tempoRate} onChange={(e) => setTempoRate(Number(e.target.value))} className="w-full accent-[#EC168C]" />
+                  <input type="range" min={0.5} max={1.8} step={0.05} value={tempoRate} onChange={(e) => setTempoRate(Number(e.target.value))} className="w-full accent-[#B026FF]" />
                 </div>
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">{t("common.echoDelay")} ({echoDelayMs} ms)</label>
-                  <input type="range" min={0} max={600} step={20} value={echoDelayMs} onChange={(e) => setEchoDelayMs(Number(e.target.value))} className="w-full accent-[#EC168C]" />
+                  <input type="range" min={0} max={600} step={20} value={echoDelayMs} onChange={(e) => setEchoDelayMs(Number(e.target.value))} className="w-full accent-[#B026FF]" />
                 </div>
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">{t("common.bassEq")} ({bassDb > 0 ? `+${bassDb}` : bassDb} dB)</label>
-                  <input type="range" min={-10} max={10} step={1} value={bassDb} onChange={(e) => setBassDb(Number(e.target.value))} className="w-full accent-[#EC168C]" />
+                  <input type="range" min={-10} max={10} step={1} value={bassDb} onChange={(e) => setBassDb(Number(e.target.value))} className="w-full accent-[#B026FF]" />
                 </div>
                 <div>
                   <label className="block text-[var(--text-muted)] mb-1">{t("common.trebleEq")} ({trebleDb > 0 ? `+${trebleDb}` : trebleDb} dB)</label>
-                  <input type="range" min={-10} max={10} step={1} value={trebleDb} onChange={(e) => setTrebleDb(Number(e.target.value))} className="w-full accent-[#EC168C]" />
+                  <input type="range" min={-10} max={10} step={1} value={trebleDb} onChange={(e) => setTrebleDb(Number(e.target.value))} className="w-full accent-[#B026FF]" />
                 </div>
               </div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <label className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 cursor-pointer">
                   <span className="font-semibold">{t("common.studioReverb")}</span>
-                  <input type="checkbox" checked={reverb} onChange={(e) => setReverb(e.target.checked)} className="accent-[#EC168C] h-4 w-4" />
+                  <input type="checkbox" checked={reverb} onChange={(e) => setReverb(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
                 </label>
                 <label className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 cursor-pointer">
                   <span className="font-semibold">{t("common.dynamicCompressor")}</span>
-                  <input type="checkbox" checked={compressor} onChange={(e) => setCompressor(e.target.checked)} className="accent-[#EC168C] h-4 w-4" />
+                  <input type="checkbox" checked={compressor} onChange={(e) => setCompressor(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
                 </label>
               </div>
               <div className="text-xs">
@@ -244,7 +244,7 @@ export default function AudioEditorPage() {
             <div className="grid sm:grid-cols-2 gap-4 text-xs">
               <div>
                 <label className="block text-[var(--text-muted)] mb-1">{t("common.volumeGain")} ({Math.round(volumeGain * 100)}%)</label>
-                <input type="range" min={0.2} max={2.5} step={0.05} value={volumeGain} onChange={(e) => setVolumeGain(Number(e.target.value))} className="w-full accent-[#EC168C]" />
+                <input type="range" min={0.2} max={2.5} step={0.05} value={volumeGain} onChange={(e) => setVolumeGain(Number(e.target.value))} className="w-full accent-[#B026FF]" />
               </div>
               <div>
                 <label className="block text-[var(--text-muted)] mb-1">{t("common.exportFormat")}</label>
@@ -258,7 +258,7 @@ export default function AudioEditorPage() {
           )}
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+            <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3.5 py-2.5 text-xs text-[#FF2BD6]">
               {errorMsg}
             </div>
           )}
@@ -276,7 +276,7 @@ export default function AudioEditorPage() {
             </p>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-4 space-y-1">
+              <div className="rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/[0.06] p-4 space-y-1">
                 <div className="font-bold text-sm truncate">{result.filename}</div>
                 <div className="text-xs text-[var(--text-muted)] tabular-nums">
                   {result.duration_seconds}s • {(result.size_bytes / 1024).toFixed(1)} KB
@@ -302,7 +302,7 @@ export default function AudioEditorPage() {
                 <a
                   href={resolveFileUrl(result.download_url)}
                   download
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-4 text-xs font-semibold hover:border-[#EC168C]/40"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-4 text-xs font-semibold hover:border-[#B026FF]/40"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{isKm ? "ទាញយក" : "Download"}</span>

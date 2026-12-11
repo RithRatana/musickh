@@ -210,8 +210,8 @@ export function ContactSupportView() {
 
       {/* SECTION 1: HERO */}
       <section className="max-w-3xl mx-auto text-center space-y-4 pt-2">
-        <div className="inline-flex items-center gap-2 rounded-md border border-[#EC168C]/20 bg-[#FFF5FA] px-3.5 py-1.5 text-xs font-semibold text-[#EC168C]">
-          <span className="h-2 w-2 rounded-full bg-[#EC168C]" />
+        <div className="inline-flex items-center gap-2 rounded-md border border-[#B026FF]/20 bg-[#B026FF]/12 px-3.5 py-1.5 text-xs font-semibold text-[#B026FF]">
+          <span className="h-2 w-2 rounded-full bg-[#B026FF]" />
           <span>{t("contact.badge")}</span>
         </div>
         <h1 className="fluid-hero-title font-extrabold text-[#171717]">
@@ -241,7 +241,7 @@ export function ContactSupportView() {
                 onClick={() => selectTopicAndScroll(card.id)}
                 className={`card-hover text-left rounded-xl p-5 flex flex-col justify-between gap-4 border transition ${
                   selected
-                    ? "glossy-surface border-[#EC168C]/40 ring-1 ring-[#EC168C]/20"
+                    ? "glossy-surface border-[#B026FF]/40 ring-1 ring-[#B026FF]/20"
                     : "studio-panel"
                 }`}
               >
@@ -249,8 +249,8 @@ export function ContactSupportView() {
                   <span
                     className={`h-10 w-10 rounded-xl border inline-flex items-center justify-center ${
                       card.accent === "cyan"
-                        ? "bg-[#00B8CC]/10 border-[#00B8CC]/25 text-[#008C9E]"
-                        : "bg-[#FFF5FA] border-[#EC168C]/20 text-[#EC168C]"
+                        ? "bg-[#B026FF]/10 border-[#B026FF]/25 text-[#B026FF]"
+                        : "bg-[#B026FF]/12 border-[#B026FF]/20 text-[#B026FF]"
                     }`}
                   >
                     <Icon className="h-5 w-5" />
@@ -264,7 +264,7 @@ export function ContactSupportView() {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF]">
                   <span>{t("contact.cardAction")}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
@@ -293,9 +293,9 @@ export function ContactSupportView() {
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 text-center space-y-4"
+              className="rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/12/70 p-6 text-center space-y-4"
             >
-              <span className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center mx-auto">
+              <span className="h-12 w-12 rounded-full bg-[#B026FF]/12 text-[#B026FF] inline-flex items-center justify-center mx-auto">
                 <CheckCircle2 className="h-6 w-6" />
               </span>
               <div className="space-y-1.5">
@@ -303,7 +303,7 @@ export function ContactSupportView() {
                   {t("contact.successTitle")}
                 </h3>
                 <p className="text-sm text-[#737373]">{t("contact.successBody")}</p>
-                <div className="inline-flex items-center rounded-lg border border-emerald-200 bg-white px-3.5 py-1.5 text-sm font-bold text-[#171717] tabular-nums">
+                <div className="inline-flex items-center rounded-lg border border-[#B026FF]/35 bg-white px-3.5 py-1.5 text-sm font-bold text-[#171717] tabular-nums">
                   {ticketId}
                 </div>
               </div>
@@ -334,7 +334,7 @@ export function ContactSupportView() {
               {submitError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700 flex items-start gap-2.5"
+                  className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-4 py-3 text-xs sm:text-sm text-[#FF2BD6] flex items-start gap-2.5"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{submitError}</span>
@@ -347,7 +347,7 @@ export function ContactSupportView() {
                     htmlFor="contact-full-name"
                     className="block text-xs font-semibold text-[#171717] mb-1.5"
                   >
-                    {t("contact.fullNameLabel")} <span className="text-[#EC168C]">*</span>
+                    {t("contact.fullNameLabel")} <span className="text-[#B026FF]">*</span>
                   </label>
                   <input
                     id="contact-full-name"
@@ -366,7 +366,7 @@ export function ContactSupportView() {
                     className="w-full h-11 rounded-lg studio-input px-3.5 text-sm"
                   />
                   {errors.fullName && (
-                    <p id="err-full-name" className="mt-1 text-xs text-rose-600">
+                    <p id="err-full-name" className="mt-1 text-xs text-[#FF2BD6]">
                       {errors.fullName}
                     </p>
                   )}
@@ -377,7 +377,7 @@ export function ContactSupportView() {
                     htmlFor="contact-email"
                     className="block text-xs font-semibold text-[#171717] mb-1.5"
                   >
-                    {t("contact.emailLabel")} <span className="text-[#EC168C]">*</span>
+                    {t("contact.emailLabel")} <span className="text-[#B026FF]">*</span>
                   </label>
                   <input
                     id="contact-email"
@@ -396,7 +396,7 @@ export function ContactSupportView() {
                     className="w-full h-11 rounded-lg studio-input px-3.5 text-sm"
                   />
                   {errors.email && (
-                    <p id="err-email" className="mt-1 text-xs text-rose-600">
+                    <p id="err-email" className="mt-1 text-xs text-[#FF2BD6]">
                       {errors.email}
                     </p>
                   )}
@@ -409,7 +409,7 @@ export function ContactSupportView() {
                     htmlFor="contact-inquiry-type"
                     className="block text-xs font-semibold text-[#171717] mb-1.5"
                   >
-                    {t("contact.inquiryTypeLabel")} <span className="text-[#EC168C]">*</span>
+                    {t("contact.inquiryTypeLabel")} <span className="text-[#B026FF]">*</span>
                   </label>
                   <select
                     id="contact-inquiry-type"
@@ -431,7 +431,7 @@ export function ContactSupportView() {
                     htmlFor="contact-subject"
                     className="block text-xs font-semibold text-[#171717] mb-1.5"
                   >
-                    {t("contact.subjectLabel")} <span className="text-[#EC168C]">*</span>
+                    {t("contact.subjectLabel")} <span className="text-[#B026FF]">*</span>
                   </label>
                   <input
                     id="contact-subject"
@@ -450,7 +450,7 @@ export function ContactSupportView() {
                     className="w-full h-11 rounded-lg studio-input px-3.5 text-sm"
                   />
                   {errors.subject && (
-                    <p id="err-subject" className="mt-1 text-xs text-rose-600">
+                    <p id="err-subject" className="mt-1 text-xs text-[#FF2BD6]">
                       {errors.subject}
                     </p>
                   )}
@@ -463,7 +463,7 @@ export function ContactSupportView() {
                     htmlFor="contact-message"
                     className="block text-xs font-semibold text-[#171717]"
                   >
-                    {t("contact.messageLabel")} <span className="text-[#EC168C]">*</span>
+                    {t("contact.messageLabel")} <span className="text-[#B026FF]">*</span>
                   </label>
                   <span className="text-[11px] text-[#A1A1AA] tabular-nums">
                     {message.length} / 3000
@@ -486,7 +486,7 @@ export function ContactSupportView() {
                   className="w-full rounded-lg studio-input px-3.5 py-3 text-sm leading-relaxed"
                 />
                 {errors.message && (
-                  <p id="err-message" className="mt-1 text-xs text-rose-600">
+                  <p id="err-message" className="mt-1 text-xs text-[#FF2BD6]">
                     {errors.message}
                   </p>
                 )}
@@ -506,18 +506,18 @@ export function ContactSupportView() {
                     }}
                     aria-invalid={Boolean(errors.privacyConsent)}
                     aria-describedby={errors.privacyConsent ? "err-consent" : undefined}
-                    className="mt-0.5 accent-[#EC168C]"
+                    className="mt-0.5 accent-[#B026FF]"
                   />
                   <span>
                     {t("contact.privacyPrefix")}{" "}
-                    <Link href="/privacy" className="font-semibold text-[#EC168C] hover:underline">
+                    <Link href="/privacy" className="font-semibold text-[#B026FF] hover:underline">
                       {t("contact.privacyLink")}
                     </Link>{" "}
                     {t("contact.privacySuffix")}
                   </span>
                 </label>
                 {errors.privacyConsent && (
-                  <p id="err-consent" className="mt-1 text-xs text-rose-600">
+                  <p id="err-consent" className="mt-1 text-xs text-[#FF2BD6]">
                     {errors.privacyConsent}
                   </p>
                 )}
@@ -550,7 +550,7 @@ export function ContactSupportView() {
       {/* SECTION 4: QUICK FAQ WITH VERIFIED HELP LINKS */}
       <section aria-labelledby="contact-faq-heading" className="max-w-3xl mx-auto w-full space-y-5">
         <div className="text-center space-y-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#EC168C]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#B026FF]">
             {t("contact.faqEyebrow")}
           </span>
           <h2 id="contact-faq-heading" className="fluid-h2 font-bold text-[#171717]">
@@ -565,7 +565,7 @@ export function ContactSupportView() {
               <div
                 key={item.href + idx}
                 className={`studio-panel rounded-xl transition ${
-                  isOpen ? "border-[#EC168C]/40" : ""
+                  isOpen ? "border-[#B026FF]/40" : ""
                 }`}
               >
                 <button
@@ -579,7 +579,7 @@ export function ContactSupportView() {
                   </span>
                   <ChevronDown
                     className={`h-4 w-4 text-[#737373] shrink-0 transition-transform duration-150 ${
-                      isOpen ? "rotate-180 text-[#EC168C]" : ""
+                      isOpen ? "rotate-180 text-[#B026FF]" : ""
                     }`}
                   />
                 </button>
@@ -593,7 +593,7 @@ export function ContactSupportView() {
                       <p>{item.a}</p>
                       <Link
                         href={item.href}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF] hover:underline"
                       >
                         <span>{item.linkLabel}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -611,14 +611,14 @@ export function ContactSupportView() {
             href="/help/documentation"
             className="inline-flex h-10 items-center gap-2 rounded-lg btn-secondary px-4 text-xs font-semibold"
           >
-            <BookOpen className="h-4 w-4 text-[#EC168C]" />
+            <BookOpen className="h-4 w-4 text-[#B026FF]" />
             <span>{t("contact.faqDocsLink")}</span>
           </Link>
           <Link
             href="/help/faq"
             className="inline-flex h-10 items-center gap-2 rounded-lg btn-secondary px-4 text-xs font-semibold"
           >
-            <HelpCircle className="h-4 w-4 text-[#00B8CC]" />
+            <HelpCircle className="h-4 w-4 text-[#B026FF]" />
             <span>{t("contact.faqAllLink")}</span>
           </Link>
         </div>

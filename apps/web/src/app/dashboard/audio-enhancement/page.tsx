@@ -82,8 +82,8 @@ export default function AudioEnhancementPage() {
     >
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form onSubmit={handleSubmit} className="lg:col-span-7 studio-panel rounded-xl p-6 space-y-5">
-          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 cursor-pointer hover:border-[#EC168C]/50 transition text-center">
-            <Upload className="h-5 w-5 text-[#EC168C]" />
+          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 cursor-pointer hover:border-[#B026FF]/50 transition text-center">
+            <Upload className="h-5 w-5 text-[#B026FF]" />
             <span className="text-xs sm:text-sm font-semibold">
               {file ? file.name : isKm ? "ជ្រើសរើសឯកសារសំឡេង (MP3, WAV, FLAC)" : "Upload audio file (MP3, WAV, FLAC)"}
             </span>
@@ -101,7 +101,7 @@ export default function AudioEnhancementPage() {
                 <div className="font-bold">{isKm ? "កាត់បន្ថយសំឡេងរំខាន (Noise Reduction / Denoising)" : "Noise Reduction & Denoising (afftdn)"}</div>
                 <div className="text-[var(--text-muted)]">{isKm ? "កាត់សំឡេងរំខានផ្ទៃខាងក្រោយ" : "Reduce steady background hiss and room noise"}</div>
               </div>
-              <input type="checkbox" checked={noiseReduction} onChange={(e) => setNoiseReduction(e.target.checked)} className="accent-[#EC168C] h-4 w-4" />
+              <input type="checkbox" checked={noiseReduction} onChange={(e) => setNoiseReduction(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
             </label>
 
             {noiseReduction && (
@@ -116,7 +116,7 @@ export default function AudioEnhancementPage() {
                   step={0.05}
                   value={denoiseStrength}
                   onChange={(e) => setDenoiseStrength(Number(e.target.value))}
-                  className="w-full accent-[#EC168C]"
+                  className="w-full accent-[#B026FF]"
                 />
               </div>
             )}
@@ -126,7 +126,7 @@ export default function AudioEnhancementPage() {
                 <div className="font-bold">{isKm ? "សម្អាតសំឡេងច្រៀង (Vocal Cleaning)" : "Vocal Cleaning (80Hz Highpass + 3.2kHz Presence)"}</div>
                 <div className="text-[var(--text-muted)]">{isKm ? "កាត់សំឡេងរំញ័រទាប និងបង្កើនភាពច្បាស់នៃសំឡេង" : "Removes low rumble and enhances vocal articulation"}</div>
               </div>
-              <input type="checkbox" checked={vocalCleaning} onChange={(e) => setVocalCleaning(e.target.checked)} className="accent-[#EC168C] h-4 w-4" />
+              <input type="checkbox" checked={vocalCleaning} onChange={(e) => setVocalCleaning(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
             </label>
 
             <label className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-xs cursor-pointer">
@@ -134,12 +134,12 @@ export default function AudioEnhancementPage() {
                 <div className="font-bold">{isKm ? "កែសម្រួលកម្រិតសំឡេងស្មើ (Loudness Normalization)" : "EBU R128 Normalization (-16 LUFS)"}</div>
                 <div className="text-[var(--text-muted)]">{isKm ? "កំណត់កម្រិតសំឡេងស្តង់ដារស្ទូឌីយោ" : "Balances overall loudness to -16 LUFS streaming target"}</div>
               </div>
-              <input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} className="accent-[#EC168C] h-4 w-4" />
+              <input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
             </label>
           </div>
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 flex items-center gap-2">
+            <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3.5 py-2.5 text-xs text-[#FF2BD6] flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -158,7 +158,7 @@ export default function AudioEnhancementPage() {
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-sm">{isKm ? "លទ្ធផលដែលបានកែលម្អ" : "Enhanced Output"}</h2>
             {result?.song_id && (
-              <Link href="/library" className="inline-flex items-center gap-1 text-xs font-semibold text-[#EC168C] hover:underline">
+              <Link href="/library" className="inline-flex items-center gap-1 text-xs font-semibold text-[#B026FF] hover:underline">
                 <Disc3 className="h-3.5 w-3.5" />
                 <span>{isKm ? "មើលក្នុងបណ្ណាល័យ" : "In Library"}</span>
               </Link>
@@ -170,7 +170,7 @@ export default function AudioEnhancementPage() {
             </p>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-4 space-y-1">
+              <div className="rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/[0.06] p-4 space-y-1">
                 <div className="font-bold text-sm truncate">{result.filename}</div>
                 <div className="text-xs text-[var(--text-muted)] tabular-nums">
                   {result.duration_seconds}s • {(result.size_bytes / 1024).toFixed(1)} KB
@@ -196,7 +196,7 @@ export default function AudioEnhancementPage() {
                 <a
                   href={resolveFileUrl(result.download_url)}
                   download
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-4 text-xs font-semibold hover:border-[#EC168C]/40"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-4 text-xs font-semibold hover:border-[#B026FF]/40"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{isKm ? "ទាញយក MP3" : "Download MP3"}</span>

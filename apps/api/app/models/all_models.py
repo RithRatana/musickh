@@ -49,6 +49,9 @@ class User(Base, TimestampMixin):
     approval_status: Mapped[str] = mapped_column(
         String(32), default="APPROVED", server_default="APPROVED", nullable=False, index=True
     )
+    approval_reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    approval_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    approval_rejection_reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     reset_token_hash: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     reset_token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

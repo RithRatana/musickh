@@ -200,11 +200,11 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#FFF5FA] border border-[#EC168C]/25 text-[#EC168C] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
               <Coins className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
                 {isKm ? "ការគ្រប់គ្រងក្រេឌីត" : "Credit Management"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -242,7 +242,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
               href={tab.href}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 section === tab.id
-                  ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                  ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                   : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
               }`}
             >
@@ -255,15 +255,15 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ក្រេឌីតសរុបកំពុងមាន" : "Total Active Balance"}</div>
-            <div className="text-2xl font-extrabold text-[#00B8CC] mt-1.5 tabular-nums">{totalBalance.toLocaleString()}</div>
+            <div className="text-2xl font-extrabold text-[#B026FF] mt-1.5 tabular-nums">{totalBalance.toLocaleString()}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "បានផ្ដល់សរុប (+)" : "Total Granted (+)"}</div>
-            <div className="text-2xl font-extrabold text-emerald-400 mt-1.5 tabular-nums">+{totalGranted.toLocaleString()}</div>
+            <div className="text-2xl font-extrabold text-[#D896FF] mt-1.5 tabular-nums">+{totalGranted.toLocaleString()}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "បានប្រើប្រាស់ (-)" : "Total Spent (-)"}</div>
-            <div className="text-2xl font-extrabold text-rose-400 mt-1.5 tabular-nums">{totalSpent.toLocaleString()}</div>
+            <div className="text-2xl font-extrabold text-[#FF8CE8] mt-1.5 tabular-nums">{totalSpent.toLocaleString()}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ប្រតិបត្តិការសរុប" : "Total Transactions"}</div>
@@ -277,10 +277,10 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
             <section className="lg:col-span-7 admin-panel rounded-xl p-6 space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[#E5E7EB]">
                 <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#00B8CC]" />
+                  <Users className="h-4 w-4 text-[#B026FF]" />
                   <span>{isKm ? "សមតុល្យក្រេឌីតតាមគណនីអ្នកប្រើ" : "User Credit Balances"}</span>
                 </h2>
-                <Link href="/admin/credit-management/adjust" className="text-xs font-semibold text-[#EC168C] hover:underline">
+                <Link href="/admin/credit-management/adjust" className="text-xs font-semibold text-[#B026FF] hover:underline">
                   {isKm ? "ផ្ដល់ / កាត់ក្រេឌីត →" : "Adjust credits →"}
                 </Link>
               </div>
@@ -294,7 +294,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
                         <div className="font-semibold text-[#171717] truncate">{u.display_name || u.email}</div>
                         <div className="text-[11px] text-[#737373] truncate">{u.email}</div>
                       </div>
-                      <span className="font-bold text-[#00B8CC] tabular-nums shrink-0">
+                      <span className="font-bold text-[#B026FF] tabular-nums shrink-0">
                         {Number(u.credits_balance ?? u.credits ?? 0).toLocaleString()} {isKm ? "ក្រេឌីត" : "cr"}
                       </span>
                     </div>
@@ -315,10 +315,10 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
                 <Link
                   key={href}
                   href={href}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#EC168C]/45 transition"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/45 transition"
                 >
                   <span className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-[#EC168C]" />
+                    <Icon className="h-4 w-4 text-[#B026FF]" />
                     <span>{label}</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
@@ -332,7 +332,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
         {section === "adjust" && (
           <form onSubmit={handleAdjustSubmit} className="admin-panel rounded-xl p-6 max-w-2xl space-y-4">
             <h2 className="font-bold text-sm text-[#171717] pb-3 border-b border-[#E5E7EB] flex items-center gap-2">
-              <Coins className="h-4 w-4 text-[#EC168C]" />
+              <Coins className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "បន្ថែម ឬកាត់ក្រេឌីតគណនីអ្នកប្រើ" : "Grant or Deduct Customer Credits"}</span>
             </h2>
 
@@ -369,7 +369,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
                     onClick={() => setDelta(val)}
                     className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
                       delta === val
-                        ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                        ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                         : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                     }`}
                   >
@@ -421,7 +421,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
                     onClick={() => setTxFilter(tab.id)}
                     className={`rounded-lg border px-2.5 py-1 transition ${
                       txFilter === tab.id
-                        ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                        ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                         : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                     }`}
                   >
@@ -452,7 +452,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
                   return (
                     <div key={tx.id || idx} className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`h-7 w-7 rounded-lg inline-flex items-center justify-center shrink-0 ${pos ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}`}>
+                        <span className={`h-7 w-7 rounded-lg inline-flex items-center justify-center shrink-0 ${pos ? "bg-[#B026FF]/15 text-[#D896FF]" : "bg-[#FF2BD6]/15 text-[#FF8CE8]"}`}>
                           {pos ? <ArrowDownLeft className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
                         </span>
                         <div className="min-w-0">
@@ -462,7 +462,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
                           </div>
                         </div>
                       </div>
-                      <span className={`font-bold tabular-nums shrink-0 ${pos ? "text-emerald-400" : "text-rose-400"}`}>
+                      <span className={`font-bold tabular-nums shrink-0 ${pos ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
                         {pos ? `+${tx.amount}` : tx.amount}
                       </span>
                     </div>
@@ -477,7 +477,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
         {section === "pricing" && (
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <h2 className="font-bold text-sm text-[#171717] pb-3 border-b border-[#E5E7EB] flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-[#EC168C]" />
+              <Sliders className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "តម្លៃក្រេឌីតក្នុង ១ ការងារសម្រាប់ Tool ទាំង ៥" : "Credit Cost per Job (5 Production Tools)"}</span>
             </h2>
 

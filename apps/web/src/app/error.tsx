@@ -22,12 +22,12 @@ export default function GlobalError({
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] px-6 py-16">
       <div className="studio-panel max-w-lg w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 sm:p-10 text-center space-y-6">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 text-[#FF8CE8]">
           <AlertTriangle className="h-7 w-7" />
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FF8CE8]">
             {isKm ? "មានបញ្ហាបច្ចេកទេស" : "Something Went Wrong"}
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">

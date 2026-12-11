@@ -148,11 +148,11 @@ export default function AdminStudioProductionOverviewPage() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-10 w-10 rounded-xl bg-[#FFF5FA] border border-[#EC168C]/25 text-[#EC168C] inline-flex items-center justify-center">
+            <span className="h-10 w-10 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center">
               <Layers className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
                 {isKm ? "ការគ្រប់គ្រងស្ទូឌីយោផលិតចម្រៀង" : "Studio Production Management"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -189,17 +189,17 @@ export default function AdminStudioProductionOverviewPage() {
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "កំពុងសកម្ម" : "Active"}</div>
-            <div className="text-2xl font-extrabold text-emerald-400 mt-1.5 tabular-nums">{activeCount}</div>
+            <div className="text-2xl font-extrabold text-[#D896FF] mt-1.5 tabular-nums">{activeCount}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ឆាប់ៗនេះ / បិទ" : "Coming Soon / Disabled"}</div>
-            <div className="text-2xl font-extrabold text-amber-400 mt-1.5 tabular-nums">
+            <div className="text-2xl font-extrabold text-[#FF8CE8] mt-1.5 tabular-nums">
               {comingSoonCount} / {disabledCount}
             </div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ការងារ AI សរុប" : "Total AI Jobs"}</div>
-            <div className="text-2xl font-extrabold text-[#00B8CC] mt-1.5 tabular-nums">{jobs.length}</div>
+            <div className="text-2xl font-extrabold text-[#B026FF] mt-1.5 tabular-nums">{jobs.length}</div>
           </div>
         </div>
 
@@ -223,8 +223,8 @@ export default function AdminStudioProductionOverviewPage() {
                   <span
                     className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center shrink-0 ${
                       status === "enabled"
-                        ? "bg-[#EC168C] border-[#EC168C] text-white"
-                        : "bg-[#FFF5FA] border-[#EC168C]/20 text-[#EC168C]"
+                        ? "bg-[#B026FF] border-[#B026FF] text-white"
+                        : "bg-[#B026FF]/12 border-[#B026FF]/20 text-[#B026FF]"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -250,9 +250,9 @@ export default function AdminStudioProductionOverviewPage() {
                   <div className="inline-flex items-center gap-1">
                     {(
                       [
-                        { val: "enabled" as const, km: "សកម្ម", en: "Active", cls: "border-emerald-500/40 bg-emerald-500/15 text-emerald-400" },
-                        { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", cls: "border-amber-500/40 bg-amber-500/15 text-amber-400" },
-                        { val: "disabled" as const, km: "បិទ", en: "Disabled", cls: "border-rose-500/40 bg-rose-500/15 text-rose-400" },
+                        { val: "enabled" as const, km: "សកម្ម", en: "Active", cls: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]" },
+                        { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", cls: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
+                        { val: "disabled" as const, km: "បិទ", en: "Disabled", cls: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -273,10 +273,10 @@ export default function AdminStudioProductionOverviewPage() {
 
                   <Link
                     href={`/admin/studio-production/${tool.slug}`}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 text-[10px] font-semibold text-[#171717] hover:border-[#EC168C]/45 transition"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 text-[10px] font-semibold text-[#171717] hover:border-[#B026FF]/45 transition"
                   >
                     <span>{isKm ? "គ្រប់គ្រង" : "Manage"}</span>
-                    <ArrowUpRight className="h-3 w-3 text-[#EC168C]" />
+                    <ArrowUpRight className="h-3 w-3 text-[#B026FF]" />
                   </Link>
                 </div>
               </div>

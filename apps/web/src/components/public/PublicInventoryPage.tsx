@@ -37,7 +37,7 @@ export function PublicInventoryPage({
     <PublicPageShell breadcrumbs={[{ labelKm: titleKm, labelEn: titleEn }]}>
       <article className="mx-auto max-w-5xl space-y-10">
         <header className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-7 sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#EC168C]">{category}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B026FF]">{category}</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
             {title}
           </h1>
@@ -54,7 +54,7 @@ export function PublicInventoryPage({
             { km: "សុវត្ថិភាព និងការអនុញ្ញាត", en: "Safety and authorization" },
           ]).map((section) => (
             <div key={section.en} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5">
-              <CheckCircle2 className="h-5 w-5 text-[#EC168C]" />
+              <CheckCircle2 className="h-5 w-5 text-[#B026FF]" />
               <h2 className="mt-4 text-lg font-semibold">{isKm ? section.km : section.en}</h2>
             </div>
           ))}
@@ -62,7 +62,7 @@ export function PublicInventoryPage({
 
         <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-7 sm:p-9">
           <div className="flex items-center gap-3">
-            <Sparkles className="h-5 w-5 text-[#EC168C]" />
+            <Sparkles className="h-5 w-5 text-[#B026FF]" />
             <h2 className="text-xl font-semibold">{isKm ? "ស្វែងយល់បន្ថែម" : "Learn more"}</h2>
           </div>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--text-secondary)]">

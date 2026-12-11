@@ -113,12 +113,14 @@ async def enhance_audio(
     filters = []
     if vocal_cleaning:
         filters.append("highpass=f=80")
-        filters.append("equalizer=f=3200:t=q:w=1.2:g=2.5")
+        filters.append("equalizer=f=2800:t=q:w=1.2:g=1.8")
+        filters.append("equalizer=f=6500:t=q:w=1.8:g=-1.5")
     if noise_reduction:
         nf = max(-60, min(-15, int(-20 - denoise_strength * 30)))
         filters.append(f"afftdn=nf={nf}")
     if normalize:
-        filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
+        filters.append("loudnorm=I=-14:TP=-1.0:LRA=11")
+        filters.append("alimiter=limit=0.891:attack=2:release=50:level=disabled")
     if not filters:
         filters.append("anull")
 
@@ -205,7 +207,8 @@ async def apply_audio_effects(
         g = max(-12.0, min(12.0, treble_db))
         filters.append(f"equalizer=f=8000:t=q:w=1.0:g={g:.1f}")
     if compressor:
-        filters.append("acompressor=threshold=-18dB:ratio=4:attack=10:release=120")
+        filters.append("acompressor=threshold=-12dB:ratio=1.8:attack=25:release=220")
+        filters.append("alimiter=limit=0.891:attack=2:release=50:level=disabled")
     if echo_delay_ms > 0:
         d = max(40, min(800, echo_delay_ms))
         filters.append(f"aecho=0.8:0.88:{d}:0.4")

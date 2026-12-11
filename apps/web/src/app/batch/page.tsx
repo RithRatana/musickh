@@ -172,7 +172,7 @@ export default function BatchProcessingPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2.5 text-[#171717]">
-                <span className="h-9 w-9 rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+                <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
                   <Layers className="h-5 w-5" />
                 </span>
                 <span>{t("batch.title")}</span>
@@ -184,12 +184,12 @@ export default function BatchProcessingPage() {
               onClick={addItem}
               className="inline-flex h-10 items-center gap-1.5 rounded-lg btn-secondary px-4 text-xs font-semibold"
             >
-              <Plus className="h-4 w-4 text-[#EC168C]" /> {t("batch.addTrack")}
+              <Plus className="h-4 w-4 text-[#B026FF]" /> {t("batch.addTrack")}
             </button>
           </div>
 
           {batchErrors.length > 0 && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-1 text-xs text-rose-700">
+            <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-4 space-y-1 text-xs text-[#FF2BD6]">
               <div className="font-bold flex items-center gap-1.5">
                 <AlertCircle className="h-4 w-4" />
                 <span>{isKm ? "បទខ្លះមិនអាចដាក់ក្នុងជួរបានទេ" : "Some batch items could not be queued:"}</span>
@@ -206,14 +206,14 @@ export default function BatchProcessingPage() {
             {items.map((item, idx) => (
               <div key={item.id} className="studio-panel rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="rounded-lg bg-[#FFF5FA] border border-[#EC168C]/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#EC168C] tabular-nums">
+                  <span className="rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#B026FF] tabular-nums">
                     {t("batch.trackNumber")} #{idx + 1}
                   </span>
                   {items.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeItem(item.id)}
-                      className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition"
+                      className="p-1.5 rounded-lg text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition"
                       aria-label={t("batch.removeAria")}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -285,7 +285,7 @@ export default function BatchProcessingPage() {
                 </div>
 
                 {itemErrors[item.id] && (
-                  <p className="text-xs text-rose-600 font-medium">{itemErrors[item.id]}</p>
+                  <p className="text-xs text-[#FF2BD6] font-medium">{itemErrors[item.id]}</p>
                 )}
               </div>
             ))}
@@ -313,7 +313,7 @@ export default function BatchProcessingPage() {
             </h2>
             <Link
               href="/library"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#EC168C] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#B026FF] hover:underline"
             >
               <Disc3 className="h-3.5 w-3.5" />
               <span>{isKm ? "បណ្ណាល័យ" : "Library"}</span>
@@ -321,7 +321,7 @@ export default function BatchProcessingPage() {
           </div>
 
           {loadError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3 py-2 text-xs text-[#FF2BD6]">
               {loadError}
             </div>
           )}
@@ -344,7 +344,7 @@ export default function BatchProcessingPage() {
                     <StatusBadge status={j.status} progress={j.progress} />
                   </div>
                   {j.error_message && (
-                    <p className="text-[11px] text-rose-600">{j.error_message}</p>
+                    <p className="text-[11px] text-[#FF2BD6]">{j.error_message}</p>
                   )}
                   <div className="flex items-center justify-between gap-2 text-[11px] text-[#737373]">
                     <span className="font-mono truncate">{j.batch_id}</span>
@@ -353,7 +353,7 @@ export default function BatchProcessingPage() {
                         <button
                           type="button"
                           onClick={() => cancelJob(j)}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2 py-0.5 text-[11px] font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14"
                         >
                           <XCircle className="h-3 w-3" /> {isKm ? "បោះបង់" : "Cancel"}
                         </button>
@@ -362,7 +362,7 @@ export default function BatchProcessingPage() {
                         <button
                           type="button"
                           onClick={() => retryJob(j)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#171717] hover:border-[#EC168C]/40 hover:text-[#EC168C]"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/40 hover:text-[#B026FF]"
                         >
                           <RotateCcw className="h-3 w-3" /> {isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}
                         </button>

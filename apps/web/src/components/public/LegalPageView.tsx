@@ -273,7 +273,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
       <section className="section-enter pt-6 pb-8 sm:pt-10 sm:pb-12 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <Icon className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Icon className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? doc.badgeKm : doc.badgeEn}</span>
           </div>
 
@@ -300,7 +300,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
                   href={`/${tab.slug}`}
                   className={`inline-flex h-9 items-center rounded-lg px-3.5 text-xs font-semibold transition ${
                     active
-                      ? "bg-[#EC168C] text-white shadow-xs"
+                      ? "bg-[#B026FF] text-white shadow-xs"
                       : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -324,7 +324,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
                 <a
                   key={art.id}
                   href={`#${art.id}`}
-                  className="block rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[#EC168C] transition"
+                  className="block rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[#B026FF] transition"
                 >
                   {isKm ? art.titleKm : art.titleEn}
                 </a>
@@ -334,7 +334,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
 
           <div className="studio-panel rounded-xl p-4 space-y-2.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
-              <FileCheck2 className="h-3.5 w-3.5 text-[#EC168C]" />
+              <FileCheck2 className="h-3.5 w-3.5 text-[#B026FF]" />
               <span>{isKm ? "ទំនាក់ទំនងផ្លូវច្បាប់" : "Legal Contact"}</span>
             </div>
             <p className="text-[11px] leading-5 text-[var(--text-secondary)]">
@@ -344,7 +344,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
             </p>
             <a
               href="mailto:support@rithratana.com"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF] hover:underline"
             >
               <Mail className="h-3.5 w-3.5" />
               <span>support@rithratana.com</span>
@@ -374,7 +374,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
                   <ul className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4 text-sm leading-6 text-[var(--text-secondary)]">
                     {bullets.map((b) => (
                       <li key={b} className="flex items-start gap-2.5">
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#EC168C]" />
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B026FF]" />
                         <span>{b}</span>
                       </li>
                     ))}
@@ -401,7 +401,7 @@ export function LegalPageView({ slug }: { slug: LegalDocSlug }) {
                 href="mailto:support@rithratana.com"
                 className="btn-secondary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
               >
-                <Mail className="h-3.5 w-3.5 text-[#EC168C]" />
+                <Mail className="h-3.5 w-3.5 text-[#B026FF]" />
                 <span>support@rithratana.com</span>
               </a>
               <Link

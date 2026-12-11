@@ -1,5 +1,31 @@
 from functools import lru_cache
+import os
+from pathlib import Path
 from typing import List, Optional
+
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
+
+
+def _environment_file() -> Optional[Path]:
+    requested_file = os.environ.get("MUSICKH_ENV_FILE")
+    if requested_file:
+        if requested_file not in (".env.development", ".env.production"):
+            raise ValueError(
+                "MUSICKH_ENV_FILE must be .env.development or .env.production."
+            )
+        return _REPOSITORY_ROOT / requested_file
+
+    app_env = os.environ.get("APP_ENV", "development").lower().strip()
+    if app_env in ("production", "prod"):
+        return _REPOSITORY_ROOT / ".env.production"
+    if app_env in ("development", "dev"):
+        return _REPOSITORY_ROOT / ".env.development"
+    return None
+
+
+_SETTINGS_ENV_FILE = _environment_file()
+
 
 try:
     from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,13 +39,13 @@ except ImportError:
 class Settings(BaseSettings):
     if _HAS_PYDANTIC_V2:
         model_config = SettingsConfigDict(
-            env_file=".env",
+            env_file=_SETTINGS_ENV_FILE,
             env_file_encoding="utf-8",
             extra="ignore",
         )
     else:
         class Config:
-            env_file = ".env"
+            env_file = _SETTINGS_ENV_FILE
             env_file_encoding = "utf-8"
             extra = "ignore"
 
@@ -32,6 +58,7 @@ class Settings(BaseSettings):
     APP_URL: str = "https://app.musickh.com"
     STUDIO_URL: str = "https://studio.musickh.com"
     ADMIN_URL: str = "https://admin.musickh.com"
+    ADMIN_JAVA_API_URL: str = ""
     API_PUBLIC_URL: str = "http://localhost:8000"
     CORS_ORIGINS: str = (
         "http://localhost:3000,http://127.0.0.1:3000,"
@@ -66,9 +93,6 @@ class Settings(BaseSettings):
     SMTP_HOST: str = ""
 
     PYTHON_DATABASE_URL: str = ""
-    DATABASE_URL: str = (
-        "postgresql+psycopg://khmusic:khmusic_dev_password@localhost:5432/khmusic_db"
-    )
     REDIS_URL: str = "redis://localhost:6379/0"
     QUEUE_BACKEND: str = "redis-streams"
     RABBITMQ_URL: str = ""
@@ -104,12 +128,17 @@ class Settings(BaseSettings):
 
     @property
     def effective_database_url(self) -> str:
-        """Return canonical Python SQLAlchemy DB URL, rejecting Java JDBC URLs."""
-        url = (self.PYTHON_DATABASE_URL or self.DATABASE_URL or "").strip()
+        """Return the Customer-only SQLAlchemy URL, rejecting every fallback."""
+        url = self.PYTHON_DATABASE_URL.strip()
         if url.lower().startswith("jdbc:"):
             raise ValueError(
-                "Invalid PYTHON_DATABASE_URL / DATABASE_URL: Java JDBC URL ('jdbc:...') "
+                "Invalid PYTHON_DATABASE_URL: Java JDBC URL ('jdbc:...') "
                 "cannot be used by Python SQLAlchemy. Use 'postgresql+psycopg://...'."
+            )
+        if not url:
+            raise ValueError(
+                "PYTHON_DATABASE_URL must be configured; DATABASE_URL is not accepted "
+                "as a fallback."
             )
         return url
 
@@ -145,7 +174,7 @@ class Settings(BaseSettings):
         if self.AI_MOCK_MODE or self.GPU_PROVIDER == "mock":
             errors.append("AI_MOCK_MODE must be false and GPU_PROVIDER must not be 'mock' in production.")
         if not db_url or "localhost" in db_url or "127.0.0.1" in db_url:
-            errors.append("PYTHON_DATABASE_URL (or DATABASE_URL) must point to a remote Neon PostgreSQL host in production.")
+            errors.append("PYTHON_DATABASE_URL must point to a remote Neon PostgreSQL host in production.")
         if db_url.startswith("postgresql") and "sslmode=require" not in db_url:
             errors.append("PYTHON_DATABASE_URL must enforce sslmode=require in production.")
         for key_name in ("SECRET_KEY", "CSRF_SECRET_KEY"):

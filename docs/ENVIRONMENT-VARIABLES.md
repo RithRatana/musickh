@@ -19,6 +19,8 @@
 | `NEXT_PUBLIC_ADMIN_URL` | Public | Yes | `https://admin.musickh.com` |
 | `NEXT_PUBLIC_API_URL` | Public | Yes | `https://api.musickh.com/api/v1` (or `http://localhost:8000/api/v1` in dev) |
 | `API_INTERNAL_URL` | **Secret** | Yes (Workers) | `https://api.musickh.com/api/v1` (server-side middleware & queue consumer calls) |
+| `NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED` | Public | Yes (Admin) | `true` only when Admin auth is served by Java |
+| `NEXT_PUBLIC_ADMIN_JAVA_API_URL` | Public | Yes (Admin) | Java Admin API origin, e.g. `https://<admin-java-host>/api/v1`; never use the Customer API URL |
 | `RUNPOD_API_KEY` | **Secret** | Queue Worker | RunPod API key (Phase 1 GPU dispatch) |
 | `RUNPOD_WORKER_URL` | **Secret** | Queue Worker | RunPod Serverless/Pod endpoint URL |
 | `GPU_WORKER_SHARED_SECRET` | **Secret** | Queue Worker | Shared HMAC secret for RunPod webhook & internal job status updates |

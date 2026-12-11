@@ -60,16 +60,35 @@ DEFAULT_MODEL_CAPABILITIES: Dict[str, Any] = {
 }
 
 
+class ArrangementConfig(BaseModel):
+    drums_style: str = Field(default="modern_kit", max_length=64)
+    bass_style: str = Field(default="warm_sub", max_length=64)
+    chord_progression: str = Field(default="auto_original", max_length=80)
+    harmony_texture: str = Field(default="layered_pads", max_length=64)
+    structure: str = Field(default="intro_verse_chorus_outro", max_length=80)
+    dynamics: str = Field(default="dynamic_build", max_length=64)
+
+
 class FullSongConversionCreateRequest(BaseModel):
     source_file_id: uuid.UUID
     voice_model_id: uuid.UUID
     reference_file_id: Optional[uuid.UUID] = None
+    reference_master_file_id: Optional[uuid.UUID] = None
     project_id: Optional[uuid.UUID] = None
+    recreation_mode: str = Field(
+        default="authorized_melody_recreation",
+        pattern="^(authorized_melody_recreation|original_composition|classic_cover)$",
+    )
     output_mode: str = Field(
         default="final_mix",
-        pattern="^(final_mix|converted_vocals|original_instrumental|stems_zip)$",
+        pattern="^(final_mix|converted_vocals|original_instrumental|generated_instrumental|stems_zip)$",
     )
     visibility: str = Field(default="private", pattern="^(private|public)$")
+    genre: str = Field(default="Pop", max_length=64)
+    mood: str = Field(default="Uplifting", max_length=64)
+    bpm: Optional[int] = Field(default=None, ge=50, le=200)
+    instruments: list[str] = Field(default_factory=list, max_length=12)
+    arrangement: ArrangementConfig = Field(default_factory=ArrangementConfig)
     pitch_shift: int = Field(default=0, ge=-24, le=24)
     f0_method: str = Field(default="rmvpe", pattern="^(rmvpe|crepe|pm|harvest)$")
     index_rate: float = Field(default=0.75, ge=0.0, le=1.0)
@@ -79,6 +98,9 @@ class FullSongConversionCreateRequest(BaseModel):
     preserve_timing: bool = True
     voice_authorization_confirmed: bool = False
     original_audio_rights_confirmed: bool = False
+    melody_rights_confirmed: bool = False
+    commercial_use_requested: bool = False
+    reference_master_rights_confirmed: bool = False
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
 
@@ -124,12 +146,19 @@ def _serialize_job(db: Session, storage, job: ConversionJob) -> Dict[str, Any]:
         else None
     )
 
+    settings_json = job.settings_json or {}
+    gen_inst_id_raw = settings_json.get("generated_instrumental_file_id")
+    final_wav_id_raw = settings_json.get("final_mix_wav_file_id")
+    gen_inst_id = uuid.UUID(str(gen_inst_id_raw)) if gen_inst_id_raw else None
+    final_wav_id = uuid.UUID(str(final_wav_id_raw)) if final_wav_id_raw else None
+
     return {
         "id": str(job.id),
         "source_filename": src.original_filename if src else "source_audio",
         "source_duration_seconds": src.duration_seconds if src else None,
         "voice_model_name": vm.name if vm else "Authorized Model",
         "voice_model_type": vm.model_type if vm else "rvc_v2",
+        "recreation_mode": settings_json.get("recreation_mode", "classic_cover"),
         "status": job.status,
         "stage": job.stage,
         "progress": job.progress,
@@ -137,7 +166,11 @@ def _serialize_job(db: Session, storage, job: ConversionJob) -> Dict[str, Any]:
         "visibility": job.visibility,
         "retry_count": job.retry_count,
         "credits_cost": job.credits_cost,
-        "settings": job.settings_json or {},
+        "settings": settings_json,
+        "copyright_governance": settings_json.get("copyright_governance"),
+        "provenance": settings_json.get("provenance"),
+        "melody_analysis": settings_json.get("melody_analysis"),
+        "mastering_report": settings_json.get("mastering_report"),
         "error_message": job.error_message,
         "created_at": job.created_at.isoformat(),
         "started_at": job.started_at.isoformat() if job.started_at else None,
@@ -147,7 +180,9 @@ def _serialize_job(db: Session, storage, job: ConversionJob) -> Dict[str, Any]:
             "original_vocals": _signed_url_for_generated(db, storage, job.original_vocals_file_id),
             "original_instrumental": _signed_url_for_generated(db, storage, job.original_instrumental_file_id),
             "converted_vocals": _signed_url_for_generated(db, storage, job.converted_vocals_file_id),
+            "generated_instrumental": _signed_url_for_generated(db, storage, gen_inst_id),
             "final_mix": _signed_url_for_generated(db, storage, job.output_file_id),
+            "final_mix_wav": _signed_url_for_generated(db, storage, final_wav_id),
             "stems_zip": _signed_url_for_generated(db, storage, job.stems_zip_file_id),
         },
         "events": [
@@ -309,6 +344,16 @@ def create_full_song_conversion_job(
             status_code=400,
             detail="Original source audio rights confirmation is required before conversion.",
         )
+    if body.recreation_mode == "authorized_melody_recreation" and not body.melody_rights_confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Melody rights confirmation is required for Authorized Melody Recreation mode. Use Original Composition mode if you do not hold melody rights.",
+        )
+    if body.reference_master_file_id and not body.reference_master_rights_confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Reference mastering requires explicit rights confirmation for the reference audio.",
+        )
 
     idem_key = body.idempotency_key or f"fullsong:{user.id}:{uuid.uuid4()}"
     existing = db.scalar(select(ConversionJob).where(ConversionJob.idempotency_key == idem_key))
@@ -338,6 +383,25 @@ def create_full_song_conversion_job(
     if conversion_engine in {"soulx", "soulx-svc", "soulx_svc", "soulx-singer-svc"} and not body.reference_file_id:
         raise HTTPException(status_code=400, detail="SoulX-Singer-SVC requires an authorized 15–60 second reference voice.")
 
+    # Copyright & licensing governance: protected heritage models & commercial permission tracking
+    protected_heritage_slugs = {"keo-sarath", "pen-ran", "sinn-sisamouth", "in-yeng"}
+    is_protected_heritage = (
+        vm.slug.lower() in protected_heritage_slugs
+        or vm.license_type in {"protected_heritage", "non_commercial", "research_only"}
+        or bool(capabilities.get("protected_heritage"))
+    )
+    model_allows_commercial = bool(capabilities.get("commercial_use_allowed", vm.license_type in {"authorized_original", "commercial_licensed"})) and not is_protected_heritage
+
+    if body.commercial_use_requested and (not model_allows_commercial or (body.recreation_mode == "authorized_melody_recreation" and not body.melody_rights_confirmed)):
+        copyright_review_status = "review_required"
+        commercial_export_allowed = False
+    elif body.commercial_use_requested and model_allows_commercial:
+        copyright_review_status = "commercial_licensed"
+        commercial_export_allowed = True
+    else:
+        copyright_review_status = "approved_for_private"
+        commercial_export_allowed = False
+
     ref = None
     if body.reference_file_id:
         if not vm.supports_reference_audio:
@@ -352,13 +416,52 @@ def create_full_song_conversion_job(
         if not ref:
             raise HTTPException(status_code=404, detail="Reference voice file not found or not owned by user.")
 
+    ref_master = None
+    if body.reference_master_file_id:
+        ref_master = db.scalar(
+            select(UploadedFile).where(
+                UploadedFile.id == body.reference_master_file_id,
+                UploadedFile.user_id == user.id,
+                UploadedFile.deleted_at.is_(None),
+            )
+        )
+        if not ref_master:
+            raise HTTPException(status_code=404, detail="Reference mastering file not found or not owned by user.")
+
     cost = 12 if body.output_mode == "stems_zip" else 8
     try:
         debit_credits(db, user.id, cost, "job_debit", f"Full-Song Singing Voice Conversion ({vm.name})")
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(exc))
 
+    copyright_governance = {
+        "recreation_mode": body.recreation_mode,
+        "voice_license_type": vm.license_type,
+        "is_protected_heritage_model": is_protected_heritage,
+        "voice_authorization_confirmed": True,
+        "original_audio_rights_confirmed": True,
+        "melody_rights_confirmed": body.melody_rights_confirmed,
+        "commercial_use_requested": body.commercial_use_requested,
+        "commercial_export_allowed": commercial_export_allowed,
+        "copyright_review_status": copyright_review_status,
+        "source_audio_metadata": {
+            "source_file_id": str(src.id),
+            "filename": src.original_filename,
+            "duration_seconds": src.duration_seconds,
+        },
+        "legal_notice": (
+            "Changing an arrangement or reducing audio similarity does not by itself grant copyright clearance. "
+            "Commercial distribution requires valid rights to the underlying composition, melody, and voice."
+        ),
+    }
+
     job_settings = {
+        "recreation_mode": body.recreation_mode,
+        "genre": body.genre,
+        "mood": body.mood,
+        "bpm": body.bpm,
+        "instruments": body.instruments,
+        "arrangement": body.arrangement.model_dump(),
         "pitch_shift": body.pitch_shift,
         "f0_method": body.f0_method,
         "index_rate": body.index_rate,
@@ -368,6 +471,9 @@ def create_full_song_conversion_job(
         "preserve_timing": body.preserve_timing,
         "output_mode": body.output_mode,
         "full_song_remix": body.output_mode in ("final_mix", "stems_zip"),
+        "reference_master_file_id": str(ref_master.id) if ref_master else None,
+        "reference_master_rights_confirmed": body.reference_master_rights_confirmed,
+        "copyright_governance": copyright_governance,
     }
 
     job = ConversionJob(
@@ -426,7 +532,14 @@ def create_full_song_conversion_job(
             target_type="conversion_job",
             target_id=str(job.id),
             ip_address=client_ip,
-            details_json={"voice_model": vm.slug, "output_mode": body.output_mode, "credits": cost},
+            details_json={
+                "voice_model": vm.slug,
+                "output_mode": body.output_mode,
+                "recreation_mode": body.recreation_mode,
+                "copyright_review_status": copyright_review_status,
+                "commercial_export_allowed": commercial_export_allowed,
+                "credits": cost,
+            },
         )
     )
 
@@ -442,6 +555,9 @@ def create_full_song_conversion_job(
         "job_id": str(job.id),
         "status": job.status,
         "stage": job.stage,
+        "recreation_mode": body.recreation_mode,
+        "copyright_review_status": copyright_review_status,
+        "commercial_export_allowed": commercial_export_allowed,
         "credits_cost": cost,
         "queue": q_res,
     }

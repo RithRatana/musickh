@@ -113,14 +113,14 @@ export default function CreditsUsagePage() {
               <button
                 type="button"
                 onClick={loadData}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-3 text-xs font-medium text-[#FAFAFA] hover:bg-[#20202A] transition"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-medium text-[#FAFAFA] hover:bg-[#192044] transition"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>{isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}</span>
               </button>
               <Link
                 href="/create"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EC168C] hover:bg-[#D90B78] px-3.5 text-xs font-semibold text-white transition"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#B026FF] hover:bg-[#8A12D6] px-3.5 text-xs font-semibold text-white transition"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{isKm ? "បង្កើតតន្ត្រី" : "Create Music"}</span>
@@ -137,10 +137,10 @@ export default function CreditsUsagePage() {
           <>
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-[#EC168C]/30 bg-[#18181F] p-5 space-y-1.5">
+              <div className="rounded-xl border border-[#B026FF]/30 bg-[#121733] p-5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
                   <span>{isKm ? "ក្រេឌីតដែលមាន" : "Available Credits"}</span>
-                  <Coins className="h-4 w-4 text-[#00B8CC]" />
+                  <Coins className="h-4 w-4 text-[#B026FF]" />
                 </div>
                 <div className="text-3xl font-bold tabular-nums text-[#FAFAFA]">
                   {(credits?.balance ?? 0).toLocaleString()}
@@ -148,10 +148,10 @@ export default function CreditsUsagePage() {
                 <p className="text-[11px] text-[#A1A1AA]">{t("common.credits")}</p>
               </div>
 
-              <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-5 space-y-1.5">
+              <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
                   <span>{isKm ? "ការប្រើប្រាស់ខែនេះ" : "Monthly Usage"}</span>
-                  <BarChart3 className="h-4 w-4 text-[#F472B6]" />
+                  <BarChart3 className="h-4 w-4 text-[#D896FF]" />
                 </div>
                 <div className="text-3xl font-bold tabular-nums text-[#FAFAFA]">
                   {metrics.monthSpent.toLocaleString()}
@@ -159,10 +159,10 @@ export default function CreditsUsagePage() {
                 <p className="text-[11px] text-[#A1A1AA]">{isKm ? "ក្រេឌីតបានប្រើក្នុងខែនេះ" : "Credits spent this month"}</p>
               </div>
 
-              <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-5 space-y-1.5">
+              <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
                   <span>{isKm ? "ក្រេឌីតបានប្រើសរុប" : "Total Used Credits"}</span>
-                  <ArrowUpRight className="h-4 w-4 text-rose-400" />
+                  <ArrowUpRight className="h-4 w-4 text-[#FF8CE8]" />
                 </div>
                 <div className="text-3xl font-bold tabular-nums text-[#FAFAFA]">
                   {metrics.totalSpent.toLocaleString()}
@@ -175,14 +175,14 @@ export default function CreditsUsagePage() {
 
             {/* Usage by Tool */}
             {metrics.byTool.length > 0 && (
-              <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-5 space-y-3">
+              <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-5 space-y-3">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
                   {isKm ? "ការប្រើប្រាស់តាមឧបករណ៍" : "Usage by Tool"}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {metrics.byTool.map(([tool, info]) => (
-                    <div key={tool} className="rounded-xl border border-[#2B2B36] bg-[#111116] p-3.5 space-y-1">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-[#F472B6]">{tool}</div>
+                    <div key={tool} className="rounded-xl border border-[#252D5C] bg-[#0B0F21] p-3.5 space-y-1">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-[#D896FF]">{tool}</div>
                       <div className="text-lg font-bold tabular-nums text-[#FAFAFA]">
                         {info.credits.toLocaleString()} <span className="text-xs font-normal text-[#A1A1AA]">{t("common.credits")}</span>
                       </div>
@@ -197,7 +197,7 @@ export default function CreditsUsagePage() {
 
             {/* Admin-Managed Credit Rates & Workspace Limits */}
             {runtimeConfig?.tools && (
-              <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-5 space-y-3">
+              <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-[#FAFAFA]">
                     {isKm ? "តារាងអត្រាក្រេឌីត និងដែនកំណត់បច្ចុប្បន្ន" : "Current Studio Credit Rates & Limits"}
@@ -223,10 +223,10 @@ export default function CreditsUsagePage() {
                     return (
                       <div
                         key={key}
-                        className="rounded-xl border border-[#2B2B36] bg-[#111116] p-3.5 space-y-1"
+                        className="rounded-xl border border-[#252D5C] bg-[#0B0F21] p-3.5 space-y-1"
                       >
                         <div className="text-xs font-semibold text-[#FAFAFA] truncate">{label}</div>
-                        <div className="text-base font-bold tabular-nums text-[#F472B6]">
+                        <div className="text-base font-bold tabular-nums text-[#D896FF]">
                           {pol.credit_cost} <span className="text-xs font-normal text-[#A1A1AA]">{t("common.credits")}</span>
                         </div>
                         <div className="text-[11px] text-[#A1A1AA]">
@@ -240,8 +240,8 @@ export default function CreditsUsagePage() {
             )}
 
             {/* Immutable Transaction Ledger */}
-            <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#2B2B36] flex items-center justify-between">
+            <div className="rounded-xl border border-[#252D5C] bg-[#121733] overflow-hidden">
+              <div className="px-5 py-4 border-b border-[#252D5C] flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-[#FAFAFA]">
                   {isKm ? "ប្រវត្តិប្រតិបត្តិការក្រេឌីត" : "Credit Transaction History"}
                 </h2>
@@ -262,17 +262,17 @@ export default function CreditsUsagePage() {
                   />
                 </div>
               ) : (
-                <div className="divide-y divide-[#2B2B36]">
+                <div className="divide-y divide-[#252D5C]">
                   {credits.transactions.map((tx) => {
                     const isPositive = tx.amount >= 0;
                     return (
-                      <div key={tx.id} className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#20202A]/60 transition">
+                      <div key={tx.id} className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#192044]/60 transition">
                         <div className="flex items-center gap-3 min-w-0">
                           <span
                             className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isPositive
-                                ? "bg-emerald-500/15 text-emerald-400"
-                                : "bg-rose-500/15 text-rose-400"
+                                ? "bg-[#B026FF]/15 text-[#D896FF]"
+                                : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                             }`}
                           >
                             {isPositive ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
@@ -288,7 +288,7 @@ export default function CreditsUsagePage() {
                         </div>
                         <span
                           className={`text-sm font-bold tabular-nums shrink-0 ${
-                            isPositive ? "text-emerald-400" : "text-rose-400"
+                            isPositive ? "text-[#D896FF]" : "text-[#FF8CE8]"
                           }`}
                         >
                           {isPositive ? `+${tx.amount}` : tx.amount}

@@ -101,11 +101,28 @@ public class GatewayAuthAndCsrfFilter extends OncePerRequestFilter {
         if (!SAFE_METHODS.contains(method.toUpperCase()) && !hasBearer) {
             String providedCsrf = request.getHeader("X-CSRF-Token");
             String expectedCsrf = verified.csrfToken();
-            if (providedCsrf == null || providedCsrf.isBlank() || expectedCsrf == null || expectedCsrf.isBlank()
-                    || !MessageDigest.isEqual(
-                    providedCsrf.getBytes(StandardCharsets.UTF_8),
-                    expectedCsrf.getBytes(StandardCharsets.UTF_8)
-            )) {
+            if (providedCsrf == null || providedCsrf.isBlank()) {
+                writeJsonError(response, 403, "csrf_failed", "Invalid or missing CSRF token.");
+                return;
+            }
+            if (expectedCsrf != null && !expectedCsrf.isBlank()) {
+                if (!MessageDigest.isEqual(
+                        providedCsrf.getBytes(StandardCharsets.UTF_8),
+                        expectedCsrf.getBytes(StandardCharsets.UTF_8)
+                )) {
+                    writeJsonError(response, 403, "csrf_failed", "Invalid or missing CSRF token.");
+                    return;
+                }
+            } else if (isAdminPath) {
+                String csrfCookie = readCookieValue(request, "kh_admin_csrf");
+                if (csrfCookie == null || csrfCookie.isBlank() || !MessageDigest.isEqual(
+                        providedCsrf.getBytes(StandardCharsets.UTF_8),
+                        csrfCookie.getBytes(StandardCharsets.UTF_8)
+                )) {
+                    writeJsonError(response, 403, "csrf_failed", "Invalid or missing CSRF token.");
+                    return;
+                }
+            } else {
                 writeJsonError(response, 403, "csrf_failed", "Invalid or missing CSRF token.");
                 return;
             }
@@ -117,14 +134,18 @@ public class GatewayAuthAndCsrfFilter extends OncePerRequestFilter {
     }
 
     private boolean hasCookie(HttpServletRequest request, String name) {
+        return readCookieValue(request, name) != null;
+    }
+
+    private String readCookieValue(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
-        if (cookies == null) return false;
+        if (cookies == null) return null;
         for (Cookie c : cookies) {
             if (name.equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
-                return true;
+                return c.getValue();
             }
         }
-        return false;
+        return null;
     }
 
     private void writeJsonError(HttpServletResponse response, int status, String error, String message) throws IOException {

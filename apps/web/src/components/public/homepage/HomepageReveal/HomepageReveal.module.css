@@ -1,0 +1,36 @@
+@keyframes revealDropSlow {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hidden > * {
+  opacity: 0;
+}
+
+.visible > * {
+  animation: revealDropSlow 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.visible > *:nth-child(1) { animation-delay: 80ms; }
+.visible > *:nth-child(2) { animation-delay: 220ms; }
+.visible > *:nth-child(3) { animation-delay: 360ms; }
+.visible > *:nth-child(4) { animation-delay: 500ms; }
+.visible > *:nth-child(5) { animation-delay: 640ms; }
+.visible > *:nth-child(6) { animation-delay: 780ms; }
+.visible > *:nth-child(7) { animation-delay: 920ms; }
+.visible > *:nth-child(8) { animation-delay: 1060ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hidden > *,
+  .visible > * {
+    opacity: 1;
+    animation: none;
+  }
+}

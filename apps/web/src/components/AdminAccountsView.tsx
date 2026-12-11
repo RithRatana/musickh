@@ -151,12 +151,12 @@ type AdminOnlySecurityData = {
 };
 
 const RBAC_ROLES = [
-  { value: "super_admin", labelEn: "SUPER_ADMIN", labelKm: "SUPER_ADMIN (អ្នកគ្រប់គ្រងកំពូល)", dot: "bg-[#EC168C]", pill: "border-[#EC168C]/35 bg-[#EC168C]/12 text-pink-200" },
-  { value: "admin", labelEn: "ADMIN", labelKm: "ADMIN (អ្នកគ្រប់គ្រង)", dot: "bg-sky-400", pill: "border-sky-500/35 bg-sky-500/12 text-sky-200" },
-  { value: "ai_ops_admin", labelEn: "AI Ops Admin", labelKm: "AI Ops Admin", dot: "bg-violet-400", pill: "border-violet-500/35 bg-violet-500/12 text-violet-200" },
-  { value: "finance_admin", labelEn: "Finance Admin", labelKm: "Finance Admin", dot: "bg-emerald-400", pill: "border-emerald-500/35 bg-emerald-500/12 text-emerald-200" },
-  { value: "support_admin", labelEn: "Support Admin", labelKm: "Support Admin", dot: "bg-cyan-400", pill: "border-cyan-500/35 bg-cyan-500/12 text-cyan-200" },
-  { value: "security_admin", labelEn: "Security Admin", labelKm: "Security Admin", dot: "bg-amber-400", pill: "border-amber-500/35 bg-amber-500/12 text-amber-200" },
+  { value: "super_admin", labelEn: "SUPER_ADMIN", labelKm: "SUPER_ADMIN (អ្នកគ្រប់គ្រងកំពូល)", dot: "bg-[#B026FF]", pill: "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#FF8CE8]" },
+  { value: "admin", labelEn: "ADMIN", labelKm: "ADMIN (អ្នកគ្រប់គ្រង)", dot: "bg-[#B026FF]", pill: "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#D896FF]" },
+  { value: "ai_ops_admin", labelEn: "AI Ops Admin", labelKm: "AI Ops Admin", dot: "bg-[#B026FF]", pill: "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#D896FF]" },
+  { value: "finance_admin", labelEn: "Finance Admin", labelKm: "Finance Admin", dot: "bg-[#B026FF]", pill: "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#D896FF]" },
+  { value: "support_admin", labelEn: "Support Admin", labelKm: "Support Admin", dot: "bg-[#B026FF]", pill: "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#D896FF]" },
+  { value: "security_admin", labelEn: "Security Admin", labelKm: "Security Admin", dot: "bg-[#FF2BD6]", pill: "border-[#FF2BD6]/35 bg-[#FF2BD6]/12 text-[#FF8CE8]" },
   { value: "readonly_analyst", labelEn: "Read-only Analyst", labelKm: "Read-only Analyst", dot: "bg-zinc-400", pill: "border-zinc-500/35 bg-zinc-500/12 text-zinc-300" },
 ] as const;
 
@@ -247,8 +247,8 @@ function RbacRoleDropdown({
             ? `inline-flex h-7 min-w-[144px] items-center justify-between gap-2 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition hover:brightness-110 disabled:opacity-50 ${current.pill}`
             : `flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs transition disabled:opacity-50 ${
                 open
-                  ? "border-[#EC168C] bg-[#16161C] text-white"
-                  : "border-[#2B2B36] bg-[#14141A] text-[#E4E4E7] hover:border-[#3F3F50]"
+                  ? "border-[#B026FF] bg-[#16161C] text-white"
+                  : "border-[#252D5C] bg-[#121733] text-[#DDD6F3] hover:border-[#252D5C]"
               }`
         }
       >
@@ -270,7 +270,7 @@ function RbacRoleDropdown({
               width: pos.width,
               transform: pos.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="popover-enter z-[9999] max-h-64 overflow-y-auto rounded-xl border border-[#2B2B36] bg-[#18181F] p-1 shadow-2xl"
+            className="popover-enter z-[9999] max-h-64 overflow-y-auto rounded-xl border border-[#252D5C] bg-[#121733] p-1 shadow-2xl"
           >
             {options.map((r) => {
               const active = r.value === value;
@@ -286,15 +286,15 @@ function RbacRoleDropdown({
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition ${
                     active
-                      ? "bg-[#EC168C]/15 font-semibold text-white"
-                      : "text-[#D4D4D8] hover:bg-[#23232E] hover:text-white"
+                      ? "bg-[#B026FF]/15 font-semibold text-white"
+                      : "text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
                   }`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2 truncate">
                     <span className={`h-2 w-2 rounded-full shrink-0 ${r.dot}`} />
                     <span className="truncate">{compact ? r.labelEn : isKm ? r.labelKm : r.labelEn}</span>
                   </span>
-                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#EC168C] shrink-0" />}
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#B026FF] shrink-0" />}
                 </button>
               );
             })}
@@ -767,7 +767,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
       <div key={refreshTick} className="space-y-5 cascade-children">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#EC168C]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B026FF]">
               {header.eyebrow}
             </p>
             <h1 className="mt-1 text-xl font-bold text-[#F4F4F5]">{header.title}</h1>
@@ -789,7 +789,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 type="button"
                 disabled={busyId === "clear-history"}
                 onClick={() => void handleClearLoginHistory()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {busyId === "clear-history"
@@ -802,7 +802,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 type="button"
                 disabled={busyId === "clear-logs"}
                 onClick={() => void handleClearAuditLogs()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {busyId === "clear-logs"
@@ -813,9 +813,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             {(mode === "activity" || mode === "audit-logs") && (
               <a
                 href="/api/v1/admin/audit-logs/export"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-2.5 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#EC168C]/40"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-2.5 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#B026FF]/40"
               >
-                <Download className="h-3.5 w-3.5 text-[#00B8CC]" />
+                <Download className="h-3.5 w-3.5 text-[#B026FF]" />
                 {isKm ? "នាំចេញ CSV" : "Export CSV"}
               </a>
             )}
@@ -826,9 +826,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 void load();
               }}
               disabled={loading}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-2.5 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#EC168C]/40 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-2.5 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#B026FF]/40 disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#EC168C] ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#B026FF] ${loading ? "animate-spin" : ""}`} />
               {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
             </button>
           </div>
@@ -839,12 +839,12 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
           <>
             <div className="cascade-drop grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Total Admins", value: overview?.total_admins ?? 0, Icon: Users, color: "text-[#EC168C]" },
-                { label: isKm ? "កំពុងសកម្ម / ផ្អាក" : "Active / Suspended", value: `${overview?.active_admins ?? 0} / ${overview?.suspended_admins ?? 0}`, Icon: UserCheck, color: "text-emerald-400" },
-                { label: isKm ? "Super Admins" : "Super Admins", value: overview?.super_admins ?? 0, Icon: ShieldCheck, color: "text-amber-400" },
-                { label: isKm ? "បើកប្រើ MFA" : "MFA Enrolled", value: overview?.mfa_enabled_admins ?? 0, Icon: KeyRound, color: "text-[#00B8CC]" },
-                { label: isKm ? "សម័យសកម្ម" : "Active Sessions", value: overview?.active_admin_sessions ?? 0, Icon: MonitorSmartphone, color: "text-sky-400" },
-                { label: isKm ? "ការអញ្ជើញរង់ចាំ" : "Pending Invites", value: overview?.pending_invitations ?? 0, Icon: Mail, color: "text-violet-400" },
+                { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Total Admins", value: overview?.total_admins ?? 0, Icon: Users, color: "text-[#B026FF]" },
+                { label: isKm ? "កំពុងសកម្ម / ផ្អាក" : "Active / Suspended", value: `${overview?.active_admins ?? 0} / ${overview?.suspended_admins ?? 0}`, Icon: UserCheck, color: "text-[#D896FF]" },
+                { label: isKm ? "Super Admins" : "Super Admins", value: overview?.super_admins ?? 0, Icon: ShieldCheck, color: "text-[#FF8CE8]" },
+                { label: isKm ? "បើកប្រើ MFA" : "MFA Enrolled", value: overview?.mfa_enabled_admins ?? 0, Icon: KeyRound, color: "text-[#B026FF]" },
+                { label: isKm ? "សម័យសកម្ម" : "Active Sessions", value: overview?.active_admin_sessions ?? 0, Icon: MonitorSmartphone, color: "text-[#D896FF]" },
+                { label: isKm ? "ការអញ្ជើញរង់ចាំ" : "Pending Invites", value: overview?.pending_invitations ?? 0, Icon: Mail, color: "text-[#D896FF]" },
               ].map(({ label, value, Icon, color }, idx) => (
                 <section key={idx} className="admin-panel rounded-xl p-3.5">
                   <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
@@ -859,29 +859,29 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             </div>
 
             <section className="admin-panel rounded-xl p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B2B36] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252D5C] pb-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <Shield className="h-4 w-4 text-[#EC168C]" />
+                  <Shield className="h-4 w-4 text-[#B026FF]" />
                   {isKm ? "គោលនយោបាយ RBAC តាមបរិយាកាស" : "Environment-Scoped RBAC Guardrails"}
                 </div>
-                <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#EC168C]">
+                <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                   {directory?.app_env || "local"}
                 </span>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-3 text-xs">
-                <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+                <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                   <div className="font-semibold text-white">{isKm ? "Local Development" : "Local Development"}</div>
                   <p className="mt-1 text-[11px] text-[#A1A1AA]">
                     <code>dev@rithratana.com</code> = <strong>SUPER_ADMIN</strong> ({isKm ? "សម្រាប់តែ local ប៉ុណ្ណោះ" : "local only; never in production"}).
                   </p>
                 </div>
-                <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+                <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                   <div className="font-semibold text-white">{isKm ? "Production" : "Production"}</div>
                   <p className="mt-1 text-[11px] text-[#A1A1AA]">
                     <code>admin@rithratana.com</code> = <strong>SUPER_ADMIN</strong> · <code>support@rithratana.com</code> = <strong>ADMIN</strong>.
                   </p>
                 </div>
-                <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+                <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                   <div className="font-semibold text-white">{isKm ? "ការបំបែកដាច់ពី Studio" : "Domain Isolation"}</div>
                   <p className="mt-1 text-[11px] text-[#A1A1AA]">
                     {isKm
@@ -902,11 +902,11 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 <Link
                   key={href}
                   href={href}
-                  className="admin-panel group rounded-xl p-4 transition hover:border-[#EC168C]/40"
+                  className="admin-panel group rounded-xl p-4 transition hover:border-[#B026FF]/40"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white group-hover:text-[#EC168C] transition">{title}</span>
-                    <Icon className="h-4 w-4 text-[#00B8CC]" />
+                    <span className="text-xs font-bold text-white group-hover:text-[#B026FF] transition">{title}</span>
+                    <Icon className="h-4 w-4 text-[#B026FF]" />
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#A1A1AA]">{desc}</p>
                 </Link>
@@ -914,11 +914,11 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             </div>
 
             <section className="admin-panel overflow-hidden rounded-xl">
-              <div className="flex items-center justify-between border-b border-[#2B2B36] px-4 py-3">
+              <div className="flex items-center justify-between border-b border-[#252D5C] px-4 py-3">
                 <h2 className="text-sm font-bold text-white">
                   {isKm ? "បញ្ជីអ្នកគ្រប់គ្រងផ្ទៃក្នុង" : "Internal Administrator Directory"}
                 </h2>
-                <Link href="/admin/admin-accounts/all" className="text-[11px] font-semibold text-[#EC168C] hover:underline">
+                <Link href="/admin/admin-accounts/all" className="text-[11px] font-semibold text-[#B026FF] hover:underline">
                   {isKm ? "គ្រប់គ្រងទាំងអស់ →" : "Manage all →"}
                 </Link>
               </div>
@@ -929,7 +929,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[680px] text-left text-xs">
-                    <thead className="border-b border-[#2B2B36] bg-[#14141A] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                    <thead className="border-b border-[#252D5C] bg-[#121733] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                       <tr>
                         <th className="px-4 py-2.5">{isKm ? "អ្នកគ្រប់គ្រង" : "Administrator"}</th>
                         <th className="px-3 py-2.5">{isKm ? "តួនាទី RBAC" : "RBAC Role"}</th>
@@ -939,7 +939,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                         <th className="px-4 py-2.5 text-right">{isKm ? "សម័យ" : "Sessions"}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#2B2B36]">
+                    <tbody className="divide-y divide-[#252D5C]">
                       {(directory?.items || []).slice(0, 8).map((a) => (
                         <tr key={a.id} className="transition hover:bg-white/[0.025]">
                           <td className="px-4 py-2.5">
@@ -947,17 +947,17 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                             <div className="text-[10px] text-[#A1A1AA]">{a.email}</div>
                           </td>
                           <td className="px-3 py-2.5">
-                            <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#EC168C]">
+                            <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                               {a.rbac_role}
                             </span>
                           </td>
                           <td className="px-3 py-2.5">
-                            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${a.is_active ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>
+                            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${a.is_active ? "bg-[#B026FF]/15 text-[#D896FF]" : "bg-[#FF2BD6]/15 text-[#FF8CE8]"}`}>
                               {a.is_active ? (isKm ? "សកម្ម" : "Active") : isKm ? "ផ្អាក" : "Suspended"}
                             </span>
                           </td>
                           <td className="px-3 py-2.5">
-                            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${a.mfa_enabled ? "bg-sky-500/15 text-sky-300" : "bg-amber-500/15 text-amber-300"}`}>
+                            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${a.mfa_enabled ? "bg-[#B026FF]/15 text-[#D896FF]" : "bg-[#FF2BD6]/15 text-[#FF8CE8]"}`}>
                               {a.mfa_enabled ? "ON" : "OFF"}
                             </span>
                           </td>
@@ -994,9 +994,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                   onSubmit={handleCreateAdmin}
                   className="modal-panel admin-panel w-full max-w-lg rounded-xl p-6 space-y-4 shadow-2xl"
                 >
-                  <div className="flex items-center justify-between gap-3 border-b border-[#2B2B36] pb-3.5">
+                  <div className="flex items-center justify-between gap-3 border-b border-[#252D5C] pb-3.5">
                     <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                      <UserPlus className="h-4 w-4 text-[#EC168C]" />
+                      <UserPlus className="h-4 w-4 text-[#B026FF]" />
                       {isKm ? "បង្កើតគណនីអ្នកគ្រប់គ្រងផ្ទៃក្នុងថ្មី (role=admin)" : "Create New Internal Admin (role=admin)"}
                     </h2>
                     <button
@@ -1054,11 +1054,11 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                       />
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 border-t border-[#2B2B36] pt-3">
+                  <div className="flex justify-end gap-2 border-t border-[#252D5C] pt-3">
                     <button
                       type="button"
                       onClick={() => setShowCreate(false)}
-                      className="rounded-lg border border-[#2B2B36] px-4 py-2 text-xs font-semibold text-[#A1A1AA] hover:text-white"
+                      className="rounded-lg border border-[#252D5C] px-4 py-2 text-xs font-semibold text-[#A1A1AA] hover:text-white"
                     >
                       {isKm ? "បោះបង់" : "Cancel"}
                     </button>
@@ -1100,8 +1100,8 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                       onClick={() => setStatusFilter(key)}
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                         statusFilter === key
-                          ? "bg-[#EC168C] text-white"
-                          : "border border-[#2B2B36] bg-[#14141A] text-[#A1A1AA] hover:text-white"
+                          ? "bg-[#B026FF] text-white"
+                          : "border border-[#252D5C] bg-[#121733] text-[#A1A1AA] hover:text-white"
                       }`}
                     >
                       {label}
@@ -1117,9 +1117,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                   {isKm ? "មិនមានគណនីអ្នកគ្រប់គ្រងត្រូវនឹងការស្វែងរកទេ។" : "No matching internal admin accounts."}
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-[#2B2B36]">
+                <div className="overflow-x-auto rounded-lg border border-[#252D5C]">
                   <table className="w-full min-w-[780px] text-left text-xs">
-                    <thead className="border-b border-[#2B2B36] bg-[#14141A] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                    <thead className="border-b border-[#252D5C] bg-[#121733] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                       <tr>
                         <th className="px-3.5 py-2.5 w-10">#</th>
                         <th className="px-3 py-2.5">{isKm ? "ឈ្មោះ & អ៊ីមែល" : "Name & Email"}</th>
@@ -1131,7 +1131,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                         <th className="px-3.5 py-2.5 text-right">{isKm ? "សកម្មភាព" : "Actions"}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#2B2B36] bg-[#111116]">
+                    <tbody className="divide-y divide-[#252D5C] bg-[#111116]">
                       {filteredAdmins.map((a, idx) => {
                         const isSelf = directory?.current_admin_id === a.id;
                         return (
@@ -1139,14 +1139,14 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                             <td className="px-3.5 py-2.5 text-[11px] text-[#71717A] tabular-nums">{idx + 1}</td>
                             <td className="px-3 py-2.5">
                               <div className="flex items-center gap-2">
-                                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#EC168C]/30 to-[#00B8CC]/30 text-[10px] font-bold text-white border border-white/10">
+                                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#B026FF]/30 to-[#B026FF]/30 text-[10px] font-bold text-white border border-white/10">
                                   {(a.display_name || a.email).slice(0, 2).toUpperCase()}
                                 </span>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 font-semibold text-white">
                                     <span className="truncate">{a.display_name}</span>
                                     {isSelf && (
-                                      <span className="rounded-md bg-[#00B8CC]/15 px-1.5 py-0.5 text-[9px] font-semibold text-[#00B8CC]">
+                                      <span className="rounded-md bg-[#B026FF]/15 px-1.5 py-0.5 text-[9px] font-semibold text-[#B026FF]">
                                         {isKm ? "អ្នក" : "You"}
                                       </span>
                                     )}
@@ -1167,7 +1167,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                                   onChange={(next) => void handleChangeRole(a, next)}
                                 />
                               ) : (
-                                <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#EC168C]">
+                                <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                                   {a.rbac_role}
                                 </span>
                               )}
@@ -1176,8 +1176,8 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                               <span
                                 className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                                   a.is_active
-                                    ? "bg-emerald-500/15 text-emerald-300"
-                                    : "bg-rose-500/15 text-rose-300"
+                                    ? "bg-[#B026FF]/15 text-[#D896FF]"
+                                    : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                                 }`}
                               >
                                 {a.is_active ? (isKm ? "សកម្ម" : "Active") : isKm ? "ផ្អាក" : "Suspended"}
@@ -1187,8 +1187,8 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                               <span
                                 className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                                   a.mfa_enabled
-                                    ? "bg-sky-500/15 text-sky-300"
-                                    : "bg-amber-500/15 text-amber-300"
+                                    ? "bg-[#B026FF]/15 text-[#D896FF]"
+                                    : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                                 }`}
                               >
                                 {a.mfa_enabled ? (isKm ? "បើក" : "ON") : isKm ? "បិទ" : "OFF"}
@@ -1202,7 +1202,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                             </td>
                             <td className="px-3.5 py-2.5 text-right">
                               {a.rbac_role === "super_admin" ? (
-                                <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                                <span className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2 py-0.5 text-[10px] font-semibold text-[#FF8CE8]">
                                   Owner
                                 </span>
                               ) : isSuperAdmin && !isSelf ? (
@@ -1212,8 +1212,8 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                                   onClick={() => void handleToggleStatus(a)}
                                   className={`rounded-md border px-2.5 py-1 text-[10px] font-semibold transition disabled:opacity-50 ${
                                     a.is_active
-                                      ? "border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
-                                      : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                                      ? "border-[#FF2BD6]/35 text-[#FF8CE8] hover:bg-[#FF2BD6]/10"
+                                      : "border-[#B026FF]/35 text-[#D896FF] hover:bg-[#B026FF]/10"
                                   }`}
                                 >
                                   {a.is_active ? (isKm ? "ផ្អាក" : "Suspend") : isKm ? "បើកឡើងវិញ" : "Activate"}
@@ -1237,7 +1237,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
         {mode === "invite" && (
           <section className="admin-panel rounded-xl p-5 space-y-5">
             {invitations && !invitations.smtp_configured && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+              <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3.5 py-2.5 text-xs text-[#FF8CE8]">
                 <strong>SMTP Email Delivery: Not Configured.</strong>{" "}
                 {isKm
                   ? "ការអញ្ជើញត្រូវបានរក្សាទុកដោយសុវត្ថិភាពក្នុងមូលដ្ឋានទិន្នន័យ និងកំណត់ហេតុសវនកម្មដោយមិនផ្ញើអ៊ីមែលខាងក្រៅទេ។"
@@ -1291,12 +1291,12 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 (invitations?.items || []).map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#2B2B36] bg-[#14141A] px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#252D5C] bg-[#121733] px-3.5 py-2.5 text-xs"
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-white">{inv.email}</span>
-                        <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#EC168C]">
+                        <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                           {inv.rbac_role}
                         </span>
                       </div>
@@ -1310,7 +1310,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                       type="button"
                       disabled={busyId === inv.id}
                       onClick={() => void handleRevokeInvite(inv.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#FF2BD6]/35 px-2.5 py-1 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                     >
                       <Trash2 className="h-3 w-3" />
                       {isKm ? "លុបចោល" : "Revoke"}
@@ -1327,10 +1327,10 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
           <>
             <div className="cascade-drop grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Website Admins", value: securityData?.posture.total_admins ?? 0, Icon: Shield, color: "text-[#EC168C]" },
-                { label: isKm ? "បានបើក MFA" : "MFA Enrolled", value: securityData?.posture.mfa_enabled_admins ?? 0, Icon: KeyRound, color: "text-emerald-400" },
-                { label: isKm ? "សម័យអ្នកគ្រប់គ្រងសកម្ម" : "Active Admin Sessions", value: securityData?.posture.active_admin_sessions ?? 0, Icon: MonitorSmartphone, color: "text-[#00B8CC]" },
-                { label: isKm ? "ចូលបរាជ័យ (២៤ ម៉ោង)" : "Failed Admin Logins (24h)", value: securityData?.posture.failed_logins_24h ?? 0, Icon: ShieldAlert, color: "text-amber-400" },
+                { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Website Admins", value: securityData?.posture.total_admins ?? 0, Icon: Shield, color: "text-[#B026FF]" },
+                { label: isKm ? "បានបើក MFA" : "MFA Enrolled", value: securityData?.posture.mfa_enabled_admins ?? 0, Icon: KeyRound, color: "text-[#D896FF]" },
+                { label: isKm ? "សម័យអ្នកគ្រប់គ្រងសកម្ម" : "Active Admin Sessions", value: securityData?.posture.active_admin_sessions ?? 0, Icon: MonitorSmartphone, color: "text-[#B026FF]" },
+                { label: isKm ? "ចូលបរាជ័យ (២៤ ម៉ោង)" : "Failed Admin Logins (24h)", value: securityData?.posture.failed_logins_24h ?? 0, Icon: ShieldAlert, color: "text-[#FF8CE8]" },
               ].map(({ label, value, Icon, color }, idx) => (
                 <section key={idx} className="admin-panel rounded-xl p-3.5">
                   <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
@@ -1345,12 +1345,12 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             </div>
 
             <section className="admin-panel rounded-xl p-4">
-              <div className="mb-3 flex items-center justify-between border-b border-[#2B2B36] pb-2.5">
+              <div className="mb-3 flex items-center justify-between border-b border-[#252D5C] pb-2.5">
                 <h2 className="text-xs font-bold text-white flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <ShieldCheck className="h-4 w-4 text-[#D896FF]" />
                   {isKm ? "គោលនយោបាយសុវត្ថិភាពផ្ទាំង Admin" : "Admin Portal Security Controls"}
                 </h2>
-                <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#EC168C]">
+                <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                   {securityData?.posture.app_env || "local"}
                 </span>
               </div>
@@ -1361,9 +1361,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                   [isKm ? "កម្រិត Rate Limit" : "Rate Limiting", securityData?.posture.rate_limit_enabled ? "ON" : "OFF"],
                   ["Cookie SameSite", String(securityData?.posture.cookie_samesite || "lax").toUpperCase()],
                 ].map(([label, val], idx) => (
-                  <div key={idx} className="rounded-lg border border-[#2B2B36] bg-[#14141A] px-3 py-2">
+                  <div key={idx} className="rounded-lg border border-[#252D5C] bg-[#121733] px-3 py-2">
                     <div className="text-[10px] text-[#A1A1AA]">{label}</div>
-                    <div className="mt-0.5 font-bold text-emerald-400">{val}</div>
+                    <div className="mt-0.5 font-bold text-[#D896FF]">{val}</div>
                   </div>
                 ))}
               </div>
@@ -1371,9 +1371,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
 
             <div className="grid gap-4 2xl:grid-cols-[1.1fr_0.9fr]">
               <section className="admin-panel overflow-hidden rounded-xl">
-                <div className="flex items-center justify-between border-b border-[#2B2B36] px-4 py-3">
+                <div className="flex items-center justify-between border-b border-[#252D5C] px-4 py-3">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-                    <MonitorSmartphone className="h-4 w-4 text-[#00B8CC]" />
+                    <MonitorSmartphone className="h-4 w-4 text-[#B026FF]" />
                     {isKm ? "សម័យអ្នកគ្រប់គ្រងសកម្ម" : "Active Admin Sessions"}
                   </h2>
                   <span className="text-[10px] text-[#A1A1AA]">{securityData?.active_sessions.length ?? 0}</span>
@@ -1385,7 +1385,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                     {isKm ? "មិនមានសម័យអ្នកគ្រប់គ្រងសកម្មទេ។" : "No active admin sessions."}
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#2B2B36]">
+                  <div className="divide-y divide-[#252D5C]">
                     {(securityData?.active_sessions || []).map((s) => (
                       <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
@@ -1398,7 +1398,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                             type="button"
                             disabled={busyId === s.id}
                             onClick={() => void handleRevokeSession(s)}
-                            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-rose-500/30 px-2.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[#FF2BD6]/35 px-2.5 text-[10px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                           >
                             <ShieldOff className="h-3 w-3" />
                             {isKm ? "បិទសម័យ" : "Revoke"}
@@ -1411,9 +1411,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
               </section>
 
               <section className="admin-panel overflow-hidden rounded-xl">
-                <div className="border-b border-[#2B2B36] px-4 py-3">
+                <div className="border-b border-[#252D5C] px-4 py-3">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-                    <Activity className="h-4 w-4 text-[#EC168C]" />
+                    <Activity className="h-4 w-4 text-[#B026FF]" />
                     {isKm ? "ព្រឹត្តិការណ៍សុវត្ថិភាពអ្នកគ្រប់គ្រងថ្មីៗ" : "Recent Admin Security Events"}
                   </h2>
                 </div>
@@ -1424,11 +1424,11 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                     {isKm ? "មិនមានព្រឹត្តិការណ៍សុវត្ថិភាពទេ។" : "No admin security events recorded."}
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#2B2B36]">
+                  <div className="divide-y divide-[#252D5C]">
                     {(securityData?.recent_events || []).map((ev) => (
                       <div key={ev.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[10px]">
                         <div className="min-w-0">
-                          <div className="font-mono font-semibold text-[#00B8CC]">{ev.action}</div>
+                          <div className="font-mono font-semibold text-[#B026FF]">{ev.action}</div>
                           <div className="mt-0.5 truncate text-[#A1A1AA]">
                             {ev.actor_email ? `${ev.actor_email} · ` : ""}{ev.ip_address}
                           </div>
@@ -1452,10 +1452,10 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             <>
               <div className="cascade-drop grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
-                  { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Total Admins", value: items.length, Icon: Users, color: "text-[#EC168C]" },
-                  { label: isKm ? "បានបើក MFA" : "MFA Enrolled", value: enabledCount, Icon: ShieldCheck, color: "text-emerald-400" },
-                  { label: isKm ? "មិនទាន់បើក MFA" : "Not Enrolled", value: items.length - enabledCount, Icon: ShieldAlert, color: "text-amber-400" },
-                  { label: isKm ? "អត្រាប្រើប្រាស់ MFA" : "MFA Coverage", value: `${pct}%`, Icon: KeyRound, color: "text-[#00B8CC]" },
+                  { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Total Admins", value: items.length, Icon: Users, color: "text-[#B026FF]" },
+                  { label: isKm ? "បានបើក MFA" : "MFA Enrolled", value: enabledCount, Icon: ShieldCheck, color: "text-[#D896FF]" },
+                  { label: isKm ? "មិនទាន់បើក MFA" : "Not Enrolled", value: items.length - enabledCount, Icon: ShieldAlert, color: "text-[#FF8CE8]" },
+                  { label: isKm ? "អត្រាប្រើប្រាស់ MFA" : "MFA Coverage", value: `${pct}%`, Icon: KeyRound, color: "text-[#B026FF]" },
                 ].map(({ label, value, Icon, color }, idx) => (
                   <section key={idx} className="admin-panel rounded-xl p-3.5">
                     <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
@@ -1470,7 +1470,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
               </div>
 
               <section className="admin-panel overflow-hidden rounded-xl">
-                <div className="border-b border-[#2B2B36] px-4 py-3 text-sm font-bold text-white">
+                <div className="border-b border-[#252D5C] px-4 py-3 text-sm font-bold text-white">
                   {isKm ? "ស្ថានភាព 2FA / TOTP តាមគណនីអ្នកគ្រប់គ្រង" : "Per-Admin TOTP 2FA Status"}
                 </div>
                 {loading ? (
@@ -1478,7 +1478,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px] text-left text-xs">
-                      <thead className="border-b border-[#2B2B36] bg-[#14141A] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                      <thead className="border-b border-[#252D5C] bg-[#121733] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                         <tr>
                           <th className="px-4 py-2.5 w-10">#</th>
                           <th className="px-3 py-2.5">{isKm ? "អ្នកគ្រប់គ្រង" : "Administrator"}</th>
@@ -1487,7 +1487,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                           <th className="px-4 py-2.5 text-right">{isKm ? "សកម្មភាព" : "Action"}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#2B2B36]">
+                      <tbody className="divide-y divide-[#252D5C]">
                         {items.map((a, idx) => (
                           <tr key={a.id} className="transition hover:bg-white/[0.025]">
                             <td className="px-4 py-2.5 text-[11px] text-[#71717A] tabular-nums">{idx + 1}</td>
@@ -1496,17 +1496,17 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                               <div className="text-[10px] text-[#A1A1AA]">{a.email}</div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#EC168C]">
+                              <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                                 {a.rbac_role}
                               </span>
                             </td>
                             <td className="px-3 py-2.5">
                               {a.mfa_enabled ? (
-                                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                <span className="rounded-md bg-[#B026FF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D896FF]">
                                   {isKm ? "បានបើក TOTP 2FA" : "TOTP 2FA Enabled"}
                                 </span>
                               ) : (
-                                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                                <span className="rounded-md bg-[#FF2BD6]/15 px-2 py-0.5 text-[10px] font-semibold text-[#FF8CE8]">
                                   {isKm ? "មិនទាន់បានបើក" : "Not Enrolled"}
                                 </span>
                               )}
@@ -1517,7 +1517,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                                   type="button"
                                   disabled={busyId === a.id}
                                   onClick={() => void handleResetMfa(a)}
-                                  className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 px-2.5 py-1 text-[10px] font-semibold text-amber-300 hover:bg-amber-500/10 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1.5 rounded-md border border-[#FF2BD6]/35 px-2.5 py-1 text-[10px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                                 >
                                   <ShieldOff className="h-3 w-3" />
                                   {isKm ? "កំណត់ MFA ឡើងវិញ" : "Reset MFA"}
@@ -1540,9 +1540,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
         {/* ACTIVE SESSIONS MODE */}
         {mode === "sessions" && (
           <section className="admin-panel overflow-hidden rounded-xl">
-            <div className="flex items-center justify-between border-b border-[#2B2B36] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[#252D5C] px-4 py-3">
               <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-                <MonitorSmartphone className="h-4 w-4 text-[#00B8CC]" />
+                <MonitorSmartphone className="h-4 w-4 text-[#B026FF]" />
                 {isKm ? "សម័យអ្នកគ្រប់គ្រងសកម្ម" : "Active Internal Admin Sessions"}
               </h2>
               <span className="text-[11px] text-[#A1A1AA]">{sessions.length}</span>
@@ -1556,7 +1556,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[740px] text-left text-xs">
-                  <thead className="border-b border-[#2B2B36] bg-[#14141A] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  <thead className="border-b border-[#252D5C] bg-[#121733] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                     <tr>
                       <th className="px-4 py-2.5 w-10">#</th>
                       <th className="px-3 py-2.5">{isKm ? "អ្នកគ្រប់គ្រង" : "Administrator"}</th>
@@ -1566,7 +1566,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                       <th className="px-4 py-2.5 text-right">{isKm ? "សកម្មភាព" : "Action"}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#2B2B36]">
+                  <tbody className="divide-y divide-[#252D5C]">
                     {sessions.map((s, idx) => (
                       <tr key={s.id} className="transition hover:bg-white/[0.025]">
                         <td className="px-4 py-2.5 text-[11px] text-[#71717A] tabular-nums">{idx + 1}</td>
@@ -1574,7 +1574,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                           <div className="font-semibold text-white">{s.display_name || s.email}</div>
                           <div className="text-[10px] text-[#A1A1AA]">{s.email}</div>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-[11px] text-[#00B8CC]">{s.ip_address}</td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-[#B026FF]">{s.ip_address}</td>
                         <td className="px-3 py-2.5 max-w-[240px] truncate text-[10px] text-[#A1A1AA]" title={s.user_agent}>
                           {s.user_agent}
                         </td>
@@ -1587,7 +1587,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                             type="button"
                             disabled={busyId === s.id}
                             onClick={() => void handleRevokeSession(s)}
-                            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-500/30 px-2.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#FF2BD6]/35 px-2.5 text-[10px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                           >
                             <ShieldOff className="h-3 w-3" />
                             {busyId === s.id ? (isKm ? "កំពុងបិទ..." : "Revoking...") : isKm ? "បិទសម័យ" : "Revoke"}
@@ -1631,8 +1631,8 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                     onClick={() => setLoginFilter(key)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                       loginFilter === key
-                        ? "bg-[#EC168C] text-white"
-                        : "border border-[#2B2B36] bg-[#14141A] text-[#A1A1AA] hover:text-white"
+                        ? "bg-[#B026FF] text-white"
+                        : "border border-[#252D5C] bg-[#121733] text-[#A1A1AA] hover:text-white"
                     }`}
                   >
                     {label}
@@ -1648,7 +1648,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 {isKm ? "មិនមានប្រវត្តិចូលគណនីអ្នកគ្រប់គ្រងទេ។" : "No admin login history recorded."}
               </p>
             ) : (
-              <div className="divide-y divide-[#2B2B36]">
+              <div className="divide-y divide-[#252D5C]">
                 {filteredLoginHistory.map((item) => {
                   const isSuccess = item.action === "admin.login_success";
                   const isFail = item.action === "admin.login_failure" || item.action === "admin.auth_lockout";
@@ -1656,11 +1656,11 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                     <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs">
                       <div className="flex items-start gap-2.5 min-w-0">
                         {isSuccess ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
+                          <CheckCircle2 className="h-4 w-4 text-[#D896FF] mt-0.5 shrink-0" />
                         ) : isFail ? (
-                          <XCircle className="h-4 w-4 text-rose-400 mt-0.5 shrink-0" />
+                          <XCircle className="h-4 w-4 text-[#FF8CE8] mt-0.5 shrink-0" />
                         ) : (
-                          <Clock3 className="h-4 w-4 text-sky-400 mt-0.5 shrink-0" />
+                          <Clock3 className="h-4 w-4 text-[#D896FF] mt-0.5 shrink-0" />
                         )}
                         <div className="min-w-0">
                           <div className="font-mono text-[11px] font-semibold text-white">
@@ -1683,7 +1683,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                             type="button"
                             disabled={busyId === item.id}
                             onClick={() => void handleDeleteLoginHistoryItem(item.id)}
-                            className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 px-2 py-1 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#FF2BD6]/35 px-2 py-1 text-[10px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                             title={isKm ? "លុបកំណត់ត្រានេះ" : "Delete record"}
                           >
                             <Trash2 className="h-3 w-3" />
@@ -1724,20 +1724,20 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                 {isKm ? "មិនមានកំណត់ហេតុសវនកម្មទេ។" : "No audit log entries found."}
               </p>
             ) : (
-              <div className="divide-y divide-[#2B2B36]">
+              <div className="divide-y divide-[#252D5C]">
                 {filteredAuditLogs.map((log) => (
                   <div key={log.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Activity className="h-3.5 w-3.5 text-[#EC168C] shrink-0" />
-                        <span className="font-mono text-[11px] font-semibold text-[#00B8CC]">{log.action}</span>
+                        <Activity className="h-3.5 w-3.5 text-[#B026FF] shrink-0" />
+                        <span className="font-mono text-[11px] font-semibold text-[#B026FF]">{log.action}</span>
                         {log.actor_email && (
-                          <span className="rounded-md border border-[#EC168C]/25 bg-[#EC168C]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#EC168C]">
+                          <span className="rounded-md border border-[#B026FF]/25 bg-[#B026FF]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#B026FF]">
                             {log.actor_email}
                           </span>
                         )}
                         {log.target_type && (
-                          <span className="rounded-md bg-[#1E1E28] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
+                          <span className="rounded-md bg-[#121733] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
                             {log.target_type}
                             {log.target_id ? `:${log.target_id.slice(0, 8)}` : ""}
                           </span>
@@ -1759,7 +1759,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                           type="button"
                           disabled={busyId === log.id}
                           onClick={() => void handleDeleteAuditLogItem(log.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 px-2 py-1 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#FF2BD6]/35 px-2 py-1 text-[10px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                           title={isKm ? "លុបកំណត់ត្រានេះ" : "Delete record"}
                         >
                           <Trash2 className="h-3 w-3" />

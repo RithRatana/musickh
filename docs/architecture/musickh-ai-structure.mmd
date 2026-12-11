@@ -19,7 +19,7 @@ flowchart TB
         W5 ~~~ W6["public / tests"]
     end
 
-    subgraph JAVA_SERVICES["02 · JAVA 21+ · SPRING BOOT 3.4"]
+    subgraph JAVA_SERVICES["02 · JAVA 25+ · SPRING BOOT 3.5"]
         direction TB
         JAVA ~~~ J1["api-gateway (:8080)"]
         J1 ~~~ J2["auth-service (:8081)"]
@@ -53,8 +53,8 @@ flowchart TB
 
     subgraph INFRA["05 · SYSTEM INFRASTRUCTURE"]
         direction TB
-        INF ~~~ I1["database/ (Neon PG · 38 Tables)"]
-        I1 ~~~ I1A["Dedicated Admin PG + Admin Redis (ADMIN_* only)"]
+        INF ~~~ I1["Customer Neon `musickh` (develop local · production deploy)"]
+        I1 ~~~ I1A["Admin Neon `musickh-ai-admin` production (shared) + Admin Redis"]
         I1 ~~~ I2["redis/ (Rate Limit & Local Queue)"]
         I2 ~~~ I3["message-broker/ (RabbitMQ + DLQ)"]
         I3 ~~~ I4["storage/ (Cloudflare R2 / S3)"]

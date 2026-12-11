@@ -1,0 +1,58 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.375rem;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.125rem 0.5rem;
+  font-size: var(--admin-text-badge);
+  line-height: var(--admin-leading-badge);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.success {
+  border-color: rgba(176, 38, 255, 0.45);
+  background-color: rgba(176, 38, 255, 0.16);
+  color: #D896FF;
+}
+
+.warn {
+  border-color: rgba(255, 43, 214, 0.42);
+  background-color: rgba(255, 43, 214, 0.14);
+  color: #FF8CE8;
+}
+
+.error {
+  border-color: rgba(255, 43, 214, 0.58);
+  background-color: rgba(255, 43, 214, 0.22);
+  color: #FF8CE8;
+}
+
+.info {
+  border-color: rgba(176, 38, 255, 0.38);
+  background-color: rgba(18, 23, 51, 0.72);
+  color: #F5F3FF;
+}
+
+.accent {
+  border-color: rgba(176, 38, 255, 0.48);
+  background-color: rgba(176, 38, 255, 0.18);
+  color: #D896FF;
+}
+
+.neutral {
+  border-color: var(--border-subtle);
+  background-color: rgba(245, 243, 255, 0.05);
+  color: var(--text-secondary);
+}
+
+:global(html[lang="km"]) .badge {
+  font-size: var(--kh-badge);
+  line-height: var(--kh-leading-ui);
+  text-transform: none;
+  letter-spacing: 0;
+}

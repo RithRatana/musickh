@@ -291,9 +291,9 @@ function AiToolStatusDropdown({
   const { open, setOpen, pos, triggerRef, menuRef, toggle } = usePortalDropdown(172);
 
   const options: Array<{ value: AiToolStatusValue; label: string; dot: string; pill: string }> = [
-    { value: "enabled", label: isKm ? "បើកប្រើ" : "Available", dot: "bg-emerald-400", pill: "border-emerald-500/35 bg-emerald-500/15 text-emerald-400" },
-    { value: "coming_soon", label: isKm ? "ឆាប់ៗនេះ" : "Coming soon", dot: "bg-pink-400", pill: "border-pink-500/35 bg-pink-500/15 text-pink-300" },
-    { value: "maintenance", label: isKm ? "កំពុងជួសជុល" : "Maintenance", dot: "bg-amber-400", pill: "border-amber-500/35 bg-amber-500/15 text-amber-300" },
+    { value: "enabled", label: isKm ? "បើកប្រើ" : "Available", dot: "bg-[#B026FF]", pill: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]" },
+    { value: "coming_soon", label: isKm ? "ឆាប់ៗនេះ" : "Coming soon", dot: "bg-[#FF2BD6]", pill: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
+    { value: "maintenance", label: isKm ? "កំពុងជួសជុល" : "Maintenance", dot: "bg-[#FF2BD6]", pill: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
     { value: "disabled", label: isKm ? "បិទ" : "Disabled", dot: "bg-zinc-500", pill: "border-zinc-500/35 bg-zinc-500/15 text-zinc-400" },
   ];
   const current = options.find((o) => o.value === value) || options[1];
@@ -327,7 +327,7 @@ function AiToolStatusDropdown({
               width: pos.width,
               transform: pos.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="popover-enter z-[9999] overflow-hidden rounded-xl border border-[#2B2B36] bg-[#18181F] p-1 shadow-2xl"
+            className="popover-enter z-[9999] overflow-hidden rounded-xl border border-[#252D5C] bg-[#121733] p-1 shadow-2xl"
           >
             {options.map((opt) => {
               const active = opt.value === value;
@@ -343,15 +343,15 @@ function AiToolStatusDropdown({
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition ${
                     active
-                      ? "bg-[#EC168C]/15 text-white font-semibold"
-                      : "text-[#D4D4D8] hover:bg-[#23232E] hover:text-white"
+                      ? "bg-[#B026FF]/15 text-white font-semibold"
+                      : "text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
                   }`}
                 >
                   <span className="inline-flex items-center gap-2">
                     <span className={`h-2 w-2 rounded-full shrink-0 ${opt.dot}`} />
                     <span>{opt.label}</span>
                   </span>
-                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#EC168C] shrink-0" />}
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#B026FF] shrink-0" />}
                 </button>
               );
             })}
@@ -396,8 +396,8 @@ function AiSelectDropdown({
         aria-expanded={open}
         className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs transition ${
           open
-            ? "border-[#EC168C] bg-[#16161C] text-white"
-            : "border-[#2B2B36] bg-[#14141A] text-[#E4E4E7] hover:border-[#3F3F50]"
+            ? "border-[#B026FF] bg-[#16161C] text-white"
+            : "border-[#252D5C] bg-[#121733] text-[#DDD6F3] hover:border-[#252D5C]"
         }`}
       >
         <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -408,7 +408,7 @@ function AiSelectDropdown({
             <span
               className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
                 current.badgeTone === "ok"
-                  ? "bg-emerald-500/15 text-emerald-400"
+                  ? "bg-[#B026FF]/15 text-[#D896FF]"
                   : "bg-zinc-500/15 text-zinc-400"
               }`}
             >
@@ -416,7 +416,7 @@ function AiSelectDropdown({
             </span>
           )}
         </span>
-        <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-[#A1A1AA] transition-transform ${open ? "rotate-180 text-[#EC168C]" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-[#A1A1AA] transition-transform ${open ? "rotate-180 text-[#B026FF]" : ""}`} />
       </button>
       {open && pos && typeof document !== "undefined" &&
         createPortal(
@@ -430,7 +430,7 @@ function AiSelectDropdown({
               width: pos.width,
               transform: pos.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="popover-enter z-[9999] max-h-60 overflow-y-auto rounded-xl border border-[#2B2B36] bg-[#18181F] p-1 shadow-2xl"
+            className="popover-enter z-[9999] max-h-60 overflow-y-auto rounded-xl border border-[#252D5C] bg-[#121733] p-1 shadow-2xl"
           >
             {options.map((opt) => {
               const active = opt.value === value;
@@ -446,8 +446,8 @@ function AiSelectDropdown({
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
                     active
-                      ? "bg-[#EC168C]/15 font-semibold text-white"
-                      : "text-[#D4D4D8] hover:bg-[#23232E] hover:text-white"
+                      ? "bg-[#B026FF]/15 font-semibold text-white"
+                      : "text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
                   }`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -456,7 +456,7 @@ function AiSelectDropdown({
                       <span
                         className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
                           opt.badgeTone === "ok"
-                            ? "bg-emerald-500/15 text-emerald-400"
+                            ? "bg-[#B026FF]/15 text-[#D896FF]"
                             : "bg-zinc-500/15 text-zinc-400"
                         }`}
                       >
@@ -464,7 +464,7 @@ function AiSelectDropdown({
                       </span>
                     )}
                   </span>
-                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#EC168C] shrink-0" />}
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#B026FF] shrink-0" />}
                 </button>
               );
             })}
@@ -973,7 +973,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               <button
                 type="button"
                 onClick={() => setShowAddMusic(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E91E8C] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B026FF] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isKm ? "បន្ថែម Music AI" : "Add Music AI"}
@@ -983,7 +983,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               <button
                 type="button"
                 onClick={() => setShowAddOther(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E91E8C] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B026FF] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isKm ? "បន្ថែម AI Provider" : "Add AI Provider"}
@@ -993,7 +993,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               type="button"
               onClick={() => void loadData()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] transition-colors hover:border-[#E91E8C]/40 hover:text-[#E91E8C] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] transition-colors hover:border-[#B026FF]/40 hover:text-[#B026FF] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
@@ -1002,14 +1002,14 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600">
+          <div className="flex items-center gap-2 rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-4 py-3 text-sm text-[#FF2BD6]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {notice && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700">
+          <div className="flex items-center gap-2 rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/10 px-4 py-3 text-sm text-[#B026FF]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -1022,11 +1022,11 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
             <div className="cascade-drop grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Link
                 href="/admin/ai-providers/music-ai"
-                className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition-colors hover:border-[#E91E8C]/40"
+                className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition-colors hover:border-[#B026FF]/40"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#737373]">Music AI Providers</span>
-                  <Music className="h-4 w-4 text-[#E91E8C]" />
+                  <Music className="h-4 w-4 text-[#B026FF]" />
                 </div>
                 <p className="mt-1.5 text-2xl font-bold text-[#171717]">{musicEngines.length}</p>
                 <p className="mt-1 text-[11px] text-[#737373]">
@@ -1038,14 +1038,14 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
 
               <Link
                 href="/admin/ai-providers/music-video"
-                className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition-colors hover:border-amber-500/40"
+                className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition-colors hover:border-[#FF2BD6]/35"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#737373]">Music Video AI</span>
-                  <Clapperboard className="h-4 w-4 text-amber-500" />
+                  <Clapperboard className="h-4 w-4 text-[#FF8CE8]" />
                 </div>
                 <div className="mt-2">
-                  <span className="rounded-md bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-600">
+                  <span className="rounded-md bg-[#FF2BD6]/15 px-2.5 py-0.5 text-xs font-bold text-[#FF2BD6]">
                     {isKm ? "មិនទាន់ដាក់ឱ្យប្រើ" : "Not Yet Enabled"}
                   </span>
                 </div>
@@ -1059,9 +1059,9 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   <span className="text-xs font-medium text-[#737373]">
                     {isKm ? "សុវត្ថិភាព API Key" : "API Key Security"}
                   </span>
-                  <KeyRound className="h-4 w-4 text-emerald-500" />
+                  <KeyRound className="h-4 w-4 text-[#D896FF]" />
                 </div>
-                <p className="mt-1.5 text-sm font-bold text-emerald-600">
+                <p className="mt-1.5 text-sm font-bold text-[#B026FF]">
                   {isKm ? "Encrypted Vault (Fernet)" : "Encrypted Vault"}
                 </p>
                 <p className="mt-1 text-[11px] text-[#737373]">
@@ -1087,7 +1087,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   type="button"
                   onClick={() => void handleSaveAiTools()}
                   disabled={!controlPlane || savingAiTools || loading}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E91E8C] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#B026FF] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingAiTools ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុកការកំណត់ AI" : "Save AI Settings"}
@@ -1125,7 +1125,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                         <div className="min-w-0">
                           <p className="truncate text-xs font-semibold text-[#171717]">{isKm ? item.km : item.en}</p>
                           {isScheduled && scheduledAt && (
-                            <p className="mt-0.5 inline-flex items-center gap-1 truncate text-[9px] font-semibold text-amber-600">
+                            <p className="mt-0.5 inline-flex items-center gap-1 truncate text-[9px] font-semibold text-[#FF2BD6]">
                               <Clock3 className="h-3 w-3" />
                               {isKm ? `នឹងបើក ${scheduledAt.toLocaleString()}` : `Opens ${scheduledAt.toLocaleString()}`}
                             </p>
@@ -1178,7 +1178,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
                 <div className="flex items-center gap-2">
-                  <Link2 className="h-4 w-4 text-[#E91E8C]" />
+                  <Link2 className="h-4 w-4 text-[#B026FF]" />
                   <div>
                     <h2 className="text-sm font-bold text-[#171717]">
                       {isKm
@@ -1195,7 +1195,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 <button
                   type="submit"
                   disabled={savingRouting}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E91E8C] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#B026FF] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingRouting
@@ -1215,7 +1215,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                     <span className="text-xs font-bold text-[#171717]">
                       {isKm ? "Tool ទី ១ · ការបង្កើតចម្រៀង" : "Tool 1 · AI Music Generator"}
                     </span>
-                    <span className="rounded-md bg-[#E91E8C]/10 px-2 py-0.5 text-[10px] font-bold text-[#E91E8C]">
+                    <span className="rounded-md bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
                       Music AI
                     </span>
                   </div>
@@ -1247,7 +1247,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                     <span className="text-xs font-bold text-[#171717]">
                       {isKm ? "Tool ទី ២ · ការបង្កើតទំនុកច្រៀង" : "Tool 2 · AI Lyrics Generator"}
                     </span>
-                    <span className="rounded-md bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-600">
+                    <span className="rounded-md bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
                       LLM AI
                     </span>
                   </div>
@@ -1279,7 +1279,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                     <span className="text-xs font-bold text-[#171717]">
                       {isKm ? "Tool ទី ៤ · ការបង្កើតគម្របរូបភាព" : "Tool 4 · AI Cover Generator"}
                     </span>
-                    <span className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-600">
+                    <span className="rounded-md bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
                       Image AI
                     </span>
                   </div>
@@ -1308,7 +1308,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 {/* Tool 3 & Tool 5 Info (GPU Worker) */}
                 <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 md:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <Cpu className="h-4 w-4 text-emerald-600" />
+                    <Cpu className="h-4 w-4 text-[#B026FF]" />
                     <p className="text-xs text-[#525252]">
                       <strong className="text-[#171717]">
                         {isKm
@@ -1323,7 +1323,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   </div>
                   <Link
                     href="/admin/infrastructure/gpu-workers"
-                    className="text-xs font-semibold text-[#E91E8C] hover:underline"
+                    className="text-xs font-semibold text-[#B026FF] hover:underline"
                   >
                     {isKm ? "គ្រប់គ្រង GPU Worker →" : "Manage GPU Workers →"}
                   </Link>
@@ -1364,7 +1364,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               {engine.name}
                             </span>
                             {engine.is_primary && (
-                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[#E91E8C]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#E91E8C]">
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[#B026FF]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#B026FF]">
                                 <Star className="h-2.5 w-2.5" />
                                 Primary
                               </span>
@@ -1377,7 +1377,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                                 href={engine.docs_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="shrink-0 text-[10px] font-semibold text-[#E91E8C] hover:underline"
+                                className="shrink-0 text-[10px] font-semibold text-[#B026FF] hover:underline"
                               >
                                 API
                               </a>
@@ -1398,9 +1398,9 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                           <span
                             className={`inline-flex max-w-full truncate items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                               engine.has_api_key
-                                ? "bg-emerald-500/15 text-emerald-400"
+                                ? "bg-[#B026FF]/15 text-[#D896FF]"
                                 : engine.slug === "ace-step-local"
-                                ? "bg-sky-500/15 text-sky-400"
+                                ? "bg-[#B026FF]/15 text-[#D896FF]"
                                 : "bg-neutral-500/15 text-[#A1A1AA]"
                             }`}
                           >
@@ -1428,16 +1428,16 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               <span
                                 className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${
                                   isAvail
-                                    ? "bg-emerald-500/15 text-emerald-400"
+                                    ? "bg-[#B026FF]/15 text-[#D896FF]"
                                     : isErr
-                                    ? "bg-rose-500/15 text-rose-400"
+                                    ? "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                                     : "bg-zinc-500/15 text-zinc-400"
                                 }`}
                                 title={engine.status}
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
-                                    isAvail ? "bg-emerald-400" : isErr ? "bg-rose-400" : "bg-zinc-500"
+                                    isAvail ? "bg-[#B026FF]" : isErr ? "bg-[#FF2BD6]" : "bg-zinc-500"
                                   }`}
                                 />
                                 {label}
@@ -1454,7 +1454,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                                 setKeyTarget({ kind: "music", id: engine.id, name: engine.name });
                                 setApiKeyInput("");
                               }}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#E91E8C]/40 hover:text-[#E91E8C]"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/40 hover:text-[#B026FF]"
                             >
                               <KeyRound className="h-3 w-3" />
                               Key
@@ -1464,14 +1464,14 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               type="button"
                               disabled={busyId === engine.id}
                               onClick={() => void handleTestMusic(engine)}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-sky-500/40 hover:text-sky-600 disabled:opacity-50"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/35 hover:text-[#B026FF] disabled:opacity-50"
                             >
                               <TestTube2 className="h-3 w-3" />
                               {isKm ? "តេស្ត" : "Test"}
                             </button>
 
                             {engine.is_primary ? (
-                              <span className="inline-flex w-[62px] shrink-0 items-center justify-center gap-0.5 rounded-md border border-[#EC168C]/35 bg-[#EC168C]/15 py-1 text-[10px] font-bold text-[#F472B6]">
+                              <span className="inline-flex w-[62px] shrink-0 items-center justify-center gap-0.5 rounded-md border border-[#B026FF]/35 bg-[#B026FF]/15 py-1 text-[10px] font-bold text-[#D896FF]">
                                 <Star className="h-2.5 w-2.5" />
                                 Main
                               </span>
@@ -1480,7 +1480,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                                 type="button"
                                 disabled={busyId === engine.id}
                                 onClick={() => void handleSetPrimaryMusic(engine)}
-                                className="w-[62px] shrink-0 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] py-1 text-center text-[11px] font-semibold text-[#525252] hover:border-[#E91E8C]/40 hover:text-[#E91E8C] disabled:opacity-50"
+                                className="w-[62px] shrink-0 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] py-1 text-center text-[11px] font-semibold text-[#525252] hover:border-[#B026FF]/40 hover:text-[#B026FF] disabled:opacity-50"
                               >
                                 Primary
                               </button>
@@ -1495,8 +1495,8 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               onClick={() => void handleToggleMusic(engine)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 ${
                                 engine.enabled
-                                  ? "border-emerald-500 bg-emerald-500"
-                                  : "border-[#3F3F50] bg-[#23232E]"
+                                  ? "border-[#B026FF]/35 bg-[#B026FF]"
+                                  : "border-[#252D5C] bg-[#192044]"
                               }`}
                             >
                               <span
@@ -1514,7 +1514,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                                 title={isKm ? "លុប AI Provider" : "Delete AI Provider"}
                                 disabled={busyId === engine.id}
                                 onClick={() => setDeleteTarget({ kind: "music", id: engine.id, name: engine.name })}
-                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-red-500/25 bg-red-500/10 text-red-500 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 text-[#FF8CE8] transition-colors hover:bg-[#FF2BD6]/20 disabled:opacity-50"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1535,11 +1535,11 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
         {/* ==================== MUSIC VIDEO (VIDEO AI ONLY · COMING SOON) ==================== */}
         {section === "music-video" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <Sparkles className="h-4 w-4 shrink-0 text-amber-600" />
+                <Sparkles className="h-4 w-4 shrink-0 text-[#FF2BD6]" />
                 <p className="text-xs text-[#171717]">
-                  <strong className="text-amber-700">
+                  <strong className="text-[#FF2BD6]">
                     {isKm ? "ឆាប់ៗនេះ · មិនទាន់ដាក់ឱ្យប្រើប្រាស់ទេ" : "Coming Soon · Not Yet Enabled"}
                   </strong>{" "}
                   —{" "}
@@ -1550,7 +1550,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   </span>
                 </p>
               </div>
-              <span className="rounded-md bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
+              <span className="rounded-md bg-[#FF2BD6]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#FF2BD6]">
                 {VIDEO_AI_PROVIDERS.filter((v) => !videoHiddenSlugs.includes(v.slug)).length} Video AI
               </span>
             </div>
@@ -1585,7 +1585,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               href={v.docsUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="shrink-0 text-[10px] font-semibold text-[#E91E8C] hover:underline"
+                              className="shrink-0 text-[10px] font-semibold text-[#B026FF] hover:underline"
                             >
                               API
                             </a>
@@ -1611,8 +1611,8 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                           <span
                             className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                               isOn
-                                ? "bg-emerald-500/15 text-emerald-600"
-                                : "bg-amber-500/15 text-amber-600"
+                                ? "bg-[#B026FF]/15 text-[#B026FF]"
+                                : "bg-[#FF2BD6]/15 text-[#FF2BD6]"
                             }`}
                           >
                             {isOn ? (isKm ? "បើក" : "Enabled") : isKm ? "បានបិទ" : "Disabled"}
@@ -1629,7 +1629,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               disabled={busyId === v.slug}
                               onClick={() => void handleToggleVideo(v.slug, v.name)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                                isOn ? "border-emerald-500 bg-emerald-500" : "border-[#3F3F50] bg-[#23232E]"
+                                isOn ? "border-[#B026FF]/35 bg-[#B026FF]" : "border-[#252D5C] bg-[#192044]"
                               }`}
                             >
                               <span
@@ -1643,7 +1643,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               title={isKm ? "លុប Video AI" : "Delete Video AI"}
                               disabled={busyId === v.slug}
                               onClick={() => setDeleteTarget({ kind: "video", id: v.slug, name: v.name })}
-                              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 p-1.5 text-red-500 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-1.5 text-[#FF8CE8] transition-colors hover:bg-[#FF2BD6]/20 disabled:opacity-50"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1706,7 +1706,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                           <span
                             className={`inline-flex max-w-full truncate items-center rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                               prov.has_api_key
-                                ? "bg-emerald-500/15 text-emerald-600"
+                                ? "bg-[#B026FF]/15 text-[#B026FF]"
                                 : "bg-neutral-500/15 text-[#737373]"
                             }`}
                           >
@@ -1732,7 +1732,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                                 setKeyTarget({ kind: "other", id: prov.id, name: prov.name });
                                 setApiKeyInput("");
                               }}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#E91E8C]/40 hover:text-[#E91E8C]"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/40 hover:text-[#B026FF]"
                             >
                               <KeyRound className="h-3 w-3" />
                               Key
@@ -1742,7 +1742,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               type="button"
                               disabled={busyId === prov.id}
                               onClick={() => void handleTestOther(prov)}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-sky-500/40 hover:text-sky-600 disabled:opacity-50"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/35 hover:text-[#B026FF] disabled:opacity-50"
                             >
                               <TestTube2 className="h-3 w-3" />
                               {isKm ? "តេស្ត" : "Test"}
@@ -1756,7 +1756,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               disabled={busyId === prov.id}
                               onClick={() => void handleToggleOther(prov)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                                prov.enabled ? "border-emerald-500 bg-emerald-500" : "border-[#3F3F50] bg-[#23232E]"
+                                prov.enabled ? "border-[#B026FF]/35 bg-[#B026FF]" : "border-[#252D5C] bg-[#192044]"
                               }`}
                             >
                               <span
@@ -1771,7 +1771,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               title={isKm ? "លុប AI Provider" : "Delete AI Provider"}
                               disabled={busyId === prov.id}
                               onClick={() => setDeleteTarget({ kind: "other", id: prov.id, name: prov.name })}
-                              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 p-1.5 text-red-500 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-1.5 text-[#FF8CE8] transition-colors hover:bg-[#FF2BD6]/20 disabled:opacity-50"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1819,7 +1819,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   type="button"
                   disabled={deleting}
                   onClick={() => void handleConfirmDelete()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF2BD6] px-4 py-2 text-xs font-bold text-white hover:bg-[#FF2BD6] disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {deleting ? (isKm ? "កំពុងលុប..." : "Deleting...") : isKm ? "លុប" : "Delete"}
@@ -1861,7 +1861,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder="sk-... / api_..."
                 value={apiKeyInput}
                 onChange={(e) => setApiKeyInput(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-mono text-sm text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 font-mono text-sm text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <div className="flex justify-end gap-2">
                 <button
@@ -1874,7 +1874,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 <button
                   type="submit"
                   disabled={savingKey}
-                  className="rounded-xl bg-[#E91E8C] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="rounded-xl bg-[#B026FF] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   {savingKey ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក API Key" : "Save API Key"}
                 </button>
@@ -1904,7 +1904,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder="slug (e.g. suno-api, mureka, minimax-music)"
                 value={newMusicSlug}
                 onChange={(e) => setNewMusicSlug(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <input
                 type="text"
@@ -1912,7 +1912,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder={isKm ? "ឈ្មោះ Provider (ឧ. Suno API / Mureka)" : "Provider Name"}
                 value={newMusicName}
                 onChange={(e) => setNewMusicName(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <AiSelectDropdown
                 value={newMusicKind}
@@ -1929,14 +1929,14 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder="API Base URL (https://api.example.com/v1)"
                 value={newMusicUrl}
                 onChange={(e) => setNewMusicUrl(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <input
                 type="text"
                 placeholder="Default Model ID (optional)"
                 value={newMusicModel}
                 onChange={(e) => setNewMusicModel(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -1948,7 +1948,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#E91E8C] px-4 py-2 text-xs font-bold text-white"
+                  className="rounded-xl bg-[#B026FF] px-4 py-2 text-xs font-bold text-white"
                 >
                   {isKm ? "បង្កើត" : "Create"}
                 </button>
@@ -1978,7 +1978,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder="slug (e.g. gemini-pro, openai-gpt, flux-cover)"
                 value={newOtherSlug}
                 onChange={(e) => setNewOtherSlug(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <input
                 type="text"
@@ -1986,7 +1986,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder={isKm ? "ឈ្មោះ Provider (ឧ. Google Gemini / OpenAI)" : "Provider Name"}
                 value={newOtherName}
                 onChange={(e) => setNewOtherName(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <AiSelectDropdown
                 value={newOtherKind}
@@ -2009,14 +2009,14 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 placeholder="API Base URL (optional)"
                 value={newOtherUrl}
                 onChange={(e) => setNewOtherUrl(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <input
                 type="text"
                 placeholder="Default Model ID (e.g. gemini-2.5-flash)"
                 value={newOtherModel}
                 onChange={(e) => setNewOtherModel(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#E91E8C]"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#B026FF]"
               />
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -2028,7 +2028,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#E91E8C] px-4 py-2 text-xs font-bold text-white"
+                  className="rounded-xl bg-[#B026FF] px-4 py-2 text-xs font-bold text-white"
                 >
                   {isKm ? "បង្កើត" : "Create"}
                 </button>

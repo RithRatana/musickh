@@ -31,6 +31,10 @@ public class AdminRbacGovernanceService {
      * - ADMIN cannot modify protected system security settings
      */
     public void assertRoleChangeAllowed(String actorRbacRole, UUID actorId, UUID targetId, String targetCurrentRole, String requestedNewRole) {
+        assertRoleChangeAllowed(actorRbacRole, actorId, targetId, targetCurrentRole, requestedNewRole, Long.MAX_VALUE);
+    }
+
+    public void assertRoleChangeAllowed(String actorRbacRole, UUID actorId, UUID targetId, String targetCurrentRole, String requestedNewRole, long activeSuperAdminCount) {
         if (!"SUPER_ADMIN".equalsIgnoreCase(actorRbacRole)) {
             if ("SUPER_ADMIN".equalsIgnoreCase(requestedNewRole)) {
                 throw new SecurityException("Privilege escalation denied: ADMIN cannot grant SUPER_ADMIN.");
@@ -42,6 +46,11 @@ public class AdminRbacGovernanceService {
                 throw new SecurityException("Privilege escalation denied: ADMIN cannot modify own role.");
             }
             throw new SecurityException("Only SUPER_ADMIN may change administrator roles.");
+        }
+        if ("SUPER_ADMIN".equalsIgnoreCase(targetCurrentRole)
+                && !"SUPER_ADMIN".equalsIgnoreCase(requestedNewRole)
+                && activeSuperAdminCount <= 1) {
+            throw new SecurityException("Cannot demote the last active SUPER_ADMIN.");
         }
     }
 

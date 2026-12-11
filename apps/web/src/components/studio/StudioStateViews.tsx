@@ -15,10 +15,10 @@ export function StudioPageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#2B2B36]">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#252D5C]">
       <div className="space-y-1 min-w-0">
         {eyebrow && (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F472B6]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D896FF]">
             {eyebrow}
           </p>
         )}
@@ -38,8 +38,8 @@ export function StudioPageHeader({
 
 export function StudioLoadingState({ label = "Loading..." }: { label?: string }) {
   return (
-    <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-10 flex flex-col items-center justify-center gap-3 text-[#A1A1AA]">
-      <Loader2 className="h-6 w-6 animate-spin text-[#EC168C]" aria-hidden="true" />
+    <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-10 flex flex-col items-center justify-center gap-3 text-[#A1A1AA]">
+      <Loader2 className="h-6 w-6 animate-spin text-[#B026FF]" aria-hidden="true" />
       <span className="text-xs font-medium">{label}</span>
     </div>
   );
@@ -57,8 +57,8 @@ export function StudioEmptyState({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#2B2B36] bg-[#18181F]/70 p-10 text-center flex flex-col items-center justify-center gap-3">
-      <div className="h-11 w-11 rounded-xl border border-[#2B2B36] bg-[#20202A] text-[#F472B6] flex items-center justify-center">
+    <div className="rounded-xl border border-dashed border-[#252D5C] bg-[#121733]/70 p-10 text-center flex flex-col items-center justify-center gap-3">
+      <div className="h-11 w-11 rounded-xl border border-[#252D5C] bg-[#192044] text-[#D896FF] flex items-center justify-center">
         {icon || <Inbox className="h-5 w-5" aria-hidden="true" />}
       </div>
       <div className="space-y-1 max-w-md">
@@ -84,20 +84,20 @@ export function StudioErrorState({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-500/30 bg-rose-950/25 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
     >
       <div className="flex items-start gap-3">
-        <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+        <AlertTriangle className="h-5 w-5 text-[#FF8CE8] shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
           <h3 className="text-sm font-semibold text-[#FAFAFA]">{title}</h3>
-          <p className="text-xs text-rose-200/80">{message}</p>
+          <p className="text-xs text-[#FF8CE8]/80">{message}</p>
         </div>
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex h-9 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 transition shrink-0"
+          className="inline-flex h-9 items-center justify-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 px-4 text-xs font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/25 transition shrink-0"
         >
           {retryLabel}
         </button>
@@ -136,7 +136,7 @@ export function StudioConfirmDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-xl border border-[#2B2B36] bg-[#18181F] p-6 shadow-2xl space-y-4"
+        className="w-full max-w-md rounded-xl border border-[#252D5C] bg-[#121733] p-6 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-1.5">
@@ -148,7 +148,7 @@ export function StudioConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="h-9 rounded-lg border border-[#2B2B36] bg-[#20202A] px-4 text-xs font-medium text-[#FAFAFA] hover:bg-[#2B2B36] transition disabled:opacity-50"
+            className="h-9 rounded-lg border border-[#252D5C] bg-[#192044] px-4 text-xs font-medium text-[#FAFAFA] hover:bg-[#252D5C] transition disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -158,8 +158,8 @@ export function StudioConfirmDialog({
             onClick={onConfirm}
             className={`h-9 rounded-lg px-4 text-xs font-semibold text-white transition disabled:opacity-50 ${
               destructive
-                ? "bg-rose-600 hover:bg-rose-500"
-                : "bg-[#EC168C] hover:bg-[#D90B78]"
+                ? "bg-[#FF2BD6] hover:bg-[#FF2BD6]"
+                : "bg-[#B026FF] hover:bg-[#8A12D6]"
             }`}
           >
             {confirmLabel}

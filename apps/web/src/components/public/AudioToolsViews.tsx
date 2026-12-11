@@ -21,7 +21,7 @@ export function AudioToolsHubView() {
   return (
     <PublicPageShell breadcrumbs={[{ labelKm: "ឧបករណ៍សំឡេង", labelEn: "Audio Tools" }]}>
       <section className="space-y-5 max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-3 py-1 text-xs font-semibold text-[#EC168C]">
+        <div className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/25 bg-[#B026FF]/10 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <AudioWaveform className="h-3.5 w-3.5" />
           <span>{isKm ? "ឧបករណ៍កែសម្រួលសំឡេងស្ទូឌីយោ" : "Studio DSP & Stem Separation Suite"}</span>
         </div>
@@ -38,18 +38,18 @@ export function AudioToolsHubView() {
       <section className="grid md:grid-cols-2 gap-6">
         <Link
           href="/audio-tools/separation"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
           <div className="flex items-center justify-between">
-            <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+            <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <AudioWaveform className="h-5 w-5" />
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មានដំណើរការ" : "Live in Studio"}
             </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-xl font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "បំបែកសំឡេងច្រៀង និងទាញយកភ្លេងសុទ្ធ" : "Vocal Separation & Instrumental Extraction"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -58,25 +58,25 @@ export function AudioToolsHubView() {
                 : "Split any track into 2-Stems (Vocals & Instrumental) or 4-Stems (Vocals, Drums, Bass, Other) with Demucs and UVR MDX."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "មើលលម្អិត" : "Explore Separation"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
         <Link
           href="/audio-tools/processing"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
           <div className="flex items-center justify-between">
-            <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+            <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <RefreshCw className="h-5 w-5" />
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "ឥតគិតក្រេឌីត" : "Free in Studio"}
             </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-xl font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "បម្លែង និងកែសម្រួលសំឡេង (Audio Processing)" : "Audio Processing & Format Converter"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -85,7 +85,7 @@ export function AudioToolsHubView() {
                 : "Lossless and compressed FFmpeg transcoding with customizable bitrate (128k–320k) and sample rate (22.05kHz–48kHz) at zero credit cost."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "មើលលម្អិត" : "Explore Audio Processing"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
@@ -106,7 +106,7 @@ export function AudioSeparationView() {
       ]}
     >
       <section className="space-y-5 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>{isKm ? "ដំណើរការផ្ទាល់ (6 ក្រេឌីត / បទ)" : "Live in Studio (/separation • 6 Credits)"}</span>
         </span>
@@ -128,7 +128,7 @@ export function AudioSeparationView() {
 
       <section id="instrumental" className="scroll-mt-28 grid md:grid-cols-2 gap-6">
         <div className="studio-panel rounded-xl p-6 space-y-3">
-          <div className="flex items-center gap-2.5 text-[#EC168C] font-bold text-base">
+          <div className="flex items-center gap-2.5 text-[#B026FF] font-bold text-base">
             <AudioWaveform className="h-5 w-5" />
             <h2>{isKm ? "របៀប 2-Stems (Vocals + Instrumental)" : "2-Stems Mode (Vocals + Instrumental)"}</h2>
           </div>
@@ -140,7 +140,7 @@ export function AudioSeparationView() {
         </div>
 
         <div className="studio-panel rounded-xl p-6 space-y-3">
-          <div className="flex items-center gap-2.5 text-[#EC168C] font-bold text-base">
+          <div className="flex items-center gap-2.5 text-[#B026FF] font-bold text-base">
             <Sliders className="h-5 w-5" />
             <h2>{isKm ? "របៀប 4-Stems (Vocals, Drums, Bass, Other)" : "4-Stems Mode (Vocals, Drums, Bass, Other)"}</h2>
           </div>
@@ -167,7 +167,7 @@ export function AudioProcessingView() {
       ]}
     >
       <section className="space-y-5 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>{isKm ? "ដំណើរការផ្ទាល់ • ឥតគិតក្រេឌីត" : "Live in Studio (/convert-audio • 0 Credits)"}</span>
         </span>
@@ -191,10 +191,10 @@ export function AudioProcessingView() {
         <div className="studio-panel rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 font-bold text-base">
-              <FileAudio className="h-5 w-5 text-[#EC168C]" />
+              <FileAudio className="h-5 w-5 text-[#B026FF]" />
               <span>{isKm ? "បម្លែងទ្រង់ទ្រាយ FFmpeg" : "FFmpeg Format Transcoding"}</span>
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មានដំណើរការ" : "Live"}
             </span>
           </div>
@@ -208,10 +208,10 @@ export function AudioProcessingView() {
         <div className="studio-panel rounded-xl p-6 space-y-4 border-dashed">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 font-bold text-base">
-              <Clock className="h-5 w-5 text-[#EC168C]" />
+              <Clock className="h-5 w-5 text-[#B026FF]" />
               <span>{isKm ? "AI Mastering & LUFS Normalization" : "AI Mastering & LUFS Loudness"}</span>
             </span>
-            <span className="rounded-md bg-[#EC168C]/10 border border-[#EC168C]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#EC168C]">
+            <span className="rounded-md bg-[#B026FF]/10 border border-[#B026FF]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មកដល់ឆាប់ៗ" : "Coming Soon"}
             </span>
           </div>

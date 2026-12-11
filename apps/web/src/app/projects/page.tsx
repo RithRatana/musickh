@@ -63,7 +63,7 @@ export default function ProjectsListPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2.5 text-[#171717]">
-            <span className="h-9 w-9 rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+            <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
               <FolderKanban className="h-5 w-5" />
             </span>
             <span>{t("projects.title")}</span>
@@ -114,7 +114,7 @@ export default function ProjectsListPage() {
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-bold text-base text-[#171717] truncate">{p.name}</div>
-                    <span className="rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-semibold text-[#EC168C] tabular-nums shrink-0">
+                    <span className="rounded-lg bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-semibold text-[#B026FF] tabular-nums shrink-0">
                       {p.song_count}
                     </span>
                   </div>
@@ -127,7 +127,7 @@ export default function ProjectsListPage() {
                 <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB]">
                   <Link
                     href={`/projects/${p.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#EC168C] hover:underline transition"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#B026FF] hover:underline transition"
                   >
                     <span>{t("projects.open")}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -135,7 +135,7 @@ export default function ProjectsListPage() {
                   <button
                     type="button"
                     onClick={() => deleteProject(p.id)}
-                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition"
+                    className="p-1.5 rounded-lg text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition"
                     aria-label={t("common.delete")}
                   >
                     <Trash2 className="h-4 w-4" />

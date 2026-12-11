@@ -36,7 +36,7 @@ public class AdminPrivilegedAccessService {
     }
 
     @Transactional
-    public AdminAccessRequestEntity approve(UUID approverId, UUID requestId, long durationMinutes) {
+    public AdminAccessRequestEntity approve(UUID approverId, UUID requestId, long durationMinutes, String ip) {
         AdminAccessRequestEntity row = requests.findById(requestId).orElseThrow();
         if (!"PENDING".equals(row.getStatus())) throw new IllegalStateException("Request is not pending");
         if (approverId.equals(row.getAdminId())) throw new SecurityException("Maker-checker separation forbids self-approval");
@@ -46,26 +46,26 @@ public class AdminPrivilegedAccessService {
         AdminTemporaryGrantEntity grant = new AdminTemporaryGrantEntity();
         grant.setId(UUID.randomUUID()); grant.setAdminId(row.getAdminId()); grant.setPermissionKey(row.getRequestedPermission());
         grant.setReason(row.getReason()); grant.setGrantedBy(approverId); grant.setExpiresAt(expiry); grant.setCreatedAt(Instant.now()); grants.save(grant);
-        audit.recordAudit(approverId, "admin.privileged_access.approved", "admin_access_request", requestId.toString(), null);
+        audit.recordAudit(approverId, "admin.privileged_access.approved", "admin_access_request", requestId.toString(), ip);
         return row;
     }
 
     @Transactional
-    public AdminAccessRequestEntity decide(UUID actorId, UUID requestId, boolean approve, long durationMinutes) {
-        if (approve) return approve(actorId, requestId, durationMinutes);
+    public AdminAccessRequestEntity decide(UUID actorId, UUID requestId, boolean approve, long durationMinutes, String ip) {
+        if (approve) return approve(actorId, requestId, durationMinutes, ip);
         AdminAccessRequestEntity row = requests.findById(requestId).orElseThrow();
         if (!"PENDING".equals(row.getStatus())) throw new IllegalStateException("Request is not pending");
         if (actorId.equals(row.getAdminId())) throw new SecurityException("Requester cannot decide own request");
         row.setStatus("REJECTED"); requests.save(row);
-        audit.recordAudit(actorId, "admin.privileged_access.rejected", "admin_access_request", requestId.toString(), null);
+        audit.recordAudit(actorId, "admin.privileged_access.rejected", "admin_access_request", requestId.toString(), ip);
         return row;
     }
 
     @Transactional
-    public void revoke(UUID actorId, UUID grantId) {
+    public void revoke(UUID actorId, UUID grantId, String ip) {
         AdminTemporaryGrantEntity grant = grants.findById(grantId).orElseThrow();
         if (grant.getRevokedAt() == null) { grant.setRevokedAt(Instant.now()); grants.save(grant); }
-        audit.recordAudit(actorId, "admin.privileged_access.revoked", "admin_temporary_grant", grantId.toString(), null);
+        audit.recordAudit(actorId, "admin.privileged_access.revoked", "admin_temporary_grant", grantId.toString(), ip);
     }
 
     @Transactional(readOnly = true)

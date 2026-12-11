@@ -48,14 +48,14 @@ const AVAILABILITY_OPTIONS: Array<{
   {
     value: "enabled",
     label: "Enable",
-    dot: "bg-emerald-400",
-    pill: "border-emerald-500/35 bg-emerald-500/15 text-emerald-400",
+    dot: "bg-[#B026FF]",
+    pill: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]",
   },
   {
     value: "coming_soon",
     label: "Coming Soon",
-    dot: "bg-pink-400",
-    pill: "border-pink-500/35 bg-pink-500/15 text-pink-300",
+    dot: "bg-[#FF2BD6]",
+    pill: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]",
   },
   {
     value: "disabled",
@@ -181,7 +181,7 @@ export default function AdminToolConfigurationPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#EC168C]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B026FF]">
               Central Control Plane
             </p>
             <h1 className="text-xl font-bold mt-1">Studio Tool & Runtime Policy Configuration</h1>
@@ -192,7 +192,7 @@ export default function AdminToolConfigurationPage() {
           <div className="flex items-center gap-2">
             {state && (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold tabular-nums">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#D896FF]" />
                 Active v{state.version}
               </span>
             )}
@@ -208,14 +208,14 @@ export default function AdminToolConfigurationPage() {
         </div>
 
         {error && (
-          <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-700 flex items-center gap-2">
+          <div role="alert" className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-4 py-3 text-xs text-[#FF2BD6] flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {notice && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-700 flex items-center gap-2">
+          <div className="rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/12 px-4 py-3 text-xs text-[#B026FF] flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -230,7 +230,7 @@ export default function AdminToolConfigurationPage() {
             {/* Global Operational Controls */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold">
-                <Sliders className="h-4 w-4 text-[#EC168C]" />
+                <Sliders className="h-4 w-4 text-[#B026FF]" />
                 <span>Global Studio Operational Limits</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -370,7 +370,7 @@ export default function AdminToolConfigurationPage() {
         {state && state.history.length > 0 && (
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center gap-2 text-sm font-bold">
-              <History className="h-4 w-4 text-[#EC168C]" />
+              <History className="h-4 w-4 text-[#B026FF]" />
               <span>Configuration Version History & Rollback</span>
             </div>
             <div className="divide-y divide-[var(--border-subtle)]">

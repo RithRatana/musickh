@@ -89,7 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialAdminTheme = rawAdminTheme === "light" ? "light" : "dark";
   const rawWebTheme = cookieStore.get("kh_web_theme")?.value;
   const initialWebTheme = rawWebTheme === "light" ? "light" : "dark";
-  const siteUrlString = productionSiteUrl ? productionSiteUrl.toString().replace(/\/$/, "") : "https://musickh.ai";
+  const siteUrlString = productionSiteUrl ? productionSiteUrl.toString().replace(/\/$/, "") : "https://app.musickh.com";
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -117,7 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
       className={`${manrope.variable} ${kantumruyPro.variable}${initialWebTheme === "dark" ? " dark" : ""}`}
     >
-      <body className="bg-white text-[#171717] antialiased selection:bg-[#EC168C]/15 selection:text-[#171717]">
+      <body className="bg-[#F8F7FF] text-[#080B1A] dark:bg-[#080B1A] dark:text-[#F5F3FF] antialiased selection:bg-[#B026FF]/25 selection:text-[#F5F3FF]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

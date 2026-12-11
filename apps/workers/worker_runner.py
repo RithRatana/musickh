@@ -40,16 +40,30 @@ from app.services.queue import JobQueueService
 from app.services.storage import get_storage_adapter
 from apps.workers.audio.processor import (
     analyze_audio_quality,
+    enhance_converted_vocal,
+    evaluate_mix_quality,
+    evaluate_vocal_quality,
+    extract_melody_and_tempo,
     extract_waveform_peaks,
+    mix_and_master_song,
     mix_and_normalize_song,
     normalize_audio_to_wav,
     package_stems_zip,
+    prepare_vocal_for_conversion,
     probe_audio,
     safe_temp_workspace,
 )
-from apps.workers.music.ace_step_adapter import ACEStepRemoteAdapter, MockMusicAdapter
+from apps.workers.music.ace_step_adapter import (
+    ACEStepRemoteAdapter,
+    MockMusicAdapter,
+    build_instrumental_prompt,
+)
 from apps.workers.rvc.rvc_adapter import MockRVCAdapter, RVCRemoteAdapter, mix_vocals_and_instrumental
-from apps.workers.separation.demucs_adapter import DemucsRemoteAdapter, MockSeparationAdapter
+from apps.workers.separation.demucs_adapter import (
+    BSRoFormerRemoteAdapter,
+    DemucsRemoteAdapter,
+    MockSeparationAdapter,
+)
 from apps.workers.soulx.soulx_adapter import SoulXRemoteAdapter
 
 
@@ -438,7 +452,10 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             rvc_adapter = SoulXRemoteAdapter(worker_url, worker_secret)
         else:
             rvc_adapter = RVCRemoteAdapter(worker_url, worker_secret)
-        sep_adapter = DemucsRemoteAdapter(worker_url, worker_secret)
+        sep_adapter = BSRoFormerRemoteAdapter(worker_url, worker_secret)
+        music_adapter = ACEStepRemoteAdapter(worker_url, worker_secret)
+        job_settings = dict(job.settings_json or {})
+        recreation_mode = str(job_settings.get("recreation_mode") or "authorized_melody_recreation")
 
         with safe_temp_workspace("fullsong_") as tmp:
             local_src = storage.download_to_path(src_file.storage_key, tmp / src_file.original_filename)
@@ -448,9 +465,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 2: Vocal & Instrumental Separation
-            _record_stage(db, job, "separating_vocals", 28, "Separating vocals and instrumental stems.")
-            sep_res = sep_adapter.separate(normalized_wav, "demucs_htdemucs", "2stems", tmp)
+            # Stage 2: Vocal & Instrumental Separation (BS-RoFormer with Demucs fallback)
+            _record_stage(db, job, "separating_vocals", 24, "Separating vocals and instrumental stems (BS-RoFormer / Demucs).")
+            sep_res = sep_adapter.separate(normalized_wav, "bs_roformer", "2stems", tmp)
 
             def _store_stem(role: str, path: Path, mime: str) -> GeneratedFile:
                 key = f"generated/{job.user_id}/song_conversion/{job.id}/{uuid.uuid4().hex[:8]}_{role}_{path.name}"
@@ -463,7 +480,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     size_bytes=path.stat().st_size,
                     duration_seconds=meta.duration_seconds,
                     waveform_peaks=extract_waveform_peaks(path) if mime.startswith("audio/") else None,
-                    file_role=role,
+                    file_role=role[:32],
                 )
                 db.add(gf)
                 db.flush()
@@ -487,8 +504,17 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 3: Extract Vocal & Reference Features
-            _record_stage(db, job, "extracting_features", 46, "Analyzing vocal pitch contour and reference features.")
+            # Stage 3: Extract Vocal & Melody Features (Pitch, Note Events, Tempo, Key)
+            _record_stage(db, job, "extracting_features", 38, "Analyzing vocal pitch contour, tempo, and reference features.")
+            melody_report = extract_melody_and_tempo(sep_res.vocals_path)
+            melody_summary = {
+                "estimated_bpm": melody_report.estimated_bpm,
+                "estimated_key": melody_report.estimated_key,
+                "voiced_ratio": melody_report.voiced_ratio,
+                "pitch_range_hz": list(melody_report.pitch_range_hz),
+                "note_count": melody_report.note_count,
+                "mode": recreation_mode,
+            }
             ref_local = None
             if job.reference_file_id:
                 ref_rec = db.get(UploadedFile, job.reference_file_id)
@@ -499,17 +525,27 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 4: Singing Voice Conversion
+            # Stage 4: Singing Voice Conversion (SoulX-Singer-SVC / RVC v2)
             _record_stage(
                 db,
                 job,
                 "converting_voice",
-                66,
+                54,
                 f"Applying authorized voice conversion ({voice_model.name}, {job.f0_method}).",
                 {"engine": engine, "engine_mock": settings.AI_MOCK_MODE},
             )
+            vocal_src_quality = analyze_audio_quality(sep_res.vocals_path, is_reference=False)
+            conditioned_vocal_wav = prepare_vocal_for_conversion(
+                sep_res.vocals_path,
+                tmp / "conditioned_vocals.wav",
+                snr_db=vocal_src_quality.snr_db,
+            )
+            conv_kwargs: dict = {}
+            if isinstance(rvc_adapter, SoulXRemoteAdapter):
+                conv_kwargs["n_steps"] = 48 if job_settings.get("conversion_quality", "high") == "high" else 32
+                conv_kwargs["auto_shift"] = job.pitch_shift == 0
             conv_res = rvc_adapter.convert(
-                source_path=sep_res.vocals_path,
+                source_path=conditioned_vocal_wav,
                 model_path=voice_model.model_path,
                 index_path=voice_model.index_path,
                 pitch_shift=job.pitch_shift,
@@ -518,34 +554,151 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 f0_method=job.f0_method,
                 output_dir=tmp,
                 reference_path=ref_local,
+                **conv_kwargs,
             )
-            conv_vocals_gf = _store_stem("converted_vocals", conv_res.output_path, conv_res.mime_type)
+            enhanced_vocal_wav = enhance_converted_vocal(
+                conv_res.output_path,
+                tmp / "enhanced_converted_vocals.wav",
+            )
+            enhanced_vocal_mp3 = enhance_converted_vocal(
+                conv_res.output_path,
+                tmp / "enhanced_converted_vocals_preview.wav",
+                tmp / "enhanced_converted_vocals.mp3",
+            )
+            conv_res.output_path = enhanced_vocal_wav
+            vocal_quality_report = evaluate_vocal_quality(sep_res.vocals_path, enhanced_vocal_wav)
+            job_settings["vocal_quality_report"] = {
+                "original_rms_db": vocal_quality_report.original_rms_db,
+                "converted_rms_db": vocal_quality_report.converted_rms_db,
+                "original_dynamic_range_db": vocal_quality_report.original_dynamic_range_db,
+                "converted_dynamic_range_db": vocal_quality_report.converted_dynamic_range_db,
+                "converted_lufs": vocal_quality_report.converted_lufs,
+                "converted_true_peak_db": vocal_quality_report.converted_true_peak_db,
+                "clipping_ratio": vocal_quality_report.clipping_ratio,
+                "f0_voiced_continuity": vocal_quality_report.f0_voiced_continuity,
+                "pitch_stability_cents": vocal_quality_report.pitch_stability_cents,
+                "vibrato_detected_orig": vocal_quality_report.vibrato_detected_orig,
+                "vibrato_preserved": vocal_quality_report.vibrato_preserved,
+                "spectral_flux_spike_ratio": vocal_quality_report.spectral_flux_spike_ratio,
+                "passed": vocal_quality_report.passed,
+            }
+            conv_vocals_gf = _store_stem("converted_vocals", enhanced_vocal_mp3, "audio/mpeg")
             job.converted_vocals_file_id = conv_vocals_gf.id
             db.commit()
 
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 5: Mix & Normalize Converted Vocals with Original Instrumental
-            _record_stage(db, job, "mixing_audio", 82, "Aligning converted vocals with original instrumental and normalizing.")
+            # Stage 5: New Instrumental Generation & Arrangement Transformation (ACE-Step text-only conditioning)
+            generated_inst_path: Path | None = None
+            generated_inst_gf: GeneratedFile | None = None
+            inst_engine_used = "original_instrumental"
+            if recreation_mode in ("authorized_melody_recreation", "original_composition"):
+                _record_stage(
+                    db,
+                    job,
+                    "generating_instrumental",
+                    70,
+                    "Generating new original instrumental arrangement via ACE-Step (no original audio conditioning).",
+                    {"recreation_mode": recreation_mode},
+                )
+                target_bpm = float(job_settings.get("bpm") or melody_report.estimated_bpm or 110)
+                inst_prompt = build_instrumental_prompt(
+                    genre=str(job_settings.get("genre") or "Pop"),
+                    mood=str(job_settings.get("mood") or "Uplifting"),
+                    bpm=target_bpm,
+                    instruments=job_settings.get("instruments") or [],
+                    arrangement=job_settings.get("arrangement") or {},
+                    recreation_mode=recreation_mode,
+                    melody_summary=melody_summary if recreation_mode == "authorized_melody_recreation" else None,
+                )
+                inst_res = music_adapter.generate(
+                    prompt=inst_prompt,
+                    negative_prompt="vocals, singing, voice, speech, acapella, original recording",
+                    duration_seconds=max(5, int(round(meta.duration_seconds))),
+                    settings_json={
+                        "bpm": target_bpm,
+                        "genre": job_settings.get("genre", "Pop"),
+                        "mood": job_settings.get("mood", "Uplifting"),
+                        "instruments": job_settings.get("instruments") or [],
+                        "arrangement": job_settings.get("arrangement") or {},
+                        "recreation_mode": recreation_mode,
+                    },
+                    output_dir=tmp,
+                )
+                generated_inst_path = inst_res.output_path
+                inst_engine_used = inst_res.engine_used
+                generated_inst_gf = _store_stem("generated_instrumental", generated_inst_path, inst_res.mime_type)
+                job_settings["generated_instrumental_file_id"] = str(generated_inst_gf.id)
+                db.commit()
+
+            if queue.is_cancelled(job_id):
+                return {"status": "cancelled"}
+
+            # Stage 6: Mixing & Mastering (FFmpeg + pyloudnorm + optional authorized Matchering)
+            _record_stage(db, job, "mixing_audio", 84, "Synchronizing vocals with instrumental and mastering (FFmpeg + pyloudnorm).")
+            mix_instrumental = generated_inst_path if generated_inst_path is not None else sep_res.instrumental_path
+            mixed_wav = tmp / f"mixed_{Path(src_file.original_filename).stem}.wav"
             mixed_mp3 = tmp / f"mixed_{Path(src_file.original_filename).stem}.mp3"
-            mix_and_normalize_song(conv_res.output_path, sep_res.instrumental_path, mixed_mp3)
+
+            ref_master_path: Path | None = None
+            if job_settings.get("reference_master_rights_confirmed") and job_settings.get("reference_master_file_id"):
+                ref_m_rec = db.get(UploadedFile, uuid.UUID(str(job_settings["reference_master_file_id"])))
+                if ref_m_rec:
+                    ref_master_path = storage.download_to_path(ref_m_rec.storage_key, tmp / f"ref_master_{ref_m_rec.original_filename}")
+
+            master_report = mix_and_master_song(
+                conv_res.output_path,
+                mix_instrumental,
+                mixed_wav,
+                mixed_mp3,
+                genre=str(job_settings.get("genre") or ""),
+                reference_master_path=ref_master_path,
+            )
+            mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
             final_mix_gf = _store_stem("final_mix", mixed_mp3, "audio/mpeg")
+            final_mix_wav_gf = _store_stem("final_mix_wav", mixed_wav, "audio/wav")
             job.output_file_id = final_mix_gf.id
+            job_settings["final_mix_wav_file_id"] = str(final_mix_wav_gf.id)
+            job_settings["melody_analysis"] = melody_summary
+            job_settings["mastering_report"] = {
+                "engine_used": master_report.engine_used,
+                "input_lufs": master_report.input_lufs,
+                "target_lufs": master_report.target_lufs,
+                "output_lufs": master_report.output_lufs,
+                "true_peak_db": master_report.true_peak_db,
+                "crest_factor_db": master_report.crest_factor_db,
+                "sample_rate": master_report.sample_rate,
+                "bit_depth": master_report.bit_depth,
+                "matchering_applied": master_report.matchering_applied,
+                "stereo_correlation": mix_quality.stereo_correlation,
+                "mono_retention_ratio": mix_quality.mono_retention_ratio,
+            }
+            job_settings["provenance"] = {
+                "separation_engine": sep_res.engine_used,
+                "voice_conversion_engine": conv_res.engine_used,
+                "voice_model_slug": voice_model.slug,
+                "instrumental_engine": inst_engine_used,
+                "mastering_engine": master_report.engine_used,
+                "recreation_mode": recreation_mode,
+                "original_instrumental_conditioned": False,
+            }
+            job.settings_json = job_settings
             db.commit()
 
-            # Stage 6: Finalize & Package Stems ZIP
-            _record_stage(db, job, "finalizing", 94, "Packaging stems archive and saving to your library.")
+            # Stage 7: Finalize & Package Stems ZIP (WAV + MP3 + Stems)
+            _record_stage(db, job, "finalizing", 94, "Packaging WAV/MP3 stems archive and saving to your library.")
             zip_path = tmp / f"stems_{Path(src_file.original_filename).stem}.zip"
-            package_stems_zip(
-                {
-                    "final_mixed_song.mp3": mixed_mp3,
-                    "converted_vocals.mp3": conv_res.output_path,
-                    "original_vocals.mp3": sep_res.vocals_path,
-                    "original_instrumental.mp3": sep_res.instrumental_path,
-                },
-                zip_path,
-            )
+            zip_entries = {
+                "final_mixed_song.mp3": mixed_mp3,
+                "final_mixed_song.wav": mixed_wav,
+                "converted_vocals.mp3": conv_res.output_path,
+                "original_vocals.mp3": sep_res.vocals_path,
+                "original_instrumental.mp3": sep_res.instrumental_path,
+            }
+            if generated_inst_path is not None:
+                zip_entries["generated_instrumental.mp3"] = generated_inst_path
+            package_stems_zip(zip_entries, zip_path)
             stems_zip_gf = _store_stem("stems_zip", zip_path, "application/zip")
             job.stems_zip_file_id = stems_zip_gf.id
 
@@ -554,6 +707,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 primary_audio_id = conv_vocals_gf.id
             elif job.output_mode == "original_instrumental":
                 primary_audio_id = orig_inst_gf.id
+            elif job.output_mode == "generated_instrumental" and generated_inst_gf is not None:
+                primary_audio_id = generated_inst_gf.id
 
             db.add(
                 Song(

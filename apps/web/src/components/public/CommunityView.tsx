@@ -85,7 +85,7 @@ export function CommunityView() {
       <section className="section-enter pt-6 pb-10 sm:pt-10 sm:pb-14 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <Users className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Users className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? "សហគមន៍ MusicKH AI" : "MusicKH AI Community"}</span>
           </div>
 
@@ -124,12 +124,12 @@ export function CommunityView() {
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Megaphone className="h-4 w-4 text-[#EC168C]" />
+            <Megaphone className="h-4 w-4 text-[#B026FF]" />
             <h2 className="text-lg font-bold text-[var(--text-primary)]">
               {isKm ? "សេចក្តីប្រកាស និងព័ត៌មានថ្មីៗពីក្រុមការងារ" : "Official Announcements & Releases"}
             </h2>
           </div>
-          <Link href="/documentation" className="text-xs font-semibold text-[#EC168C] hover:underline">
+          <Link href="/documentation" className="text-xs font-semibold text-[#B026FF] hover:underline">
             {isKm ? "ឯកសារណែនាំ →" : "Docs →"}
           </Link>
         </div>
@@ -139,7 +139,7 @@ export function CommunityView() {
             {announcements.map((item) => (
               <article key={item.id} className="studio-panel flex h-full flex-col rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider">
-                  <span className="rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-2.5 py-0.5 text-[#EC168C]">
+                  <span className="rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-2.5 py-0.5 text-[#B026FF]">
                     {item.category}
                   </span>
                   {item.created_at && (
@@ -174,7 +174,7 @@ export function CommunityView() {
             const Icon = g.icon;
             return (
               <div key={g.title} className="studio-panel flex items-start gap-4 rounded-xl p-5">
-                <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
+                <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div className="space-y-1">
@@ -209,7 +209,7 @@ export function CommunityView() {
             href="mailto:support@rithratana.com"
             className="btn-secondary inline-flex min-h-10 items-center gap-2 rounded-xl px-5 text-xs font-semibold"
           >
-            <Mail className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Mail className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>support@rithratana.com</span>
           </a>
         </div>

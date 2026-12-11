@@ -1133,7 +1133,7 @@ def list_settings(admin: User = Depends(require_super_admin), db: Session = Depe
     pay_rt = resolve_integration_runtime(db, "payment_gateway")
     return {
         "integrations": [
-            {"name": "PostgreSQL / Neon", "configured": bool(settings.DATABASE_URL), "mode": "production" if "neon" in settings.DATABASE_URL.lower() else "local_or_custom"},
+            {"name": "PostgreSQL / Neon", "configured": bool(settings.PYTHON_DATABASE_URL), "mode": "production" if "neon" in settings.PYTHON_DATABASE_URL.lower() else "local_or_custom"},
             {"name": "Cloudflare R2 Storage", "configured": bool(r2_rt["configured"]), "mode": "r2" if r2_rt["configured"] else settings.STORAGE_BACKEND},
             {"name": "RunPod GPU Worker", "configured": bool(runpod_rt["configured"] or (settings.RUNPOD_API_KEY and worker_url and "localhost" not in worker_url and "127.0.0.1" not in worker_url)), "mode": runpod_rt["source"] if runpod_rt["configured"] else settings.ai_execution_mode},
             {"name": "Redis Queue", "configured": bool(settings.REDIS_URL), "mode": "redis"},

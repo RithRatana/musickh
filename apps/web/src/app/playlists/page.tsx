@@ -13,9 +13,9 @@ export default function PlaylistsPage() {
   return (
     <AppShell>
       <div className="max-w-3xl mx-auto py-12 px-4">
-        <div className="rounded-xl border border-[#2B2B36] bg-[#14141A] p-8 text-center space-y-4">
-          <div className="mx-auto h-12 w-12 rounded-xl bg-[#EC168C]/15 border border-[#EC168C]/30 flex items-center justify-center">
-            <ListMusic className="h-6 w-6 text-[#F472B6]" />
+        <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-8 text-center space-y-4">
+          <div className="mx-auto h-12 w-12 rounded-xl bg-[#B026FF]/15 border border-[#B026FF]/30 flex items-center justify-center">
+            <ListMusic className="h-6 w-6 text-[#D896FF]" />
           </div>
           <h1 className="text-xl font-bold text-[#FAFAFA]">
             {isKm ? "បញ្ជីចាក់របស់ខ្ញុំ" : "My Playlists"}
@@ -28,7 +28,7 @@ export default function PlaylistsPage() {
           <div className="pt-2 flex items-center justify-center gap-3">
             <Link
               href="/library"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#EC168C] hover:bg-[#D90B78] px-4 py-2 text-xs font-semibold text-white transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#B026FF] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-white transition"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {isKm ? "ទៅកាន់បទចម្រៀងទាំងអស់" : "Browse All Songs"}

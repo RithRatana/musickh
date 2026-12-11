@@ -73,7 +73,7 @@ function isLocalHost(hostname: string): boolean {
  */
 export function getProductionSiteUrl(): URL | undefined {
   const configuredUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.FRONTEND_URL;
-  if (!configuredUrl) return undefined;
+  if (!configuredUrl) return new URL("https://app.musickh.com");
 
   try {
     const url = new URL(configuredUrl);
@@ -215,8 +215,8 @@ export function resolveSafeStudioCallback(rawCallbackUrl?: string | null): strin
 /**
  * Resolves the Admin Console destination URL.
  */
-export function getAdminDestination(path = "/admin"): string {
-  const safePath = path.startsWith("/") && !path.startsWith("//") ? path : "/admin";
+export function getAdminDestination(path = "/dashboard"): string {
+  const safePath = path.startsWith("/") && !path.startsWith("//") ? path : "/dashboard";
   if (typeof window === "undefined") return safePath;
   const host = window.location.hostname.toLowerCase();
   const port = window.location.port ? `:${window.location.port}` : "";

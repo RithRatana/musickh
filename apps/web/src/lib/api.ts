@@ -19,7 +19,7 @@ export async function adminApiFetch<T = any>(path: string, options: RequestInit 
     const csrf = document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith("kh_admin_csrf="))?.slice("kh_admin_csrf=".length);
     if (csrf) headers.set("X-CSRF-Token", decodeURIComponent(csrf));
   }
-  const response = await fetch(`${ADMIN_JAVA_API_BASE.replace(/\/$/, "")}${path}`, {
+  const response = await fetch(`${getApiBase()}${path}`, {
     ...options,
     headers,
     credentials: "include",
@@ -86,8 +86,21 @@ function localizeApiError(raw: string, status: number, locale: "en" | "km"): str
   if (lower.includes("invalid or expired session") || lower.includes("session expired") || lower.includes("revoked")) {
     return "សម័យចូលប្រើប្រាស់របស់អ្នកបានផុតកំណត់ ឬត្រូវបានដកហូត។ សូមចូលគណនីម្តងទៀត។";
   }
-  if (lower.includes("invalid credentials") || lower.includes("incorrect email or password")) {
+  if (
+    lower.includes("invalid credentials") ||
+    lower.includes("incorrect email or password") ||
+    lower.includes("invalid email or password")
+  ) {
     return "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។";
+  }
+  if (lower.includes("pending administrator approval")) {
+    return "គណនីរបស់អ្នកកំពុងរង់ចាំការអនុម័តពីអ្នកគ្រប់គ្រង។";
+  }
+  if (lower.includes("registration was rejected")) {
+    return "ការចុះឈ្មោះគណនីរបស់អ្នកត្រូវបានបដិសេធ។ សូមទាក់ទងផ្នែកជំនួយ។";
+  }
+  if (lower.includes("suspended") || lower.includes("disabled")) {
+    return "គណនីរបស់អ្នកត្រូវបានផ្អាក ឬបិទដំណើរការ។ សូមទាក់ទងផ្នែកជំនួយ។";
   }
   if (lower.includes("csrf")) return "សំណើសុវត្ថិភាព (CSRF) មិនត្រឹមត្រូវទេ។ សូមផ្ទុកទំព័រឡើងវិញ។";
   if (lower.includes("insufficient credits")) return "ក្រេឌីតរបស់អ្នកមិនគ្រប់គ្រាន់ទេ។";
@@ -131,8 +144,19 @@ export async function apiFetch<T = any>(
     headers.set("Accept-Language", locale);
   }
   const method = (options.method || "GET").toUpperCase();
-  if (method !== "GET" && method !== "HEAD" && csrfTokenCache) {
-    headers.set("X-CSRF-Token", csrfTokenCache);
+  if (method !== "GET" && method !== "HEAD") {
+    let csrfToSend = csrfTokenCache;
+    if (!csrfToSend && path.startsWith("/admin/") && typeof document !== "undefined") {
+      const adminCsrf = document.cookie
+        .split(";")
+        .map((item) => item.trim())
+        .find((item) => item.startsWith("kh_admin_csrf="))
+        ?.slice("kh_admin_csrf=".length);
+      if (adminCsrf) csrfToSend = decodeURIComponent(adminCsrf);
+    }
+    if (csrfToSend) {
+      headers.set("X-CSRF-Token", csrfToSend);
+    }
   }
 
   const controller = new AbortController();
@@ -158,6 +182,11 @@ export async function apiFetch<T = any>(
     throw err;
   } finally {
     clearTimeout(timeoutId);
+  }
+
+  const responseCsrf = res.headers.get("x-csrf-token");
+  if (responseCsrf) {
+    setCsrfToken(responseCsrf);
   }
 
   // A long-lived Admin tab can retain a CSRF token for a session that has since
