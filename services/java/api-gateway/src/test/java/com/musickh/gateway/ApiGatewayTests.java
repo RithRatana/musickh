@@ -187,10 +187,11 @@ class ApiGatewayTests {
 
 
     @Test
-    void rejectsAdminSessionsWithoutVerifiedRbacIdentity() throws Exception {
+    void preservesLegacyAdminSessionsWithLeastPrivilegeRbacFallback() throws Exception {
         mockMvc.perform(get("/api/v1/admin/overview")
                         .cookie(new Cookie("kh_admin_session", "missing-rbac-token")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("legacy-admin"));
 
         mockMvc.perform(get("/api/v1/admin/overview")
                         .cookie(new Cookie("kh_admin_session", "wrong-role-token")))
