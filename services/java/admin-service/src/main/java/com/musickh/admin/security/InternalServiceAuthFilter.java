@@ -24,9 +24,12 @@ public class InternalServiceAuthFilter extends OncePerRequestFilter {
     private final String expectedToken;
 
     public InternalServiceAuthFilter(
-            @Value("${musickh.security.internal-service-token:}") String expectedToken
+            @Value("${musickh.security.internal-service-token}") String expectedToken
     ) {
-        this.expectedToken = expectedToken == null ? "" : expectedToken.trim();
+        if (expectedToken == null || expectedToken.isBlank()) {
+            throw new IllegalStateException("INTERNAL_SERVICE_TOKEN must be configured for admin-service");
+        }
+        this.expectedToken = expectedToken.trim();
     }
 
     @Override
@@ -36,7 +39,7 @@ public class InternalServiceAuthFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         String provided = request.getHeader(TOKEN_HEADER);
-        if (!expectedToken.isEmpty() && provided != null && MessageDigest.isEqual(
+        if (provided != null && MessageDigest.isEqual(
                 expectedToken.getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8)
         )) {
