@@ -4,8 +4,8 @@
   min-height: 100vh;
   flex-direction: column;
   overflow-x: clip;
-  background: var(--bg-canvas, #fff);
-  color: var(--text-primary, #171717);
+  background: #fff;
+  color: #171717;
 }
 
 .main {
@@ -20,7 +20,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
-  color: var(--text-secondary, #737373);
+  color: #737373;
   font-size: 0.75rem;
   line-height: 1rem;
 }
@@ -32,18 +32,18 @@
 }
 
 .breadcrumbLink:hover {
-  color: var(--text-primary, #171717);
+  color: #171717;
 }
 
 .breadcrumbSeparator {
   width: 0.875rem;
   height: 0.875rem;
   flex: none;
-  color: var(--text-subtle, #a1a1aa);
+  color: #a1a1aa;
 }
 
 .breadcrumbCurrent {
-  color: var(--accent-pink, #ec168c);
+  color: #ec168c;
   font-weight: 600;
 }
 
