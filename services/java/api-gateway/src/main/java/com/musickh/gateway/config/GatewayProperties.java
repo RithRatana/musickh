@@ -22,6 +22,7 @@ public class GatewayProperties {
     private int adminReadLimitPerMin = 600;
     private int generalLimitPerMin = 120;
     private String internalServiceToken = "";
+    private String adminGatewayInternalToken = "";
     // Explicit opt-in route-by-route Strangler-Fig overrides: prefix -> target base URL
     private Map<String, String> routeOverrides = new LinkedHashMap<>();
 
@@ -47,6 +48,8 @@ public class GatewayProperties {
     public void setGeneralLimitPerMin(int generalLimitPerMin) { this.generalLimitPerMin = generalLimitPerMin; }
     public String getInternalServiceToken() { return internalServiceToken; }
     public void setInternalServiceToken(String internalServiceToken) { this.internalServiceToken = internalServiceToken; }
+    public String getAdminGatewayInternalToken() { return adminGatewayInternalToken; }
+    public void setAdminGatewayInternalToken(String adminGatewayInternalToken) { this.adminGatewayInternalToken = adminGatewayInternalToken; }
     public Map<String, String> getRouteOverrides() { return routeOverrides; }
     public void setRouteOverrides(Map<String, String> routeOverrides) { this.routeOverrides = routeOverrides; }
 
