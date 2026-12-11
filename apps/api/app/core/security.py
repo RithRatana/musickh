@@ -223,20 +223,55 @@ def validate_upload_file(
     ext = Path(safe_name).suffix.lower()
     magic = detect_magic_mime(data[:32])
 
+    normalized_type = (content_type or "").lower().strip()
+    generic_type = normalized_type in ("", "application/octet-stream")
+
     if kind == "audio":
         if ext not in ALLOWED_AUDIO_EXTENSIONS:
             raise ValueError(f"Unsupported audio file extension: {ext}")
-        if content_type and content_type.lower() not in ALLOWED_AUDIO_MIME_TYPES and content_type != "application/octet-stream":
+        if not generic_type and normalized_type not in ALLOWED_AUDIO_MIME_TYPES:
             raise ValueError(f"Unsupported audio MIME type: {content_type}")
-        if magic and not magic.startswith("audio/"):
-            raise ValueError("File content signature does not match an audio format.")
+        expected_magic = {
+            ".mp3": {"audio/mpeg"},
+            ".wav": {"audio/wav"},
+            ".flac": {"audio/flac"},
+            ".ogg": {"audio/ogg"},
+            ".m4a": {"audio/mp4"},
+            ".aac": {"audio/mpeg"},
+        }
+        if magic not in expected_magic[ext]:
+            raise ValueError("File content signature does not match the declared audio format.")
+        if not generic_type:
+            compatible_types = {
+                "audio/mpeg": {"audio/mpeg", "audio/mp3", "audio/aac"},
+                "audio/wav": {"audio/wav", "audio/x-wav", "audio/wave"},
+                "audio/flac": {"audio/flac"},
+                "audio/ogg": {"audio/ogg"},
+                "audio/mp4": {"audio/mp4", "audio/x-m4a"},
+            }
+            if normalized_type not in compatible_types.get(magic, set()):
+                raise ValueError("Declared audio MIME type does not match the file signature.")
     elif kind == "image":
         if ext not in ALLOWED_IMAGE_EXTENSIONS:
             raise ValueError(f"Unsupported image file extension: {ext}")
-        if content_type and content_type.lower() not in ALLOWED_IMAGE_MIME_TYPES and content_type != "application/octet-stream":
+        if not generic_type and normalized_type not in ALLOWED_IMAGE_MIME_TYPES:
             raise ValueError(f"Unsupported image MIME type: {content_type}")
-        if magic and not magic.startswith("image/"):
-            raise ValueError("File content signature does not match an image format.")
+        expected_magic = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".webp": "image/webp",
+        }
+        if magic != expected_magic[ext]:
+            raise ValueError("File content signature does not match the declared image format.")
+        if not generic_type:
+            compatible_types = {
+                "image/png": {"image/png"},
+                "image/jpeg": {"image/jpeg"},
+                "image/webp": {"image/webp"},
+            }
+            if normalized_type not in compatible_types[magic]:
+                raise ValueError("Declared image MIME type does not match the file signature.")
     else:
         raise ValueError(f"Unknown upload kind: {kind}")
 

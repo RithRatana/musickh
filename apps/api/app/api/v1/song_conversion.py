@@ -46,6 +46,51 @@ from apps.workers.audio.processor import (
 
 router = APIRouter(prefix="/song-conversion", tags=["Full-Song Voice Conversion"])
 
+async def _read_upload_limited(file: UploadFile, max_bytes: int) -> bytes:
+    """Read uploads in bounded chunks, rejecting oversized content before buffering it all."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(min(1024 * 1024, max_bytes - total + 1))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _enqueue_committed_conversion(db: Session, job: ConversionJob, idempotency_key: str, refund_reason: str) -> dict:
+    """Make the job visible in PostgreSQL before RQ can start processing it."""
+    db.commit()
+    result = JobQueueService().enqueue_job(
+        "rvc",
+        "apps.workers.worker_runner.run_full_song_conversion_job",
+        str(job.id),
+        {"job_id": str(job.id), "user_id": str(job.user_id)},
+        idempotency_key,
+    )
+    if not result.get("enqueued") and not result.get("duplicate"):
+        db.refresh(job)
+        job.status = "failed"
+        job.stage = "failed"
+        job.error_message = "Queue dispatch failed; inspect server-side queue diagnostics."
+        job.completed_at = datetime.now(timezone.utc)
+        refund_or_grant_credits(
+            db, job.user_id, job.credits_cost, "job_refund", refund_reason, str(job.id)
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Job queue is temporarily unavailable. Credits have been refunded.",
+        )
+    return result
+
+
 DEFAULT_MODEL_CAPABILITIES: Dict[str, Any] = {
     "pitch_shift": True,
     "f0_methods": ["rmvpe", "crepe", "harvest"],
@@ -430,14 +475,9 @@ def create_full_song_conversion_job(
         )
     )
 
-    q_res = JobQueueService().enqueue_job(
-        "rvc",
-        "apps.workers.worker_runner.run_full_song_conversion_job",
-        str(job.id),
-        {"job_id": str(job.id), "user_id": str(user.id)},
-        idem_key,
+    q_res = _enqueue_committed_conversion(
+        db, job, idem_key, "Refund for full-song conversion dispatch failure"
     )
-    db.commit()
     return {
         "job_id": str(job.id),
         "status": job.status,
@@ -542,14 +582,9 @@ def retry_song_conversion_job(
             metadata_json={"retry_count": job.retry_count},
         )
     )
-    q_res = JobQueueService().enqueue_job(
-        "rvc",
-        "apps.workers.worker_runner.run_full_song_conversion_job",
-        str(job.id),
-        {"job_id": str(job.id), "user_id": str(user.id)},
-        retry_idem,
+    q_res = _enqueue_committed_conversion(
+        db, job, retry_idem, "Refund for full-song conversion retry dispatch failure"
     )
-    db.commit()
     return {"job_id": str(job.id), "status": job.status, "retry_count": job.retry_count, "queue": q_res}
 
 

@@ -5,6 +5,9 @@ Redis + RQ Job Queue Service with:
 - Job cancellation
 - Dead-letter / failure tracking
 - Idempotency key deduplication
+
+In-memory queueing is strictly a development/test facility. Production never
+reports a job as accepted unless Redis/RQ actually accepted it.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ class JobQueueService:
         self.redis_url = redis_url or cfg.REDIS_URL
         self.default_timeout = cfg.JOB_TIMEOUT_SECONDS
         self.max_retries = cfg.MAX_JOB_RETRIES
+        self.allow_memory_fallback = bool(cfg.ALLOW_IN_MEMORY_FALLBACK and not cfg.is_production)
         self._memory_queue: list[Dict[str, Any]] = []
         self._memory_cancelled: set[str] = set()
         self._memory_dlq: list[Dict[str, Any]] = []
@@ -55,10 +59,11 @@ class JobQueueService:
     ) -> Dict[str, Any]:
         if self._redis is not None and self._rq_redis is not None:
             idem_redis_key = f"khmusic:idem:{idempotency_key}"
-            existing = self._redis.get(idem_redis_key)
-            if existing:
-                return {"enqueued": False, "duplicate": True, "rq_job_id": existing}
             try:
+                existing = self._redis.get(idem_redis_key)
+                if existing:
+                    return {"enqueued": False, "duplicate": True, "rq_job_id": existing}
+
                 from rq import Queue, Retry
 
                 q = Queue(name=queue_name, connection=self._rq_redis)
@@ -72,12 +77,29 @@ class JobQueueService:
                     result_ttl=86400,
                     failure_ttl=604800,
                 )
-                self._redis.setex(idem_redis_key, 86400, rq_job.id)
+                # RQ acceptance is authoritative. A marker write failure must not
+                # falsely report a failed enqueue after the worker can already run.
+                try:
+                    self._redis.setex(idem_redis_key, 86400, rq_job.id)
+                except Exception as marker_exc:
+                    return {
+                        "enqueued": True,
+                        "duplicate": False,
+                        "rq_job_id": rq_job.id,
+                        "warning": "Job accepted by RQ but idempotency marker could not be stored.",
+                    }
                 return {"enqueued": True, "duplicate": False, "rq_job_id": rq_job.id}
             except Exception as exc:
                 return {"enqueued": False, "duplicate": False, "error": str(exc)}
 
-        # In-memory fallback (for unit tests without Redis)
+        if not self.allow_memory_fallback:
+            return {
+                "enqueued": False,
+                "duplicate": False,
+                "error": "Redis/RQ queue is unavailable; job was not accepted.",
+            }
+
+        # In-memory fallback is intentionally limited to development and tests.
         for item in self._memory_queue:
             if item["idempotency_key"] == idempotency_key:
                 return {"enqueued": False, "duplicate": True, "rq_job_id": item["rq_job_id"]}

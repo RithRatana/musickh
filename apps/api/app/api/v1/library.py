@@ -23,6 +23,24 @@ from app.services.control_plane import enforce_studio_tool_policy
 
 router = APIRouter(prefix="/library", tags=["Library"])
 
+async def _read_upload_limited(file: UploadFile, max_bytes: int) -> bytes:
+    """Read an upload in bounded chunks and stop as soon as the configured limit is exceeded."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(min(1024 * 1024, max_bytes - total + 1))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 
 @router.get("/voice-models")
 def list_voice_models(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -197,7 +215,7 @@ async def upload_file(
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    data = await file.read()
+    data = await _read_upload_limited(file, settings.max_upload_bytes)
     try:
         safe_name = validate_upload_file(
             filename=file.filename or "upload",
@@ -312,7 +330,7 @@ async def convert_audio_file(
         raise HTTPException(status_code=400, detail="Invalid sample rate.")
 
     settings = get_settings()
-    data = await file.read()
+    data = await _read_upload_limited(file, settings.max_upload_bytes)
     try:
         safe_name = validate_upload_file(
             filename=file.filename or "audio.wav",
