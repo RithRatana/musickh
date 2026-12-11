@@ -5,9 +5,11 @@ spring:
   application:
     name: admin-service
   datasource:
-    url: ${JAVA_DATABASE_JDBC_URL:${DATABASE_URL}}
-    username: ${JAVA_DATABASE_USERNAME:${DATABASE_USERNAME}}
-    password: ${JAVA_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
+    # Deliberately no DATABASE_URL fallback: Admin must never connect to the Customer DB.
+    # Missing Admin-only credentials fail startup rather than silently crossing databases.
+    url: ${JAVA_DATABASE_JDBC_URL}
+    username: ${JAVA_DATABASE_USERNAME}
+    password: ${JAVA_DATABASE_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:5}
       minimum-idle: 1
