@@ -14,7 +14,7 @@ from sqlalchemy import or_, select
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models.all_models import (
-    ConversionJob, CreditTransaction, GenerationJob, OutboxEvent, SeparationJob,
+    ConversionJob, GenerationJob, OutboxEvent, SeparationJob,
 )
 from app.services.credits import refund_or_grant_credits
 from app.services.queue import JobQueueService
