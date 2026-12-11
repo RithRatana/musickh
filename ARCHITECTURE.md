@@ -12,7 +12,7 @@ MusicKH AI is structured into **three clearly separated layers** backed by an ex
 | Layer | Technology | Location | Primary Responsibility |
 |---|---|---|---|
 | **Frontend** | Next.js 16 + React 19 + TypeScript | `apps/web/` | Public site, Auth UI, User Dashboard, Music Studio (10 official tools), Music Library, 118-page Admin Console, i18n, responsive UI |
-| **Main Business Backend** | Java 25+ + Spring Boot + JPA/Hibernate + Flyway | `services/java/` | 11 independently deployable domain microservices (Gateway, Auth, User, Admin, Subscription, Payment, Credit, Music, AI Orchestrator, Notification, Analytics) |
+| **Main Business Backend** | Java 21+ + Spring Boot + JPA/Hibernate + Flyway | `services/java/` | 11 independently deployable domain microservices (Gateway, Auth, User, Admin, Subscription, Payment, Credit, Music, AI Orchestrator, Notification, Analytics) |
 | **AI Inference Backend** | Python 3.11+ + FastAPI | `services/python/` | 6 independent AI & audio processing services (AI Orchestrator, Music Generation, Vocal Separation, Voice Conversion, Audio Enhancement, Audio Processing) |
 | **Shared Packages & Contracts** | TypeScript + OpenAPI 3.1 + AsyncAPI 3.0 | `packages/`, `contracts/` | Acyclic shared types, schemas, API contracts, and versioned async event contracts |
 | **Data & Messaging** | Customer Neon PostgreSQL + dedicated Admin PostgreSQL/Redis + RabbitMQ + S3/R2 | `infrastructure/` | Persistent relational storage (zero resets), isolated Admin state, async job queues with retry/DLQ, and audio/media object storage |
