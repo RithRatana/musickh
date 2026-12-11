@@ -86,7 +86,7 @@ class JobQueueService:
                         "enqueued": True,
                         "duplicate": False,
                         "rq_job_id": rq_job.id,
-                        "warning": f"Job accepted by RQ but idempotency marker could not be stored: {marker_exc}",
+                        "warning": "Job accepted by RQ but idempotency marker could not be stored.",
                     }
                 return {"enqueued": True, "duplicate": False, "rq_job_id": rq_job.id}
             except Exception as exc:
