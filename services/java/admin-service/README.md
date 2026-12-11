@@ -53,3 +53,9 @@ all of the following are resolved:
    branch cloned from the dedicated Admin project.
 
 No persistent Neon database has been modified by this Phase B change.
+
+**Dependency:** the dedicated Gateway token in
+`infrastructure/deployment/.env.admin-service.example` is consumed by Phase A
+PR #5. Do not roll out the Admin Service environment until Phase A's gateway
+trust-boundary changes and this Phase B database isolation change have both
+been reviewed and integrated.
