@@ -55,6 +55,8 @@ class ProjectUpdateRequest(BaseModel):
 
 class MusicGenerateRequest(BaseModel):
     prompt: str = Field(min_length=3, max_length=2000)
+    lyrics: Optional[str] = Field(default=None, max_length=8000)
+    vocal_language: str = Field(default="km", min_length=2, max_length=12)
     negative_prompt: Optional[str] = Field(default=None, max_length=1000)
     duration_seconds: int = Field(default=30, ge=10, le=300)
     project_id: Optional[UUID] = None
