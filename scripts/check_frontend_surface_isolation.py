@@ -52,7 +52,7 @@ def check() -> list[str]:
             target = imported_surface(specifier)
             if not target:
                 continue
-            forbidden = target != owner and (owner == "shared" or target == "shared" or target != owner)
+            forbidden = (owner == "shared" and target != "shared") or (owner != "shared" and target not in {owner, "shared"})
             if forbidden:
                 errors.append(
                     f"[{source.relative_to(ROOT)}] {owner} surface cannot import "
