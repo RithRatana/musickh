@@ -13,9 +13,9 @@ import time
 import wave
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 import numpy as np
@@ -135,9 +135,22 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         # ACE-Step origin and the documented audio endpoint.
         if parsed.path != "/v1/audio" or not parsed.query:
             raise RuntimeError("ACE-Step returned an invalid audio download location.")
-        if not any(part.startswith("path=") for part in parsed.query.split("&")):
-            raise RuntimeError("ACE-Step audio location is missing its path parameter.")
-        return f"/v1/audio?{parsed.query}"
+        try:
+            query = parse_qs(parsed.query, strict_parsing=True)
+        except ValueError as exc:
+            raise RuntimeError("ACE-Step returned a malformed audio download query.") from exc
+        paths = query.get("path") or []
+        if set(query) != {"path"} or len(paths) != 1:
+            raise RuntimeError("ACE-Step audio location must contain exactly one path parameter.")
+        audio_path = paths[0]
+        safe_path = PurePosixPath(audio_path)
+        if (
+            not audio_path.startswith("/")
+            or ".." in safe_path.parts
+            or safe_path.suffix.lower() != ".mp3"
+        ):
+            raise RuntimeError("ACE-Step returned an unsafe or unsupported audio file path.")
+        return f"/v1/audio?{urlencode({'path': audio_path})}"
 
     def generate(
         self,
