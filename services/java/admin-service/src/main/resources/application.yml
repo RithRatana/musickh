@@ -27,7 +27,7 @@ spring:
 
 musickh:
   security:
-    internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+    admin-gateway-token: ${ADMIN_GATEWAY_INTERNAL_TOKEN:}
 
 management:
   endpoints:
