@@ -56,6 +56,22 @@ def test_music_inference_accepts_configured_ace_step_service(monkeypatch):
     assert jobs._enforce_music_inference_ready() == "remote_ace_step"
 
 
+def test_music_inference_rejects_insecure_production_endpoint(monkeypatch):
+    settings = Settings(
+        APP_ENV="production",
+        AI_MOCK_MODE=False,
+        ACE_STEP_API_URL="http://music-gpu.internal:8001",
+        ACE_STEP_API_KEY="s" * 32,
+    )
+    monkeypatch.setattr(jobs, "get_settings", lambda: settings)
+
+    with pytest.raises(HTTPException) as exc:
+        jobs._enforce_music_inference_ready()
+
+    assert exc.value.status_code == 503
+    assert "HTTPS" in exc.value.detail
+
+
 def test_mock_music_inference_is_development_only(monkeypatch):
     settings = Settings(
         APP_ENV="development",
