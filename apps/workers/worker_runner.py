@@ -96,6 +96,8 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
             if settings.is_production:
                 api_url = settings.ACE_STEP_API_URL.strip().lower()
                 api_key = settings.ACE_STEP_API_KEY or ""
+                if settings.AI_MOCK_MODE:
+                    raise RuntimeError("AI_MOCK_MODE must be disabled in Production.")
                 if (
                     not api_url.startswith("https://")
                     or "example.com" in api_url
