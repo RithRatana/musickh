@@ -1,0 +1,99 @@
+# Frontend Provider Ownership Audit
+
+Status: source-level provider audit; no provider, cookie, layout, or authentication behavior changed.
+
+Inspected branch: `chore/app-public-css-modules`  
+Inspected commit: `5f1b7d7d90d8fe4ec084fbce551c1b492c5b6be4`
+
+## 1. Current Root Layout composition
+
+File: `apps/web/src/app/layout.tsx`
+
+All hosts currently share one Root Layout and one provider tree:
+
+```text
+html
+└── body
+    ├── JSON-LD script
+    └── ThemeProvider (kh_web_theme / musickh_web_theme)
+        └── I18nProvider (kh_locale)
+            └── ToastProvider
+                ├── RouteProgressBar
+                └── PlayerProvider
+                    └── children (all App Router surfaces)
+```
+
+The Root Layout also owns shared font loading, metadata, global CSS, locale initialization, and the `kh_admin_theme` data attribute.
+
+## 2. Provider contracts observed in source
+
+| Provider | Direct dependency | State / side effects | Initial ownership assessment |
+|---|---|---|---|
+| ThemeProvider | React context | `musickh_web_theme` localStorage and `kh_web_theme` cookie; toggles root `.dark` class | Web theme provider; do not assume Admin uses this context |
+| I18nProvider | `en.json`, `km.json` | `kh_locale` localStorage/cookie; changes document lang and global animation class | Shared locale provider candidate, but locale behavior should be host-aware |
+| ToastProvider | `useI18n` | Toast queue and global fixed-position UI | Surface-scoped provider candidate; requires I18n ancestor |
+| PlayerProvider | `useI18n`, `resolveFileUrl` | Audio element, playback queue, global fixed player UI | Studio-owned candidate; consumer audit required before removing from other hosts |
+| RouteProgressBar | Next navigation hooks | Route transition UI | Can be mounted by each surface layout |
+
+Important implementation details:
+- `ThemeProvider` accepts `attribute` and `enableSystem` props but does not use them in its implementation.
+- Theme initialization reads the server cookie `kh_web_theme`, then the client may override from localStorage key `musickh_web_theme`.
+- Root Layout separately reads `kh_admin_theme` and sets `data-admin-theme-pref`; this is not proof that the Admin theme system is fully isolated.
+- `ToastProvider` calls `useI18n()`, so it cannot be mounted outside an I18n provider.
+- `PlayerProvider` calls `useI18n()`, so it also requires I18n above it.
+- I18n locale persistence currently writes `domain=.musickh.com` on all `*.musickh.com` hosts. That creates intentional cross-subdomain locale sharing today; changing it would change behavior and requires an explicit product decision.
+- The global locale transition class affects the document root; moving I18n independently per host must preserve its animation and language behavior.
+
+## 3. Surface ownership proposal (not yet implemented)
+
+### Public
+- Keep locale support.
+- Keep Toast if Public pages call `useToast`.
+- RouteProgressBar belongs in the Public layout.
+- Do not mount the audio Player unless a source-level consumer audit confirms Public needs playback.
+
+### Studio
+- Keep locale support.
+- Keep Toast.
+- Keep PlayerProvider; it owns the persistent audio element and playback UI.
+- RouteProgressBar belongs in the Studio layout.
+
+### Admin
+- Keep Admin-specific theme initialization separate from customer web theme state.
+- Keep locale only if Admin UI consumes the shared dictionaries.
+- Keep Toast only if Admin pages call `useToast`.
+- Do not mount Studio PlayerProvider.
+- RouteProgressBar belongs in the Admin layout if navigation UX requires it.
+
+### Shared Root Layout
+Keep only host-neutral document concerns: font variables, global reset/design tokens, metadata defaults, and the minimum HTML/body shell. Host selection should use an explicit validated host/surface resolver, not arbitrary substring matching.
+
+## 4. Required consumer audit before extraction
+
+A repository-wide, branch-specific scan is still required for:
+- `usePlayer`, `PlayerProvider`, `useToast`, `ToastProvider`
+- `useTheme`, `ThemeProvider`, `kh_admin_theme`, `kh_web_theme`
+- `useI18n`, `I18nProvider`, `kh_locale`
+- `RouteProgressBar`
+- direct reads/writes of `document.documentElement.classList`, locale cookies and theme cookies.
+
+GitHub code search used during this audit did not return branch-specific consumer results, so absence of consumers cannot be inferred from empty search results. Do not remove or relocate providers based only on this inventory.
+
+## 5. Safe extraction sequence
+
+1. Complete consumer scan on the PR head branch and map every consumer to Public, Studio, Admin, or shared.
+2. Add provider/layout tests for each host and test SSR + hydration.
+3. Introduce explicit surface layout wrappers while keeping the existing Root provider tree as a compatibility fallback.
+4. Move one provider at a time, starting with RouteProgressBar and PlayerProvider after consumer mapping.
+5. Test locale persistence across subdomains and theme initialization on all three hosts.
+6. Verify Admin role/session cookies remain unchanged and never become shared customer state.
+7. Only then simplify Root Layout.
+
+## 6. Verification status
+
+- Source-level dependency edges: inspected.
+- Provider consumer map: incomplete / not verified.
+- Cookie-domain behavior: source inspected; browser behavior not tested.
+- SSR/hydration: not tested.
+- TypeScript, ESLint, production build: not tested.
+- Production changes: none.
