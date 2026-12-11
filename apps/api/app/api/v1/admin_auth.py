@@ -315,7 +315,7 @@ def admin_me(request: Request, admin: User = Depends(require_admin), db: Session
     }
 
 
-@router.post("/logout")
+@router.post("/logout", dependencies=[Depends(verify_csrf)])
 def admin_logout(
     request: Request,
     response: Response,
