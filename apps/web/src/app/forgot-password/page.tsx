@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
@@ -20,6 +20,16 @@ export default function ForgotPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const resetToken = params.get("token");
+    if (resetToken) {
+      setToken(resetToken);
+      setStep("confirm");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
 
   const requestReset = async (e: React.FormEvent) => {
     e.preventDefault();
