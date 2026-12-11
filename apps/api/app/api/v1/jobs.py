@@ -93,11 +93,19 @@ def _enforce_music_inference_ready() -> str:
     """Music generation uses its own ACE-Step 1.5 service, not the RVC/Demucs worker."""
     settings = get_settings()
     if settings.ACE_STEP_API_URL.strip():
-        if settings.is_production and not settings.ACE_STEP_API_KEY.strip():
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="ACE-Step API authentication is not configured.",
-            )
+        if settings.is_production:
+            api_url = settings.ACE_STEP_API_URL.strip().lower()
+            api_key = settings.ACE_STEP_API_KEY or ""
+            if not api_url.startswith("https://") or "example.com" in api_url:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="ACE-Step API must use a configured HTTPS endpoint in Production.",
+                )
+            if len(api_key) < 24 or "__SET_" in api_key or "change_me" in api_key.lower():
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="ACE-Step API authentication is not securely configured.",
+                )
         return "remote_ace_step"
     if not settings.is_production and settings.AI_MOCK_MODE:
         return "mock_dev"
