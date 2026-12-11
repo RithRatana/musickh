@@ -76,3 +76,48 @@ Do not switch Admin login, session verification, MFA, RBAC, or audit writes to t
 ## Acceptance criteria
 
 This phase is complete only when the Admin identity authority is independently hosted, all Admin auth and authorization flows use the Admin database, Customer flows remain isolated, all compatibility and security tests pass, schema provenance and audit integrity are verified, staging canary and rollback are proven, and production release approval is recorded.
+
+
+## Phase B.4 — read-only verification evidence (2026-12-12)
+
+The following was checked against the connected Neon Admin project's production branch using catalog reads and a read-only Flyway history query. No SQL writes, migrations, role changes, or branch changes were performed.
+
+### Recorded Flyway history
+
+All eight recorded migrations have success = true in public.flyway_schema_history_admin:
+
+| Version | Recorded script | Recorded checksum |
+|---|---|---:|
+| 1 | V1__baseline_schema_ownership.sql | -25580501 |
+| 2 | V2__admin_control_plane_config.sql | -643793941 |
+| 3 | V3__studio_navigation_management.sql | -1394930262 |
+| 4 | V4__dedicated_admin_security_domain.sql | 588125449 |
+| 5 | V5__admin_authentication_and_recovery.sql | 1547546191 |
+| 6 | V6__admin_session_csrf.sql | 807552861 |
+| 7 | V7__admin_privileged_access_and_audit_metadata.sql | 1878053991 |
+| 8 | V8__admin_mfa_enrollment_session_purpose.sql | 77244278 |
+
+These are database-recorded checksums, not source verification. The repository main tree and Phase B development branch tree both contain only Admin migration source files V1–V3. V4–V8 SQL has therefore not been recovered or checksum-compared; do not recreate those files from names, checksums, or inferred schema.
+
+### Audit integrity and Java mapping
+
+- The live public.admin_audit_events table requires non-null event_hash with no database default. It also stores actor_admin_id, correlation_id, outcome, and metadata_json.
+- The database exposes prevent_admin_audit_mutation(), which raises an exception for audit mutation. Exact trigger bindings and event-hash canonicalization / generation contract still require source provenance.
+- Current Java AuditLogEntity maps to audit_logs and uses actor_user_id; this does not match the inspected Admin table. A table-name-only remap would still be unsafe because it would omit the required hash and other audit semantics.
+- Current Main application.yml still permits generic DATABASE_URL, DATABASE_USERNAME, and DATABASE_PASSWORD fallbacks. The dedicated-credential change exists only in the unmerged Phase B PR.
+
+### Deployment and CI evidence
+
+- Vercel currently has one linked Next.js project, musickh-ai, with app.musickh.com, admin.musickh.com, and studio.musickh.com attached. Its latest inspected deployment is READY, but that does not prove a dedicated Admin backend or production API cutover.
+- The documentation PR preview deployment is READY; its GitHub Actions pull-request workflow for commit 71c32c86edeb757c66111fd95b0dba7f3cad4098 completed with conclusion success. This validates that documentation commit's workflow only, not the Java Admin service or production runtime.
+- Phase A PR #5 remains Draft and is 18 commits ahead / 2 behind current Main. Phase B PR #7 remains Draft and is 8 commits ahead / 1 behind current Main. Both require reconciliation, fresh review, and fresh CI before merge.
+
+### Updated release blockers
+
+1. Recover authoritative V4–V8 SQL and compare each file against the recorded checksum.
+2. Recover and verify the audit event-hash algorithm, append-only trigger attachment, and verification process.
+3. Replace the incompatible Java audit entity/repository/controller with a schema-accurate, append-only implementation and tests.
+4. Make dedicated Admin datasource credentials mandatory in the Java service and prove the resolved endpoint is the Admin project without exposing credentials.
+5. Implement and test the complete Java Admin account, session, MFA, recovery, and RBAC lifecycle before enabling any Admin auth or routing cutover.
+6. Reconcile Phase A / B against current Main and pass fresh CI.
+7. Verify staging deployment, gateway reachability, backup/restore, canary, monitoring, and rollback before any production routing change.
