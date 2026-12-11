@@ -229,9 +229,6 @@ export default function CreateMusicPage() {
       parts.push(`Vocals: ${vocalType} (${songLanguage})`);
     }
     if (prompt.trim()) parts.push(prompt.trim());
-    if (mode === "custom" && !instrumentalOnly && lyrics.trim()) {
-      parts.push(`\nLyrics:\n${lyrics.trim()}`);
-    }
 
     const composedPrompt = parts.join(". ");
     if (composedPrompt.trim().length < 3 || !canSubmit) {
@@ -246,6 +243,8 @@ export default function CreateMusicPage() {
         body: JSON.stringify({
           title: title.trim() || `${genre} Track`,
           prompt: composedPrompt.slice(0, 1950),
+          lyrics: mode === "custom" && !instrumentalOnly ? lyrics.trim() || undefined : undefined,
+          vocal_language: songLanguage === "English" ? "en" : "km",
           negative_prompt: excludeStyles.trim() || undefined,
           genre,
           duration_seconds: duration,
