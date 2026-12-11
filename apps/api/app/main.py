@@ -8,10 +8,28 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1 import admin, admin_account, admin_ai_agent_access, admin_auth, admin_console_extended, admin_control_plane, admin_enterprise, admin_live_stream, ai_agents, audio_dsp, auth, health, jobs, library, music_engines, projects, song_conversion, studio_navigation, support, users
 from app.core.config import get_settings
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import RateLimiter, RateLimiterUnavailable
 
 settings = get_settings()
-rate_limiter = RateLimiter()
+
+
+def _build_rate_limiter() -> RateLimiter:
+    """Use shared Redis enforcement; production must not silently degrade to local limits."""
+    try:
+        import redis
+
+        client = redis.Redis.from_url(
+            settings.REDIS_URL,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
+        return RateLimiter(client, fail_closed=settings.is_production)
+    except Exception:
+        return RateLimiter(fail_closed=settings.is_production)
+
+
+rate_limiter = _build_rate_limiter()
 
 app = FastAPI(
     title="KH MUSIC AI VOICE API",
@@ -75,7 +93,18 @@ async def security_headers_and_rate_limit(request: Request, call_next):
     else:
         limit = 180
         bucket = "api"
-    allowed, remaining = rate_limiter.check(f"rl:{client_ip}:{bucket}", limit=limit, window_seconds=60)
+
+    try:
+        allowed, remaining = rate_limiter.check(
+            f"rl:{client_ip}:{bucket}", limit=limit, window_seconds=60
+        )
+    except RateLimiterUnavailable:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Rate limiting is temporarily unavailable. Please retry shortly."},
+            headers={"Retry-After": "5"},
+        )
+
     if not allowed:
         return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Please try again shortly."})
 
