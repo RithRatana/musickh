@@ -1,4 +1,4 @@
-""""KH MUSIC AI VOICE - FastAPI Application Entrypoint."""
+"""KH MUSIC AI VOICE - FastAPI Application Entrypoint."""
 
 from __future__ import annotations
 
