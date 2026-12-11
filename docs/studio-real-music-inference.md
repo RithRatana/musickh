@@ -46,6 +46,7 @@ docker run -d --name musickh-ace-step \
   -e ACESTEP_API_HOST=0.0.0.0 \
   -e ACESTEP_API_PORT=8001 \
   -e ACESTEP_CONFIG_PATH=acestep-v15-turbo \
+  -e ACESTEP_CHECKPOINTS_DIR=/models/checkpoints \
   -e ACESTEP_INIT_LLM=auto \
   musickh-ai/ace-step:1.5
 ```
