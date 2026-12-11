@@ -8,7 +8,8 @@
     "build:docker": "BUILD_TARGET=docker next build",
     "start": "next start -p 3000",
     "lint": "eslint src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/components/public-footer-navigation.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
