@@ -31,4 +31,4 @@ def test_terminal_dispatch_failure_marks_job_failed_and_refunds_once(monkeypatch
     outbox._fail_job_and_refund(FakeDB(), event)
     assert job.status == "failed"
     assert len(calls) == 1
-    assert calls[0][4] == str(job.id)
+    assert calls[0][5] == str(job.id)
