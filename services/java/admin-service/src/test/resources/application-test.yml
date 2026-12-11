@@ -1,4 +1,3 @@
-
 spring:
   datasource:
     url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
@@ -10,3 +9,7 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+
+musickh:
+  security:
+    internal-service-token: test-only-internal-token
