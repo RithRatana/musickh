@@ -113,6 +113,9 @@ GitHub code search used during this audit did not return branch-specific consume
 
 ## 5. Updated ownership implications
 
+- Public `LandingNavbar` imports and calls `useTheme()` from `ThemeProvider`; therefore Public demonstrably requires the current Theme context for its theme toggle.
+- `AdminShell` does not use the shared `useTheme()` in the inspected implementation. It maintains Admin theme state through `data-admin-theme-pref`, `data-admin-theme`, `musickh_admin_theme` localStorage and `kh_admin_theme` cookie. This is evidence of a separate Admin theme mechanism, not yet proof that the root shared `.dark` class has no Admin consumers or side effects.
+- Root `ThemeProvider` currently wraps all hosts and mutates the global `.dark` class plus `musickh_web_theme` localStorage / `kh_web_theme` cookie. Keep this behavior unchanged until Admin and Studio global CSS/theme dependencies are fully audited.
 - Do not remove Toast or i18n from any of the three surfaces based on the current evidence.
 - Do not remove Player from Public while the Public-host `/voice-conversion` page calls `usePlayer`.
 - A future optimization may split Player into a route-scoped provider for the Public voice-conversion exception and a Studio-wide provider, but only after route-level playback behavior and navigation persistence are tested. This is a proposal, not an implemented change.
