@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import desc, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import desc, select, update
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, require_approved_user, verify_csrf
@@ -374,7 +374,7 @@ def submit_batch(body: BatchSubmitRequest, user: User = Depends(require_approved
 
 @router.get("/history")
 def job_history(
-    limit: int = 50,
+    limit: int = Query(default=50, ge=1, le=100),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -472,12 +472,39 @@ def cancel_job(
     if job.status in ("completed", "failed", "cancelled"):
         return {"message": f"Job already in terminal state: {job.status}"}
 
-    _queue().cancel_job(job_type, str(job.id))
-    job.status = "cancelled"
-    job.completed_at = datetime.now(timezone.utc)
-    refund_or_grant_credits(db, user.id, job.credits_cost, "job_refund", f"Refund for cancelled {job_type} job", str(job.id))
+    # Only queued jobs can be cancelled safely. The conditional UPDATE races
+    # atomically with the worker's queued -> processing claim, preventing a
+    # processing job from being refunded while inference is still running.
+    result = db.execute(
+        update(model)
+        .where(
+            model.id == job_id,
+            model.user_id == user.id,
+            model.status == "queued",
+        )
+        .values(status="cancelled", completed_at=datetime.now(timezone.utc))
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        current = db.scalar(select(model.status).where(model.id == job_id, model.user_id == user.id))
+        if current in ("completed", "failed", "cancelled"):
+            return {"message": f"Job already in terminal state: {current}"}
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This job is already processing and cannot be safely cancelled. It will continue without a refund.",
+        )
+
+    refund_or_grant_credits(
+        db, user.id, job.credits_cost, "job_refund",
+        f"Refund for cancelled {job_type} job", str(job.id)
+    )
     db.commit()
-    return {"message": "Job cancelled and credits refunded.", "job_id": str(job.id)}
+    # The DB state is authoritative; this only removes a queued RQ delivery.
+    try:
+        _queue().cancel_job(job_type, str(job.id))
+    except Exception:
+        pass
+    return {"message": "Queued job cancelled and credits refunded.", "job_id": str(job.id)}
 
 
 @router.post("/{job_type}/{job_id}/retry", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(verify_csrf)])
