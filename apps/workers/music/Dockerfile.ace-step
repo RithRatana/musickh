@@ -11,6 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     ACESTEP_API_PORT=8001 \
     ACESTEP_CONFIG_PATH=acestep-v15-turbo \
     ACESTEP_INIT_LLM=auto \
+    ACESTEP_CHECKPOINTS_DIR=/models/checkpoints \
     HF_HOME=/models/huggingface
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
