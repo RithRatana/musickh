@@ -41,9 +41,14 @@ export default function ForgotPasswordPage() {
       });
       if (res.dev_reset_token) {
         setToken(res.dev_reset_token);
+        setStep("confirm");
       }
-      pushToast(isKm ? "បានផ្ញើកូដកំណត់ពាក្យសម្ងាត់ឡើងវិញ" : res.message, "info");
-      setStep("confirm");
+      pushToast(
+        isKm
+          ? "ប្រសិនបើអ៊ីមែលនេះមានគណនី សូមពិនិត្យ Inbox របស់អ្នក ដើម្បីទទួលតំណកំណត់ពាក្យសម្ងាត់ឡើងវិញ។"
+          : "If an account exists for this email, check your inbox for a password reset link.",
+        "info",
+      );
     } catch (err: any) {
       pushToast(err.message || (isKm ? "សំណើបរាជ័យ" : "Request failed"), "error");
     } finally {
