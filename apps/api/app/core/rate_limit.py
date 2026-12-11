@@ -22,8 +22,7 @@ class RateLimiter:
         self._fail_closed = fail_closed
         self._local: Dict[str, Deque[float]] = defaultdict(deque)
 
-    def check(self, key: str, limit: int, window_seconds: int) -> Tuple[bool, int]:
-        now = time.time()
+    def check(\n        self,\n        key: str,\n        limit: int,\n        window_seconds: int,\n        *,\n        fail_closed: bool | None = None,\n    ) -> Tuple[bool, int]:\n        should_fail_closed = self._fail_closed if fail_closed is None else fail_closed\n        now = time.time()
         if self._redis is not None:
             try:
                 pipe = self._redis.pipeline()
@@ -35,7 +34,7 @@ class RateLimiter:
                 remaining = max(0, limit - int(count))
                 return int(count) <= limit, remaining
             except Exception as exc:
-                if self._fail_closed:
+                if should_fail_closed:
                     raise RateLimiterUnavailable(
                         "Distributed rate limiting is temporarily unavailable."
                     ) from exc
