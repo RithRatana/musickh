@@ -75,7 +75,7 @@ export function getProductionSiteUrl(): URL | undefined {
   const configuredUrls = [
     process.env.NEXT_PUBLIC_APP_URL,
     process.env.FRONTEND_URL,
-    OFFICIAL_DOMAINS.app,
+    "https://app.musickh.com",
   ];
 
   for (const configuredUrl of configuredUrls) {
