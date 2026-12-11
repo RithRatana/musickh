@@ -58,6 +58,8 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run typecheck
+      - name: Verify frontend surface import boundaries
+        run: python3 scripts/check_frontend_surface_isolation.py
       - run: npm run lint
       - run: npm run build
 
