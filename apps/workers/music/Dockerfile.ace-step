@@ -1,0 +1,39 @@
+# Dedicated ACE-Step 1.5 inference service.
+# Keep this image separate from Dockerfile.gpu: ACE-Step 1.5 pins a newer
+# CUDA/PyTorch stack and must not replace the existing RVC/Demucs runtime.
+FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ACESTEP_API_HOST=0.0.0.0 \
+    ACESTEP_API_PORT=8001 \
+    ACESTEP_CONFIG_PATH=acestep-v15-turbo \
+    ACESTEP_INIT_LLM=auto \
+    HF_HOME=/models/huggingface
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.12 python3.12-venv python3.12-dev git curl ffmpeg ca-certificates \
+    build-essential && rm -rf /var/lib/apt/lists/*
+
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:$PATH"
+
+ARG ACE_STEP_GIT_REF=main
+WORKDIR /opt/ace-step
+RUN git clone --filter=blob:none https://github.com/ACE-Music/ACE-Step-1.5.git . \
+    && git checkout "${ACE_STEP_GIT_REF}" \
+    && test -f pyproject.toml \
+    && test -f uv.lock
+
+RUN uv sync --python /usr/bin/python3.12 --locked --no-dev
+
+RUN mkdir -p /models/huggingface
+VOLUME ["/models"]
+
+EXPOSE 8001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=3 \
+  CMD python3.12 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=4).read()" || exit 1
+
+CMD ["uv", "run", "--no-sync", "acestep-api"]
