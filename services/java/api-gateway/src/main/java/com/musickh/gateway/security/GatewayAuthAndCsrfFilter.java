@@ -113,6 +113,7 @@ public class GatewayAuthAndCsrfFilter extends OncePerRequestFilter {
 
         request.setAttribute("musickh.actor.id", verified.userId());
         request.setAttribute("musickh.actor.role", verified.role());
+        request.setAttribute("musickh.actor.rbac_role", isAdminPath ? verified.rbacRole() : "");
         filterChain.doFilter(request, response);
     }
 
