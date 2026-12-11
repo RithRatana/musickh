@@ -41,6 +41,8 @@ def test_production_config_validation_blocks_unsafe_settings():
         R2_ACCOUNT_ID="",
         R2_ENDPOINT_URL="http://insecure-r2",
         GPU_WORKER_URL="http://localhost:8100",
+        ACE_STEP_API_URL="http://localhost:8001",
+        ACE_STEP_API_KEY="",
         SECRET_KEY="dev-only-insecure",
         CSRF_SECRET_KEY="dev-only-csrf",
     )
@@ -54,6 +56,8 @@ def test_production_config_validation_blocks_unsafe_settings():
     assert "CORS_ORIGINS" in joined
     assert "R2_ACCOUNT_ID" in joined
     assert "GPU_WORKER_URL" in joined
+    assert "ACE_STEP_API_URL" in joined
+    assert "ACE_STEP_API_KEY" in joined
     assert "SECRET_KEY" in joined
     # Never leak actual secret values in error messages
     assert "dev-only-insecure" not in joined
@@ -77,6 +81,8 @@ def test_production_config_validation_passes_when_hardened():
         R2_BUCKET_NAME="musickh-ai-private-prod",
         R2_ENDPOINT_URL="https://acct123.r2.cloudflarestorage.com",
         GPU_WORKER_URL="https://gpu-worker.musickh.com",
+        ACE_STEP_API_URL="https://music-gpu.musickh.com",
+        ACE_STEP_API_KEY="c" * 32,
         SECRET_KEY="a" * 64,
         CSRF_SECRET_KEY="b" * 64,
     )
