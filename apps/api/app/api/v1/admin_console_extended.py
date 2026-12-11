@@ -33,6 +33,7 @@ from app.models.ai_agent_models import (
     AiWorkflow,
 )
 from app.models.all_models import (
+    AbuseReport,
     AuditLog,
     Credit,
     CreditTransaction,
@@ -1077,6 +1078,15 @@ class CustomerRejectRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=500)
 
 
+class CustomerRegistrationDecisionRequest(BaseModel):
+    status: str = Field(..., pattern="^(approved|rejected)$")
+    reason: Optional[str] = Field(default=None, min_length=3, max_length=500)
+
+
+class CustomerReportStatusRequest(BaseModel):
+    status: str = Field(..., pattern="^(open|investigating|resolved|dismissed)$")
+
+
 def _try_notify_customer_approval(db: Session, email: str, approved: bool, reason: str | None = None) -> bool:
     """Best-effort customer notification using configured SMTP integration; never fabricates delivery."""
     try:
@@ -1281,6 +1291,149 @@ def reject_customer_registration(
         "reviewed_at": now.isoformat(),
         "notified": notified,
     }
+
+
+@user_mgmt_router.patch(
+    "/users/{user_id}/registration",
+    dependencies=[Depends(require_admin), Depends(verify_csrf)],
+)
+def decide_customer_registration(
+    user_id: uuid.UUID,
+    payload: CustomerRegistrationDecisionRequest,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Approve or reject a customer registration without crossing the Admin identity boundary."""
+    now = datetime.now(timezone.utc)
+    approval_status = "APPROVED" if payload.status == "approved" else "REJECTED"
+    if approval_status == "APPROVED":
+        approval_status = "APPROVED"
+    else:
+        approval_status = "REJECTED"
+    user = db.scalar(
+        select(User).where(
+            User.id == user_id,
+            User.role == "user",
+            User.deleted_at.is_(None),
+        )
+    )
+    if not user:
+        raise HTTPException(status_code=404, detail="Customer user not found.")
+    if user.approval_status not in ("PENDING", "PENDING_APPROVAL"):
+        raise HTTPException(status_code=409, detail="Registration decision has already been recorded.")
+    reason = (payload.reason or "").strip()
+    if approval_status == "REJECTED" and len(reason) < 3:
+        raise HTTPException(status_code=422, detail="A rejection reason of at least 3 characters is required.")
+
+    user.approval_status = approval_status
+    user.approval_reviewed_by = admin.id
+    user.approval_reviewed_at = now
+    if approval_status == "APPROVED":
+        user.is_active = True
+        user.is_verified = True
+        user.approval_rejection_reason = None
+    else:
+        user.is_verified = False
+        user.approval_rejection_reason = reason
+        db.execute(
+            update(SessionRecord)
+            .where(SessionRecord.user_id == user_id, SessionRecord.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+    notified = _try_notify_customer_approval(
+        db, user.email, approved=approval_status == "APPROVED", reason=reason or None
+    )
+    record_audit_log(
+        db,
+        action="user_mgmt.registration_decided",
+        target_type="user",
+        target_id=str(user_id),
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
+        ip_address=request.client.host if request.client else None,
+        details=_audit_actor_details(
+            request,
+            admin,
+            {"email": user.email, "approval_status": approval_status, "reason": reason or None, "notified": notified},
+        ),
+    )
+    db.commit()
+    return {
+        "id": str(user_id),
+        "approval_status": approval_status,
+        "is_active": user.is_active,
+        "is_verified": user.is_verified,
+        "reviewed_by": str(admin.id),
+        "reviewed_at": now.isoformat(),
+        "notified": notified,
+    }
+
+
+@user_mgmt_router.get("/reports")
+def list_customer_reports(
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+    limit: int = Query(default=100, ge=1, le=200),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """List reports filed by customer accounts only; Admin accounts are never included."""
+    stmt = (
+        select(AbuseReport, User.email)
+        .join(User, User.id == AbuseReport.reporter_user_id)
+        .where(User.role == "user")
+    )
+    if status_filter:
+        stmt = stmt.where(AbuseReport.status == status_filter)
+    rows = db.execute(stmt.order_by(desc(AbuseReport.created_at)).limit(limit)).all()
+    items = [
+        {
+            "id": str(report.id),
+            "reporter_user_id": str(report.reporter_user_id),
+            "reporter_email": email,
+            "target_job_id": str(report.target_job_id) if report.target_job_id else None,
+            "target_voice_model_id": str(report.target_voice_model_id) if report.target_voice_model_id else None,
+            "reason": report.reason,
+            "details": report.details,
+            "status": report.status,
+            "created_at": report.created_at.isoformat(),
+        }
+        for report, email in rows
+    ]
+    return {"items": items, "total": len(items)}
+
+
+@user_mgmt_router.patch(
+    "/reports/{report_id}",
+    dependencies=[Depends(require_admin), Depends(verify_csrf)],
+)
+def update_customer_report(
+    report_id: uuid.UUID,
+    payload: CustomerReportStatusRequest,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Update a report only when its reporter is a customer account."""
+    report = db.scalar(
+        select(AbuseReport)
+        .join(User, User.id == AbuseReport.reporter_user_id)
+        .where(AbuseReport.id == report_id, User.role == "user")
+    )
+    if not report:
+        raise HTTPException(status_code=404, detail="Customer report not found.")
+    old_status = report.status
+    report.status = payload.status
+    record_audit_log(
+        db,
+        action="user_mgmt.customer_report_updated",
+        target_type="abuse_report",
+        target_id=str(report.id),
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
+        ip_address=request.client.host if request.client else None,
+        details=_audit_actor_details(request, admin, {"from": old_status, "to": payload.status}),
+    )
+    db.commit()
+    return {"id": str(report.id), "status": report.status}
 
 
 @user_mgmt_router.get("/activity")
