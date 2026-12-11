@@ -1,1 +1,1 @@
-export { PublicFooter } from "./PublicFooter";
+export { PublicFooter } from "@/surfaces/public/components/PublicFooter";
