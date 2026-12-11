@@ -29,6 +29,35 @@ class AdminServiceTests {
                 .andExpect(jsonPath("$.service").value("admin-service"));
     }
 
+
+    @Test
+    void rejectsProtectedAdminEndpointWithoutDedicatedGatewayCredential() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/audit-logs"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("invalid_internal_gateway_credential"));
+    }
+
+    @Test
+    void rejectsNonAdminActorEvenWithValidGatewayCredential() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/audit-logs")
+                        .header("X-Internal-Token", "test-admin-gateway-token")
+                        .header("X-Actor-Id", "customer-123")
+                        .header("X-Actor-Role", "user")
+                        .header("X-Actor-Rbac-Role", "super_admin"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("verified_admin_identity_required"));
+    }
+
+    @Test
+    void acceptsGatewayVerifiedAdminForProtectedAuditEndpoint() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/audit-logs")
+                        .header("X-Internal-Token", "test-admin-gateway-token")
+                        .header("X-Actor-Id", "admin-123")
+                        .header("X-Actor-Role", "admin")
+                        .header("X-Actor-Rbac-Role", "super_admin"))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void blocksAdminPrivilegeEscalationAndProtectedSecurityEdits() {
         UUID adminId = UUID.randomUUID();
