@@ -1,6 +1,8 @@
-"""KH MUSIC AI VOICE - FastAPI Application Entrypoint."""
+""""KH MUSIC AI VOICE - FastAPI Application Entrypoint."""
 
 from __future__ import annotations
+
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,6 +33,20 @@ def _build_rate_limiter() -> RateLimiter:
 
 rate_limiter = _build_rate_limiter()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Reject unsafe production configuration before accepting requests."""
+    if settings.is_production:
+        errors = settings.validate_production_config()
+        if errors:
+            # Error messages contain setting names and requirements, never secret values.
+            raise RuntimeError(
+                "Production configuration validation failed: " + " ".join(errors)
+            )
+    yield
+
+
 app = FastAPI(
     title="KH MUSIC AI VOICE API",
     version="1.0.0",
@@ -38,6 +54,7 @@ app = FastAPI(
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None if settings.is_production else "/redoc",
     openapi_url=None if settings.is_production else "/openapi.json",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
