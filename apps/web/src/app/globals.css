@@ -630,10 +630,6 @@ html.locale-no-anim *::after {
   }
 }
 
-.public-nav-drop {
-  animation: dropCascade 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .section-enter {
   animation: dropCascade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
