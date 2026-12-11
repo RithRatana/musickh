@@ -88,7 +88,19 @@ Additional source checks confirmed:
 - `ThemeProvider.tsx` owns `useTheme`; the sampled Admin shell did not import `useTheme`.
 - `RouteProgressBar.tsx` was inspected as a provider-independent navigation UI component.
 
+Additional Public-host source evidence was collected from:
+- `apps/web/src/app/profile/page.tsx`: `useToast`, `useI18n`
+- `apps/web/src/app/history/page.tsx`: `useToast`, `useI18n`
+- `apps/web/src/app/playlists/page.tsx`: `useI18n`
+- `apps/web/src/app/trash/page.tsx`: `useToast`, `useI18n`
+- `apps/web/src/app/login/page.tsx`, `register/page.tsx`, and `forgot-password/page.tsx`: `useToast`, `useI18n`
+- `apps/web/src/app/voice-conversion/page.tsx`: `usePlayer`, `useToast`, `useI18n`
+
+The route inventory/middleware audit identifies `/voice-conversion` as a special case: it is served on the Public app host (rewritten to the public voice-conversion page), even though the same path prefix is Studio-protected on the Studio host. Therefore Public currently has a real Player consumer on this route. Removing PlayerProvider from the Public host without first changing this route's playback dependency would break functionality.
+
 This evidence proves that Admin currently consumes Toast and i18n, and Studio consumes Player, Toast and i18n. It does **not** prove that Public has no consumers, nor that the listed files are the only consumers.
+
+This confirms Toast and i18n are required on all three surfaces based on sampled Admin, Public and Studio consumers. Player is required by Studio and by the Public `/voice-conversion` exception. It still does not prove the sampled files are the only consumers.
 
 A complete branch-specific scan is still required for:
 - `usePlayer`, `PlayerProvider`, `useToast`, `ToastProvider`
@@ -99,7 +111,14 @@ A complete branch-specific scan is still required for:
 
 GitHub code search used during this audit did not return branch-specific consumer results, so absence of consumers cannot be inferred from empty search results. Do not remove or relocate providers based only on this inventory.
 
-## 5. Safe extraction sequence
+## 5. Updated ownership implications
+
+- Do not remove Toast or i18n from any of the three surfaces based on the current evidence.
+- Do not remove Player from Public while the Public-host `/voice-conversion` page calls `usePlayer`.
+- A future optimization may split Player into a route-scoped provider for the Public voice-conversion exception and a Studio-wide provider, but only after route-level playback behavior and navigation persistence are tested. This is a proposal, not an implemented change.
+- Admin theme remains a separate audit item; the Admin shell reads its own theme preference, and no theme-provider extraction is authorized by this evidence alone.
+
+## 6. Safe extraction sequence
 
 1. Complete consumer scan on the PR head branch and map every consumer to Public, Studio, Admin, or shared.
 2. Add provider/layout tests for each host and test SSR + hydration.
@@ -109,10 +128,10 @@ GitHub code search used during this audit did not return branch-specific consume
 6. Verify Admin role/session cookies remain unchanged and never become shared customer state.
 7. Only then simplify Root Layout.
 
-## 6. Verification status
+## 7. Verification status
 
 - Source-level dependency edges: inspected.
-- Targeted consumer evidence: verified for the seven files listed above.
+- Targeted consumer evidence: verified for the listed Admin, Public and Studio files above.
 - Complete repository-wide consumer map: incomplete / not verified.
 - Cookie-domain behavior: source inspected; browser behavior not tested.
 - SSR/hydration: not tested.
