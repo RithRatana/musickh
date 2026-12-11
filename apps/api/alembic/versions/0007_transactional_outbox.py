@@ -1,4 +1,4 @@
-"""Create durable job outbox and enforce one refund per job.
+"""Create durable customer job dispatch outbox.
 
 Revision ID: 0007_transactional_outbox
 Revises: 0006_user_approval_status
