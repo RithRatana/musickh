@@ -209,8 +209,12 @@ def dispatch_pending_outbox(limit: int = 25) -> int:
 
 def _run_outbox_dispatcher_cycle() -> dict[str, int]:
     """Run one observable poll cycle; separated for deterministic unit testing."""
-    reconciled = reconcile_stale_processing_jobs()
-    delivered = dispatch_pending_outbox()
+    try:
+        reconciled = reconcile_stale_processing_jobs()
+        delivered = dispatch_pending_outbox()
+    except Exception:
+        logger.exception("outbox_dispatcher_cycle_failed")
+        raise
     stats = {"reconciled": reconciled, "delivered": delivered}
     if reconciled or delivered:
         logger.info(
@@ -235,7 +239,7 @@ def run_outbox_dispatcher() -> None:
         try:
             _run_outbox_dispatcher_cycle()
         except Exception:
-            # Keep the dispatcher alive, but make persistent DB/queue failures visible.
-            logger.exception("outbox_dispatcher_cycle_failed")
+            # The cycle helper logs the failure; keep the poller alive for recovery.
+            pass
         time.sleep(max(1, cfg.OUTBOX_POLL_INTERVAL_SECONDS))
     logger.info("outbox_dispatcher_stopped")
