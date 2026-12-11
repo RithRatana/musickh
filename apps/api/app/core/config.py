@@ -180,10 +180,20 @@ class Settings(BaseSettings):
             if not self.R2_ENDPOINT_URL.startswith("https://"):
                 errors.append("R2_ENDPOINT_URL must start with https:// when STORAGE_BACKEND=r2.")
         ace_step_url = self.ACE_STEP_API_URL.strip()
-        if not ace_step_url.startswith("https://") or "localhost" in ace_step_url.lower():
-            errors.append("ACE_STEP_API_URL must be a private or public HTTPS endpoint in production.")
-        if not self.ACE_STEP_API_KEY or len(self.ACE_STEP_API_KEY) < 24:
-            errors.append("ACE_STEP_API_KEY must be configured with at least 24 characters in production.")
+        if (
+            not ace_step_url.startswith("https://")
+            or "localhost" in ace_step_url.lower()
+            or "example.com" in ace_step_url.lower()
+            or "__SET_" in ace_step_url
+        ):
+            errors.append("ACE_STEP_API_URL must be a configured private or public HTTPS endpoint in production.")
+        ace_step_key = self.ACE_STEP_API_KEY or ""
+        if (
+            len(ace_step_key) < 24
+            or "__SET_" in ace_step_key
+            or "change_me" in ace_step_key.lower()
+        ):
+            errors.append("ACE_STEP_API_KEY must be a strong configured secret (>= 24 characters) in production.")
         if not self.ACE_STEP_MODEL_ID.strip():
             errors.append("ACE_STEP_MODEL_ID must not be empty in production.")
 
