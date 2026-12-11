@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const resetToken = params.get("token");
     if (resetToken) {
       setToken(resetToken);
@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
           </h1>
           <p className="text-xs text-[#737373] mt-1">
             {step === "request"
-              ? isKm ? "បញ្ចូលអ៊ីមែលគណនីរបស់អ្នក ដើម្បីទទួលកូដកំណត់ឡើងវិញ" : "Enter your email to receive a reset token"
+              ? isKm ? "បញ្ចូលអ៊ីមែលគណនីរបស់អ្នក ដើម្បីទទួលតំណកំណត់ពាក្យសម្ងាត់ឡើងវិញ" : "Enter your email to receive a secure reset link"
               : isKm ? "បញ្ចូលកូដ និងពាក្យសម្ងាត់ថ្មីរបស់អ្នក" : "Enter your reset token and new password"}
           </p>
         </div>
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
             >
               {loading
                 ? isKm ? "កំពុងផ្ញើ..." : "Sending..."
-                : isKm ? "ស្នើសុំកូដកំណត់ឡើងវិញ" : "Request Reset Token"}
+                : isKm ? "ផ្ញើតំណកំណត់ឡើងវិញ" : "Send Reset Link"}
             </button>
           </form>
         ) : (
