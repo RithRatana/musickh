@@ -14,7 +14,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import get_current_user, verify_csrf
 from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
@@ -219,7 +219,7 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
     }
 
 
-@router.post("/logout")
+@router.post("/logout", dependencies=[Depends(verify_csrf)])
 def logout(
     request: Request,
     response: Response,
