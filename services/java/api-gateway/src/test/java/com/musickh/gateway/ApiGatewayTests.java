@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -68,8 +70,18 @@ class ApiGatewayTests {
 
         mockLegacyApi.createContext("/api/v1/admin/auth/me", ex -> {
             String cookie = ex.getRequestHeaders().getFirst("Cookie");
-            if (cookie != null && cookie.contains("kh_admin_session=valid-admin-token")) {
+            if (cookie != null && cookie.contains("kh_admin_session=missing-rbac-token")) {
                 byte[] body = "{\"id\":\"a-1\",\"role\":\"admin\",\"csrf_token\":\"csrf-admin-999\"}".getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("Content-Type", "application/json");
+                ex.sendResponseHeaders(200, body.length);
+                try (OutputStream os = ex.getResponseBody()) { os.write(body); }
+            } else if (cookie != null && cookie.contains("kh_admin_session=wrong-role-token")) {
+                byte[] body = "{\"id\":\"a-1\",\"role\":\"user\",\"rbac_role\":\"super_admin\",\"csrf_token\":\"csrf-admin-999\"}".getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("Content-Type", "application/json");
+                ex.sendResponseHeaders(200, body.length);
+                try (OutputStream os = ex.getResponseBody()) { os.write(body); }
+            } else if (cookie != null && cookie.contains("kh_admin_session=valid-admin-token")) {
+                byte[] body = "{\"id\":\"a-1\",\"role\":\"admin\",\"rbac_role\":\"admin\",\"csrf_token\":\"csrf-admin-999\"}".getBytes(StandardCharsets.UTF_8);
                 ex.getResponseHeaders().add("Content-Type", "application/json");
                 ex.sendResponseHeaders(200, body.length);
                 try (OutputStream os = ex.getResponseBody()) { os.write(body); }
@@ -96,6 +108,21 @@ class ApiGatewayTests {
             try (OutputStream os = ex.getResponseBody()) { os.write(body); }
         });
 
+        mockLegacyApi.createContext("/java/api/v1/admin/audit-logs", ex -> {
+            String token = ex.getRequestHeaders().getFirst("X-Internal-Token");
+            String actorId = ex.getRequestHeaders().getFirst("X-Actor-Id");
+            String actorRole = ex.getRequestHeaders().getFirst("X-Actor-Role");
+            String rbacRole = ex.getRequestHeaders().getFirst("X-Actor-Rbac-Role");
+            String bodyText = "{\"hasDedicatedToken\":" + "test-admin-gateway-token".equals(token)
+                    + ",\"actorId\":\"" + (actorId == null ? "" : actorId)
+                    + "\",\"actorRole\":\"" + (actorRole == null ? "" : actorRole)
+                    + "\",\"rbacRole\":\"" + (rbacRole == null ? "" : rbacRole) + "\"}";
+            byte[] body = bodyText.getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, body.length);
+            try (OutputStream os = ex.getResponseBody()) { os.write(body); }
+        });
+
         mockLegacyApi.start();
     }
 
@@ -108,6 +135,8 @@ class ApiGatewayTests {
     void configureTarget() {
         gatewayProperties.setLegacyApiBaseUrl("http://127.0.0.1:" + mockPort);
         gatewayProperties.setGeneralLimitPerMin(120);
+        gatewayProperties.setAdminGatewayInternalToken("test-admin-gateway-token");
+        gatewayProperties.setRouteOverrides(new LinkedHashMap<>());
         rateLimiterService.resetFallbackCounters();
     }
 
@@ -154,6 +183,38 @@ class ApiGatewayTests {
         mockMvc.perform(get("/api/v1/admin/overview").cookie(new Cookie("kh_admin_session", "valid-admin-token")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.source").value("legacy-admin"));
+    }
+
+
+    @Test
+    void rejectsAdminSessionsWithoutVerifiedRbacIdentity() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/overview")
+                        .cookie(new Cookie("kh_admin_session", "missing-rbac-token")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/admin/overview")
+                        .cookie(new Cookie("kh_admin_session", "wrong-role-token")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void forwardsVerifiedAdminIdentityAndDedicatedTokenToOptInJavaRoute() throws Exception {
+        gatewayProperties.setRouteOverrides(Map.of(
+                "/api/v1/admin/audit-logs",
+                "http://127.0.0.1:" + mockPort + "/java"
+        ));
+
+        mockMvc.perform(get("/api/v1/admin/audit-logs")
+                        .cookie(new Cookie("kh_admin_session", "valid-admin-token"))
+                        .header("X-Internal-Token", "attacker-token")
+                        .header("X-Actor-Id", "attacker-id")
+                        .header("X-Actor-Role", "super_admin")
+                        .header("X-Actor-Rbac-Role", "super_admin"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasDedicatedToken").value(true))
+                .andExpect(jsonPath("$.actorId").value("a-1"))
+                .andExpect(jsonPath("$.actorRole").value("admin"))
+                .andExpect(jsonPath("$.rbacRole").value("admin"));
     }
 
     @Test
