@@ -41,6 +41,46 @@ def _queue() -> JobQueueService:
     return JobQueueService()
 
 
+def _enqueue_committed_job(
+    db: Session,
+    job,
+    *,
+    queue_name: str,
+    func_path: str,
+    payload: dict,
+    idempotency_key: str,
+    refund_description: str,
+) -> dict:
+    """Commit the job before exposing it to RQ, then refund if dispatch is rejected."""
+    db.commit()
+    queue_result = _queue().enqueue_job(
+        queue_name,
+        func_path,
+        str(job.id),
+        payload,
+        idempotency_key,
+    )
+    if not queue_result.get("enqueued") and not queue_result.get("duplicate"):
+        db.refresh(job)
+        job.status = "failed"
+        job.error_message = str(queue_result.get("error") or "Queue dispatch failed.")[:500]
+        job.completed_at = datetime.now(timezone.utc)
+        refund_or_grant_credits(
+            db,
+            job.user_id,
+            job.credits_cost,
+            "job_refund",
+            refund_description,
+            str(job.id),
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Job queue is temporarily unavailable. Credits have been refunded.",
+        )
+    return queue_result
+
+
 def _enforce_tool_enabled(db: Session, tool_slug: str) -> None:
     maint = db.scalar(select(SystemSetting).where(SystemSetting.key == "maintenance_mode"))
     if maint and isinstance(maint.value_json, dict) and maint.value_json.get("enabled"):
@@ -132,14 +172,15 @@ def submit_music_job(
     db.add(job)
     db.flush()
 
-    q_res = _queue().enqueue_job(
-        "music",
-        "apps.workers.worker_runner.run_music_generation_job",
-        str(job.id),
-        {"job_id": str(job.id), "user_id": str(user.id)},
-        idem_key,
+    q_res = _enqueue_committed_job(
+        db,
+        job,
+        queue_name="music",
+        func_path="apps.workers.worker_runner.run_music_generation_job",
+        payload={"job_id": str(job.id), "user_id": str(user.id)},
+        idempotency_key=idem_key,
+        refund_description="Refund for music job dispatch failure",
     )
-    db.commit()
     return {
         "job_id": str(job.id),
         "status": job.status,
@@ -210,14 +251,15 @@ def submit_rvc_job(
     db.add(job)
     db.flush()
 
-    q_res = _queue().enqueue_job(
-        "rvc",
-        "apps.workers.worker_runner.run_rvc_conversion_job",
-        str(job.id),
-        {"job_id": str(job.id), "user_id": str(user.id), "reference_file_id": str(body.reference_file_id) if body.reference_file_id else None, "full_song_remix": body.full_song_remix},
-        idem_key,
+    q_res = _enqueue_committed_job(
+        db,
+        job,
+        queue_name="rvc",
+        func_path="apps.workers.worker_runner.run_rvc_conversion_job",
+        payload={"job_id": str(job.id), "user_id": str(user.id), "reference_file_id": str(body.reference_file_id) if body.reference_file_id else None, "full_song_remix": body.full_song_remix},
+        idempotency_key=idem_key,
+        refund_description="Refund for RVC job dispatch failure",
     )
-    db.commit()
     return {
         "job_id": str(job.id),
         "status": job.status,
@@ -273,14 +315,15 @@ def submit_separation_job(
     db.add(job)
     db.flush()
 
-    q_res = _queue().enqueue_job(
-        "separation",
-        "apps.workers.worker_runner.run_separation_job",
-        str(job.id),
-        {"job_id": str(job.id), "user_id": str(user.id)},
-        idem_key,
+    q_res = _enqueue_committed_job(
+        db,
+        job,
+        queue_name="separation",
+        func_path="apps.workers.worker_runner.run_separation_job",
+        payload={"job_id": str(job.id), "user_id": str(user.id)},
+        idempotency_key=idem_key,
+        refund_description="Refund for separation job dispatch failure",
     )
-    db.commit()
     return {
         "job_id": str(job.id),
         "status": job.status,
