@@ -44,6 +44,22 @@ def test_music_inference_requires_real_service_in_production(monkeypatch):
     assert "ACE_STEP_API_URL" in exc.value.detail
 
 
+
+def test_music_inference_rejects_production_mock_mode(monkeypatch):
+    settings = Settings(
+        APP_ENV="production",
+        AI_MOCK_MODE=True,
+        ACE_STEP_API_URL="https://music-gpu.musickh.com",
+        ACE_STEP_API_KEY="s" * 32,
+    )
+    monkeypatch.setattr(jobs, "get_settings", lambda: settings)
+
+    with pytest.raises(HTTPException) as exc:
+        jobs._enforce_music_inference_ready()
+
+    assert exc.value.status_code == 503
+    assert "AI_MOCK_MODE" in exc.value.detail
+
 def test_music_inference_accepts_configured_ace_step_service(monkeypatch):
     settings = Settings(
         APP_ENV="production",
