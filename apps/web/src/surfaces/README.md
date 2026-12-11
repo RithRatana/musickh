@@ -16,4 +16,4 @@ This directory is the ownership boundary for the three independently maintained 
 5. Do not move App Router pages or change public URLs as part of component extraction.
 6. Do not move session/authentication logic across surface boundaries without dedicated security tests.
 
-The initial folders are intentionally scaffolding. Existing route components remain in place until each move has a compatibility plan and regression coverage.
+Migration status: PublicPageShell, LandingNavbar, and PublicFooter now live under `public/components/` with their CSS Modules. Existing `@/components/**` entry points remain as compatibility re-exports so current route imports keep working. Studio and Admin components remain in their legacy locations pending their own dependency and auth-boundary audits. App Router pages and URLs have not been moved.
