@@ -411,15 +411,14 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
     """9-stage Full-Song Singing Voice Conversion pipeline with real stage events, stems & ZIP export."""
     settings = get_settings()
     db = SessionLocal()
-    gpu_rt = resolve_gpu_runtime(settings, db=db)
-    if not gpu_rt["use_remote"] or not gpu_rt["worker_url"]:
-        db.close()
-        raise RuntimeError(
-            "AI Song Cover requires real Demucs and RVC inference; configure a live Vast.ai or RunPod GPU worker in Admin > Integrations."
-        )
     queue = JobQueueService()
     storage = get_storage_adapter(settings, db=db)
     try:
+        gpu_rt = resolve_gpu_runtime(settings, db=db)
+        if not gpu_rt["use_remote"] or not gpu_rt["worker_url"]:
+            raise RuntimeError(
+                "AI Song Cover requires real Demucs and RVC inference; configure a live Vast.ai or RunPod GPU worker in Admin > Integrations."
+            )
         if queue.is_cancelled(job_id):
             return {"status": "cancelled"}
         job = _claim_job(db, ConversionJob, job_id, progress=10)
