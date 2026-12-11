@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     ALLOW_IN_MEMORY_FALLBACK: bool = True
     JOB_TIMEOUT_SECONDS: int = 900
     MAX_JOB_RETRIES: int = 2
+    OUTBOX_DISPATCH_ENABLED: bool = True
+    OUTBOX_POLL_INTERVAL_SECONDS: int = 3
 
     STORAGE_BACKEND: str = "local"  # "local" | "r2"
     LOCAL_STORAGE_PATH: str = "./storage_data"
