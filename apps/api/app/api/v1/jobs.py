@@ -92,6 +92,11 @@ def _enforce_ai_provider_ready(db: Session, service_name: str) -> str:
 def _enforce_music_inference_ready() -> str:
     """Music generation uses its own ACE-Step 1.5 service, not the RVC/Demucs worker."""
     settings = get_settings()
+    if settings.is_production and settings.AI_MOCK_MODE:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI_MOCK_MODE must be disabled in Production.",
+        )
     if settings.ACE_STEP_API_URL.strip():
         if settings.is_production:
             api_url = settings.ACE_STEP_API_URL.strip().lower()
