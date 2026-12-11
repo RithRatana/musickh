@@ -17,6 +17,7 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<"request" | "confirm">("request");
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
+  const [tokenFromLink, setTokenFromLink] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -26,6 +27,7 @@ export default function ForgotPasswordPage() {
     const resetToken = params.get("token");
     if (resetToken) {
       setToken(resetToken);
+      setTokenFromLink(true);
       setStep("confirm");
       window.history.replaceState({}, "", window.location.pathname);
     }
@@ -95,7 +97,7 @@ export default function ForgotPasswordPage() {
           <p className="text-xs text-[#737373] mt-1">
             {step === "request"
               ? isKm ? "បញ្ចូលអ៊ីមែលគណនីរបស់អ្នក ដើម្បីទទួលតំណកំណត់ពាក្យសម្ងាត់ឡើងវិញ" : "Enter your email to receive a secure reset link"
-              : isKm ? "បញ្ចូលកូដ និងពាក្យសម្ងាត់ថ្មីរបស់អ្នក" : "Enter your reset token and new password"}
+              : isKm ? (tokenFromLink ? "បញ្ចូលពាក្យសម្ងាត់ថ្មីរបស់អ្នក" : "បញ្ចូលកូដ និងពាក្យសម្ងាត់ថ្មីរបស់អ្នក") : (tokenFromLink ? "Enter your new password" : "Enter your reset token and new password")}
           </p>
         </div>
 
@@ -126,19 +128,21 @@ export default function ForgotPasswordPage() {
           </form>
         ) : (
           <form onSubmit={confirmReset} className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-[#737373] mb-1">
-                {isKm ? "កូដកំណត់ឡើងវិញ" : "Reset Token"}
-              </label>
-              <input
-                type="text"
-                required
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder={isKm ? "បញ្ចូលកូដ" : "Reset token"}
-                className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
-              />
-            </div>
+            {!tokenFromLink && (
+              <div>
+                <label className="block text-xs font-medium text-[#737373] mb-1">
+                  {isKm ? "កូដកំណត់ឡើងវិញ" : "Reset Token"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder={isKm ? "បញ្ចូលកូដ" : "Reset token"}
+                  className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-[#737373] mb-1">
                 {isKm ? "ពាក្យសម្ងាត់ថ្មី" : "New Password"}
