@@ -1,0 +1,78 @@
+# Admin Identity Isolation — Phase B.3 Architecture Decision Record
+
+**Status:** Proposed; documentation-only  
+**Date:** 2026-12-12  
+**Scope:** Admin identity, sessions, MFA, RBAC, audit, and Customer/Admin database boundary  
+**Production impact:** None. This document does not authorize or perform runtime, schema, routing, or deployment changes.
+
+## Decision
+
+The existing Admin authentication authority must be migrated as a single, explicitly staged capability from the legacy FastAPI implementation to the dedicated Admin data domain. The Java 21 / Spring Boot 3 Admin Service remains the target Admin backend. Customer authentication and Customer data remain on the existing Python / FastAPI service and Customer database.
+
+Do not switch Admin login, session verification, MFA, RBAC, or audit writes to the Admin database until the target Java implementation, schema compatibility, account mapping, session lifecycle, and rollback path have passed staging verification.
+
+## Verified repository facts on the inspected main revision
+
+- `apps/api/app/db/session.py` creates one SQLAlchemy engine from `settings.effective_database_url` and exports one `SessionLocal` / `get_db()` dependency.
+- `apps/api/app/api/v1/deps.py` injects `get_db()` into authentication, session lookup, CSRF validation, and RBAC dependencies. It resolves both Customer and Admin principals through the shared `User` and `SessionRecord` models; request path and cookie selection distinguish the scopes, but the database session dependency is shared.
+- `apps/api/app/api/v1/admin_auth.py` authenticates Admins using `User.role == "admin"`, persists `SessionRecord`, and reads MFA configuration from `SystemSetting`.
+- `apps/api/app/core/admin_rbac.py` reads role assignments and custom permission definitions from `SystemSetting`.
+- `services/java/admin-service` is not yet a complete Admin identity provider. Existing controllers cover a limited status / governance surface; they do not replace the legacy Admin login, session, MFA, or full RBAC lifecycle.
+- The connected Admin Neon production schema was previously inspected read-only and contains dedicated `admin_accounts`, `admin_sessions`, role / permission tables, MFA tables, and `admin_audit_events`.
+- The connected Admin production database records Flyway V1–V8, while the repository snapshot inspected during Phase B exposed only V1–V3 migration source files. Exact V4–V8 SQL and checksums are a release blocker until recovered from an authoritative source.
+- The Admin audit table includes a required `event_hash` column. Its exact generation / verification contract must be recovered before any Java audit writer is enabled.
+- The Phase A and Phase B pull requests are open Draft PRs and have diverged from the current `main` revision. They must be rebased / reconciled and re-reviewed against current `main`; earlier CI success on their previous commits is not current-main release evidence.
+
+## Required target boundaries
+
+### Customer domain
+
+- Customer identity and sessions stay in the Customer database.
+- Customer principal role remains `user`.
+- Customer FastAPI continues to own Customer authentication and Customer APIs.
+- No Admin-only credentials, tables, or session tokens are introduced into Customer runtime configuration.
+
+### Admin domain
+
+- Admin identity, sessions, role assignments, permissions, MFA factors, recovery material, and audit events are owned by the dedicated Admin database.
+- Admin principal role remains `admin`; granular privileges are derived from explicit Admin role / permission assignments.
+- Admin database credentials are injected only into the Admin Service runtime and are never available to Customer API or worker containers.
+- Admin Service must fail closed when its dedicated database or gateway trust credentials are absent.
+- Cross-domain communication uses authenticated service APIs / events, not cross-database SQL or shared ORM sessions.
+
+## Migration sequence and gates
+
+1. **Runtime inventory (read-only):** verify deployed service image digests, non-secret database project / branch / endpoint identifiers, environment variable names, Caddy / Compose routing, and the currently active Admin auth issuer. Never print credentials or connection strings.
+2. **Schema provenance:** recover exact Admin Flyway V4–V8 SQL from authoritative deployment source; compare checksums and migration history. Do not reconstruct, baseline, repair, or rerun migrations by assumption.
+3. **Identity mapping:** inventory existing Admin accounts and legacy IDs, unique constraints, disabled / deleted states, role assignments, and ownership relationships. Produce a deterministic, reversible mapping to `admin_accounts`. Do not copy passwords or reset MFA without a separately reviewed secure migration design.
+4. **Session strategy:** document existing cookie names, token format, token hashing, CSRF binding, expiry, revocation, and concurrent-session behavior. Define a bounded compatibility bridge or forced re-authentication policy with explicit user impact. Never accept Customer cookies on Admin routes or vice versa.
+5. **MFA and recovery:** map TOTP secret storage, recovery-code hashing / one-time consumption, rotation, lockout, and audit semantics. Protect secrets in transit and at rest; do not log them.
+6. **RBAC parity:** map every current role slug and permission tuple to Admin role / permission tables. Verify environment ceilings and prevent privilege escalation. No implicit Super Admin grants.
+7. **Audit parity:** recover the existing event hash algorithm, canonicalization, ordering, append-only constraints, and verification procedure. Preserve historical rows and API response compatibility.
+8. **Implementation:** implement Admin identity / session / MFA / RBAC / audit modules in Java 21 / Spring Boot 3, with isolated datasource configuration and method-level authorization. Keep legacy FastAPI routes available during the staged cutover.
+9. **Disposable integration testing:** validate exact migration checksums, Hibernate schema validation, account mapping, login, logout, session expiry / revocation, CSRF, MFA, recovery, RBAC denial cases, audit append / verification, and Customer/Admin isolation against a disposable database with schema provenance established.
+10. **Staging canary:** deploy behind disabled-by-default routing; verify health, logs, traces, database identity, security events, and rollback. Run Admin test accounts first; do not bulk-migrate or invalidate sessions without a reviewed execution plan.
+11. **Production rollout:** require explicit release approval after staging sign-off. Use a reversible routing switch, backup / restore checkpoint, monitored canary, and documented rollback to the legacy Admin auth authority. No destructive schema changes during the cutover window.
+
+## Release blockers
+
+- Exact V4–V8 migration sources and checksums are not yet verified in the repository.
+- Runtime production database endpoint / branch ownership is not yet verified from deployment configuration.
+- Complete Java Admin authentication, session, MFA, and RBAC replacement is not yet implemented.
+- Existing Admin identity and session mapping has not been reconciled.
+- Audit `event_hash` generation / verification contract is not yet verified.
+- Phase A / B PRs are stale relative to current `main` and require reconciliation plus fresh CI.
+- The current Contabo route sends the public API hostname directly to FastAPI; production Gateway insertion and network policy require a separate infrastructure review.
+
+## Explicit non-goals
+
+- No Customer authentication migration.
+- No change to Customer or Admin role meanings.
+- No database rename, reset, baseline, schema repair, or data deletion.
+- No payment activation or payment implementation.
+- No production environment, DNS, Caddy, Compose, firewall, or routing change in this phase.
+- No merge or deployment is implied by this ADR.
+
+## Acceptance criteria
+
+This phase is complete only when the Admin identity authority is independently hosted, all Admin auth and authorization flows use the Admin database, Customer flows remain isolated, all compatibility and security tests pass, schema provenance and audit integrity are verified, staging canary and rollback are proven, and production release approval is recorded.
