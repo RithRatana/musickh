@@ -24,6 +24,12 @@ musickh:
     session-check-limit-per-min: ${GATEWAY_SESSION_CHECK_LIMIT:300}
     admin-read-limit-per-min: ${GATEWAY_ADMIN_READ_LIMIT:600}
     general-limit-per-min: ${GATEWAY_GENERAL_LIMIT:120}
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+    admin-gateway-internal-token: ${ADMIN_GATEWAY_INTERNAL_TOKEN:}
+    # Java Admin routing is opt-in and remains disabled when ADMIN_SERVICE_BASE_URL is unset.
+    route-overrides:
+      "/api/v1/admin/status": ${ADMIN_SERVICE_BASE_URL:}
+      "/api/v1/admin/audit-logs": ${ADMIN_SERVICE_BASE_URL:}
 
 management:
   endpoints:
