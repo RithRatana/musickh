@@ -32,7 +32,7 @@ const description =
 const productionSiteUrl = getProductionSiteUrl();
 
 export const metadata: Metadata = {
-  metadataBase: productionSiteUrl ?? new URL(OFFICIAL_DOMAINS.app),
+  metadataBase: productionSiteUrl ?? new URL("https://app.musickh.com"),
   alternates: { canonical: "/" },
   title: {
     default: title,
@@ -90,7 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialAdminTheme = rawAdminTheme === "light" ? "light" : "dark";
   const rawWebTheme = cookieStore.get("kh_web_theme")?.value;
   const initialWebTheme = rawWebTheme === "light" ? "light" : "dark";
-  const siteUrlString = (productionSiteUrl ?? new URL(OFFICIAL_DOMAINS.app)).toString().replace(/\/$/, "");
+  const siteUrlString = (productionSiteUrl ?? new URL("https://app.musickh.com")).toString().replace(/\/$/, "");
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
