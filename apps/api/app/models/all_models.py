@@ -456,6 +456,29 @@ class SystemSetting(Base, TimestampMixin):
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
 
+class OutboxEvent(Base, TimestampMixin):
+    """Durable dispatch intent committed atomically with a customer job."""
+
+    __tablename__ = "outbox_events"
+    __table_args__ = (
+        Index("ix_outbox_dispatch", "status", "available_at", "locked_until"),
+        UniqueConstraint("event_key", name="uq_outbox_event_key"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    event_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    queue_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    func_path: Mapped[str] = mapped_column(String(255), nullable=False)
+    job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    dispatched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+
+
 # Re-export Stage B+ AI Agent Management models so Base.metadata always discovers them
 from app.models.ai_agent_models import (  # noqa: E402, F401
     AiAgent,

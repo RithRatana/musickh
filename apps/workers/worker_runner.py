@@ -16,6 +16,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from sqlalchemy import update
+
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR))
 sys.path.insert(0, str(ROOT_DIR / "apps" / "api"))
@@ -56,6 +58,19 @@ from apps.workers.soulx.soulx_adapter import SoulXRemoteAdapter
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
+def _claim_job(db, model, job_id: str, progress: int = 10):
+    """Atomically transition queued -> processing; duplicate RQ deliveries do no work."""
+    result = db.execute(
+        update(model)
+        .where(model.id == uuid.UUID(job_id), model.status == "queued")
+        .values(status="processing", progress=progress, started_at=_utcnow())
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        return None
+    db.commit()
+    return db.get(model, uuid.UUID(job_id))
+
 
 def _voice_conversion_engine(voice_model: VoiceModel) -> str:
     capabilities = voice_model.capabilities_json or {}
@@ -71,14 +86,11 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
     db = SessionLocal()
     storage = get_storage_adapter(settings, db=db)
     try:
-        job = db.get(GenerationJob, uuid.UUID(job_id))
-        if not job or queue.is_cancelled(job_id):
+        if queue.is_cancelled(job_id):
             return {"status": "cancelled"}
-
-        job.status = "processing"
-        job.progress = 15
-        job.started_at = _utcnow()
-        db.commit()
+        job = _claim_job(db, GenerationJob, job_id, progress=15)
+        if not job:
+            return {"status": "duplicate_or_not_queued"}
 
         gpu_rt = resolve_gpu_runtime(settings, db=db)
         gpu_mgr = get_gpu_manager(settings, db=db)
@@ -175,19 +187,16 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
     db = SessionLocal()
     storage = get_storage_adapter(settings, db=db)
     try:
-        job = db.get(ConversionJob, uuid.UUID(job_id))
-        if not job or queue.is_cancelled(job_id):
+        if queue.is_cancelled(job_id):
             return {"status": "cancelled"}
+        job = _claim_job(db, ConversionJob, job_id, progress=20)
+        if not job:
+            return {"status": "duplicate_or_not_queued"}
 
         src_file = db.get(UploadedFile, job.source_file_id)
         voice_model = db.get(VoiceModel, job.voice_model_id)
         if not src_file or not voice_model:
             raise ValueError("Missing source file or voice model.")
-
-        job.status = "processing"
-        job.progress = 20
-        job.started_at = _utcnow()
-        db.commit()
 
         gpu_rt = resolve_gpu_runtime(settings, db=db)
         gpu_status = get_gpu_manager(settings, db=db).ensure_worker_ready()
@@ -306,18 +315,15 @@ def run_separation_job(job_id: str, payload: dict) -> dict:
     db = SessionLocal()
     storage = get_storage_adapter(settings, db=db)
     try:
-        job = db.get(SeparationJob, uuid.UUID(job_id))
-        if not job or queue.is_cancelled(job_id):
+        if queue.is_cancelled(job_id):
             return {"status": "cancelled"}
+        job = _claim_job(db, SeparationJob, job_id, progress=20)
+        if not job:
+            return {"status": "duplicate_or_not_queued"}
 
         src_file = db.get(UploadedFile, job.source_file_id)
         if not src_file:
             raise ValueError("Source file not found.")
-
-        job.status = "processing"
-        job.progress = 20
-        job.started_at = _utcnow()
-        db.commit()
 
         gpu_rt = resolve_gpu_runtime(settings, db=db)
         gpu_status = get_gpu_manager(settings, db=db).ensure_worker_ready()
@@ -405,26 +411,25 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
     """9-stage Full-Song Singing Voice Conversion pipeline with real stage events, stems & ZIP export."""
     settings = get_settings()
     db = SessionLocal()
-    gpu_rt = resolve_gpu_runtime(settings, db=db)
-    if not gpu_rt["use_remote"] or not gpu_rt["worker_url"]:
-        db.close()
-        raise RuntimeError(
-            "AI Song Cover requires real Demucs and RVC inference; configure a live Vast.ai or RunPod GPU worker in Admin > Integrations."
-        )
     queue = JobQueueService()
     storage = get_storage_adapter(settings, db=db)
     try:
-        job = db.get(ConversionJob, uuid.UUID(job_id))
-        if not job or queue.is_cancelled(job_id):
+        gpu_rt = resolve_gpu_runtime(settings, db=db)
+        if not gpu_rt["use_remote"] or not gpu_rt["worker_url"]:
+            raise RuntimeError(
+                "AI Song Cover requires real Demucs and RVC inference; configure a live Vast.ai or RunPod GPU worker in Admin > Integrations."
+            )
+        if queue.is_cancelled(job_id):
             return {"status": "cancelled"}
+        job = _claim_job(db, ConversionJob, job_id, progress=10)
+        if not job:
+            return {"status": "duplicate_or_not_queued"}
 
         src_file = db.get(UploadedFile, job.source_file_id)
         voice_model = db.get(VoiceModel, job.voice_model_id)
         if not src_file or not voice_model:
             raise ValueError("Missing source audio file or authorized voice model.")
 
-        job.status = "processing"
-        job.started_at = _utcnow()
         _record_stage(db, job, "analyzing_audio", 12, "Decoding and normalizing source song audio.")
 
         gpu_status = get_gpu_manager(settings, db=db).ensure_worker_ready()
@@ -628,6 +633,9 @@ if __name__ == "__main__":
 
     cfg = get_settings()
     threading.Thread(target=_idle_gpu_watchdog, daemon=True).start()
+    if cfg.OUTBOX_DISPATCH_ENABLED:
+        from app.services.outbox import run_outbox_dispatcher
+        threading.Thread(target=run_outbox_dispatcher, daemon=True, name="outbox-dispatcher").start()
     conn = redis.Redis.from_url(cfg.REDIS_URL)
     worker = Worker(["music", "rvc", "separation", "audio"], connection=conn)
     worker.work(with_scheduler=True)

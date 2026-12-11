@@ -49,11 +49,21 @@ def refund_or_grant_credits(
 ) -> Credit:
     if amount <= 0:
         raise ValueError("Credit amount must be positive.")
+    # Serialize refunds per account, then enforce idempotency by job reference.
     credit = db.scalar(select(Credit).where(Credit.user_id == user_id).with_for_update())
     if credit is None:
         credit = Credit(user_id=user_id, balance=0, lifetime_earned=0, lifetime_spent=0)
         db.add(credit)
         db.flush()
+    if tx_type == "job_refund" and reference_id:
+        existing_refund = db.scalar(
+            select(CreditTransaction).where(
+                CreditTransaction.tx_type == tx_type,
+                CreditTransaction.reference_id == reference_id,
+            )
+        )
+        if existing_refund is not None:
+            return credit
     credit.balance += amount
     credit.lifetime_earned += amount
     db.add(

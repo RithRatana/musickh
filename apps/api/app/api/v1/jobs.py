@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.models.all_models import (
     ConversionJob,
     GenerationJob,
+    OutboxEvent,
     SeparationJob,
     SystemSetting,
     UploadedFile,
@@ -42,43 +43,24 @@ def _queue() -> JobQueueService:
 
 
 def _enqueue_committed_job(
-    db: Session,
-    job,
-    *,
-    queue_name: str,
-    func_path: str,
-    payload: dict,
-    idempotency_key: str,
-    refund_description: str,
+    db: Session, job, *, queue_name: str, func_path: str, payload: dict,
+    idempotency_key: str, refund_description: str,
 ) -> dict:
-    """Commit the job before exposing it to RQ, then refund if dispatch is rejected."""
-    db.commit()
-    queue_result = _queue().enqueue_job(
-        queue_name,
-        func_path,
-        str(job.id),
-        payload,
-        idempotency_key,
+    """Persist the job and dispatch intent atomically; Redis delivery is asynchronous."""
+    event = OutboxEvent(
+        event_key=f"{queue_name}:{job.id}", queue_name=queue_name,
+        func_path=func_path, job_id=str(job.id), payload_json=payload,
+        status="pending", attempts=0, available_at=datetime.now(timezone.utc),
     )
-    if not queue_result.get("enqueued") and not queue_result.get("duplicate"):
-        db.refresh(job)
-        job.status = "failed"
-        job.error_message = "Queue dispatch failed; inspect server-side queue diagnostics."
-        job.completed_at = datetime.now(timezone.utc)
-        refund_or_grant_credits(
-            db,
-            job.user_id,
-            job.credits_cost,
-            "job_refund",
-            refund_description,
-            str(job.id),
-        )
-        db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Job queue is temporarily unavailable. Credits have been refunded.",
-        )
-    return queue_result
+    db.add(event)
+    db.commit()
+    # Best-effort fast path; the worker poller recovers an event if the API exits.
+    try:
+        from app.services.outbox import dispatch_outbox_event
+        result = dispatch_outbox_event(str(event.id))
+    except Exception:
+        result = {"dispatched": False, "deferred": True}
+    return {"enqueued": True, "outbox_event_id": str(event.id), "dispatch": result}
 
 
 def _enforce_tool_enabled(db: Session, tool_slug: str) -> None:

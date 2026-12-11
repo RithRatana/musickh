@@ -89,8 +89,14 @@ class JobQueueService:
                         "warning": "Job accepted by RQ but idempotency marker could not be stored.",
                     }
                 return {"enqueued": True, "duplicate": False, "rq_job_id": rq_job.id}
-            except Exception as exc:
-                return {"enqueued": False, "duplicate": False, "error": str(exc)}
+            except Exception:
+                # RQ may have accepted the stable ID before the Redis marker write failed.
+                try:
+                    from rq.job import Job
+                    existing_job = Job.fetch(f"{queue_name}_{job_id}", connection=self._rq_redis)
+                    return {"enqueued": False, "duplicate": True, "rq_job_id": existing_job.id}
+                except Exception:
+                    return {"enqueued": False, "duplicate": False, "error": "Redis/RQ enqueue failed."}
 
         if not self.allow_memory_fallback:
             return {
