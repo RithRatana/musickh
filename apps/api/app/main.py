@@ -75,7 +75,10 @@ async def security_headers_and_rate_limit(request: Request, call_next):
     else:
         limit = 180
         bucket = "api"
-    allowed, remaining = rate_limiter.check(f"rl:{client_ip}:{bucket}", limit=limit, window_seconds=60)
+    # Keep auth endpoint budgets independent: one noisy OAuth callback must not block
+    # provider discovery, password login, or unrelated auth flows for the same client.
+    rate_scope = path if is_auth_route else bucket
+    allowed, remaining = rate_limiter.check(f"rl:{client_ip}:{rate_scope}", limit=limit, window_seconds=60)
     if not allowed:
         return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Please try again shortly."})
 
