@@ -73,7 +73,7 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             raise ValueError("ACE-Step API URL must be an absolute HTTP(S) URL.")
         if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("ACE-Step API URL must not contain credentials, query, or fragment.")
-        self.api_url = api_url.rstrip("/")
+        self.api_url = api_url.strip().rstrip("/")
         self.api_key = api_key.strip()
         self.model_id = model_id.strip() or "acestep-v15-turbo"
         self.thinking = bool(thinking)
