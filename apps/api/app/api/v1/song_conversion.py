@@ -78,7 +78,7 @@ def _enqueue_committed_conversion(db: Session, job: ConversionJob, idempotency_k
         db.refresh(job)
         job.status = "failed"
         job.stage = "failed"
-        job.error_message = str(result.get("error") or "Queue dispatch failed.")[:500]
+        job.error_message = "Queue dispatch failed; inspect server-side queue diagnostics."
         job.completed_at = datetime.now(timezone.utc)
         refund_or_grant_credits(
             db, job.user_id, job.credits_cost, "job_refund", refund_reason, str(job.id)
