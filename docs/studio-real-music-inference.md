@@ -50,7 +50,7 @@ docker run -d --name musickh-ace-step \
   musickh-ai/ace-step:1.5
 ```
 
-Put the service behind a private HTTPS reverse proxy or private service network. Do not expose port 8001 publicly without TLS and authentication. Keep the API key out of shell history, Git, image layers, and logs. The first request may download model assets; persist `/models` between restarts.
+Bind the published port to the GPU host private interface (or an isolated overlay network), then put it behind a private HTTPS reverse proxy. Restrict inbound firewall rules to the Customer API and worker hosts. Do not expose port 8001 publicly without TLS and authentication. Keep the API key out of shell history, Git, image layers, and logs. The first request may download model assets; persist `/models` between restarts.
 
 The upstream project documents Python 3.11–3.12, CUDA GPU support, model selection, the API server, and the async task workflow. Review the upstream install/API documentation before upgrading the pinned revision:
 - https://github.com/ACE-Music/ACE-Step-1.5
