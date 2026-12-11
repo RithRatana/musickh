@@ -25,6 +25,7 @@ Inspected on branch `chore/app-public-css-modules`:
 - `apps/web/src/components` contains top-level Admin, Studio and shared components alongside `admin/`, `studio/`, and `public/` directories. The ownership boundary is therefore incomplete.
 - The current `globals.css` is shared. Global selectors, root tokens, typography, animation and reduced-motion rules can affect multiple surfaces.
 - The current Next.js application is a shared deployment target in the existing Vercel project. Separate subdomains do not by themselves provide independent build/deployment boundaries.
+- A recursive source-tree inventory found 218 App Router route/layout/handler files under `apps/web/src/app`; 139 are within the `/admin` route tree. Route groups `(public)`, `(studio)`, `(admin)` do not currently exist. This count is structural inventory, not a classification of every route by hostname.
 
 ## 3. Target frontend organization
 
