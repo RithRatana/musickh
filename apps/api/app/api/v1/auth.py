@@ -283,7 +283,7 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
             dev_token = raw_token
         else:
             try:
-                reset_url = f"{settings.PASSWORD_RESET_URL}?{urlencode({'token': raw_token})}"
+                reset_url = f"{settings.PASSWORD_RESET_URL}#{urlencode({'token': raw_token})}"
                 send_password_reset_email(
                     to_email=user.email,
                     reset_url=reset_url,
