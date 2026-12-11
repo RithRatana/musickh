@@ -77,8 +77,17 @@ class JobQueueService:
                     result_ttl=86400,
                     failure_ttl=604800,
                 )
-                # Set the idempotency marker only after RQ has accepted the job.
-                self._redis.setex(idem_redis_key, 86400, rq_job.id)
+                # RQ acceptance is authoritative. A marker write failure must not
+                # falsely report a failed enqueue after the worker can already run.
+                try:
+                    self._redis.setex(idem_redis_key, 86400, rq_job.id)
+                except Exception as marker_exc:
+                    return {
+                        "enqueued": True,
+                        "duplicate": False,
+                        "rq_job_id": rq_job.id,
+                        "warning": f"Job accepted by RQ but idempotency marker could not be stored: {marker_exc}",
+                    }
                 return {"enqueued": True, "duplicate": False, "rq_job_id": rq_job.id}
             except Exception as exc:
                 return {"enqueued": False, "duplicate": False, "error": str(exc)}
