@@ -3,7 +3,7 @@
 Status: source-level provider audit; no provider, cookie, layout, or authentication behavior changed.
 
 Inspected branch: `chore/app-public-css-modules`  
-Inspected commit: `72548167c5dac4c9dfc19570d6bf106aa9a8565b` (targeted consumer samples; not a complete repository-wide scan)
+Inspected commit: `e1869539d100a5f9fd16c3fbc938dc1b18f0694d` (targeted consumer samples; not a complete repository-wide scan)
 
 ## 1. Current Root Layout composition
 
@@ -32,7 +32,7 @@ The Root Layout also owns shared font loading, metadata, global CSS, locale init
 | ThemeProvider | React context | `musickh_web_theme` localStorage and `kh_web_theme` cookie; toggles root `.dark` class | Web theme provider; do not assume Admin uses this context |
 | I18nProvider | `en.json`, `km.json` | `kh_locale` localStorage/cookie; changes document lang and global animation class | Shared locale provider candidate, but locale behavior should be host-aware |
 | ToastProvider | `useI18n` | Toast queue and global fixed-position UI | Surface-scoped provider candidate; requires I18n ancestor |
-| PlayerProvider | `useI18n`, `resolveFileUrl` | Audio element, playback queue, global fixed player UI | Studio-owned candidate; consumer audit required before removing from other hosts |
+| PlayerProvider | `useI18n`, `resolveFileUrl` | Audio element, playback queue, global fixed player UI | Required by Studio and the Public-host `/voice-conversion` exception; do not remove from either without route-level replacement and tests |
 | RouteProgressBar | Next navigation hooks | Route transition UI | Can be mounted by each surface layout |
 
 Important implementation details:
@@ -47,23 +47,22 @@ Important implementation details:
 ## 3. Surface ownership proposal (not yet implemented)
 
 ### Public
-- Keep locale support.
-- Keep Toast if Public pages call `useToast`.
-- RouteProgressBar belongs in the Public layout.
-- Do not mount the audio Player unless a source-level consumer audit confirms Public needs playback.
+- Keep ThemeProvider: `LandingNavbar` calls `useTheme()`.
+- Keep I18nProvider and ToastProvider: sampled Public pages consume both.
+- Keep PlayerProvider for now: Public-host `/voice-conversion` calls `usePlayer()`.
+- RouteProgressBar can be moved only after host navigation behavior is tested.
 
 ### Studio
-- Keep locale support.
-- Keep Toast.
-- Keep PlayerProvider; it owns the persistent audio element and playback UI.
-- RouteProgressBar belongs in the Studio layout.
+- Keep I18nProvider, ToastProvider and PlayerProvider: sampled Studio routes and `AppShell` consume them.
+- Keep theme behavior unchanged until Studio theme/global CSS consumers are fully mapped.
+- RouteProgressBar can be moved only after host navigation behavior is tested.
 
 ### Admin
-- Keep Admin-specific theme initialization separate from customer web theme state.
-- Keep locale only if Admin UI consumes the shared dictionaries.
-- Keep Toast only if Admin pages call `useToast`.
-- Do not mount Studio PlayerProvider.
-- RouteProgressBar belongs in the Admin layout if navigation UX requires it.
+- Keep I18nProvider and ToastProvider: sampled Admin page and `AdminShell` consume them.
+- Preserve Admin-specific theme initialization and cookie/localStorage keys.
+- Do not mount PlayerProvider unless a complete scan finds an Admin consumer.
+- Keep shared ThemeProvider behavior unchanged until global `.dark` class effects on Admin are audited.
+- RouteProgressBar can be moved only after host navigation behavior is tested.
 
 ### Shared Root Layout
 Keep only host-neutral document concerns: font variables, global reset/design tokens, metadata defaults, and the minimum HTML/body shell. Host selection should use an explicit validated host/surface resolver, not arbitrary substring matching.
@@ -100,7 +99,7 @@ The route inventory/middleware audit identifies `/voice-conversion` as a special
 
 This evidence proves that Admin currently consumes Toast and i18n, and Studio consumes Player, Toast and i18n. It does **not** prove that Public has no consumers, nor that the listed files are the only consumers.
 
-This confirms Toast and i18n are required on all three surfaces based on sampled Admin, Public and Studio consumers. Player is required by Studio and by the Public `/voice-conversion` exception. It still does not prove the sampled files are the only consumers.
+This confirms Theme, Toast and i18n are required on Public; Toast and i18n are required on Admin; and Player, Toast and i18n are required on Studio. Player is also required by the Public `/voice-conversion` exception. It still does not prove the sampled files are the only consumers.
 
 A complete branch-specific scan is still required for:
 - `usePlayer`, `PlayerProvider`, `useToast`, `ToastProvider`
@@ -126,7 +125,7 @@ GitHub code search used during this audit did not return branch-specific consume
 1. Complete consumer scan on the PR head branch and map every consumer to Public, Studio, Admin, or shared.
 2. Add provider/layout tests for each host and test SSR + hydration.
 3. Introduce explicit surface layout wrappers while keeping the existing Root provider tree as a compatibility fallback.
-4. Move one provider at a time, starting with RouteProgressBar and PlayerProvider after consumer mapping.
+4. Move one provider at a time only after complete consumer mapping; preserve Public Player behavior on `/voice-conversion` and keep ThemeProvider on Public.
 5. Test locale persistence across subdomains and theme initialization on all three hosts.
 6. Verify Admin role/session cookies remain unchanged and never become shared customer state.
 7. Only then simplify Root Layout.
@@ -135,6 +134,7 @@ GitHub code search used during this audit did not return branch-specific consume
 
 - Source-level dependency edges: inspected.
 - Targeted consumer evidence: verified for the listed Admin, Public and Studio files above.
+- Theme consumer evidence: verified for Public `LandingNavbar`; Admin theme uses a separate state mechanism in the inspected `AdminShell`.
 - Complete repository-wide consumer map: incomplete / not verified.
 - Cookie-domain behavior: source inspected; browser behavior not tested.
 - SSR/hydration: not tested.
