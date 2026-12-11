@@ -50,3 +50,9 @@ A separate, reviewed infrastructure change is required to add the Gateway to
 the deployment and route API traffic through it. Do not set
 `ADMIN_SERVICE_BASE_URL` until that Gateway path and the Admin Service network
 reachability have been verified in staging.
+
+**Database prerequisite:** the existing Admin Service configuration still has a
+legacy `DATABASE_URL` fallback. Do not set `ADMIN_SERVICE_BASE_URL` or route
+database-backed Admin endpoints until Phase B replaces that fallback with
+required dedicated `JAVA_DATABASE_*` settings and verifies the separate
+`music-ai-admin` database. This Phase A PR does not change database settings.
