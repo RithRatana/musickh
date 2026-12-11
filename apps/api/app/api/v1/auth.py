@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, verify_csrf
@@ -317,6 +317,12 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     user.password_hash = hash_password(body.new_password)
     user.reset_token_hash = None
     user.reset_token_expires_at = None
+    # A password reset invalidates every existing customer session.
+    db.execute(
+        update(SessionRecord)
+        .where(SessionRecord.user_id == user.id, SessionRecord.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(timezone.utc))
+    )
     record_audit_log(db, action="auth.reset_password", target_type="user", target_id=str(user.id), actor_user_id=user.id)
     db.commit()
     return {"message": "Password reset successfully."}
