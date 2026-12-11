@@ -26,6 +26,7 @@ import {
 import { useTheme } from "@/components/ThemeProvider";
 import { usePublicPricingEnabled } from "@/lib/use-public-pricing";
 import { useI18n } from "@/i18n/I18nProvider";
+import styles from "./LandingNavbar.module.css";
 
 interface DropdownItem {
   id: string;
@@ -539,7 +540,7 @@ export function LandingNavbar() {
     <>
       <header
         ref={headerRef}
-        className="public-nav-drop fixed top-0 inset-x-0 z-40 border-b border-[#E5E7EB] bg-white/90 backdrop-blur-md shadow-[0_4px_16px_-10px_rgba(236,22,140,0.08)]"
+        className={`public-nav-drop ${styles.header}`}
       >
         <div className="site-container h-[72px] flex items-center justify-between gap-3">
           {/* Official MusicKH AI Logo */}
