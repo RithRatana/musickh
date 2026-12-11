@@ -154,3 +154,42 @@ def test_ace_step_remote_adapter_rejects_untrusted_download_path(tmp_path):
             settings_json={},
             output_dir=tmp_path,
         )
+
+
+def test_ace_step_remote_adapter_rejects_path_traversal(tmp_path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"data": {"status": "ok"}, "code": 200})
+        if request.url.path == "/release_task":
+            return httpx.Response(200, json={"data": {"task_id": "task-traversal"}, "code": 200})
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "task_id": "task-traversal",
+                        "status": 1,
+                        "result": json.dumps(
+                            [{"file": "/v1/audio?path=%2Ftmp%2F..%2Fprivate.mp3"}]
+                        ),
+                    }
+                ],
+                "code": 200,
+            },
+        )
+
+    adapter = ACEStepRemoteAdapter(
+        "https://music-gpu.internal",
+        "test-api-key",
+        poll_interval_seconds=0,
+        generation_timeout_seconds=5,
+        transport=httpx.MockTransport(handler),
+    )
+    with pytest.raises(RuntimeError, match="unsafe or unsupported audio file path"):
+        adapter.generate(
+            prompt="test song",
+            negative_prompt=None,
+            duration_seconds=30,
+            settings_json={},
+            output_dir=tmp_path,
+        )
