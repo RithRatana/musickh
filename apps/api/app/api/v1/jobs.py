@@ -130,6 +130,14 @@ def submit_music_job(
     except EngineRoutingError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
 
+    # The current worker runner has a verified ACE-Step adapter only. Refuse
+    # provider selections it cannot execute rather than silently using ACE-Step.
+    if selection.engine.engine_kind != "ace_step_local":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Selected music engine '{selection.engine.slug}' is not yet supported by the active worker runtime.",
+        )
+
     idem_key = body.idempotency_key or f"music:{user.id}:{uuid.uuid4()}"
     existing = db.scalar(select(GenerationJob).where(GenerationJob.idempotency_key == idem_key))
     if existing:
