@@ -3,7 +3,7 @@
 Status: source-level provider audit; no provider, cookie, layout, or authentication behavior changed.
 
 Inspected branch: `chore/app-public-css-modules`  
-Inspected commit: `5f1b7d7d90d8fe4ec084fbce551c1b492c5b6be4`
+Inspected commit: `72548167c5dac4c9dfc19570d6bf106aa9a8565b` (targeted consumer samples; not a complete repository-wide scan)
 
 ## 1. Current Root Layout composition
 
@@ -68,9 +68,29 @@ Important implementation details:
 ### Shared Root Layout
 Keep only host-neutral document concerns: font variables, global reset/design tokens, metadata defaults, and the minimum HTML/body shell. Host selection should use an explicit validated host/surface resolver, not arbitrary substring matching.
 
-## 4. Required consumer audit before extraction
+## 4. Consumer evidence collected (targeted, not exhaustive)
 
-A repository-wide, branch-specific scan is still required for:
+The following branch-specific files were fetched directly from the PR branch and their imports and hook calls were inspected:
+
+| Surface classification | File | Confirmed consumers |
+|---|---|---|
+| Admin | `apps/web/src/app/admin/page.tsx` | `useToast`, `useI18n` |
+| Admin | `apps/web/src/components/AdminShell.tsx` | `useI18n`; also reads Admin theme preference contract |
+| Studio | `apps/web/src/app/dashboard/page.tsx` | `usePlayer`, `useI18n` |
+| Studio | `apps/web/src/app/create/page.tsx` | `usePlayer`, `useToast`, `useI18n` |
+| Studio | `apps/web/src/app/library/page.tsx` | `usePlayer`, `useToast`, `useI18n` |
+| Studio | `apps/web/src/app/projects/page.tsx` | `useToast`, `useI18n` |
+| Studio | `apps/web/src/components/AppShell.tsx` | `usePlayer`, `useI18n` |
+
+Additional source checks confirmed:
+- `AudioPlayer.tsx` exports/owns `PlayerProvider` and `usePlayer`, and depends on i18n.
+- `ToastProvider.tsx` owns `useToast` and depends on i18n.
+- `ThemeProvider.tsx` owns `useTheme`; the sampled Admin shell did not import `useTheme`.
+- `RouteProgressBar.tsx` was inspected as a provider-independent navigation UI component.
+
+This evidence proves that Admin currently consumes Toast and i18n, and Studio consumes Player, Toast and i18n. It does **not** prove that Public has no consumers, nor that the listed files are the only consumers.
+
+A complete branch-specific scan is still required for:
 - `usePlayer`, `PlayerProvider`, `useToast`, `ToastProvider`
 - `useTheme`, `ThemeProvider`, `kh_admin_theme`, `kh_web_theme`
 - `useI18n`, `I18nProvider`, `kh_locale`
@@ -92,8 +112,10 @@ GitHub code search used during this audit did not return branch-specific consume
 ## 6. Verification status
 
 - Source-level dependency edges: inspected.
-- Provider consumer map: incomplete / not verified.
+- Targeted consumer evidence: verified for the seven files listed above.
+- Complete repository-wide consumer map: incomplete / not verified.
 - Cookie-domain behavior: source inspected; browser behavior not tested.
 - SSR/hydration: not tested.
-- TypeScript, ESLint, production build: not tested.
+- TypeScript, ESLint, Next.js production build, backend tests and Docker Compose validation: passed in GitHub Actions run #85 on commit `72548167c5dac4c9dfc19570d6bf106aa9a8565b`.
+- Browser SSR/hydration and host-level regression: not tested.
 - Production changes: none.
