@@ -22,7 +22,6 @@ export default function robots(): MetadataRoute.Robots {
         "/register",
         "/separation",
         "/settings",
-        "/voice-conversion",
       ],
     },
     ...(siteUrl ? { sitemap: new URL("/sitemap.xml", siteUrl).toString() } : {}),
