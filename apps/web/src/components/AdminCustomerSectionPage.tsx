@@ -12,7 +12,7 @@ type CustomerSection = "registration" | "verification" | "transactions" | "usage
 
 const sectionCopy: Record<CustomerSection, { km: string; en: string; descKm: string; descEn: string }> = {
   registration: { km: "ប្រវត្តិចុះឈ្មោះអតិថិជន", en: "Customer Signup History", descKm: "មើលគណនីអតិថិជន role=user តាមថ្ងៃចុះឈ្មោះ។", descEn: "Review customer accounts only, ordered by registration date." },
-  verification: { km: "ផ្ទៀងផ្ទាត់គណនីអតិថិជន", en: "Customer Account Verification", descKm: "ពិនិត្យគណនីដែលមិនទាន់ផ្ទៀងផ្ទាត់ និងផ្ទៀងផ្ទាត់ពីទីនេះ។", descEn: "Review unverified customer accounts and verify them here." },
+  verification: { km: "ផ្ទៀងផ្ទាត់គណនីអតិថិជន", en: "Customer Account Verification", descKm: "ពិនិត្យគណនីដែលកំពុងរង់ចាំការអនុម័ត (Pending Approval)។", descEn: "Review customer accounts explicitly waiting for approval." },
   transactions: { km: "ប្រតិបត្តិការអតិថិជន", en: "Customer Transactions", descKm: "មើលការទូទាត់ និងប្រតិបត្តិការក្រេឌីតរបស់អតិថិជន។", descEn: "Review customer payments and credit ledger transactions." },
   usage: { km: "ប្រវត្តិប្រើប្រាស់ Studio និង AI", en: "Studio & AI Usage History", descKm: "តាមដានការងារដែលគណនីអតិថិជនបានដំណើរការ។", descEn: "Track Studio and AI jobs submitted by customer accounts." },
   reports: { km: "របាយការណ៍អ្នកប្រើប្រាស់", en: "Customer Abuse Reports", descKm: "ពិនិត្យរបាយការណ៍ដែលដាក់ដោយគណនីអតិថិជន។", descEn: "Review reports submitted by customer accounts." },
@@ -33,7 +33,9 @@ export function AdminCustomerSectionPage({ section }: { section: CustomerSection
     setLoading(true);
     try {
       const customerRequest = apiFetch<{ items: any[] }>(
-        section === "verification" ? "/admin/user-management/users?verified=false" : "/admin/user-management/users",
+        section === "verification"
+          ? "/admin/user-management/users?approval_status=PENDING_APPROVAL"
+          : "/admin/user-management/users",
       );
       const [customerResponse, result] = await Promise.all([
         customerRequest,
@@ -94,7 +96,7 @@ export function AdminCustomerSectionPage({ section }: { section: CustomerSection
       <div className="space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#EC168C]">{isKm ? "បានចុះឈ្មោះ និងចូលប្រើ · role=user" : "SIGNED UP & LOGGED IN · role=user"}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#EC168C]">{isKm ? "គណនីអតិថិជនដែលបានចុះឈ្មោះ · role=user" : "REGISTERED CUSTOMERS · role=user"}</p>
             <h1 className="mt-1 text-xl font-bold text-[#F4F4F5]">{title}</h1>
             <p className="mt-1 text-xs text-[#A1A1AA]">{isKm ? sectionCopy[section].descKm : sectionCopy[section].descEn}</p>
           </div>
@@ -158,7 +160,9 @@ function formatRegistrationDate(value: string | undefined, isKm: boolean) {
 }
 
 function CustomerTable({ title, customers, isKm, onVerify }: { title: string; customers: any[]; isKm: boolean; onVerify?: (id: string) => void }) {
-  return <DataTable title={title} icon={<Users className="h-4 w-4 text-[#EC168C]" />} columns={isKm ? ["អតិថិជន", "ថ្ងៃចុះឈ្មោះ", "ចូលប្រើចុងក្រោយ", "ស្ថានភាព", "ផ្ទៀងផ្ទាត់", "ក្រេឌីត"] : ["Customer", "Registered", "Last Login", "Status", "Verification", "Credits"]} rows={customers.map((user) => [user.display_name || user.email, formatRegistrationDate(user.created_at, isKm), formatRegistrationDate(user.last_login_at, isKm), user.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានផ្អាក" : "Suspended"), user.is_verified ? (isKm ? "បានផ្ទៀងផ្ទាត់" : "Verified") : (onVerify ? <button type="button" onClick={() => onVerify(user.id)} className="rounded-md border border-emerald-500/30 px-2 py-1 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10">{isKm ? "ផ្ទៀងផ្ទាត់" : "Verify"}</button> : (isKm ? "មិនទាន់ផ្ទៀងផ្ទាត់" : "Pending")), Number(user.credits_balance ?? 0).toLocaleString()])} />;
+  return <DataTable title={title} icon={<Users className="h-4 w-4 text-[#EC168C]" />} columns={isKm ? ["អតិថិជន", "ថ្ងៃចុះឈ្មោះ", "ចូលប្រើចុងក្រោយ", "ស្ថានភាព", "ផ្ទៀងផ្ទាត់", "ក្រេឌីត"] : ["Customer", "Registered", "Last Login", "Status", "Verification", "Credits"]} rows={customers.map((user) => [user.display_name || user.email, formatRegistrationDate(user.created_at, isKm), formatRegistrationDate(user.last_login_at, isKm), user.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានផ្អាក" : "Suspended"), (user.approval_status ? user.approval_status === "APPROVED" : user.is_verified)
+      ? (isKm ? "បានអនុម័ត" : "Approved")
+      : (onVerify ? <button type="button" onClick={() => onVerify(user.id)} className="rounded-md border border-emerald-500/30 px-2 py-1 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10">{isKm ? "អនុម័ត" : "Approve"}</button> : (isKm ? "មិនទាន់អនុម័ត" : "Pending approval")), Number(user.credits_balance ?? 0).toLocaleString()])} />;
 }
 
 function DataTable({ title, icon, columns, rows }: { title: string; icon: React.ReactNode; columns: string[]; rows: (React.ReactNode | string | number)[][] }) {
