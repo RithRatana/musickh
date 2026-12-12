@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -217,6 +217,9 @@ export default function FullSongVoiceConversionStudioPage() {
   const [jobs, setJobs] = useState<SongConversionJobItem[]>([]);
   const [refreshingJobs, setRefreshingJobs] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const jobsInFlightRef = useRef(false);
+  const hasLoadedJobsRef = useRef(false);
+  const hasLoadedModelsRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [abuseJobId, setAbuseJobId] = useState<string | null>(null);
   const [abuseReason, setAbuseReason] = useState("unauthorized_voice");
@@ -254,7 +257,7 @@ export default function FullSongVoiceConversionStudioPage() {
     [jobs],
   );
 
-  const loadModels = useCallback(async () => {
+  const loadModels = useCallback(async (allowRetry = true) => {
     try {
       const [mRes, rtRes] = await Promise.all([
         apiFetch<{ runtime_mode: string; items: AuthorizedVoiceModel[] }>("/song-conversion/models"),
@@ -268,6 +271,7 @@ export default function FullSongVoiceConversionStudioPage() {
       }
       setRuntimeMode(mRes.runtime_mode);
       setModels(mRes.items);
+      hasLoadedModelsRef.current = true;
       setLoadError(null);
       if (mRes.items.length) {
         const queryModelId =
@@ -285,19 +289,33 @@ export default function FullSongVoiceConversionStudioPage() {
         });
       }
     } catch (err: unknown) {
+      const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+      if (isTimeout && allowRetry) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        return loadModels(false);
+      }
+      if (hasLoadedModelsRef.current && isTimeout) return;
       setLoadError(err instanceof Error ? err.message : isKm ? "មិនអាចផ្ទុកទិន្នន័យការបំប្លែងសំឡេងបានទេ។" : "Failed to load Voice Conversion.");
     }
   }, [isKm]);
 
-  const loadJobs = useCallback(async (showSpinner = false) => {
+  const loadJobs = useCallback(async (showSpinner = false, silent = false) => {
+    if (jobsInFlightRef.current && !showSpinner) return;
+    jobsInFlightRef.current = true;
     if (showSpinner) setRefreshingJobs(true);
     try {
       const jRes = await apiFetch<{ items: SongConversionJobItem[] }>("/song-conversion/jobs?limit=15");
       setJobs(jRes.items);
+      hasLoadedJobsRef.current = true;
       setLoadError(null);
     } catch (err: unknown) {
+      const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+      if (silent || (hasLoadedJobsRef.current && !showSpinner) || (isTimeout && !showSpinner)) {
+        return;
+      }
       setLoadError(err instanceof Error ? err.message : isKm ? "មិនអាចផ្ទុកបញ្ជីការងារបានទេ។" : "Failed to load conversion jobs.");
     } finally {
+      jobsInFlightRef.current = false;
       if (showSpinner) setRefreshingJobs(false);
     }
   }, [isKm]);
@@ -307,13 +325,13 @@ export default function FullSongVoiceConversionStudioPage() {
     void Promise.all([loadModels(), loadJobs()]);
   }, [loadModels, loadJobs]);
 
-  // Smart polling: ONLY poll jobs every 3s while active jobs exist and tab is visible
+  // Smart polling: ONLY poll jobs every 5s while active jobs exist, tab is visible, and no prior poll is in flight
   useEffect(() => {
     if (!hasActiveJobs) return;
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      void loadJobs();
-    }, 3000);
+      void loadJobs(false, true);
+    }, 5000);
     return () => clearInterval(timer);
   }, [hasActiveJobs, loadJobs]);
 
