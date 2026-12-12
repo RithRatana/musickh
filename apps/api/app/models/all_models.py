@@ -326,6 +326,39 @@ class AbuseReport(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String(32), default="open", nullable=False)
 
 
+class TakedownRequest(Base, TimestampMixin):
+    """Copyright / voice-rights takedown notice.
+
+    Intake is open to the public (a rights holder need not have an account),
+    so ``reporter_user_id`` is nullable. Nothing here deactivates any voice
+    model automatically: an admin must review and act explicitly, and the
+    four protected voices can never be deactivated through this flow.
+    """
+
+    __tablename__ = "takedown_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    reporter_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    reporter_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    reporter_email: Mapped[str] = mapped_column(String(320), nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    target_reference: Mapped[str] = mapped_column(String(256), nullable=False)
+    target_voice_model_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("voice_models.id", ondelete="SET NULL"), nullable=True
+    )
+    claim: Mapped[str] = mapped_column(Text, nullable=False)
+    good_faith_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="received", nullable=False, index=True)
+    reviewer_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    review_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    action_taken: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+
+
 class SeparationJob(Base, TimestampMixin):
     __tablename__ = "separation_jobs"
     __table_args__ = (

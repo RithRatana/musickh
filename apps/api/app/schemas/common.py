@@ -81,6 +81,7 @@ class MusicGenerateRequest(BaseModel):
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
     music_engine: Optional[str] = Field(default=None, max_length=64)
     instrumental: bool = False
+    copyright_consent_confirmed: bool = False
 
 
 class RVCConvertRequest(BaseModel):
@@ -88,7 +89,7 @@ class RVCConvertRequest(BaseModel):
     voice_model_id: Optional[UUID] = None
     reference_file_id: Optional[UUID] = None
     full_song_remix: bool = True
-    consent_confirmed: bool = True
+    consent_confirmed: bool = False
     original_audio_rights_confirmed: bool = False
     commercial_use_requested: bool = False
     project_id: Optional[UUID] = None
@@ -97,6 +98,14 @@ class RVCConvertRequest(BaseModel):
     protect_ratio: float = Field(default=0.33, ge=0.0, le=0.5)
     f0_method: str = Field(default="rmvpe", pattern="^(rmvpe|crepe|pm|harvest)$")
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
+
+
+class RetryRVCBody(BaseModel):
+    """Fresh explicit consent required when retrying a voice conversion or music job."""
+
+    consent_confirmed: bool = False
+    original_audio_rights_confirmed: bool = False
+    copyright_consent_confirmed: bool = False
 
 
 class SeparationRequest(BaseModel):

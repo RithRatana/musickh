@@ -1,0 +1,205 @@
+/* Independent Full-Page AI Voice Production Workstation theme scoped strictly to /voice-conversion. */
+
+.workspace {
+  --vc-bg: #0a0c12;
+  --vc-surface: #121520;
+  --vc-surface-elevated: #171b29;
+  --vc-surface-inset: #0d1018;
+  --vc-border: rgba(255, 255, 255, 0.08);
+  --vc-border-strong: rgba(255, 255, 255, 0.16);
+  --vc-text-primary: #f3f4f6;
+  --vc-text-secondary: #9ca3af;
+  --vc-accent: #7c3aed;
+  --vc-accent-hover: #6d28d9;
+  --vc-accent-soft: rgba(124, 58, 237, 0.14);
+
+  max-width: 100%;
+  width: 100%;
+  height: auto !important;
+  background: var(--vc-bg);
+  color: var(--vc-text-primary);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--vc-border);
+}
+
+/* Independent full-page vertical workstation flow (distinct from AI Music Generator's 50/50 split) */
+.workstationGrid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1.125rem !important;
+  overflow: visible !important;
+}
+
+.workstationForm {
+  width: 100%;
+  overflow: visible !important;
+  padding-right: 0 !important;
+}
+
+/* Side-by-side Dual Audio Input Stage (Source Audio | Reference Voice & Model) on Desktop */
+.dualDeck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.outputStage {
+  width: 100%;
+  overflow: visible !important;
+}
+
+/* Clean flat dark studio cards — no heavy shadows or neon glows */
+.workspace :global(.studio-panel) {
+  background: var(--vc-surface) !important;
+  border-color: var(--vc-border) !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease;
+}
+
+.workspace :global(.studio-panel:hover) {
+  border-color: var(--vc-border-strong) !important;
+}
+
+/* Compact Drag-and-Drop Upload Cards */
+.dropzone,
+.dropzoneCyan {
+  background: var(--vc-surface-inset) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.16) !important;
+  border-radius: 0.625rem !important;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.dropzone:hover,
+.dropzoneCyan:hover {
+  border-color: rgba(139, 92, 246, 0.55) !important;
+  background: rgba(124, 58, 237, 0.05) !important;
+}
+
+.dropzoneActive,
+.dropzoneCyanActive {
+  border-color: #8b5cf6 !important;
+  background: rgba(124, 58, 237, 0.12) !important;
+}
+
+/* Unify legacy light utility tokens inside this workspace to the dark studio palette */
+.workspace :global(.bg-white) {
+  background-color: var(--vc-surface-elevated) !important;
+}
+
+.workspace :global(.bg-\[\#FAFAFA\]) {
+  background-color: var(--vc-surface-inset) !important;
+}
+
+.workspace :global(.bg-\[\#FFF5FA\]) {
+  background-color: var(--vc-accent-soft) !important;
+}
+
+.workspace :global(.border-\[\#E5E7EB\]) {
+  border-color: var(--vc-border) !important;
+}
+
+.workspace :global(.border-\[\#D4D4D8\]) {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.workspace :global(.text-\[\#171717\]) {
+  color: var(--vc-text-primary) !important;
+}
+
+.workspace :global(.text-\[\#737373\]),
+.workspace :global(.text-\[\#71717A\]),
+.workspace :global(.text-\[\#52525B\]) {
+  color: var(--vc-text-secondary) !important;
+}
+
+.workspace :global(.text-\[\#EC168C\]),
+.workspace :global(.text-\[\#00B8CC\]) {
+  color: #a78bfa !important;
+}
+
+.workspace :global(.bg-\[\#EC168C\]),
+.workspace :global(.bg-\[\#00B8CC\]) {
+  background-color: var(--vc-accent) !important;
+}
+
+.workspace audio {
+  color-scheme: dark;
+  border-radius: 0.5rem;
+}
+
+/* Action bar + proportional violet primary Generate button (40px height) */
+.actionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.25rem;
+}
+
+.generateCta {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.5625rem;
+  background: var(--vc-accent);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease, opacity 150ms ease;
+}
+
+.generateCta:hover:not(:disabled) {
+  background: var(--vc-accent-hover);
+}
+
+.generateCta:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.generateCta:disabled {
+  background: #1f2436;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.creditBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.45rem;
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.24);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    padding: 0.875rem;
+  }
+
+  .dualDeck {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .workspace {
+    padding: 0.625rem;
+    border-radius: 0.625rem;
+  }
+
+  .actionBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .generateCta {
+    width: 100%;
+  }
+}

@@ -302,6 +302,11 @@ export async function middleware(request: NextRequest) {
       url.pathname = "/dashboard";
       return NextResponse.redirect(url);
     }
+    if (pathname === "/copyright" || pathname === "/copyright-review") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/copyright";
+      return NextResponse.redirect(url);
+    }
     if (pathname === "/admin/dashboard/system-overview") {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard/system-statistics";

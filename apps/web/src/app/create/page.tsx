@@ -77,6 +77,7 @@ export default function CreateMusicPage() {
   const [songs, setSongs] = useState<SongItem[]>([]);
   const [rightTab, setRightTab] = useState<"tracks" | "queue">("tracks");
   const [filterText, setFilterText] = useState("");
+  const [copyrightConsent, setCopyrightConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -206,8 +207,20 @@ export default function CreateMusicPage() {
   };
 
   const retryJob = async (jobId: string) => {
+    if (!copyrightConsent) {
+      pushToast(
+        isKm
+          ? "សូមធីកបញ្ជាក់ការគោរពសិទ្ធិអ្នកនិពន្ធជាមុនសិន។"
+          : "Please confirm the copyright attestation checkbox before retrying.",
+        "error"
+      );
+      return;
+    }
     try {
-      await apiFetch(`/jobs/music/${jobId}/retry`, { method: "POST" });
+      await apiFetch(`/jobs/music/${jobId}/retry`, {
+        method: "POST",
+        body: JSON.stringify({ copyright_consent_confirmed: true }),
+      });
       pushToast(isKm ? "បានដាក់ការងារឡើងវិញ" : "Music job retried.", "success");
       loadContext();
     } catch (err) {
@@ -239,6 +252,16 @@ export default function CreateMusicPage() {
       return;
     }
 
+    if (!copyrightConsent) {
+      pushToast(
+        isKm
+          ? "សូមធីកបញ្ជាក់ការគោរពសិទ្ធិអ្នកនិពន្ធមុនពេលបង្កើតតន្ត្រី។"
+          : "Please confirm the copyright attestation before generating music.",
+        "error"
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await apiFetch<{ credits_cost: number }>("/jobs/music", {
@@ -253,6 +276,7 @@ export default function CreateMusicPage() {
           project_id: projectId || undefined,
           music_engine: selectedEngine === "auto" ? undefined : selectedEngine,
           instrumental: instrumentalOnly,
+          copyright_consent_confirmed: copyrightConsent,
         }),
       });
       pushToast(
@@ -386,10 +410,23 @@ export default function CreateMusicPage() {
                 {toolBlockedReason}
               </div>
             )}
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#252D5C] bg-[#121733] px-3 py-2 text-[11px] leading-snug text-[#D4D4D8] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={copyrightConsent}
+                onChange={(e) => setCopyrightConsent(e.target.checked)}
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#B026FF]"
+              />
+              <span>
+                {isKm
+                  ? "ខ្ញុំបញ្ជាក់ថា prompt និងទំនុកច្រៀងនេះជាស្នាដៃដើម និងមិនស្នើសុំចម្លងសំឡេងសិល្បករ ឬបទចម្រៀងមានកម្មសិទ្ធិបញ្ញាឡើយ។"
+                  : "I confirm this prompt and lyrics describe an original work and do not imitate a living artist or copyrighted recording."}
+              </span>
+            </label>
             <CreditCostDisplay estimatedCost={estimatedCost} isKm={isKm} />
             <GenerateButton
               submitting={submitting}
-              disabled={!canSubmit || Boolean(toolBlockedReason)}
+              disabled={!canSubmit || !copyrightConsent || Boolean(toolBlockedReason)}
               estimatedCost={estimatedCost}
               isKm={isKm}
             />

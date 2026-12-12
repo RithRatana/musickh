@@ -307,6 +307,7 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     domain: "website",
     items: [
       { id: "content-moderation", label: "Content Moderation & Copyright", href: "/admin/music-ops/moderation", description: "Review flagged tracks and copyright moderation queue." },
+      { id: "copyright-takedown-review", label: "Copyright Takedown Review", href: "/admin/copyright", description: "Review rights-holder copyright and voice-rights takedown notices." },
     ],
   },
   {
@@ -576,6 +577,7 @@ export const ADMIN_ITEM_KM_LABELS: Record<string, string> = {
   "library-management": "គ្រប់គ្រងបណ្ណាល័យ",
   "music-library": "កាតាឡុកបណ្ណាល័យតន្ត្រី",
   "content-moderation": "ត្រួតពិនិត្យមាតិកា និងសិទ្ធិអ្នកនិពន្ធ",
+  "copyright-takedown-review": "ការត្រួតពិនិត្យសំណើសិទ្ធិអ្នកនិពន្ធ",
   "credit-management": "គ្រប់គ្រង Credit",
   "credit-packages": "កញ្ចប់ Credit",
   "ai-usage-costs": "ការប្រើប្រាស់ និងថ្លៃដើម AI",

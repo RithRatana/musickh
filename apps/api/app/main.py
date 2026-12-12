@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import admin, admin_account, admin_ai_agent_access, admin_auth, admin_console_extended, admin_control_plane, admin_enterprise, admin_live_stream, ai_agents, audio_dsp, auth, health, jobs, library, music_engines, projects, song_conversion, studio_navigation, support, users
+from app.api.v1 import admin, admin_account, admin_ai_agent_access, admin_auth, admin_console_extended, admin_control_plane, admin_enterprise, admin_live_stream, ai_agents, audio_dsp, auth, copyright, health, jobs, library, music_engines, projects, song_conversion, studio_navigation, support, users
 from app.core.config import get_settings
 from app.core.rate_limit import RateLimiter
 
@@ -98,6 +98,7 @@ app.include_router(library.router, prefix=API_PREFIX)
 app.include_router(song_conversion.router, prefix=API_PREFIX)
 app.include_router(audio_dsp.router, prefix=API_PREFIX)
 app.include_router(support.router, prefix=API_PREFIX)
+app.include_router(copyright.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)
 app.include_router(admin_auth.router, prefix=API_PREFIX)
 app.include_router(admin_account.router, prefix=API_PREFIX)
