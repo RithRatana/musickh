@@ -57,6 +57,9 @@ jobs:
         with:
           node-version: "22"
       - run: npm install
+      - name: Run shared package tests
+        working-directory: .
+        run: npm run packages:test
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
