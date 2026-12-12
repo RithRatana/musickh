@@ -160,7 +160,7 @@ export async function apiFetch<T = any>(
   }
 
   const controller = new AbortController();
-  const timeoutMs = isFormData ? 120_000 : 15_000;
+  const timeoutMs = isFormData ? 180_000 : 45_000;
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   const url = `${apiBase}${path}`;
