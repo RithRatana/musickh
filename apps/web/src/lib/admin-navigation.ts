@@ -126,10 +126,10 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "03 · Studio Users",
     icon: "user-management",
     items: [
-      { id: "user-overview", label: "Studio User Overview", href: "/admin/user-management", description: "Overview of registered Studio customers who have logged in." },
-      { id: "all-users", label: "All Studio Users", href: "/admin/user-management/all", description: "Search and manage registered Studio customers who have logged in." },
+      { id: "user-overview", label: "Studio User Overview", href: "/admin/user-management", description: "Overview of all registered Studio customers, including pending approvals." },
+      { id: "all-users", label: "All Studio Users", href: "/admin/user-management/all", description: "Search and manage all registered Studio customers, including pending approvals." },
       { id: "user-registration", label: "Signup & Login History", href: "/admin/user-management/registration", description: "Review signup time and most recent login for Studio customers." },
-      { id: "user-verification", label: "Account Verification", href: "/admin/user-management/verification", description: "Review verification status for registered Studio customers." },
+      { id: "user-verification", label: "Account Verification", href: "/admin/user-management/verification", description: "Review and approve registered Studio customers waiting for approval." },
       { id: "user-security", label: "Studio User Security Center", href: "/admin/user-management/security", description: "Review Studio customer sessions and authentication activity; revoke active sessions." },
       { id: "user-credits", label: "Customer Credits", href: "/admin/user-management/credits", description: "Review balances and credit ledger for Studio customers." },
       { id: "user-transactions", label: "Customer Transactions", href: "/admin/user-management/transactions", description: "Review payments and credit transactions for Studio customers." },
