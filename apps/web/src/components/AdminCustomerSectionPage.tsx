@@ -73,7 +73,7 @@ export function AdminCustomerSectionPage({ section }: { section: CustomerSection
   const verifyCustomer = async (userId: string) => {
     try {
       await apiFetch(`/admin/user-management/users/${userId}/verify`, { method: "PATCH" });
-      pushToast(isKm ? "បានផ្ទៀងផ្ទាត់គណនីរួចរាល់" : "Customer verified", "success");
+      pushToast(isKm ? "បានអនុម័តគណនីជោគជ័យ" : "Customer approved", "success");
       void load();
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Verification failed", "error");
@@ -122,7 +122,7 @@ export function AdminCustomerSectionPage({ section }: { section: CustomerSection
             )}
 
             {section === "verification" && (
-              <CustomerTable title={isKm ? `គណនីមិនទាន់ផ្ទៀងផ្ទាត់ (${customers.length})` : `Pending verification (${customers.length})`} customers={customers} isKm={isKm} onVerify={verifyCustomer} />
+              <CustomerTable title={isKm ? `គណនីរង់ចាំអនុម័ត (${customers.length})` : `Pending approval (${customers.length})`} customers={customers} isKm={isKm} onVerify={verifyCustomer} />
             )}
 
             {section === "transactions" && (
@@ -160,7 +160,7 @@ function formatRegistrationDate(value: string | undefined, isKm: boolean) {
 }
 
 function CustomerTable({ title, customers, isKm, onVerify }: { title: string; customers: any[]; isKm: boolean; onVerify?: (id: string) => void }) {
-  return <DataTable title={title} icon={<Users className="h-4 w-4 text-[#EC168C]" />} columns={isKm ? ["អតិថិជន", "ថ្ងៃចុះឈ្មោះ", "ចូលប្រើចុងក្រោយ", "ស្ថានភាព", "ផ្ទៀងផ្ទាត់", "ក្រេឌីត"] : ["Customer", "Registered", "Last Login", "Status", "Verification", "Credits"]} rows={customers.map((user) => [user.display_name || user.email, formatRegistrationDate(user.created_at, isKm), formatRegistrationDate(user.last_login_at, isKm), user.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានផ្អាក" : "Suspended"), (user.approval_status ? user.approval_status === "APPROVED" : user.is_verified)
+  return <DataTable title={title} icon={<Users className="h-4 w-4 text-[#EC168C]" />} columns={isKm ? ["អតិថិជន", "ថ្ងៃចុះឈ្មោះ", "ចូលប្រើចុងក្រោយ", "ស្ថានភាព", "ការអនុម័ត", "ក្រេឌីត"] : ["Customer", "Registered", "Last Login", "Status", "Approval", "Credits"]} rows={customers.map((user) => [user.display_name || user.email, formatRegistrationDate(user.created_at, isKm), formatRegistrationDate(user.last_login_at, isKm), user.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានផ្អាក" : "Suspended"), (user.approval_status ? user.approval_status === "APPROVED" : user.is_verified)
       ? (isKm ? "បានអនុម័ត" : "Approved")
       : (onVerify ? <button type="button" onClick={() => onVerify(user.id)} className="rounded-md border border-emerald-500/30 px-2 py-1 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10">{isKm ? "អនុម័ត" : "Approve"}</button> : (isKm ? "មិនទាន់អនុម័ត" : "Pending approval")), Number(user.credits_balance ?? 0).toLocaleString()])} />;
 }
