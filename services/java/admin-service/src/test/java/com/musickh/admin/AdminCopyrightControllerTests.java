@@ -189,7 +189,7 @@ class AdminCopyrightControllerTests {
         session.setCsrfTokenHash(cryptoService.sha256(rawCsrf));
         session.setExpiresAt(Instant.now().plusSeconds(3600));
         session.setCreatedAt(Instant.now());
-        session.setLastActivityAt(Instant.now());
+        session.setSessionPurpose(AdminSessionEntity.SessionPurpose.ADMIN);
         sessionRepository.saveAndFlush(session);
 
         return new SessionTokens(
@@ -317,7 +317,7 @@ class AdminCopyrightControllerTests {
     @Test
     void unconfiguredGatewayFailsClosedWith503() {
         var unconfigured = new AdminCopyrightGatewayService("", "", 2000, 2000, objectMapper);
-        var actor = new AdminPrincipal(UUID.randomUUID(), "admin@example.test", "Admin", "ADMIN", Set.of());
+        var actor = new AdminPrincipal(UUID.randomUUID(), "admin@example.test", "Admin", "ADMIN", Set.of(), UUID.randomUUID(), AdminSessionEntity.SessionPurpose.ADMIN);
         var ex = assertThrows(ResponseStatusException.class, () -> unconfigured.listTakedowns(null, null, actor));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatusCode());
     }
