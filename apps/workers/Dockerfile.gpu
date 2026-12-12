@@ -48,15 +48,21 @@ RUN python3.12 -m venv /opt/soulx-venv && \
       torch==2.2.0 torchaudio==2.2.0 --index-url ${SOULX_TORCH_INDEX_URL} && \
     awk '!/^torch==|^torchaudio==/' /opt/soulx-singer/requirements.txt | \
       /opt/soulx-venv/bin/pip install --no-cache-dir -r /dev/stdin
-# Official ACE-Step runtime checkout (checkpoints staged separately at runtime)
+# Official ACE-Step v1 runtime checkout (fallback when v1 checkpoints are staged)
 RUN git clone --depth 1 https://github.com/ace-step/ACE-Step.git /opt/ace-step && \
     python3.12 -m venv --system-site-packages /opt/ai-model-venv && \
     /opt/ai-model-venv/bin/pip install --no-cache-dir \
       "audio-separator>=0.24.0" -e /opt/ace-step
 
-RUN mkdir -p /opt/kh-gpu-worker/soulx /opt/bs-roformer-models /opt/ace-step/checkpoints
+# Official ACE-Step 1.5 runtime checkout in an isolated venv (MIT license, LM planner + 48kHz stereo DiT)
+RUN git clone --depth 1 https://github.com/ACE-Step/ACE-Step-1.5.git /opt/ace-step-1.5 && \
+    python3.12 -m venv --system-site-packages /opt/acestep15-venv && \
+    /opt/acestep15-venv/bin/pip install --no-cache-dir -e /opt/ace-step-1.5
+
+RUN mkdir -p /opt/kh-gpu-worker/soulx /opt/kh-gpu-worker/music /opt/bs-roformer-models /opt/ace-step/checkpoints /opt/ace-step-1.5/checkpoints
 COPY apps/workers/gpu_server.py /opt/kh-gpu-worker/server.py
 COPY apps/workers/soulx/prepare_f0.py /opt/kh-gpu-worker/soulx/prepare_f0.py
+COPY apps/workers/music/run_acestep_v15.py /opt/kh-gpu-worker/music/run_acestep_v15.py
 
 ENV RVC_RUNTIME_ROOT=/opt/rvc \
     RVC_CLI_PATH=/opt/rvc/infer/cli.py \
@@ -84,6 +90,14 @@ ENV RVC_RUNTIME_ROOT=/opt/rvc \
     ACE_STEP_CLI_PATH=/opt/ace-step/infer.py \
     ACE_STEP_PYTHON=/opt/ai-model-venv/bin/python \
     ACE_STEP_MODEL_DIR=/opt/ace-step/checkpoints \
+    ACE_STEP_V15_ROOT=/opt/ace-step-1.5 \
+    ACE_STEP_V15_PYTHON=/opt/acestep15-venv/bin/python \
+    ACE_STEP_V15_MODEL_DIR=/opt/ace-step-1.5/checkpoints \
+    ACE_STEP_V15_CONFIG=acestep-v15-turbo \
+    ACE_STEP_V15_LM_MODEL=acestep-5Hz-lm-1.7B \
+    ACE_STEP_V15_LM_BACKEND=pt \
+    ACE_STEP_V15_RUNNER=/opt/kh-gpu-worker/music/run_acestep_v15.py \
+    ACE_STEP_V15_OFFLOAD_TO_CPU=true \
     GPU_WORKER_MAX_CONCURRENT_JOBS=2 \
     GPU_WORKER_INFERENCE_TIMEOUT_SECONDS=600
 

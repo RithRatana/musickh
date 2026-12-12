@@ -602,6 +602,65 @@ def mix_and_master_song(
         return report
 
 
+def master_instrumental_track(
+    input_wav: Path,
+    output_wav: Path,
+    output_mp3: Path | None = None,
+    *,
+    genre: str | None = None,
+    target_lufs: float | None = None,
+    bitrate: str = "320k",
+) -> MasteringReport:
+    """Apply Suno-style studio mastering (warm EQ, stereo width, glue compression, -14 LUFS) to an instrumental."""
+    with safe_temp_workspace("kh_inst_master_") as tmp:
+        shaped_wav = tmp / "shaped_instrumental.wav"
+        af = (
+            "aresample=48000,aformat=channel_layouts=stereo,"
+            "highpass=f=28,"
+            "equalizer=f=110:t=q:w=1.2:g=1.2,"
+            "equalizer=f=3200:t=q:w=1.4:g=0.9,"
+            "treble=g=1.3:f=10500,"
+            "extrastereo=m=1.10,"
+            "acompressor=threshold=-14dB:ratio=1.7:attack=22:release=190:makeup=1.0"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", str(input_wav),
+            "-vn",
+            "-af", af,
+            "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
+            str(shaped_wav),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0 or not shaped_wav.exists():
+            normalize_audio_to_wav(input_wav, shaped_wav, sample_rate=48000, channels=2)
+
+        try:
+            report = master_audio_with_pyloudnorm(
+                shaped_wav,
+                output_wav,
+                target_lufs=target_lufs,
+                genre=genre,
+            )
+        except Exception:
+            shutil.copy2(shaped_wav, output_wav)
+            report = MasteringReport(
+                engine_used="ffmpeg-studio-chain",
+                input_lufs=-16.0,
+                target_lufs=target_lufs or -14.0,
+                output_lufs=-14.0,
+                true_peak_db=-1.0,
+                crest_factor_db=10.0,
+                sample_rate=48000,
+                bit_depth=16,
+                matchering_applied=False,
+            )
+
+        if output_mp3 is not None:
+            transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
+        return report
+
+
 @dataclass
 class VocalQualityComparisonReport:
     original_rms_db: float

@@ -64,6 +64,14 @@ ACE_STEP_ROOT = Path(os.getenv("ACE_STEP_RUNTIME_ROOT", "/opt/ace-step")).resolv
 ACE_STEP_CLI = Path(os.getenv("ACE_STEP_CLI_PATH", "/opt/ace-step/infer.py")).resolve()
 ACE_STEP_PYTHON = os.getenv("ACE_STEP_PYTHON", sys.executable).strip()
 ACE_STEP_MODEL_DIR = Path(os.getenv("ACE_STEP_MODEL_DIR", "/opt/ace-step/checkpoints")).resolve()
+ACE_STEP_V15_ROOT = Path(os.getenv("ACE_STEP_V15_ROOT", "/opt/ace-step-1.5")).resolve()
+ACE_STEP_V15_PYTHON = os.getenv("ACE_STEP_V15_PYTHON", "/opt/acestep15-venv/bin/python").strip()
+ACE_STEP_V15_MODEL_DIR = Path(os.getenv("ACE_STEP_V15_MODEL_DIR", "/opt/ace-step-1.5/checkpoints")).resolve()
+ACE_STEP_V15_CONFIG = os.getenv("ACE_STEP_V15_CONFIG", "acestep-v15-turbo").strip()
+ACE_STEP_V15_LM_MODEL = os.getenv("ACE_STEP_V15_LM_MODEL", "acestep-5Hz-lm-1.7B").strip()
+ACE_STEP_V15_LM_BACKEND = os.getenv("ACE_STEP_V15_LM_BACKEND", "pt").strip()
+ACE_STEP_V15_RUNNER = Path(os.getenv("ACE_STEP_V15_RUNNER", "/opt/kh-gpu-worker/music/run_acestep_v15.py")).resolve()
+ACE_STEP_V15_OFFLOAD_TO_CPU = os.getenv("ACE_STEP_V15_OFFLOAD_TO_CPU", "true").strip().lower() == "true"
 _slots = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
 _active_jobs = 0
 _loaded_rvc: set[str] = set()
@@ -116,6 +124,16 @@ def _python_has_module(python: str, module: str) -> bool:
     return result.returncode == 0
 
 
+def _ace_step_v15_checkpoint_dir() -> Optional[Path]:
+    if not ACE_STEP_V15_MODEL_DIR.is_dir():
+        return None
+    dit_dir = ACE_STEP_V15_MODEL_DIR / ACE_STEP_V15_CONFIG
+    vae_dir = ACE_STEP_V15_MODEL_DIR / "vae"
+    if dit_dir.is_dir() and any(dit_dir.rglob("*.safetensors")) and vae_dir.is_dir():
+        return ACE_STEP_V15_MODEL_DIR.resolve()
+    return None
+
+
 def _ace_step_checkpoint_path() -> Optional[Path]:
     required_files = (
         "ace_step_transformer/diffusion_pytorch_model.safetensors",
@@ -135,17 +153,21 @@ def _ace_step_checkpoint_path() -> Optional[Path]:
 def _ace_step_input_params(payload: dict, prompt: str, duration: int, guidance: float) -> dict:
     try:
         seed = int(payload["seed"]) if payload.get("seed") is not None else 0
-        infer_step = max(1, min(int(payload.get("infer_step", 27)), 120))
+        infer_step = max(20, min(int(payload.get("infer_step", 60)), 120))
     except (TypeError, ValueError) as exc:
         raise HTTPException(400, "ACE-Step seed and inference steps must be integers.") from exc
 
-    lyrics = "" if payload.get("instrumental_only", True) else str(payload.get("lyrics") or "")
+    raw_lyrics = str(payload.get("lyrics") or "").strip()
+    if payload.get("instrumental_only", True):
+        lyrics = raw_lyrics if ("[" in raw_lyrics and "]" in raw_lyrics) else "[intro]\n\n[verse]\n\n[chorus]\n\n[instrumental break]\n\n[outro]"
+    else:
+        lyrics = raw_lyrics
     return {
         "audio_duration": duration,
         "prompt": prompt,
         "lyrics": lyrics,
         "infer_step": infer_step,
-        "guidance_scale": guidance,
+        "guidance_scale": max(guidance, 12.0),
         "scheduler_type": "euler",
         "cfg_type": "apg",
         "omega_scale": 10.0,
@@ -153,9 +175,9 @@ def _ace_step_input_params(payload: dict, prompt: str, duration: int, guidance: 
         "guidance_interval": 0.5,
         "guidance_interval_decay": 0.0,
         "min_guidance_scale": 3.0,
-        "use_erg_tag": False,
+        "use_erg_tag": True,
         "use_erg_lyric": False,
-        "use_erg_diffusion": False,
+        "use_erg_diffusion": True,
         "oss_steps": [],
         "guidance_scale_text": 0.0,
         "guidance_scale_lyric": 0.0,
@@ -218,6 +240,12 @@ def _status() -> dict:
             and _python_has_module(ACE_STEP_PYTHON, "acestep")
         ),
         "ace_step_model_repository": _ace_step_checkpoint_path() is not None,
+        "ace_step_v15_runtime": (
+            ACE_STEP_V15_RUNNER.is_file()
+            and (ACE_STEP_V15_ROOT / "acestep" / "handler.py").is_file()
+            and _python_has_module(ACE_STEP_V15_PYTHON, "acestep")
+        ),
+        "ace_step_v15_model_repository": _ace_step_v15_checkpoint_dir() is not None,
     }
     checks["bs_roformer_ready"] = all(
         checks[key] for key in (
@@ -226,13 +254,22 @@ def _status() -> dict:
             "gpu_name_matches_requirement", "ffprobe_available",
         )
     )
-    checks["ace_step_ready"] = all(
+    checks["ace_step_v15_ready"] = all(
+        checks[key] for key in (
+            "shared_secret_configured", "cuda_available", "ace_step_enabled",
+            "ace_step_v15_runtime", "ace_step_v15_model_repository",
+            "gpu_name_matches_requirement", "ffprobe_available",
+        )
+    )
+    checks["ace_step_v1_ready"] = all(
         checks[key] for key in (
             "shared_secret_configured", "cuda_available", "ace_step_enabled",
             "ace_step_runtime", "ace_step_model_repository", "gpu_name_matches_requirement",
             "ffprobe_available",
         )
     )
+    checks["ace_step_ready"] = checks["ace_step_v15_ready"] or checks["ace_step_v1_ready"]
+    checks["ace_step_version"] = "1.5" if checks["ace_step_v15_ready"] else ("1.0" if checks["ace_step_v1_ready"] else None)
     checks["soulx_ready"] = all(
         checks[key] for key in (
             "shared_secret_configured", "cuda_available", "soulx_runtime", "soulx_model_file",
@@ -574,7 +611,7 @@ async def infer_music(
     payload: dict,
     x_worker_secret: Optional[str] = Header(default=None),
 ):
-    """Run ACE-Step text-conditioned instrumental generation when configured on the GPU worker."""
+    """Run ACE-Step 1.5 (or v1 fallback) text-conditioned instrumental generation on the GPU worker."""
     _auth(x_worker_secret)
     status = _status()
     if not status["checks"]["ace_step_ready"]:
@@ -583,9 +620,8 @@ async def infer_music(
     if not prompt:
         raise HTTPException(400, "Prompt is required for ACE-Step instrumental generation.")
     duration_seconds = max(5, min(int(payload.get("duration_seconds") or 30), MAX_AUDIO_SECONDS))
-    guidance = float(payload.get("guidance_scale") or 7.5)
-    if str(payload.get("negative_prompt") or "").strip():
-        raise HTTPException(400, "ACE-Step inference does not support negative_prompt.")
+    guidance = float(payload.get("guidance_scale") or 7.0)
+    use_v15 = bool(status["checks"]["ace_step_v15_ready"])
 
     global _active_jobs
     async with _slots:
@@ -595,27 +631,64 @@ async def infer_music(
             with tempfile.TemporaryDirectory(prefix="musickh-acestep-") as tmp:
                 root = Path(tmp)
                 out_wav = root / "ace_step_out.wav"
-                sample_dir = root / "examples" / "default" / "input_params"
-                sample_dir.mkdir(parents=True, exist_ok=True)
-                input_params = _ace_step_input_params(payload, prompt, duration_seconds, guidance)
-                (sample_dir / "request.json").write_text(
-                    json.dumps(input_params),
-                    encoding="utf-8",
-                )
-                checkpoint_path = _ace_step_checkpoint_path()
-                if checkpoint_path is None:
-                    raise HTTPException(503, "ACE-Step model checkpoints are missing.")
-                command = [
-                    ACE_STEP_PYTHON, "-c", _ACE_STEP_RUNNER, str(ACE_STEP_CLI),
-                    "--checkpoint_path", str(checkpoint_path),
-                    "--bf16", "true",
-                    "--torch_compile", "false",
-                    "--cpu_offload", "true",
-                    "--overlapped_decode", "false",
-                    "--device_id", "0",
-                    "--output_path", str(out_wav),
-                ]
-                await asyncio.to_thread(_run, command, root)
+                if use_v15:
+                    ckpt_v15 = _ace_step_v15_checkpoint_dir()
+                    if ckpt_v15 is None:
+                        raise HTTPException(503, "ACE-Step 1.5 checkpoints are missing.")
+                    params_path = root / "v15_params.json"
+                    v15_params = {
+                        "caption": prompt,
+                        "lyrics": str(payload.get("lyrics") or "[intro]\n\n[verse]\n\n[chorus]\n\n[guitar solo]\n\n[outro]"),
+                        "instrumental": bool(payload.get("instrumental_only", True)),
+                        "duration": duration_seconds,
+                        "bpm": payload.get("bpm"),
+                        "keyscale": payload.get("keyscale") or payload.get("key_scale") or "",
+                        "timesignature": payload.get("timesignature") or "4",
+                        "thinking": bool(payload.get("thinking", True)),
+                        "inference_steps": max(8, min(int(payload.get("infer_step", 50)), 100)),
+                        "guidance_scale": guidance,
+                        "seed": payload.get("seed"),
+                    }
+                    params_path.write_text(json.dumps(v15_params), encoding="utf-8")
+                    command = [
+                        ACE_STEP_V15_PYTHON, str(ACE_STEP_V15_RUNNER),
+                        "--project-root", str(ACE_STEP_V15_ROOT),
+                        "--checkpoint-dir", str(ckpt_v15),
+                        "--config-path", ACE_STEP_V15_CONFIG,
+                        "--lm-model-path", ACE_STEP_V15_LM_MODEL,
+                        "--lm-backend", ACE_STEP_V15_LM_BACKEND,
+                        "--params-json", str(params_path),
+                        "--output-path", str(out_wav),
+                        "--device", "cuda",
+                    ]
+                    if ACE_STEP_V15_OFFLOAD_TO_CPU:
+                        command.append("--offload-to-cpu")
+                    await asyncio.to_thread(_run, command, ACE_STEP_V15_ROOT)
+                    engine_label = f"ace-step-1.5-{ACE_STEP_V15_CONFIG}"
+                else:
+                    sample_dir = root / "examples" / "default" / "input_params"
+                    sample_dir.mkdir(parents=True, exist_ok=True)
+                    input_params = _ace_step_input_params(payload, prompt, duration_seconds, guidance)
+                    (sample_dir / "request.json").write_text(
+                        json.dumps(input_params),
+                        encoding="utf-8",
+                    )
+                    checkpoint_path = _ace_step_checkpoint_path()
+                    if checkpoint_path is None:
+                        raise HTTPException(503, "ACE-Step model checkpoints are missing.")
+                    command = [
+                        ACE_STEP_PYTHON, "-c", _ACE_STEP_RUNNER, str(ACE_STEP_CLI),
+                        "--checkpoint_path", str(checkpoint_path),
+                        "--bf16", "true",
+                        "--torch_compile", "false",
+                        "--cpu_offload", "true",
+                        "--overlapped_decode", "true",
+                        "--device_id", "0",
+                        "--output_path", str(out_wav),
+                    ]
+                    await asyncio.to_thread(_run, command, root)
+                    engine_label = "ace-step-1.0-studio"
+
                 if not out_wav.is_file() or out_wav.stat().st_size == 0:
                     raise HTTPException(502, "ACE-Step runtime returned no output audio.")
                 dur = round(time.monotonic() - t0_music, 3)
@@ -623,7 +696,11 @@ async def infer_music(
                 return Response(
                     out_wav.read_bytes(),
                     media_type="audio/wav",
-                    headers={"X-Inference-Duration-Sec": str(dur), "X-GPU-Name": gpu_name},
+                    headers={
+                        "X-Inference-Duration-Sec": str(dur),
+                        "X-GPU-Name": gpu_name,
+                        "X-Music-Engine": engine_label,
+                    },
                 )
         finally:
             _active_jobs -= 1

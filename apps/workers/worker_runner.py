@@ -47,6 +47,7 @@ from apps.workers.audio.processor import (
     evaluate_vocal_quality,
     extract_melody_and_tempo,
     extract_waveform_peaks,
+    master_instrumental_track,
     mix_and_master_song,
     mix_and_normalize_song,
     normalize_audio_to_wav,
@@ -132,7 +133,23 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
                 settings_json=job.settings_json or {},
                 output_dir=tmp,
             )
-            wav_for_peaks = tmp / "mock_music.wav"
+            if result.output_path.suffix.lower() == ".wav" and result.engine_used != "ace-step-mock-cpu":
+                job.progress = 80
+                db.commit()
+                mastered_wav = tmp / "mastered_instrumental.wav"
+                mastered_mp3 = tmp / "mastered_instrumental.mp3"
+                master_instrumental_track(
+                    result.output_path,
+                    mastered_wav,
+                    mastered_mp3,
+                    genre=str((job.settings_json or {}).get("genre") or ""),
+                    bitrate="320k",
+                )
+                result.output_path = mastered_mp3 if mastered_mp3.is_file() else mastered_wav
+                result.mime_type = "audio/mpeg" if mastered_mp3.is_file() else "audio/wav"
+            wav_for_peaks = tmp / "mastered_instrumental.wav"
+            if not wav_for_peaks.exists():
+                wav_for_peaks = tmp / "mock_music.wav"
             peaks = extract_waveform_peaks(wav_for_peaks if wav_for_peaks.exists() else result.output_path)
 
             storage_key = f"generated/{job.user_id}/music/{job.id}/{result.output_path.name}"
@@ -619,19 +636,27 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 )
                 inst_res = music_adapter.generate(
                     prompt=inst_prompt,
-                    negative_prompt="vocals, singing, voice, speech, acapella, original recording",
+                    negative_prompt=None,
                     duration_seconds=max(5, int(round(meta.duration_seconds))),
                     settings_json={
                         "bpm": target_bpm,
-                        "genre": job_settings.get("genre", "Pop"),
-                        "mood": job_settings.get("mood", "Uplifting"),
+                        "key_scale": melody_summary.get("estimated_key", ""),
+                        "genre": job_settings.get("genre", "Ballad"),
+                        "mood": job_settings.get("mood", "Emotional"),
                         "instruments": job_settings.get("instruments") or [],
                         "arrangement": job_settings.get("arrangement") or {},
                         "recreation_mode": recreation_mode,
+                        "thinking": True,
                     },
                     output_dir=tmp,
                 )
-                generated_inst_path = inst_res.output_path
+                mastered_inst_wav = tmp / "mastered_generated_instrumental.wav"
+                master_instrumental_track(
+                    inst_res.output_path,
+                    mastered_inst_wav,
+                    genre=str(job_settings.get("genre") or "Ballad"),
+                )
+                generated_inst_path = mastered_inst_wav if mastered_inst_wav.is_file() else inst_res.output_path
                 inst_engine_used = inst_res.engine_used
                 generated_inst_gf = _store_stem("generated_instrumental", generated_inst_path, inst_res.mime_type)
                 job_settings["generated_instrumental_file_id"] = str(generated_inst_gf.id)

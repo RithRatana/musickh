@@ -1,6 +1,7 @@
 """
 Modular AI Music Generation Adapter.
-- ACEStepRemoteAdapter: Calls a remote NVIDIA GPU worker running ACE-Step.
+- ACEStepRemoteAdapter: Calls a remote NVIDIA GPU worker running ACE-Step 1.5
+  (with automatic backward-compatible fallback to ACE-Step v1 if staged).
 - MockMusicAdapter: Local CPU / Apple Silicon M1 safe mode that synthesizes a real,
   playable harmonic WAV/MP3 track using numpy + FFmpeg so full end-to-end workflows
   (queue -> storage -> library -> waveform player -> download) can be tested locally.
@@ -41,8 +42,37 @@ class MusicEngineAdapter(ABC):
         raise NotImplementedError
 
 
+def build_instrumental_structure_tags(
+    duration_seconds: int,
+    arrangement: Dict[str, Any] | None = None,
+) -> str:
+    """Build Suno-like instrumental section tags so ACE-Step creates dynamic verse/chorus/solo structure."""
+    arr = arrangement or {}
+    custom_structure = str(arr.get("structure") or "").strip()
+    if custom_structure and "[" in custom_structure and "]" in custom_structure:
+        return custom_structure
+
+    dur = max(10, int(duration_seconds))
+    if dur <= 45:
+        return "[intro]\n\n[verse]\n\n[chorus]\n\n[outro]"
+    if dur <= 120:
+        return "[intro]\n\n[verse 1]\n\n[chorus]\n\n[instrumental break]\n\n[chorus]\n\n[outro]"
+    return (
+        "[intro]\n\n"
+        "[verse 1]\n\n"
+        "[pre-chorus]\n\n"
+        "[chorus]\n\n"
+        "[verse 2]\n\n"
+        "[chorus]\n\n"
+        "[guitar solo]\n\n"
+        "[bridge]\n\n"
+        "[chorus]\n\n"
+        "[outro]"
+    )
+
+
 class ACEStepRemoteAdapter(MusicEngineAdapter):
-    """Remote NVIDIA GPU inference adapter for ACE-Step."""
+    """Remote NVIDIA GPU inference adapter for ACE-Step 1.5 (and v1 fallback)."""
 
     def __init__(self, worker_url: str, shared_secret: str) -> None:
         self.worker_url = worker_url.rstrip("/")
@@ -60,20 +90,35 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         recreation_mode = str(settings_json.get("recreation_mode") or "original_composition")
         arrangement = settings_json.get("arrangement") or {}
         instruments = settings_json.get("instruments") or []
+        instrumental_only = bool(settings_json.get("instrumental_only", True))
+        lyrics = (
+            build_instrumental_structure_tags(duration_seconds, arrangement)
+            if instrumental_only
+            else str(settings_json.get("lyrics") or "")
+        )
+        # Ensure original copyright-safe text-only conditioning (never pass negative_prompt to fail 400)
+        enriched_prompt = prompt.strip()
+        if instrumental_only and "no vocals" not in enriched_prompt.lower() and "instrumental" not in enriched_prompt.lower():
+            enriched_prompt = f"{enriched_prompt}, strictly instrumental, no vocals, studio stereo master"
+
         payload = {
-            "model": "ace-step",
-            "prompt": prompt,
-            "negative_prompt": negative_prompt or "",
+            "model": str(settings_json.get("model") or "ace-step-1.5"),
+            "prompt": enriched_prompt,
+            "lyrics": lyrics,
             "duration_seconds": duration_seconds,
-            "bpm": settings_json.get("bpm", 110),
-            "genre": settings_json.get("genre", "pop"),
-            "mood": settings_json.get("mood", "uplifting"),
+            "bpm": settings_json.get("bpm", 86),
+            "keyscale": settings_json.get("key_scale") or settings_json.get("keyscale") or "",
+            "timesignature": settings_json.get("time_signature") or "4",
+            "genre": settings_json.get("genre", "ballad"),
+            "mood": settings_json.get("mood", "emotional"),
             "instruments": instruments,
             "arrangement": arrangement,
             "recreation_mode": recreation_mode,
-            "instrumental_only": True,
-            "audio_conditioning_enabled": False,  # Never condition on original instrumental
-            "guidance_scale": settings_json.get("guidance_scale", 7.5),
+            "instrumental_only": instrumental_only,
+            "audio_conditioning_enabled": False,  # Never condition on original copyrighted instrumental
+            "thinking": bool(settings_json.get("thinking", True)),
+            "infer_step": int(settings_json.get("infer_step", 50)),
+            "guidance_scale": float(settings_json.get("guidance_scale", 7.0)),
             "seed": settings_json.get("seed"),
         }
         with httpx.Client(timeout=600.0) as client:
@@ -81,12 +126,13 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             resp.raise_for_status()
             out_file = output_dir / "ace_step_output.wav"
             out_file.write_bytes(resp.content)
+            engine_header = resp.headers.get("X-Music-Engine", "ace-step-1.5-remote-gpu")
 
         return MusicGenResult(
             output_path=out_file,
             mime_type="audio/wav",
             duration_seconds=float(duration_seconds),
-            engine_used="ace-step-remote-gpu",
+            engine_used=engine_header,
         )
 
 
@@ -100,29 +146,43 @@ def build_instrumental_prompt(
     recreation_mode: str = "original_composition",
     melody_summary: Dict[str, Any] | None = None,
 ) -> str:
-    """Build text-only ACE-Step conditioning prompt without ever referencing original instrumental audio."""
+    """Build Suno-grade text-only ACE-Step 1.5 studio prompt without ever conditioning on original audio."""
     arr = arrangement or {}
-    inst_text = ", ".join(instruments) if instruments else "piano, bass, drums, synth pad"
-    drums = arr.get("drums_style") or "modern studio drums"
-    bass = arr.get("bass_style") or "warm rhythmic bassline"
-    chords = arr.get("chord_progression") or "original harmonic progression"
-    harmony = arr.get("harmony_texture") or "layered atmospheric pads"
-    dynamics = arr.get("dynamics") or "dynamic verse-to-chorus build"
-    structure = arr.get("structure") or "intro, verse, chorus, outro"
+    genre_clean = (genre or "ballad").strip()
+    mood_clean = (mood or "emotional").strip()
+    is_ballad = any(k in genre_clean.lower() for k in ("ballad", "khmer", "acoustic", "romantic", "sad", "slow"))
+
+    if instruments:
+        inst_text = ", ".join(instruments)
+    elif is_ballad:
+        inst_text = (
+            "warm fingerstyle acoustic guitar, lush cinematic orchestral strings, "
+            "expressive clean electric guitar melodic fills, warm electric bass, soft studio live drums"
+        )
+    else:
+        inst_text = "warm piano, expressive guitar, deep studio bass, crisp modern live drums, lush atmospheric synth pads"
+
+    drums = arr.get("drums_style") or ("soft dynamic ballad drums with gentle cymbal swells" if is_ballad else "modern punchy studio drums")
+    bass = arr.get("bass_style") or "warm melodic bassline"
+    chords = arr.get("chord_progression") or "rich emotive original chord progression"
+    harmony = arr.get("harmony_texture") or "lush wide stereo strings and warm harmonic layers"
+    dynamics = arr.get("dynamics") or "gentle intimate intro building smoothly into an emotional full-band chorus and expressive solo"
+    structure = arr.get("structure") or "intro, verse, chorus, instrumental solo, bridge, final chorus, warm outro"
 
     parts = [
-        f"Instrumental-only {genre} arrangement, {mood} mood, {round(float(bpm))} BPM.",
-        f"Featured instruments: {inst_text}.",
-        f"Drums & percussion: {drums}. Bass line: {bass}.",
-        f"Chord progression: {chords}. Harmony & texture: {harmony}.",
-        f"Song structure: {structure}. Dynamics: {dynamics}.",
+        f"Studio-mastered instrumental-only {genre_clean} arrangement, {mood_clean} mood, {round(float(bpm))} BPM.",
+        f"Instruments: {inst_text}.",
+        f"Rhythm & bass: {drums}; {bass}.",
+        f"Harmony: {chords}; {harmony}.",
+        f"Arrangement & dynamics: {structure}; {dynamics}.",
+        "High-fidelity commercial studio production, wide stereo image, warm analog depth, crisp transients, no vocals, no singing.",
     ]
     if recreation_mode == "authorized_melody_recreation" and melody_summary:
         key_hint = melody_summary.get("estimated_key")
         if key_hint:
-            parts.append(f"Harmonic key alignment: {key_hint} (new original backing arrangement only, no vocals).")
+            parts.append(f"Musical key: {key_hint} (100% original backing arrangement only, strictly instrumental).")
     else:
-        parts.append("Completely original composition, original melody and chord progression, no vocals.")
+        parts.append("100% original composition, original melody and chord progression, strictly instrumental.")
     return " ".join(parts)
 
 
