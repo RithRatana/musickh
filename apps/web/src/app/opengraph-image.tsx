@@ -18,8 +18,8 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          background: "linear-gradient(135deg, #09090B 0%, #14121D 55%, #0D1821 100%)",
-          color: "#FAFAFA",
+          background: "linear-gradient(135deg, #080B1A 0%, #121733 55%, #192044 100%)",
+          color: "#F5F3FF",
           fontFamily: "sans-serif",
         }}
       >
@@ -29,7 +29,7 @@ export default function OpenGraphImage() {
               width: "56px",
               height: "56px",
               borderRadius: "16px",
-              background: "linear-gradient(135deg, #EC168C 0%, #D946EF 55%, #00B8CC 100%)",
+              background: "linear-gradient(135deg, #B026FF 0%, #FF2BD6 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -49,7 +49,7 @@ export default function OpenGraphImage() {
                 fontSize: "13px",
                 fontWeight: 700,
                 letterSpacing: "0.2em",
-                color: "#EC168C",
+                color: "#FF2BD6",
                 textTransform: "uppercase",
               }}
             >
@@ -69,7 +69,7 @@ export default function OpenGraphImage() {
           >
             Create Original Music & Authorized Khmer Voice Productions
           </div>
-          <div style={{ fontSize: "22px", lineHeight: 1.45, color: "#A1A1AA" }}>
+          <div style={{ fontSize: "22px", lineHeight: 1.45, color: "#B8B3D1" }}>
             AI Music Generation · Authorized RVC Voice Studio · Stem Separation · Audio Mastering
           </div>
         </div>
@@ -86,7 +86,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>musickh.ai</span>
-          <span style={{ color: "#00B8CC", fontWeight: 700 }}>Public · Studio · Enterprise</span>
+          <span style={{ color: "#B026FF", fontWeight: 700 }}>Public · Studio · Enterprise</span>
         </div>
       </div>
     ),

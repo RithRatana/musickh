@@ -1,0 +1,1 @@
+export { HomepageHowItWorks } from "./HomepageHowItWorks";

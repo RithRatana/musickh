@@ -64,7 +64,7 @@ export function VoiceStudioHubView() {
   return (
     <PublicPageShell breadcrumbs={[{ labelKm: "ស្ទូឌីយោសំឡេង", labelEn: "Voice Studio" }]}>
       <section className="space-y-5 max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-3 py-1 text-xs font-semibold text-[#EC168C]">
+        <div className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/25 bg-[#B026FF]/10 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <Mic2 className="h-3.5 w-3.5" />
           <span>{isKm ? "ស្ទូឌីយោសំឡេងខ្មែរ RVC v2 & Zero-Shot" : "Khmer Voice Studio • RVC v2 & Seed-VC"}</span>
         </div>
@@ -83,9 +83,9 @@ export function VoiceStudioHubView() {
           </Link>
           <Link
             href="/voice-studio/models"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#EC168C]/40"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#B026FF]/40"
           >
-            <Users className="h-4 w-4 text-[#EC168C]" />
+            <Users className="h-4 w-4 text-[#B026FF]" />
             <span>{isKm ? "មើលគំរូសំឡេងតារា" : "Browse Voice Models"}</span>
           </Link>
         </div>
@@ -94,18 +94,18 @@ export function VoiceStudioHubView() {
       <section className="grid md:grid-cols-2 gap-6">
         <Link
           href="/voice-studio/convert"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
           <div className="flex items-center justify-between">
-            <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+            <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <AudioWaveform className="h-5 w-5" />
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មានដំណើរការ" : "Available Now"}
             </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-xl font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "បម្លែង និងក្លូនសំឡេង (Voice Conversion)" : "Voice Conversion & Full-Song Remix"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -114,25 +114,25 @@ export function VoiceStudioHubView() {
                 : "Supports both licensed RVC models and 30–45s zero-shot samples with Pitch Shift, Index Rate, RMVPE F0 extraction, and automatic instrumental remixing."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "ស្វែងយល់លម្អិត" : "View Pipeline Details"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
         <Link
           href="/voice-studio/models"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
           <div className="flex items-center justify-between">
-            <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+            <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <ShieldCheck className="h-5 w-5" />
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មានអាជ្ញាប័ណ្ណ" : "Licensed Roster"}
             </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-xl font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "គំរូសំឡេងតារា (Voice Models)" : "Authorized Voice Models"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -141,7 +141,7 @@ export function VoiceStudioHubView() {
                 : "Browse our curated catalog of consented Khmer and English studio voice models governed by production licensing and consent verification."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "មើលបញ្ជីគំរូសំឡេង" : "Explore Voice Models"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
@@ -162,7 +162,7 @@ export function VoiceStudioConvertView() {
       ]}
     >
       <section className="space-y-5 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>{isKm ? "ដំណើរការផ្ទាល់ (8 ក្រេឌីត / បទ)" : "Live in Studio (/voice-conversion • 8 Credits)"}</span>
         </span>
@@ -181,7 +181,7 @@ export function VoiceStudioConvertView() {
           </Link>
           <Link
             href="/voice-studio/models"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#EC168C]/40"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#B026FF]/40"
           >
             {isKm ? "មើលគំរូសំឡេង" : "View Voice Models"}
           </Link>
@@ -213,7 +213,7 @@ export function VoiceStudioConvertView() {
           },
         ].map((item) => (
           <div key={item.step} className="studio-panel rounded-xl p-6 space-y-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/25 text-xs font-extrabold text-[#EC168C]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/25 text-xs font-extrabold text-[#B026FF]">
               {item.step}
             </span>
             <h2 className="font-bold text-base">{isKm ? item.titleKm : item.titleEn}</h2>
@@ -224,9 +224,9 @@ export function VoiceStudioConvertView() {
         ))}
       </section>
 
-      <section className="studio-panel rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[#EC168C]/20">
+      <section className="studio-panel rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[#B026FF]/20">
         <div className="flex items-start gap-3">
-          <ShieldCheck className="h-5 w-5 text-[#EC168C] mt-0.5 shrink-0" />
+          <ShieldCheck className="h-5 w-5 text-[#B026FF] mt-0.5 shrink-0" />
           <div>
             <h3 className="font-bold text-sm">
               {isKm ? "ការបញ្ជាក់ការអនុញ្ញាតពីតារាច្រៀង (Mandatory Consent)" : "Mandatory Artist Authorization & Consent"}
@@ -238,7 +238,7 @@ export function VoiceStudioConvertView() {
             </p>
           </div>
         </div>
-        <Sliders className="h-5 w-5 text-[#EC168C]/70 hidden sm:block shrink-0" />
+        <Sliders className="h-5 w-5 text-[#B026FF]/70 hidden sm:block shrink-0" />
       </section>
     </PublicPageShell>
   );
@@ -281,7 +281,7 @@ export function VoiceStudioModelsView() {
               onClick={() => setLangFilter(f)}
               className={`px-3 py-1.5 rounded-md font-semibold transition ${
                 langFilter === f
-                  ? "bg-[#EC168C] text-white"
+                  ? "bg-[#B026FF] text-white"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -297,7 +297,7 @@ export function VoiceStudioModelsView() {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="h-10 w-10 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center shrink-0">
+                  <span className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center shrink-0">
                     <Mic2 className="h-5 w-5" />
                   </span>
                   <div>
@@ -305,7 +305,7 @@ export function VoiceStudioModelsView() {
                     <span className="text-[11px] text-[var(--text-muted)]">{m.license}</span>
                   </div>
                 </div>
-                <span className="rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[10px] font-bold text-[#EC168C] uppercase">
+                <span className="rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[10px] font-bold text-[#B026FF] uppercase">
                   {m.lang}
                 </span>
               </div>
@@ -316,7 +316,7 @@ export function VoiceStudioModelsView() {
 
             <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)] text-xs">
               <span className="text-[var(--text-muted)] font-medium">{m.pitchHint}</span>
-              <Link href="/voice-conversion" className="font-bold text-[#EC168C] hover:underline">
+              <Link href="/voice-conversion" className="font-bold text-[#B026FF] hover:underline">
                 {isKm ? "ប្រើក្នុងស្ទូឌីយោ →" : "Use Model →"}
               </Link>
             </div>
@@ -337,7 +337,7 @@ export function VoiceStudioModelsView() {
         </div>
         <Link
           href="/help/contact"
-          className="inline-flex h-10 items-center justify-center rounded-lg border border-[#EC168C]/30 bg-[#EC168C]/10 px-4 text-xs font-bold text-[#EC168C] hover:bg-[#EC168C]/15 whitespace-nowrap shrink-0"
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-[#B026FF]/30 bg-[#B026FF]/10 px-4 text-xs font-bold text-[#B026FF] hover:bg-[#B026FF]/15 whitespace-nowrap shrink-0"
         >
           {isKm ? "ទាក់ទងក្រុមការងារ" : "Contact Licensing"}
         </Link>

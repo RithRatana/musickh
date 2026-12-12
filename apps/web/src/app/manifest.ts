@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Create original music with AI, generate Khmer songs, transform vocals with authorized voice models, and separate vocals and instrumentals.",
     start_url: "/",
     display: "standalone",
-    background_color: "#09090B",
-    theme_color: "#EC168C",
+    background_color: "#080B1A",
+    theme_color: "#B026FF",
     icons: [
       {
         src: "/logo.png?v=2",

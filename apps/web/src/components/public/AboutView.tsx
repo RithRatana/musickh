@@ -105,7 +105,7 @@ export function AboutView() {
       <section className="section-enter relative pt-6 pb-10 sm:pt-10 sm:pb-14 text-center">
         <div className="mx-auto max-w-3xl space-y-6">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#EC168C]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#B026FF]" />
             <span>{isKm ? "អំពី MusicKH AI" : "About MusicKH AI"}</span>
           </div>
 
@@ -166,7 +166,7 @@ export function AboutView() {
       {/* 2. Vision & Mission */}
       <section className="cascade-drop grid gap-5 md:grid-cols-2">
         <article className="studio-panel rounded-xl p-6 sm:p-8 space-y-4">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#EC168C]/25 bg-[#EC168C]/10 text-[#EC168C]">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/10 text-[#B026FF]">
             <Target className="h-5 w-5" />
           </span>
           <h2 className="text-xl font-bold text-[var(--text-primary)]">
@@ -180,7 +180,7 @@ export function AboutView() {
         </article>
 
         <article className="studio-panel rounded-xl p-6 sm:p-8 space-y-4">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#00B8CC]/25 bg-[#00B8CC]/10 text-[#00B8CC]">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/10 text-[#B026FF]">
             <HeartHandshake className="h-5 w-5" />
           </span>
           <h2 className="text-xl font-bold text-[var(--text-primary)]">
@@ -197,7 +197,7 @@ export function AboutView() {
       {/* 3. What We Build (3 Core Pillars) */}
       <section className="space-y-6">
         <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
             {isKm ? "អ្វីដែលយើងបង្កើត" : "What We Build"}
           </p>
           <h2 className="fluid-h2 font-bold text-[var(--text-primary)]">
@@ -210,7 +210,7 @@ export function AboutView() {
             const Icon = pillar.icon;
             return (
               <article key={pillar.title} className="studio-panel flex h-full flex-col rounded-xl p-6 space-y-4">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="text-base font-bold text-[var(--text-primary)]">{pillar.title}</h3>
@@ -218,7 +218,7 @@ export function AboutView() {
                 <div className="pt-1">
                   <Link
                     href={pillar.href}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF] hover:underline"
                   >
                     {isKm ? "ស្វែងយល់បន្ថែម" : "Learn more"}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -233,7 +233,7 @@ export function AboutView() {
       {/* 4. Engineering & Security Standards */}
       <section className="space-y-6">
         <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#00B8CC]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
             {isKm ? "ស្ដង់ដាបច្ចេកវិទ្យា" : "Platform Standards"}
           </p>
           <h2 className="fluid-h2 font-bold text-[var(--text-primary)]">
@@ -246,7 +246,7 @@ export function AboutView() {
             const Icon = point.icon;
             return (
               <div key={point.title} className="studio-panel flex items-start gap-4 rounded-xl p-5">
-                <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
+                <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div className="space-y-1.5">
@@ -263,7 +263,7 @@ export function AboutView() {
       <section className="studio-panel rounded-xl p-6 sm:p-8 lg:p-10 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-500">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D896FF]">
               <ShieldCheck className="h-4 w-4" />
               {isKm ? "ការប្តេជ្ញាចិត្តផ្នែកក្រមសីលធម៌ AI" : "Responsible AI Commitment"}
             </div>
@@ -272,13 +272,13 @@ export function AboutView() {
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-            <Link href="/privacy" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--text-secondary)] hover:border-[#EC168C]/40 hover:text-[var(--text-primary)] transition">
+            <Link href="/privacy" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--text-secondary)] hover:border-[#B026FF]/40 hover:text-[var(--text-primary)] transition">
               {isKm ? "គោលការណ៍ឯកជនភាព" : "Privacy"}
             </Link>
-            <Link href="/terms" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--text-secondary)] hover:border-[#EC168C]/40 hover:text-[var(--text-primary)] transition">
+            <Link href="/terms" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--text-secondary)] hover:border-[#B026FF]/40 hover:text-[var(--text-primary)] transition">
               {isKm ? "លក្ខខណ្ឌប្រើប្រាស់" : "Terms"}
             </Link>
-            <Link href="/copyright" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--text-secondary)] hover:border-[#EC168C]/40 hover:text-[var(--text-primary)] transition">
+            <Link href="/copyright" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--text-secondary)] hover:border-[#B026FF]/40 hover:text-[var(--text-primary)] transition">
               {isKm ? "សិទ្ធិអ្នកនិពន្ធ" : "Copyright"}
             </Link>
           </div>
@@ -287,7 +287,7 @@ export function AboutView() {
         <ul className="grid gap-3.5 sm:grid-cols-2 text-sm text-[var(--text-secondary)]">
           {ethicsItems.map((line) => (
             <li key={line} className="flex items-start gap-2.5 leading-6">
-              <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
+              <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#D896FF]" />
               <span>{line}</span>
             </li>
           ))}
@@ -361,7 +361,7 @@ export function AboutView() {
             href="mailto:support@rithratana.com"
             className="btn-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold"
           >
-            <Mail className="h-4 w-4 text-[#EC168C]" />
+            <Mail className="h-4 w-4 text-[#B026FF]" />
             <span>support@rithratana.com</span>
           </a>
           <Link

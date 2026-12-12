@@ -112,7 +112,7 @@ export default function SeparationPage() {
         >
           <div className="pb-4 border-b border-[#E5E7EB]">
             <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-[#171717]">
-              <span className="h-9 w-9 rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
                 <AudioWaveform className="h-5 w-5" />
               </span>
               <span>{t("separation.title")}</span>
@@ -120,8 +120,8 @@ export default function SeparationPage() {
             <p className="text-sm text-[#737373] mt-1">{t("separation.subtitle")}</p>
           </div>
 
-          <label className="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-7 cursor-pointer hover:border-[#EC168C]/50 hover:bg-[#FFF5FA] transition">
-            <div className="h-10 w-10 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+          <label className="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-7 cursor-pointer hover:border-[#B026FF]/50 hover:bg-[#B026FF]/12 transition">
+            <div className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <Upload className="h-5 w-5" />
             </div>
             <div className="text-center sm:text-left">
@@ -179,7 +179,7 @@ export default function SeparationPage() {
         <div className="lg:col-span-4 studio-panel rounded-xl p-6">
           <h2 className="font-bold text-base text-[#171717] mb-4">{t("separation.queueTitle")}</h2>
           {loadError && (
-            <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 flex items-center gap-2">
+            <div className="mb-3 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3 py-2 text-xs text-[#FF2BD6] flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{loadError}</span>
             </div>
@@ -198,13 +198,13 @@ export default function SeparationPage() {
                     <StatusBadge status={j.status} progress={j.progress} />
                   </div>
                   {j.error_message && (
-                    <p className="text-xs text-rose-600">{j.error_message}</p>
+                    <p className="text-xs text-[#FF2BD6]">{j.error_message}</p>
                   )}
                   {(j.status === "queued" || j.status === "processing") && (
                     <button
                       type="button"
                       onClick={() => cancelJob(j.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition"
                     >
                       <XCircle className="h-3 w-3" /> {isKm ? "បោះបង់" : "Cancel"}
                     </button>
@@ -213,7 +213,7 @@ export default function SeparationPage() {
                     <button
                       type="button"
                       onClick={() => retryJob(j.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-semibold text-[#171717] hover:border-[#EC168C]/40 hover:text-[#EC168C] transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/40 hover:text-[#B026FF] transition"
                     >
                       <RotateCcw className="h-3 w-3" /> {isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}
                     </button>
@@ -224,7 +224,7 @@ export default function SeparationPage() {
                         <button
                           type="button"
                           onClick={() => downloadStem(j.vocals_file_id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-2.5 py-1 text-xs font-semibold text-[#EC168C] hover:bg-[#EC168C]/15 transition"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#B026FF]/25 bg-[#B026FF]/10 px-2.5 py-1 text-xs font-semibold text-[#B026FF] hover:bg-[#B026FF]/15 transition"
                         >
                           <Download className="h-3 w-3" /> {t("separation.vocals")}
                         </button>
@@ -233,7 +233,7 @@ export default function SeparationPage() {
                         <button
                           type="button"
                           onClick={() => downloadStem(j.instrumental_file_id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-2.5 py-1 text-xs font-semibold text-[#B026FF] hover:bg-[#B026FF]/12 transition"
                         >
                           <Download className="h-3 w-3" /> {t("separation.instrumental")}
                         </button>

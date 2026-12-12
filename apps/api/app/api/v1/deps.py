@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hmac
+import json
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import Cookie, Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
@@ -20,6 +23,109 @@ from app.core.security import decode_access_token, hash_token, verify_csrf_token
 from app.db.session import get_db
 from app.models.all_models import SessionRecord, User
 from app.services.ai_agent_access import AGENT_KEY_PREFIX, authenticate_agent_key
+
+PENDING_APPROVAL_STATUSES = frozenset({"PENDING", "PENDING_APPROVAL"})
+SUSPENDED_APPROVAL_STATUSES = frozenset({"SUSPENDED", "DISABLED"})
+
+
+def assert_customer_account_active_and_approved(user: User) -> None:
+    """Enforce server-side customer account status and approval rules."""
+    if user.role != "user":
+        return
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account has been suspended or disabled. Please contact support.",
+        )
+    approval = (getattr(user, "approval_status", "APPROVED") or "APPROVED").strip().upper()
+    if approval in PENDING_APPROVAL_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is pending administrator approval.",
+        )
+    if approval == "REJECTED":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account registration was rejected. Please contact support.",
+        )
+    if approval in SUSPENDED_APPROVAL_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account has been suspended or disabled. Please contact support.",
+        )
+    if approval != "APPROVED":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is not approved for sign-in.",
+        )
+
+
+def _verify_java_admin_session(request: Request, settings) -> Optional[User]:
+    """Validate an Admin session cookie against the dedicated Java Spring Boot Admin service.
+
+    Preserves full database isolation: Admin accounts and sessions live exclusively in the
+    Java Admin PostgreSQL database and are never queried from or written to the Customer DB.
+    """
+    admin_base = (getattr(settings, "ADMIN_JAVA_API_URL", "") or "").strip().rstrip("/")
+    if not admin_base:
+        return None
+
+    host_cookie_name = f"__Host-{settings.ADMIN_COOKIE_NAME}"
+    host_cookie = request.cookies.get(host_cookie_name)
+    dev_cookie = request.cookies.get(settings.ADMIN_COOKIE_NAME)
+    if host_cookie:
+        cookie_header = f"{host_cookie_name}={host_cookie}"
+    elif dev_cookie:
+        cookie_header = f"{settings.ADMIN_COOKIE_NAME}={dev_cookie}"
+    else:
+        return None
+
+    me_url = f"{admin_base}/admin/auth/me" if admin_base.endswith("/api/v1") else f"{admin_base}/api/v1/admin/auth/me"
+    headers = {"Cookie": cookie_header, "Accept": "application/json"}
+    ua = request.headers.get("user-agent")
+    if ua:
+        headers["User-Agent"] = ua
+    xff = request.headers.get("x-forwarded-for")
+    if xff:
+        headers["X-Forwarded-For"] = xff
+    elif request.client and request.client.host:
+        headers["X-Forwarded-For"] = request.client.host
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        headers["X-Real-IP"] = real_ip
+
+    try:
+        req = UrlRequest(me_url, headers=headers, method="GET")
+        with urlopen(req, timeout=2.5) as resp:
+            if resp.status != 200:
+                return None
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+
+    raw_role = str(data.get("role") or data.get("rbac_role") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if raw_role not in ("admin", "super_admin"):
+        return None
+    raw_id = data.get("id")
+    raw_email = str(data.get("email") or "").strip().lower()
+    if not raw_id or not raw_email:
+        return None
+    try:
+        admin_uuid = uuid.UUID(str(raw_id))
+    except ValueError:
+        return None
+
+    request.state.java_admin_authenticated = True
+    request.state.java_admin_role = raw_role
+    return User(
+        id=admin_uuid,
+        email=raw_email,
+        password_hash="",
+        role="admin",
+        is_active=True,
+        is_verified=True,
+        approval_status="APPROVED",
+    )
 
 
 def get_current_user(
@@ -54,6 +160,11 @@ def get_current_user(
 
     payload = decode_access_token(token, settings.SECRET_KEY)
     if not payload or "sub" not in payload:
+        # Fallback for dedicated Java Spring Boot Admin opaque session cookies
+        if is_admin_path and admin_cookie:
+            java_admin = _verify_java_admin_session(request, settings)
+            if java_admin is not None:
+                return java_admin
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired session token.")
     if is_admin_path:
         if payload.get("role") != "admin" or payload.get("scope") != "admin":
@@ -79,6 +190,8 @@ def get_current_user(
     )
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account inactive or not found.")
+    if not is_admin_path:
+        assert_customer_account_active_and_approved(user)
 
     request.state.session_id = str(sess.id)
     return user
@@ -92,11 +205,7 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
 
 def require_approved_user(user: User = Depends(get_current_user)) -> User:
     """Enforce server-side account approval before executing protected AI operations."""
-    if user.role == "user" and getattr(user, "approval_status", "APPROVED") != "APPROVED":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is pending administrator approval.",
-        )
+    assert_customer_account_active_and_approved(user)
     return user
 
 
@@ -110,6 +219,13 @@ def require_super_admin(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Super Admin operations cannot be performed with AI agent keys.",
         )
+    if getattr(request.state, "java_admin_authenticated", False):
+        if getattr(request.state, "java_admin_role", "") != "super_admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Super Admin privileges required for this operation.",
+            )
+        return admin
     settings = get_settings()
     effective_role = resolve_effective_admin_rbac_role(db, admin, settings.APP_ENV)
     if effective_role != "super_admin":
@@ -156,6 +272,17 @@ def verify_csrf(
     user_cookie = request.cookies.get("kh_session")
     active_cookie = admin_cookie if is_admin_path else user_cookie
     if not active_cookie:
+        return
+
+    # Dedicated Java Spring Boot Admin sessions use the kh_admin_csrf double-submit cookie
+    if is_admin_path and getattr(request.state, "java_admin_authenticated", False):
+        java_csrf_cookie = request.cookies.get("kh_admin_csrf")
+        if (
+            not x_csrf_token
+            or not java_csrf_cookie
+            or not hmac.compare_digest(java_csrf_cookie, x_csrf_token)
+        ):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid or missing CSRF token.")
         return
 
     session_id = getattr(request.state, "session_id", "")

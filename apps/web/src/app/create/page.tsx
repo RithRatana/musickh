@@ -77,6 +77,7 @@ export default function CreateMusicPage() {
   const [songs, setSongs] = useState<SongItem[]>([]);
   const [rightTab, setRightTab] = useState<"tracks" | "queue">("tracks");
   const [filterText, setFilterText] = useState("");
+  const [copyrightConsent, setCopyrightConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -206,8 +207,20 @@ export default function CreateMusicPage() {
   };
 
   const retryJob = async (jobId: string) => {
+    if (!copyrightConsent) {
+      pushToast(
+        isKm
+          ? "សូមធីកបញ្ជាក់ការគោរពសិទ្ធិអ្នកនិពន្ធជាមុនសិន។"
+          : "Please confirm the copyright attestation checkbox before retrying.",
+        "error"
+      );
+      return;
+    }
     try {
-      await apiFetch(`/jobs/music/${jobId}/retry`, { method: "POST" });
+      await apiFetch(`/jobs/music/${jobId}/retry`, {
+        method: "POST",
+        body: JSON.stringify({ copyright_consent_confirmed: true }),
+      });
       pushToast(isKm ? "បានដាក់ការងារឡើងវិញ" : "Music job retried.", "success");
       loadContext();
     } catch (err) {
@@ -239,6 +252,16 @@ export default function CreateMusicPage() {
       return;
     }
 
+    if (!copyrightConsent) {
+      pushToast(
+        isKm
+          ? "សូមធីកបញ្ជាក់ការគោរពសិទ្ធិអ្នកនិពន្ធមុនពេលបង្កើតតន្ត្រី។"
+          : "Please confirm the copyright attestation before generating music.",
+        "error"
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await apiFetch<{ credits_cost: number }>("/jobs/music", {
@@ -253,6 +276,7 @@ export default function CreateMusicPage() {
           project_id: projectId || undefined,
           music_engine: selectedEngine === "auto" ? undefined : selectedEngine,
           instrumental: instrumentalOnly,
+          copyright_consent_confirmed: copyrightConsent,
         }),
       });
       pushToast(
@@ -297,12 +321,12 @@ export default function CreateMusicPage() {
         <form
           ref={formRef}
           onSubmit={handleGenerate}
-          className="w-full lg:w-[500px] xl:w-[560px] lg:h-full min-h-0 shrink-0 rounded-xl border border-[#2B2B36] bg-[#0C0C10] flex flex-col overflow-hidden"
+          className="w-full lg:w-[500px] xl:w-[560px] lg:h-full min-h-0 shrink-0 rounded-xl border border-[#252D5C] bg-[#0D1126] flex flex-col overflow-hidden"
         >
           {/* Fixed Composer Header */}
-          <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[#2B2B36] flex items-center justify-between gap-3">
+          <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[#252D5C] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="h-8 w-8 rounded-lg bg-[#EC168C]/15 border border-[#EC168C]/30 text-[#EC168C] flex items-center justify-center shrink-0">
+              <span className="h-8 w-8 rounded-lg bg-[#B026FF]/15 border border-[#B026FF]/30 text-[#B026FF] flex items-center justify-center shrink-0">
                 <Sparkles className="h-4 w-4" />
               </span>
               <div className="min-w-0">
@@ -335,7 +359,7 @@ export default function CreateMusicPage() {
             )}
 
             {/* Organized Music Controls */}
-            <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-4 sm:p-5 space-y-5">
+            <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4 sm:p-5 space-y-5">
               <StyleSelector
                 genre={genre}
                 onGenreChange={setGenre}
@@ -380,16 +404,29 @@ export default function CreateMusicPage() {
           </div>
 
           {/* Fixed Bottom Create Footer */}
-          <div className="shrink-0 p-4 border-t border-[#2B2B36] bg-[#0C0C10] space-y-2.5">
+          <div className="shrink-0 p-4 border-t border-[#252D5C] bg-[#0D1126] space-y-2.5">
             {toolBlockedReason && (
-              <div className="rounded-xl border border-amber-500/35 bg-amber-950/35 px-3 py-2 text-xs text-amber-200">
+              <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 px-3 py-2 text-xs text-[#FF8CE8]">
                 {toolBlockedReason}
               </div>
             )}
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#252D5C] bg-[#121733] px-3 py-2 text-[11px] leading-snug text-[#D4D4D8] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={copyrightConsent}
+                onChange={(e) => setCopyrightConsent(e.target.checked)}
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#B026FF]"
+              />
+              <span>
+                {isKm
+                  ? "ខ្ញុំបញ្ជាក់ថា prompt និងទំនុកច្រៀងនេះជាស្នាដៃដើម និងមិនស្នើសុំចម្លងសំឡេងសិល្បករ ឬបទចម្រៀងមានកម្មសិទ្ធិបញ្ញាឡើយ។"
+                  : "I confirm this prompt and lyrics describe an original work and do not imitate a living artist or copyrighted recording."}
+              </span>
+            </label>
             <CreditCostDisplay estimatedCost={estimatedCost} isKm={isKm} />
             <GenerateButton
               submitting={submitting}
-              disabled={!canSubmit || Boolean(toolBlockedReason)}
+              disabled={!canSubmit || !copyrightConsent || Boolean(toolBlockedReason)}
               estimatedCost={estimatedCost}
               isKm={isKm}
             />
@@ -397,19 +434,19 @@ export default function CreateMusicPage() {
         </form>
 
         {/* RIGHT PANE: Generated Tracks & Live Job Queue */}
-        <section className="flex-1 min-w-0 lg:h-full min-h-[360px] rounded-xl border border-[#2B2B36] bg-[#18181F] flex flex-col overflow-hidden">
-          <div className="shrink-0 px-4 sm:px-5 py-3 border-b border-[#2B2B36] flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-xl border border-[#2B2B36] bg-[#111116] p-1 text-xs">
+        <section className="flex-1 min-w-0 lg:h-full min-h-[360px] rounded-xl border border-[#252D5C] bg-[#121733] flex flex-col overflow-hidden">
+          <div className="shrink-0 px-4 sm:px-5 py-3 border-b border-[#252D5C] flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-xl border border-[#252D5C] bg-[#0B0F21] p-1 text-xs">
               <button
                 type="button"
                 onClick={() => setRightTab("tracks")}
                 className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition ${
                   rightTab === "tracks"
-                    ? "bg-[#20202A] text-[#FAFAFA]"
+                    ? "bg-[#192044] text-[#FAFAFA]"
                     : "text-[#A1A1AA] hover:text-[#FAFAFA]"
                 }`}
               >
-                <Disc3 className="h-3.5 w-3.5 text-[#EC168C]" />
+                <Disc3 className="h-3.5 w-3.5 text-[#B026FF]" />
                 <span>{isKm ? "បទដែលបានផលិត" : "Generated Tracks"}</span>
                 <span className="text-[10px] text-[#A1A1AA] tabular-nums">({songs.length})</span>
               </button>
@@ -418,14 +455,14 @@ export default function CreateMusicPage() {
                 onClick={() => setRightTab("queue")}
                 className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition ${
                   rightTab === "queue"
-                    ? "bg-[#20202A] text-[#FAFAFA]"
+                    ? "bg-[#192044] text-[#FAFAFA]"
                     : "text-[#A1A1AA] hover:text-[#FAFAFA]"
                 }`}
               >
-                <Music2 className="h-3.5 w-3.5 text-[#00B8CC]" />
+                <Music2 className="h-3.5 w-3.5 text-[#B026FF]" />
                 <span>{isKm ? "ជួរផលិតកម្ម" : "Queue"}</span>
                 {activeQueueCount > 0 && (
-                  <span className="rounded-md bg-[#EC168C] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                  <span className="rounded-md bg-[#B026FF] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                     {activeQueueCount}
                   </span>
                 )}
@@ -440,7 +477,7 @@ export default function CreateMusicPage() {
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                   placeholder={isKm ? "ស្វែងរកបទចម្រៀង..." : "Filter tracks..."}
-                  className="w-full h-8.5 rounded-lg border border-[#2B2B36] bg-[#111116] pl-8 pr-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
+                  className="w-full h-8.5 rounded-lg border border-[#252D5C] bg-[#0B0F21] pl-8 pr-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
                 />
               </div>
             )}
@@ -449,7 +486,7 @@ export default function CreateMusicPage() {
           <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 sm:p-5 space-y-3">
             {rightTab === "tracks" ? (
               filteredSongs.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#2B2B36] bg-[#111116]/60 p-10 text-center space-y-2">
+                <div className="rounded-xl border border-dashed border-[#252D5C] bg-[#0B0F21]/60 p-10 text-center space-y-2">
                   <Music2 className="h-8 w-8 text-[#71717A] mx-auto" />
                   <p className="text-sm font-semibold text-[#FAFAFA]">
                     {isKm ? "មិនទាន់មានបទចម្រៀងទេ" : "No generated tracks yet"}
@@ -481,7 +518,7 @@ export default function CreateMusicPage() {
                 ))
               )
             ) : jobs.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#2B2B36] bg-[#111116]/60 p-10 text-center text-xs text-[#A1A1AA]">
+              <div className="rounded-xl border border-dashed border-[#252D5C] bg-[#0B0F21]/60 p-10 text-center text-xs text-[#A1A1AA]">
                 {isKm ? "គ្មានការងារកំពុងដំណើរការក្នុងជួរទេ។" : "No generation jobs in queue."}
               </div>
             ) : (

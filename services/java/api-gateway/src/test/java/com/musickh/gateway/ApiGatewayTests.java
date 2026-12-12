@@ -196,4 +196,58 @@ class ApiGatewayTests {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "60"));
     }
+
+    @Test
+    void supportsJavaAdminServiceSuperAdminVerificationAndDoubleSubmitCsrf() throws Exception {
+        HttpServer mockJavaAdmin = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        int javaAdminPort = mockJavaAdmin.getAddress().getPort();
+        mockJavaAdmin.createContext("/api/v1/admin/auth/me", ex -> {
+            String cookie = ex.getRequestHeaders().getFirst("Cookie");
+            if (cookie != null && cookie.contains("kh_admin_session=java-super-token")) {
+                byte[] body = "{\"id\":\"sa-1\",\"role\":\"SUPER_ADMIN\"}".getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("Content-Type", "application/json");
+                ex.sendResponseHeaders(200, body.length);
+                try (OutputStream os = ex.getResponseBody()) { os.write(body); }
+            } else {
+                byte[] body = "{\"error\":\"unauthorized\"}".getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("Content-Type", "application/json");
+                ex.sendResponseHeaders(401, body.length);
+                try (OutputStream os = ex.getResponseBody()) { os.write(body); }
+            }
+        });
+        mockJavaAdmin.createContext("/api/v1/admin/accounts", ex -> {
+            byte[] body = "{\"status\":\"ok\",\"upstream\":\"java-admin\"}".getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, body.length);
+            try (OutputStream os = ex.getResponseBody()) { os.write(body); }
+        });
+        mockJavaAdmin.start();
+
+        var previousOverrides = gatewayProperties.getRouteOverrides();
+        try {
+            gatewayProperties.setRouteOverrides(java.util.Map.of("/api/v1/admin", "http://127.0.0.1:" + javaAdminPort));
+
+            // Missing kh_admin_csrf cookie -> 403
+            mockMvc.perform(post("/api/v1/admin/accounts")
+                            .cookie(new Cookie("kh_admin_session", "java-super-token"))
+                            .header("X-CSRF-Token", "csrf-abc")
+                            .contentType("application/json")
+                            .content("{}"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error").value("csrf_failed"));
+
+            // Matching kh_admin_csrf cookie + X-CSRF-Token -> 200 proxied to Java admin-service
+            mockMvc.perform(post("/api/v1/admin/accounts")
+                            .cookie(new Cookie("kh_admin_session", "java-super-token"),
+                                    new Cookie("kh_admin_csrf", "csrf-abc"))
+                            .header("X-CSRF-Token", "csrf-abc")
+                            .contentType("application/json")
+                            .content("{}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.upstream").value("java-admin"));
+        } finally {
+            gatewayProperties.setRouteOverrides(previousOverrides);
+            mockJavaAdmin.stop(0);
+        }
+    }
 }

@@ -1,4 +1,38 @@
 const CONFIGURED_API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const ADMIN_JAVA_API_ENABLED = process.env.NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED === "true";
+const ADMIN_JAVA_API_BASE = process.env.NEXT_PUBLIC_ADMIN_JAVA_API_URL || "";
+
+export function isAdminJavaApiEnabled(): boolean {
+  return ADMIN_JAVA_API_ENABLED && Boolean(ADMIN_JAVA_API_BASE);
+}
+
+/**
+ * Controlled Phase 3C adapter. It is disabled by default and falls back to
+ * the existing Admin API until the Java route set passes cutover approval.
+ */
+export async function adminApiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+  if (!isAdminJavaApiEnabled()) return apiFetch<T>(path, options);
+  const headers = new Headers(options.headers || {});
+  if (!headers.has("Content-Type") && options.body !== undefined) headers.set("Content-Type", "application/json");
+  const method = (options.method || "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD" && typeof document !== "undefined") {
+    const csrf = document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith("kh_admin_csrf="))?.slice("kh_admin_csrf=".length);
+    if (csrf) headers.set("X-CSRF-Token", decodeURIComponent(csrf));
+  }
+  const response = await fetch(`${getApiBase()}${path}`, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.message === "string" ? body.message : `Admin API request failed (${response.status})`);
+  }
+  const csrfHeader = response.headers.get("X-CSRF-Token");
+  if (csrfHeader) setCsrfToken(csrfHeader);
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
 
 export function getApiBase(): string {
   // Always use same-origin /api/v1 (proxied via Next.js rewrites to API_INTERNAL_URL)
@@ -52,8 +86,21 @@ function localizeApiError(raw: string, status: number, locale: "en" | "km"): str
   if (lower.includes("invalid or expired session") || lower.includes("session expired") || lower.includes("revoked")) {
     return "សម័យចូលប្រើប្រាស់របស់អ្នកបានផុតកំណត់ ឬត្រូវបានដកហូត។ សូមចូលគណនីម្តងទៀត។";
   }
-  if (lower.includes("invalid credentials") || lower.includes("incorrect email or password")) {
+  if (
+    lower.includes("invalid credentials") ||
+    lower.includes("incorrect email or password") ||
+    lower.includes("invalid email or password")
+  ) {
     return "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។";
+  }
+  if (lower.includes("pending administrator approval")) {
+    return "គណនីរបស់អ្នកកំពុងរង់ចាំការអនុម័តពីអ្នកគ្រប់គ្រង។";
+  }
+  if (lower.includes("registration was rejected")) {
+    return "ការចុះឈ្មោះគណនីរបស់អ្នកត្រូវបានបដិសេធ។ សូមទាក់ទងផ្នែកជំនួយ។";
+  }
+  if (lower.includes("suspended") || lower.includes("disabled")) {
+    return "គណនីរបស់អ្នកត្រូវបានផ្អាក ឬបិទដំណើរការ។ សូមទាក់ទងផ្នែកជំនួយ។";
   }
   if (lower.includes("csrf")) return "សំណើសុវត្ថិភាព (CSRF) មិនត្រឹមត្រូវទេ។ សូមផ្ទុកទំព័រឡើងវិញ។";
   if (lower.includes("insufficient credits")) return "ក្រេឌីតរបស់អ្នកមិនគ្រប់គ្រាន់ទេ។";
@@ -97,8 +144,19 @@ export async function apiFetch<T = any>(
     headers.set("Accept-Language", locale);
   }
   const method = (options.method || "GET").toUpperCase();
-  if (method !== "GET" && method !== "HEAD" && csrfTokenCache) {
-    headers.set("X-CSRF-Token", csrfTokenCache);
+  if (method !== "GET" && method !== "HEAD") {
+    let csrfToSend = csrfTokenCache;
+    if (!csrfToSend && path.startsWith("/admin/") && typeof document !== "undefined") {
+      const adminCsrf = document.cookie
+        .split(";")
+        .map((item) => item.trim())
+        .find((item) => item.startsWith("kh_admin_csrf="))
+        ?.slice("kh_admin_csrf=".length);
+      if (adminCsrf) csrfToSend = decodeURIComponent(adminCsrf);
+    }
+    if (csrfToSend) {
+      headers.set("X-CSRF-Token", csrfToSend);
+    }
   }
 
   const controller = new AbortController();
@@ -124,6 +182,11 @@ export async function apiFetch<T = any>(
     throw err;
   } finally {
     clearTimeout(timeoutId);
+  }
+
+  const responseCsrf = res.headers.get("x-csrf-token");
+  if (responseCsrf) {
+    setCsrfToken(responseCsrf);
   }
 
   // A long-lived Admin tab can retain a CSRF token for a session that has since

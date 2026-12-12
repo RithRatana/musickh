@@ -1,0 +1,61 @@
+.footer {
+  margin-top: 5rem;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.5rem;
+}
+
+.brandLink:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(176, 38, 255, 0.55);
+}
+
+.supportLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color 150ms ease;
+}
+
+.supportLink:hover {
+  color: #FF2BD6;
+}
+
+.backToTopBtn {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  padding: 0 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.backToTopBtn:hover {
+  border-color: rgba(176, 38, 255, 0.55);
+  color: var(--text-primary);
+  box-shadow: 0 0 14px -4px rgba(176, 38, 255, 0.4);
+}
+
+.backToTopBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(176, 38, 255, 0.55);
+}
+
+.goldAccent {
+  color: #B026FF;
+}

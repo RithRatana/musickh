@@ -21,13 +21,21 @@ $MAIN_PIP install --quiet \
   "uvicorn[standard]>=0.22.0" \
   "python-multipart>=0.0.20" \
   "demucs==4.0.1" \
+  "audio-separator[gpu]>=0.24.0" \
   "huggingface_hub>=0.24.0"
 
-echo "==> [3/6] Preparing Demucs htdemucs model weights..."
-mkdir -p /opt/demucs-models /opt/kh-gpu-worker/soulx
+echo "==> [3/6] Preparing Demucs htdemucs & BS-RoFormer model weights..."
+mkdir -p /opt/demucs-models /opt/bs-roformer-models /opt/ace-step/checkpoints /opt/kh-gpu-worker/soulx
 if [ ! -f /opt/demucs-models/955717e8-8726e21a.th ]; then
   curl -fsSL -o /opt/demucs-models/955717e8-8726e21a.th \
     "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th"
+fi
+if [ ! -f /opt/bs-roformer-models/model_bs_roformer_ep_317_sdr_12.9755.ckpt ]; then
+  $MAIN_PY -c "from audio_separator.separator import Separator; Separator(model_file_dir='/opt/bs-roformer-models').load_model('model_bs_roformer_ep_317_sdr_12.9755.ckpt')" || true
+fi
+if [ ! -d /opt/ace-step/.git ]; then
+  git clone --depth 1 https://github.com/ace-step/ACE-Step.git /opt/ace-step || true
+  $MAIN_PIP install --quiet --no-deps -e /opt/ace-step || true
 fi
 
 echo "==> [4/6] Downloading SoulX-Singer runtime & installing dependencies..."
@@ -86,6 +94,10 @@ SOULX_F0_PREPARER_PATH=/opt/kh-gpu-worker/soulx/prepare_f0.py
 DEMUCS_MODEL_DIR=/opt/demucs-models
 DEMUCS_MODEL_NAME=htdemucs
 DEMUCS_MODEL_FILE=955717e8-8726e21a.th
+BS_ROFORMER_ENABLED=false
+BS_ROFORMER_MODEL=model_bs_roformer_ep_317_sdr_12.9755.ckpt
+BS_ROFORMER_MODEL_DIR=/opt/bs-roformer-models
+ACE_STEP_ENABLED=false
 TORCH_HOME=/opt/demucs-models
 EOF
 

@@ -41,22 +41,22 @@ export function AdvancedSettings({
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] overflow-hidden">
+    <div className="rounded-xl border border-[#252D5C] bg-[#121733] overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
-        className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-xs font-bold text-[#FAFAFA] hover:bg-[#20202A]/60 transition"
+        className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-xs font-bold text-[#FAFAFA] hover:bg-[#192044]/60 transition"
       >
         <span className="flex items-center gap-2">
-          <Sliders className="h-3.5 w-3.5 text-[#EC168C]" />
+          <Sliders className="h-3.5 w-3.5 text-[#B026FF]" />
           <span>{isKm ? "ការកំណត់កម្រិតខ្ពស់ និងម៉ាស៊ីន AI" : "Advanced Settings & Engine"}</span>
         </span>
         <ChevronDown className={`h-4 w-4 text-[#A1A1AA] transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="px-4 sm:px-5 pb-5 pt-1 space-y-4 border-t border-[#2B2B36]">
+        <div className="px-4 sm:px-5 pb-5 pt-1 space-y-4 border-t border-[#252D5C]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
             <div>
               <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
@@ -67,7 +67,7 @@ export function AdvancedSettings({
                 value={title}
                 onChange={(e) => onTitleChange(e.target.value)}
                 placeholder={isKm ? "រាត្រីមាត់ទន្លេ..." : "Mekong Midnight..."}
-                className="w-full h-9 rounded-lg border border-[#2B2B36] bg-[#111116] px-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
+                className="w-full h-9 rounded-lg border border-[#252D5C] bg-[#0B0F21] px-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
               />
             </div>
             <div>
@@ -77,7 +77,7 @@ export function AdvancedSettings({
               <select
                 value={projectId}
                 onChange={(e) => onProjectIdChange(e.target.value)}
-                className="w-full h-9 rounded-lg border border-[#2B2B36] bg-[#111116] px-2.5 text-xs text-[#FAFAFA]"
+                className="w-full h-9 rounded-lg border border-[#252D5C] bg-[#0B0F21] px-2.5 text-xs text-[#FAFAFA]"
               >
                 <option value="">{isKm ? "គម្រោងទូទៅ" : "Default Workspace"}</option>
                 {projects.map((p) => (
@@ -112,10 +112,10 @@ export function AdvancedSettings({
                       onClick={() => onDurationChange(sec)}
                       className={`flex-1 h-8 rounded-lg border text-[11px] font-semibold tabular-nums transition ${
                         exceedsMax
-                          ? "border-[#2B2B36] bg-[#14141A] text-[#52525B] cursor-not-allowed opacity-50"
+                          ? "border-[#252D5C] bg-[#121733] text-[#564F7A] cursor-not-allowed opacity-50"
                           : duration === sec
-                            ? "border-[#EC168C] bg-[#EC168C]/15 text-[#F472B6]"
-                            : "border-[#2B2B36] bg-[#20202A] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                            ? "border-[#B026FF] bg-[#B026FF]/15 text-[#D896FF]"
+                            : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:text-[#FAFAFA]"
                       }`}
                     >
                       {sec}s
@@ -134,7 +134,7 @@ export function AdvancedSettings({
                 max={220}
                 value={bpm}
                 onChange={(e) => onBpmChange(Number(e.target.value))}
-                className="w-full h-8 rounded-lg border border-[#2B2B36] bg-[#111116] px-3 text-xs tabular-nums text-[#FAFAFA]"
+                className="w-full h-8 rounded-lg border border-[#252D5C] bg-[#0B0F21] px-3 text-xs tabular-nums text-[#FAFAFA]"
               />
             </div>
           </div>
@@ -166,7 +166,7 @@ export function CreditCostDisplay({
         {isKm ? "តម្លៃក្រេឌីតប៉ាន់ស្មាន" : "Estimated generation cost"}
       </span>
       <span className="inline-flex items-center gap-1.5 font-bold tabular-nums text-[#FAFAFA]">
-        <Coins className="h-3.5 w-3.5 text-[#00B8CC]" />
+        <Coins className="h-3.5 w-3.5 text-[#B026FF]" />
         <span>
           {estimatedCost} {isKm ? "ក្រេឌីត" : "credits"}
         </span>
@@ -234,7 +234,7 @@ export function GenerationResultCard({
   const canRetry = job.status === "failed" || job.status === "cancelled";
 
   return (
-    <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-4 space-y-2.5">
+    <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -255,16 +255,16 @@ export function GenerationResultCard({
       </div>
 
       {canCancel && (
-        <div className="w-full h-1.5 rounded-full bg-[#20202A] overflow-hidden">
+        <div className="w-full h-1.5 rounded-full bg-[#192044] overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-[#EC168C] to-[#00B8CC] transition-all duration-300"
+            className="h-full bg-gradient-to-r from-[#B026FF] to-[#B026FF] transition-all duration-300"
             style={{ width: `${Math.max(12, Math.min(100, job.progress || 18))}%` }}
           />
         </div>
       )}
 
       {job.error_message && (
-        <p className="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-2.5 py-1.5">
+        <p className="text-[11px] text-[#FF8CE8] bg-[#FF2BD6]/10 border border-[#FF2BD6]/35 rounded-lg px-2.5 py-1.5">
           {job.error_message}
         </p>
       )}
@@ -278,7 +278,7 @@ export function GenerationResultCard({
             <button
               type="button"
               onClick={() => onCancel(job.id)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition"
             >
               <XCircle className="h-3 w-3" />
               <span>{isKm ? "បោះបង់" : "Cancel"}</span>
@@ -288,7 +288,7 @@ export function GenerationResultCard({
             <button
               type="button"
               onClick={() => onRetry(job.id)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#2B2B36] bg-[#20202A] px-2.5 text-[11px] font-semibold text-[#FAFAFA] hover:border-[#EC168C]/40 transition"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#252D5C] bg-[#192044] px-2.5 text-[11px] font-semibold text-[#FAFAFA] hover:border-[#B026FF]/40 transition"
             >
               <RotateCcw className="h-3 w-3" />
               <span>{isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}</span>

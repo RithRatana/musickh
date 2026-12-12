@@ -77,7 +77,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-dvh sm:h-dvh sm:overflow-hidden flex items-center justify-center bg-[#FAFAFA] text-[#171717] px-4 py-3 relative">
-      <div className="relative w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-7 shadow-sm">
+      <div className="cascade-children relative w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-7 shadow-sm">
         <button
           type="button"
           onClick={() => setLocale(isKm ? "en" : "km")}
@@ -113,13 +113,13 @@ export default function ForgotPasswordPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
+                className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#B026FF] transition"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-10 rounded-lg bg-[#EC168C] text-white font-semibold text-sm hover:bg-[#D1127B] disabled:opacity-50 transition"
+              className="w-full h-10 rounded-lg bg-[#B026FF] text-white font-semibold text-sm hover:bg-[#D1127B] disabled:opacity-50 transition"
             >
               {loading
                 ? isKm ? "កំពុងផ្ញើ..." : "Sending..."
@@ -139,7 +139,7 @@ export default function ForgotPasswordPage() {
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   placeholder={isKm ? "បញ្ចូលកូដ" : "Reset token"}
-                  className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
+                  className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#B026FF] transition"
                 />
               </div>
             )}
@@ -155,7 +155,7 @@ export default function ForgotPasswordPage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white pl-3 pr-9 text-sm text-[#171717] outline-none focus:border-[#EC168C] transition"
+                  className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white pl-3 pr-9 text-sm text-[#171717] outline-none focus:border-[#B026FF] transition"
                 />
                 <button
                   type="button"
@@ -170,7 +170,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-10 rounded-lg bg-[#EC168C] text-white font-semibold text-sm hover:bg-[#D1127B] disabled:opacity-50 transition"
+              className="w-full h-10 rounded-lg bg-[#B026FF] text-white font-semibold text-sm hover:bg-[#D1127B] disabled:opacity-50 transition"
             >
               {loading
                 ? isKm ? "កំពុងរក្សាទុក..." : "Updating..."
@@ -180,7 +180,7 @@ export default function ForgotPasswordPage() {
         )}
 
         <p className="mt-5 pt-4 border-t border-[#E5E7EB] text-center text-xs text-[#737373]">
-          <Link href="/login" className="text-[#EC168C] font-semibold hover:underline">
+          <Link href="/login" className="text-[#B026FF] font-semibold hover:underline">
             {isKm ? "← ត្រឡប់ទៅចូលគណនី" : "← Back to Sign In"}
           </Link>
         </p>

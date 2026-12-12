@@ -129,7 +129,7 @@ export function PricingView() {
     return (
       <PublicPageShell>
         <section className="section-enter mx-auto max-w-2xl rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-6 py-14 text-center sm:px-10 space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FF8CE8]">
             <CreditCard className="h-3.5 w-3.5" />
             {isKm ? "បិទជាបណ្តោះអាសន្ន" : "Temporarily Paused"}
           </div>
@@ -159,7 +159,7 @@ export function PricingView() {
     <PublicPageShell>
       {/* Hero Header */}
       <section className="section-enter rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-6 py-12 text-center sm:px-10 lg:py-16">
-        <div className="inline-flex items-center gap-2 rounded-md border border-[#EC168C]/30 bg-[#EC168C]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+        <div className="inline-flex items-center gap-2 rounded-md border border-[#B026FF]/30 bg-[#B026FF]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
           <CreditCard className="h-3.5 w-3.5" />
           {isKm ? "តម្លៃ និងកញ្ចប់សេវាកម្ម" : "Transparent Pricing"}
         </div>
@@ -182,7 +182,7 @@ export function PricingView() {
             onClick={() => setBillingCycle("monthly")}
             className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
               billingCycle === "monthly"
-                ? "bg-[#EC168C] text-white shadow-xs"
+                ? "bg-[#B026FF] text-white shadow-xs"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -193,12 +193,12 @@ export function PricingView() {
             onClick={() => setBillingCycle("yearly")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${
               billingCycle === "yearly"
-                ? "bg-[#EC168C] text-white shadow-xs"
+                ? "bg-[#B026FF] text-white shadow-xs"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             <span>{isKm ? "បង់ប្រចាំឆ្នាំ" : "Yearly"}</span>
-            <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
+            <span className="rounded-md bg-[#B026FF]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#D896FF]">
               -20%
             </span>
           </button>
@@ -244,11 +244,11 @@ export function PricingView() {
             <article
               key={plan.id}
               className={`studio-panel relative flex h-full flex-col rounded-xl p-6 transition ${
-                isPopular ? "border-[#EC168C]/60 ring-1 ring-[#EC168C]/30" : ""
+                isPopular ? "border-[#B026FF]/60 ring-1 ring-[#B026FF]/30" : ""
               }`}
             >
               {isPopular && (
-                <span className="absolute -top-3 right-5 inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#EC168C] to-[#00B8CC] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                <span className="absolute -top-3 right-5 inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#B026FF] to-[#B026FF] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
                   <Sparkles className="h-3 w-3" />
                   {isKm ? "ពេញនិយម" : "Most Popular"}
                 </span>
@@ -265,7 +265,7 @@ export function PricingView() {
                   </span>
                 </div>
                 {billingCycle === "yearly" && plan.price_usd > 0 && (
-                  <p className="mt-1 text-[11px] text-emerald-400">
+                  <p className="mt-1 text-[11px] text-[#D896FF]">
                     {isKm
                       ? `សន្សំ 20% ពេលបង់ប្រចាំឆ្នាំ ($${Math.round(plan.price_usd * 0.8 * 12)}/ឆ្នាំ)`
                       : `Save 20% billed annually ($${Math.round(plan.price_usd * 0.8 * 12)}/year)`}
@@ -276,7 +276,7 @@ export function PricingView() {
               <ul className="mt-6 flex-1 space-y-3 border-t border-[var(--border-subtle)] pt-5 text-xs text-[var(--text-secondary)]">
                 {bullets.map((line) => (
                   <li key={line} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#EC168C]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B026FF]" />
                     <span>{line}</span>
                   </li>
                 ))}
@@ -328,7 +328,7 @@ export function PricingView() {
           const Icon = item.icon;
           return (
             <div key={item.title} className="studio-panel rounded-xl p-5 space-y-2.5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
                 <Icon className="h-4 w-4" />
               </span>
               <h3 className="text-sm font-bold text-[var(--text-primary)]">{item.title}</h3>

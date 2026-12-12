@@ -33,7 +33,13 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
   const [kpis, setKpis] = useState<KpiItem[]>([]);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const group = ADMIN_SIDEBAR_GROUPS.find((g) => g.id === groupId);
+  const resolvedGroupId =
+    groupId === "subscriptions"
+      ? "plans-subscriptions"
+      : groupId === "settings"
+        ? "system-config-dr"
+        : groupId;
+  const group = ADMIN_SIDEBAR_GROUPS.find((g) => g.id === resolvedGroupId);
   const childItems = (group?.items || []).filter((item) => !item.id.endsWith("-overview"));
 
   const loadData = useCallback(async () => {
@@ -47,9 +53,9 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
         const models = vm.items || [];
         setKpis([
           { labelKm: "គំរូសំឡេង RVC សរុប", labelEn: "Total Voice Models", value: models.length },
-          { labelKm: "គំរូសកម្មលើ Studio", labelEn: "Active Voices", value: models.filter((m) => m.is_active).length, tone: "text-emerald-400" },
-          { labelKm: "ការងារកំពុងរត់", labelEn: "Active Jobs", value: ov?.active_jobs ?? 0, tone: "text-[#00B8CC]" },
-          { labelKm: "ការងារបរាជ័យ", labelEn: "Failed Jobs", value: ov?.failed_jobs ?? 0, tone: "text-rose-400" },
+          { labelKm: "គំរូសកម្មលើ Studio", labelEn: "Active Voices", value: models.filter((m) => m.is_active).length, tone: "text-[#D896FF]" },
+          { labelKm: "ការងារកំពុងរត់", labelEn: "Active Jobs", value: ov?.active_jobs ?? 0, tone: "text-[#B026FF]" },
+          { labelKm: "ការងារបរាជ័យ", labelEn: "Failed Jobs", value: ov?.failed_jobs ?? 0, tone: "text-[#FF8CE8]" },
         ]);
       } else if (groupId === "infrastructure") {
         const [ov, st] = await Promise.all([
@@ -60,9 +66,9 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
         const gpuOnline = Boolean(infra && !infra.is_mock_mode && infra.gpu_worker?.online);
         const mb = ((st?.total_bytes ?? 0) / (1024 * 1024)).toFixed(1);
         setKpis([
-          { labelKm: "GPU Worker", labelEn: "GPU Worker", value: gpuOnline ? "Online" : isKm ? "មិនទាន់ភ្ជាប់" : "Offline", tone: gpuOnline ? "text-emerald-400" : "text-amber-400" },
-          { labelKm: "Redis Queue", labelEn: "Redis Queue", value: infra?.redis_online ? "Online" : "Offline", tone: infra?.redis_online ? "text-emerald-400" : "text-rose-400" },
-          { labelKm: "ទំហំផ្ទុកសរុប", labelEn: "Storage Used", value: `${mb} MB`, tone: "text-[#00B8CC]" },
+          { labelKm: "GPU Worker", labelEn: "GPU Worker", value: gpuOnline ? "Online" : isKm ? "មិនទាន់ភ្ជាប់" : "Offline", tone: gpuOnline ? "text-[#D896FF]" : "text-[#FF8CE8]" },
+          { labelKm: "Redis Queue", labelEn: "Redis Queue", value: infra?.redis_online ? "Online" : "Offline", tone: infra?.redis_online ? "text-[#D896FF]" : "text-[#FF8CE8]" },
+          { labelKm: "ទំហំផ្ទុកសរុប", labelEn: "Storage Used", value: `${mb} MB`, tone: "text-[#B026FF]" },
           { labelKm: "ប្រភេទ Storage", labelEn: "Storage Backend", value: (st?.storage_backend || "local").toUpperCase() },
         ]);
       } else if (groupId === "subscriptions") {
@@ -74,9 +80,9 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
         const txCount = (pay?.transactions || pay?.items || []).length;
         setKpis([
           { labelKm: "គម្រោងកញ្ចប់សរុប", labelEn: "Total Plans", value: (pl.plans || []).length },
-          { labelKm: "ការជាវកំពុងសកម្ម", labelEn: "Active Subscriptions", value: activeSubs, tone: "text-emerald-400" },
-          { labelKm: "ប្រតិបត្តិការទូទាត់", labelEn: "Transactions", value: txCount, tone: "text-[#00B8CC]" },
-          { labelKm: "ចំណូលសរុប", labelEn: "Verified Revenue", value: `$${Number(pay?.total_revenue_usd ?? 0).toFixed(2)}`, tone: "text-[#EC168C]" },
+          { labelKm: "ការជាវកំពុងសកម្ម", labelEn: "Active Subscriptions", value: activeSubs, tone: "text-[#D896FF]" },
+          { labelKm: "ប្រតិបត្តិការទូទាត់", labelEn: "Transactions", value: txCount, tone: "text-[#B026FF]" },
+          { labelKm: "ចំណូលសរុប", labelEn: "Verified Revenue", value: `$${Number(pay?.total_revenue_usd ?? 0).toFixed(2)}`, tone: "text-[#B026FF]" },
         ]);
       } else {
         const [ov, cp, au] = await Promise.all([
@@ -86,8 +92,8 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
         ]);
         const maint = Boolean(cp?.config?.maintenance_mode);
         setKpis([
-          { labelKm: "របៀបថែទាំប្រព័ន្ធ", labelEn: "Maintenance Mode", value: maint ? (isKm ? "បើក" : "ON") : (isKm ? "បិទ" : "OFF"), tone: maint ? "text-amber-400" : "text-emerald-400" },
-          { labelKm: "Control Plane", labelEn: "Config Version", value: `v${cp?.version ?? 1}`, tone: "text-[#00B8CC]" },
+          { labelKm: "របៀបថែទាំប្រព័ន្ធ", labelEn: "Maintenance Mode", value: maint ? (isKm ? "បើក" : "ON") : (isKm ? "បិទ" : "OFF"), tone: maint ? "text-[#FF8CE8]" : "text-[#D896FF]" },
+          { labelKm: "Control Plane", labelEn: "Config Version", value: `v${cp?.version ?? 1}`, tone: "text-[#B026FF]" },
           { labelKm: "កំណត់ត្រាសុវត្ថិភាពថ្មីៗ", labelEn: "Recent Audit Events", value: (au.items || []).length },
           { labelKm: "អ្នកប្រើប្រាស់សរុប", labelEn: "Total Users", value: ov?.total_users ?? 0 },
         ]);
@@ -117,11 +123,11 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
       <div key={refreshTick} className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#FFF5FA] border border-[#EC168C]/25 text-[#EC168C] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
               <Icon className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
                 {groupTitle}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -159,7 +165,7 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
         {/* All Modules in this Group */}
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2 pb-3 border-b border-[#E5E7EB]">
-            <LayoutGrid className="h-4 w-4 text-[#EC168C]" />
+            <LayoutGrid className="h-4 w-4 text-[#B026FF]" />
             <span>{isKm ? "មុខងារគ្រប់គ្រងទាំងអស់ក្នុងផ្នែកនេះ" : "All Modules in this Section"} ({childItems.length})</span>
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -167,13 +173,13 @@ export function AdminGroupOverview({ groupId }: { groupId: AdminGroupOverviewKey
               <Link
                 key={item.id}
                 href={item.href}
-                className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2.5 hover:border-[#EC168C]/45 transition group"
+                className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2.5 hover:border-[#B026FF]/45 transition group"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-bold text-xs text-[#171717]">
                     {getAdminItemLabel(item.id, item.label, isKm)}
                   </div>
-                  <ArrowUpRight className="h-4 w-4 text-[#737373] group-hover:text-[#EC168C] shrink-0 transition" />
+                  <ArrowUpRight className="h-4 w-4 text-[#737373] group-hover:text-[#B026FF] shrink-0 transition" />
                 </div>
                 <p className="text-[11px] text-[#737373] leading-relaxed">{item.description}</p>
               </Link>

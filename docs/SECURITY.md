@@ -5,6 +5,7 @@
 - Signed JWT access tokens (`PyJWT`) + database-tracked `sessions` table with revocation support.
 - **User Sessions (`kh_session`)**: `HttpOnly`, `Secure=true`, `SameSite=Lax`, `Domain=.musickh.com` (via `USER_COOKIE_DOMAIN`) so users authenticating on `https://app.musickh.com` transition smoothly to `https://studio.musickh.com` **without passing tokens in URL query parameters**.
 - **Admin Sessions (`kh_admin_session`)**: **Host-only cookie** (`Domain` omitted), `HttpOnly`, `Secure=true`, `SameSite=Strict` on `https://admin.musickh.com` with independent `require_admin` (`user.role == "admin"`) checks. Admin cookies are never shared with `app.musickh.com` or `studio.musickh.com`.
+- **Java Admin first-login MFA**: A valid password with mandatory MFA not yet enrolled creates a 10-minute enrollment-only session. It can access only the MFA enrollment and verification endpoints; successful TOTP verification promotes it to the normal Admin session. Other protected routes remain unavailable until promotion.
 - **Open Redirect Prevention**: `isAllowedRedirectUrl()` in `apps/web/src/lib/site-url.ts` strictly allows only relative paths and official `musickh.com` origins.
 
 ## 2. CSRF, CORS & Rate Limiting

@@ -30,7 +30,16 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StudioSelect } from "@/components/StudioSelect";
-import { BeforeAfterAudioCompare, ComparisonAudioBundle } from "@/components/BeforeAfterAudioCompare";
+import { BeforeAfterAudioCompare } from "@/components/BeforeAfterAudioCompare";
+import {
+  ArrangementControlsPanel,
+  ArrangementState,
+  RecreationMode,
+} from "@/components/ArrangementControlsPanel/ArrangementControlsPanel";
+import {
+  ExtendedAudioBundle,
+  VoiceConversionAudioDeck,
+} from "@/components/VoiceConversionAudioDeck/VoiceConversionAudioDeck";
 import { useToast } from "@/components/ToastProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { apiFetch, resolveFileUrl } from "@/lib/api";
@@ -92,9 +101,19 @@ interface SongConversionJobItem {
   visibility: "private" | "public";
   retry_count: number;
   credits_cost: number;
+  recreation_mode?: string;
+  copyright_governance?: {
+    copyright_review_status?: string;
+    commercial_export_allowed?: boolean;
+  } | null;
+  mastering_report?: {
+    engine_used?: string;
+    output_lufs?: number;
+    true_peak_db?: number;
+  } | null;
   error_message?: string | null;
   created_at: string;
-  audio: ComparisonAudioBundle;
+  audio: ExtendedAudioBundle;
   events: { id: string; stage: string; progress: number; message: string; created_at: string }[];
 }
 
@@ -104,7 +123,8 @@ const PIPELINE_STAGES = [
   { key: "separating_vocals", labelEn: "Separating Vocals", labelKm: "បំបែកសំឡេងច្រៀង" },
   { key: "extracting_features", labelEn: "Extracting Features", labelKm: "ទាញលក្ខណៈសំឡេង" },
   { key: "converting_voice", labelEn: "Converting Voice", labelKm: "បម្លែងសំឡេង" },
-  { key: "mixing_audio", labelEn: "Mixing Audio", labelKm: "ផ្គុំភ្លេងវិញ" },
+  { key: "generating_instrumental", labelEn: "Generating Instrumental", labelKm: "បង្កើតភ្លេងថ្មី" },
+  { key: "mixing_audio", labelEn: "Mixing & Mastering", labelKm: "ផ្គុំភ្លេង និង Master" },
   { key: "finalizing", labelEn: "Finalizing", labelKm: "បញ្ចប់ឯកសារ" },
   { key: "completed", labelEn: "Completed", labelKm: "បានបញ្ចប់" },
 ];
@@ -161,12 +181,37 @@ export default function FullSongVoiceConversionStudioPage() {
   const [voiceSimilarity, setVoiceSimilarity] = useState(0.75);
   const [conversionQuality, setConversionQuality] = useState<"standard" | "high">("high");
   const [preserveTiming, setPreserveTiming] = useState(true);
-  const [outputMode, setOutputMode] = useState<"final_mix" | "converted_vocals" | "original_instrumental" | "stems_zip">("final_mix");
+  const [outputMode, setOutputMode] = useState<
+    "final_mix" | "converted_vocals" | "original_instrumental" | "generated_instrumental" | "stems_zip"
+  >("final_mix");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
 
   // Authorization & rights confirmations
   const [voiceAuthConfirmed, setVoiceAuthConfirmed] = useState(false);
   const [sourceRightsConfirmed, setSourceRightsConfirmed] = useState(false);
+  const [melodyRightsConfirmed, setMelodyRightsConfirmed] = useState(false);
+  const [commercialUseRequested, setCommercialUseRequested] = useState(false);
+
+  // Recreation mode & arrangement controls
+  const [recreationMode, setRecreationMode] = useState<RecreationMode>("authorized_melody_recreation");
+  const [genre, setGenre] = useState("Khmer Pop");
+  const [mood, setMood] = useState("Uplifting");
+  const [bpm, setBpm] = useState(105);
+  const [instruments, setInstruments] = useState<string[]>(["Piano", "Bass Guitar", "Studio Drums", "Synth Pad"]);
+  const [arrangement, setArrangement] = useState<ArrangementState>({
+    drums_style: "modern_kit",
+    bass_style: "warm_sub",
+    chord_progression: "auto_original",
+    harmony_texture: "layered_pads",
+    structure: "intro_verse_chorus_outro",
+    dynamics: "dynamic_build",
+  });
+
+  const toggleInstrument = (inst: string) => {
+    setInstruments((prev) =>
+      prev.includes(inst) ? prev.filter((item) => item !== inst) : [...prev, inst],
+    );
+  };
 
   // Jobs & abuse report modal
   const [jobs, setJobs] = useState<SongConversionJobItem[]>([]);
@@ -342,6 +387,15 @@ export default function FullSongVoiceConversionStudioPage() {
       );
       return;
     }
+    if (recreationMode === "authorized_melody_recreation" && !melodyRightsConfirmed) {
+      pushToast(
+        isKm
+          ? "សូមបញ្ជាក់សិទ្ធិលើ Melody ដើម ឬប្តូរទៅ Original Composition Mode។"
+          : "Please confirm melody rights or switch to Original Composition mode.",
+        "error",
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -351,8 +405,14 @@ export default function FullSongVoiceConversionStudioPage() {
           source_file_id: songAsset.id,
           voice_model_id: selectedModelId,
           reference_file_id: voiceSourceMode === "upload" && refAsset ? refAsset.id : undefined,
+          recreation_mode: recreationMode,
           output_mode: outputMode,
           visibility,
+          genre,
+          mood,
+          bpm,
+          instruments,
+          arrangement,
           pitch_shift: pitchShift,
           f0_method: f0Method,
           index_rate: indexRate,
@@ -362,6 +422,8 @@ export default function FullSongVoiceConversionStudioPage() {
           preserve_timing: preserveTiming,
           voice_authorization_confirmed: voiceAuthConfirmed,
           original_audio_rights_confirmed: sourceRightsConfirmed,
+          melody_rights_confirmed: melodyRightsConfirmed,
+          commercial_use_requested: commercialUseRequested,
         }),
       });
       pushToast(
@@ -458,7 +520,7 @@ export default function FullSongVoiceConversionStudioPage() {
         {/* Clean Minimal Studio Title Row (no heavy header bar) */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
               {isKm ? "ស្ទូឌីយោបម្លែងសំឡេង · A → B" : "AI VOICE STUDIO · A → B"}
             </div>
             <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#171717]">
@@ -474,13 +536,13 @@ export default function FullSongVoiceConversionStudioPage() {
           <div
             className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold shrink-0 self-start sm:self-end ${
               realInferenceAvailable
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                ? "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#D896FF]"
+                : "border-[#FF2BD6]/35 bg-[#FF2BD6]/10 text-[#FF8CE8]"
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                realInferenceAvailable ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                realInferenceAvailable ? "bg-[#B026FF] animate-pulse" : "bg-[#FF2BD6]"
               }`}
             />
             <span>
@@ -496,7 +558,7 @@ export default function FullSongVoiceConversionStudioPage() {
         </div>
 
         {loadError && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-400 flex items-center justify-between gap-3">
+          <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-4 py-3 text-xs text-[#FF8CE8] flex items-center justify-between gap-3">
             <span className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>{loadError}</span>
@@ -504,7 +566,7 @@ export default function FullSongVoiceConversionStudioPage() {
             <button
               type="button"
               onClick={() => void Promise.all([loadModels(), loadJobs(true)])}
-              className="inline-flex h-8 items-center rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 font-semibold text-rose-300 transition hover:bg-rose-500/20 shrink-0"
+              className="inline-flex h-8 items-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3 font-semibold text-[#FF8CE8] transition hover:bg-[#FF2BD6]/20 shrink-0"
             >
               {isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}
             </button>
@@ -521,8 +583,8 @@ export default function FullSongVoiceConversionStudioPage() {
                   <span
                     className={`h-6 w-6 rounded-lg text-xs font-bold inline-flex items-center justify-center ${
                       songAsset
-                        ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400"
-                        : "bg-[#FFF5FA] border border-[#EC168C]/30 text-[#EC168C]"
+                        ? "bg-[#B026FF]/15 border border-[#B026FF]/35 text-[#D896FF]"
+                        : "bg-[#B026FF]/12 border border-[#B026FF]/30 text-[#B026FF]"
                     }`}
                   >
                     {songAsset ? <Check className="h-3.5 w-3.5" /> : "1"}
@@ -531,14 +593,14 @@ export default function FullSongVoiceConversionStudioPage() {
                 </h2>
                 {songAsset ? (
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400 tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/10 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#D896FF] tabular-nums">
                       <CheckCircle2 className="h-3 w-3" />
                       {formatDuration(songAsset.duration_seconds)}
                     </span>
                     <button
                       type="button"
                       onClick={() => setSongAsset(null)}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 text-[11px] font-semibold text-rose-400 hover:bg-rose-500/20 transition"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition"
                       title={isKm ? "លុបបទ A" : "Remove Song A"}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -564,11 +626,11 @@ export default function FullSongVoiceConversionStudioPage() {
                   }}
                   className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 cursor-pointer transition text-center ${
                     draggingSong
-                      ? "border-[#EC168C] bg-[#FFF5FA]"
-                      : "border-[#D4D4D8] bg-[#FAFAFA] hover:border-[#EC168C]/60"
+                      ? "border-[#B026FF] bg-[#B026FF]/12"
+                      : "border-[#D4D4D8] bg-[#FAFAFA] hover:border-[#B026FF]/60"
                   }`}
                 >
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/25 text-[#EC168C]">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/25 text-[#B026FF]">
                     {uploadingSong ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Music2 className="h-5 w-5" />}
                   </span>
                   <div>
@@ -601,20 +663,20 @@ export default function FullSongVoiceConversionStudioPage() {
                 <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="h-8 w-8 rounded-lg bg-[#EC168C]/15 border border-[#EC168C]/25 text-[#EC168C] inline-flex items-center justify-center shrink-0">
+                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/15 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
                         <Music2 className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-[#171717] truncate">{songAsset.filename}</div>
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#737373] tabular-nums mt-0.5">
-                          <span className="font-semibold text-[#EC168C]">{songAsset.codec_name.toUpperCase()}</span>
+                          <span className="font-semibold text-[#B026FF]">{songAsset.codec_name.toUpperCase()}</span>
                           <span>· {songAsset.sample_rate} Hz</span>
                           <span>· {songAsset.channels === 2 ? (isKm ? "ស្តេរេអូ" : "Stereo") : isKm ? "ម៉ូណូ" : "Mono"}</span>
                           <span>· {(songAsset.size_bytes / (1024 * 1024)).toFixed(2)} MB</span>
                         </div>
                       </div>
                     </div>
-                    <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-semibold text-[#171717] hover:border-[#EC168C]/50 transition shrink-0">
+                    <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/50 transition shrink-0">
                       <Upload className="h-3 w-3" />
                       <span>{isKm ? "ប្តូរបទ" : "Replace"}</span>
                       <input
@@ -637,7 +699,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       <div
                         key={idx}
                         style={{ height: `${Math.max(12, Math.round(p * 100))}%` }}
-                        className="flex-1 rounded-xs bg-gradient-to-t from-[#EC168C] to-[#00B8CC]/80"
+                        className="flex-1 rounded-xs bg-gradient-to-t from-[#B026FF] to-[#B026FF]/80"
                       />
                     ))}
                   </div>
@@ -654,8 +716,8 @@ export default function FullSongVoiceConversionStudioPage() {
                   <span
                     className={`h-6 w-6 rounded-lg text-xs font-bold inline-flex items-center justify-center ${
                       voiceBReady
-                        ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400"
-                        : "bg-[#00B8CC]/15 border border-[#00B8CC]/30 text-[#00B8CC]"
+                        ? "bg-[#B026FF]/15 border border-[#B026FF]/35 text-[#D896FF]"
+                        : "bg-[#B026FF]/15 border border-[#B026FF]/30 text-[#B026FF]"
                     }`}
                   >
                     {voiceBReady ? <Check className="h-3.5 w-3.5" /> : "2"}
@@ -674,7 +736,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     onClick={() => setVoiceSourceMode("upload")}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
                       voiceSourceMode === "upload"
-                        ? "bg-[#EC168C] text-white"
+                        ? "bg-[#B026FF] text-white"
                         : "text-[#737373] hover:text-[#171717]"
                     }`}
                   >
@@ -686,7 +748,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     onClick={() => setVoiceSourceMode("library")}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
                       voiceSourceMode === "library"
-                        ? "bg-[#EC168C] text-white"
+                        ? "bg-[#B026FF] text-white"
                         : "text-[#737373] hover:text-[#171717]"
                     }`}
                   >
@@ -713,11 +775,11 @@ export default function FullSongVoiceConversionStudioPage() {
                       }}
                       className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 cursor-pointer transition text-center ${
                         draggingRef
-                          ? "border-[#00B8CC] bg-[#00B8CC]/10"
-                          : "border-[#D4D4D8] bg-[#FAFAFA] hover:border-[#00B8CC]"
+                          ? "border-[#B026FF] bg-[#B026FF]/10"
+                          : "border-[#D4D4D8] bg-[#FAFAFA] hover:border-[#B026FF]"
                       }`}
                     >
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#00B8CC]/10 border border-[#00B8CC]/25 text-[#00B8CC]">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/25 text-[#B026FF]">
                         {uploadingRef ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Mic2 className="h-5 w-5" />}
                       </span>
                       <div>
@@ -752,18 +814,18 @@ export default function FullSongVoiceConversionStudioPage() {
                     <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="h-8 w-8 rounded-lg bg-[#00B8CC]/15 border border-[#00B8CC]/25 text-[#00B8CC] inline-flex items-center justify-center shrink-0">
+                          <span className="h-8 w-8 rounded-lg bg-[#B026FF]/15 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
                             <Mic2 className="h-4 w-4" />
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-bold text-[#171717] truncate">{refAsset.filename}</div>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#737373] tabular-nums mt-0.5">
-                              <span className="font-semibold text-[#00B8CC]">{formatDuration(refAsset.duration_seconds)}</span>
+                              <span className="font-semibold text-[#B026FF]">{formatDuration(refAsset.duration_seconds)}</span>
                               <span>· {isKm ? "ភាពស្ងាត់" : "Silence"} {Math.round(refAsset.quality.silence_ratio * 100)}%</span>
                               <span>· SNR {refAsset.quality.snr_db} dB</span>
                               <span
                                 className={`font-semibold ${
-                                  refAsset.quality.warnings.length === 0 ? "text-emerald-400" : "text-amber-400"
+                                  refAsset.quality.warnings.length === 0 ? "text-[#D896FF]" : "text-[#FF8CE8]"
                                 }`}
                               >
                                 · {refAsset.quality.warnings.length === 0 ? (isKm ? "គុណភាពល្អ" : "Good Quality") : isKm ? "គួរពិនិត្យ" : "Check Warning"}
@@ -772,7 +834,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-semibold text-[#171717] hover:border-[#00B8CC]/60 transition">
+                          <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-semibold text-[#171717] hover:border-[#B026FF]/60 transition">
                             <Upload className="h-3 w-3" />
                             <span>{isKm ? "ប្តូរ" : "Replace"}</span>
                             <input
@@ -790,7 +852,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           <button
                             type="button"
                             onClick={() => setRefAsset(null)}
-                            className="inline-flex h-7 items-center rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 text-rose-400 hover:bg-rose-500/20 transition"
+                            className="inline-flex h-7 items-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2 text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition"
                             title={isKm ? "លុបសំឡេង B" : "Remove Voice B"}
                           >
                             <Trash2 className="h-3 w-3" />
@@ -799,7 +861,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       </div>
 
                       {refAsset.quality.warnings.length > 0 && (
-                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-[11px] text-amber-400">
+                        <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3 py-2 flex items-center gap-2 text-[11px] text-[#FF8CE8]">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                           <span>
                             {isKm
@@ -823,7 +885,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           onClick={() => setLangFilter("ALL")}
                           className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                             langFilter === "ALL"
-                              ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                              ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                               : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                           }`}
                         >
@@ -836,7 +898,7 @@ export default function FullSongVoiceConversionStudioPage() {
                             onClick={() => setLangFilter(lang)}
                             className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase transition ${
                               langFilter === lang
-                                ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                                ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                                 : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                             }`}
                           >
@@ -869,10 +931,10 @@ export default function FullSongVoiceConversionStudioPage() {
                           onClick={() => !isMaintenance && setSelectedModelId(m.id)}
                           className={`text-left rounded-xl border p-3 space-y-1.5 transition ${
                             isMaintenance
-                              ? "border-amber-500/30 bg-amber-500/5 opacity-75 cursor-not-allowed"
+                              ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/5 opacity-75 cursor-not-allowed"
                               : selected
-                              ? "border-[#EC168C] bg-[#FFF5FA] ring-1 ring-[#EC168C]/25"
-                              : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#EC168C]/40"
+                              ? "border-[#B026FF] bg-[#B026FF]/12 ring-1 ring-[#B026FF]/25"
+                              : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-[#B026FF]/40"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -880,9 +942,9 @@ export default function FullSongVoiceConversionStudioPage() {
                               <span
                                 className={`h-6 w-6 rounded-md inline-flex items-center justify-center shrink-0 ${
                                   isMaintenance
-                                    ? "bg-amber-500/15 border border-amber-500/35 text-amber-500"
+                                    ? "bg-[#FF2BD6]/15 border border-[#FF2BD6]/35 text-[#FF8CE8]"
                                     : selected
-                                    ? "bg-[#EC168C] text-white"
+                                    ? "bg-[#B026FF] text-white"
                                     : "bg-white border border-[#E5E7EB] text-[#737373]"
                                 }`}
                               >
@@ -892,11 +954,11 @@ export default function FullSongVoiceConversionStudioPage() {
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {isMaintenance && (
-                                <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-500">
+                                <span className="rounded-md bg-[#FF2BD6]/15 border border-[#FF2BD6]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF8CE8]">
                                   {isKm ? "កំពុងជួសជុល" : "Maintenance"}
                                 </span>
                               )}
-                              <span className="rounded-md bg-white border border-[#E5E7EB] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#00B8CC]">
+                              <span className="rounded-md bg-white border border-[#E5E7EB] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#B026FF]">
                                 {m.language}
                               </span>
                             </div>
@@ -916,7 +978,7 @@ export default function FullSongVoiceConversionStudioPage() {
             <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2.5">
-                  <span className="h-6 w-6 rounded-lg bg-[#FFF5FA] border border-[#EC168C]/30 text-[#EC168C] text-xs font-bold inline-flex items-center justify-center">
+                  <span className="h-6 w-6 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/30 text-[#B026FF] text-xs font-bold inline-flex items-center justify-center">
                     3
                   </span>
                   <span>{isKm ? "កំណត់សូរ និងបម្លែងសំឡេង" : "Tune & Convert"}</span>
@@ -926,7 +988,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   onClick={() => setShowAdvanced((v) => !v)}
                   className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-semibold text-[#737373] hover:text-[#171717] transition"
                 >
-                  <Sliders className="h-3 w-3 text-[#00B8CC]" />
+                  <Sliders className="h-3 w-3 text-[#B026FF]" />
                   <span>{isKm ? "កម្រិតខ្ពស់" : "Advanced"}</span>
                   {showAdvanced ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                 </button>
@@ -939,7 +1001,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     <label className="text-xs font-semibold text-[#171717]">
                       {isKm ? "កម្រិតសូរសំឡេង (Pitch)" : "Pitch / Key Shift"}
                     </label>
-                    <span className="rounded-md bg-white border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-bold text-[#EC168C] tabular-nums">
+                    <span className="rounded-md bg-white border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-bold text-[#B026FF] tabular-nums">
                       {pitchShift > 0 ? `+${pitchShift}` : pitchShift} {isKm ? "សេមីតូន" : "st"}
                     </span>
                   </div>
@@ -949,7 +1011,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     max={12}
                     value={pitchShift}
                     onChange={(e) => setPitchShift(Number(e.target.value))}
-                    className="w-full accent-[#EC168C]"
+                    className="w-full accent-[#B026FF]"
                   />
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[
@@ -963,7 +1025,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         onClick={() => setPitchShift(preset.val)}
                         className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition ${
                           pitchShift === preset.val
-                            ? "border-[#EC168C]/50 bg-[#FFF5FA] text-[#EC168C]"
+                            ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
                             : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#171717]"
                         }`}
                       >
@@ -985,18 +1047,32 @@ export default function FullSongVoiceConversionStudioPage() {
                     ariaLabel={isKm ? "ទម្រង់លទ្ធផល" : "Output Mode"}
                     onChange={(val) =>
                       setOutputMode(
-                        val as "final_mix" | "converted_vocals" | "original_instrumental" | "stems_zip",
+                        val as
+                          | "final_mix"
+                          | "converted_vocals"
+                          | "original_instrumental"
+                          | "generated_instrumental"
+                          | "stems_zip",
                       )
                     }
                     options={[
                       {
                         value: "final_mix",
-                        label: isKm ? "បទពេញ (សំឡេង B + ភ្លេងដើម A)" : "Full Mixed Song",
+                        label: isKm ? "បទពេញ (សំឡេងថ្មី + ភ្លេង Master)" : "Full Mastered Song",
                         description: isKm
-                          ? "បញ្ចូលសំឡេងថ្មី B ជាមួយភ្លេងដើម A ពេញបទ"
-                          : "Converted vocals blended with original instrumental",
+                          ? "បញ្ចូលសំឡេងថ្មី B ជាមួយភ្លេងថ្មី និង Master រួចរាល់"
+                          : "Converted vocals blended with new/recreated instrumental",
                         badge: isKm ? "8 ក្រេឌីត" : "8 cr",
                         icon: <Music2 className="h-3.5 w-3.5" />,
+                      },
+                      {
+                        value: "generated_instrumental",
+                        label: isKm ? "ភ្លេងថ្មីសុទ្ធ (ACE-Step)" : "New Instrumental Only",
+                        description: isKm
+                          ? "ទាញយកភ្លេងថ្មីដែលបង្កើតដោយ AI គ្មានសំឡេងច្រៀង"
+                          : "Newly generated original instrumental arrangement",
+                        badge: isKm ? "8 ក្រេឌីត" : "8 cr",
+                        icon: <Sparkles className="h-3.5 w-3.5" />,
                       },
                       {
                         value: "converted_vocals",
@@ -1115,7 +1191,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           step={0.05}
                           value={indexRate}
                           onChange={(e) => setIndexRate(Number(e.target.value))}
-                          className="w-full accent-[#EC168C]"
+                          className="w-full accent-[#B026FF]"
                         />
                       </div>
                     )}
@@ -1132,7 +1208,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           step={0.01}
                           value={protectRatio}
                           onChange={(e) => setProtectRatio(Number(e.target.value))}
-                          className="w-full accent-[#EC168C]"
+                          className="w-full accent-[#B026FF]"
                         />
                       </div>
                     )}
@@ -1149,7 +1225,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           step={0.05}
                           value={voiceSimilarity}
                           onChange={(e) => setVoiceSimilarity(Number(e.target.value))}
-                          className="w-full accent-[#00B8CC]"
+                          className="w-full accent-[#B026FF]"
                         />
                       </div>
                     )}
@@ -1161,7 +1237,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         type="checkbox"
                         checked={preserveTiming}
                         onChange={(e) => setPreserveTiming(e.target.checked)}
-                        className="accent-[#EC168C]"
+                        className="accent-[#B026FF]"
                       />
                       <span>
                         {isKm
@@ -1173,10 +1249,31 @@ export default function FullSongVoiceConversionStudioPage() {
                 </div>
               )}
 
+              {/* Mode, Genre, Mood, Tempo, Instruments & Arrangement Controls */}
+              <ArrangementControlsPanel
+                isKm={isKm}
+                recreationMode={recreationMode}
+                onRecreationModeChange={setRecreationMode}
+                genre={genre}
+                onGenreChange={setGenre}
+                mood={mood}
+                onMoodChange={setMood}
+                bpm={bpm}
+                onBpmChange={setBpm}
+                instruments={instruments}
+                onToggleInstrument={toggleInstrument}
+                arrangement={arrangement}
+                onArrangementChange={setArrangement}
+                melodyRightsConfirmed={melodyRightsConfirmed}
+                onMelodyRightsConfirmedChange={setMelodyRightsConfirmed}
+                commercialUseRequested={commercialUseRequested}
+                onCommercialUseRequestedChange={setCommercialUseRequested}
+              />
+
               {/* Mandatory Authorization & Copyright Confirmations */}
-              <div className="rounded-xl border border-[#EC168C]/20 bg-[#FFF5FA] p-3.5 space-y-2">
+              <div className="rounded-xl border border-[#B026FF]/20 bg-[#B026FF]/12 p-3.5 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#171717]">
-                  <ShieldCheck className="h-4 w-4 text-[#EC168C]" />
+                  <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
                   <span>{isKm ? "ការបញ្ជាក់សិទ្ធិ (ចាំបាច់)" : "Authorization & Rights (Required)"}</span>
                 </div>
                 <label className="flex items-start gap-2.5 text-xs text-[#737373] cursor-pointer">
@@ -1184,7 +1281,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     type="checkbox"
                     checked={voiceAuthConfirmed}
                     onChange={(e) => setVoiceAuthConfirmed(e.target.checked)}
-                    className="mt-0.5 accent-[#EC168C]"
+                    className="mt-0.5 accent-[#B026FF]"
                   />
                   <span>
                     {isKm
@@ -1197,7 +1294,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     type="checkbox"
                     checked={sourceRightsConfirmed}
                     onChange={(e) => setSourceRightsConfirmed(e.target.checked)}
-                    className="mt-0.5 accent-[#EC168C]"
+                    className="mt-0.5 accent-[#B026FF]"
                   />
                   <span>
                     {isKm
@@ -1209,14 +1306,22 @@ export default function FullSongVoiceConversionStudioPage() {
 
               {readinessHint && (
                 <div className="text-[11px] text-[#737373] flex items-center gap-1.5">
-                  <Info className="h-3.5 w-3.5 text-[#00B8CC] shrink-0" />
+                  <Info className="h-3.5 w-3.5 text-[#B026FF] shrink-0" />
                   <span>{readinessHint}</span>
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={submitting || !realInferenceAvailable || !songAsset || !voiceBReady || !voiceAuthConfirmed || !sourceRightsConfirmed}
+                disabled={
+                  submitting ||
+                  !realInferenceAvailable ||
+                  !songAsset ||
+                  !voiceBReady ||
+                  !voiceAuthConfirmed ||
+                  !sourceRightsConfirmed ||
+                  (recreationMode === "authorized_melody_recreation" && !melodyRightsConfirmed)
+                }
                 className="w-full h-11 rounded-xl btn-primary text-sm font-semibold shadow-[0_8px_24px_rgba(236,22,140,0.2)] hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(236,22,140,0.28)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 transition flex items-center justify-center gap-2"
               >
                 <Sparkles className="h-4 w-4" />
@@ -1238,7 +1343,7 @@ export default function FullSongVoiceConversionStudioPage() {
             <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <span className="h-7 w-7 rounded-lg bg-[#00B8CC]/10 border border-[#00B8CC]/25 text-[#00B8CC] inline-flex items-center justify-center">
+                  <span className="h-7 w-7 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center">
                     <AudioWaveform className="h-3.5 w-3.5" />
                   </span>
                   <span>{isKm ? "ជួរដំណើរការ និងលទ្ធផល" : "Conversion Jobs & Results"}</span>
@@ -1262,7 +1367,7 @@ export default function FullSongVoiceConversionStudioPage() {
 
               {jobs.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D4D4D8] py-10 px-5 text-center text-xs text-[#737373] space-y-2.5">
-                  <div className="h-11 w-11 rounded-xl bg-[#FFF5FA] border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center mx-auto">
+                  <div className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center mx-auto">
                     <Mic2 className="h-5 w-5" />
                   </div>
                   <p className="font-semibold text-[#171717]">
@@ -1297,7 +1402,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         {/* Stage Progress */}
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-[#00B8CC]">
+                            <span className="font-semibold text-[#B026FF]">
                               {currentStage ? (isKm ? currentStage.labelKm : currentStage.labelEn) : job.stage.replaceAll("_", " ")}
                             </span>
                             <span className="tabular-nums text-[#737373]">{job.progress}%</span>
@@ -1305,7 +1410,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden">
                             <div
                               className={`h-full transition-all duration-300 ${
-                                job.status === "failed" ? "bg-rose-500" : "bg-[#EC168C]"
+                                job.status === "failed" ? "bg-[#FF2BD6]" : "bg-[#B026FF]"
                               }`}
                               style={{ width: `${Math.max(5, job.progress)}%` }}
                             />
@@ -1320,9 +1425,9 @@ export default function FullSongVoiceConversionStudioPage() {
                                   key={st.key}
                                   className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
                                     done
-                                      ? "bg-emerald-500/15 text-emerald-400"
+                                      ? "bg-[#B026FF]/15 text-[#D896FF]"
                                       : active
-                                      ? "bg-[#EC168C]/15 text-[#EC168C] font-semibold"
+                                      ? "bg-[#B026FF]/15 text-[#B026FF] font-semibold"
                                       : "bg-white text-[#737373]"
                                   }`}
                                 >
@@ -1334,14 +1439,23 @@ export default function FullSongVoiceConversionStudioPage() {
                         </div>
 
                         {job.error_message && (
-                          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-400">
+                          <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-2.5 text-xs text-[#FF8CE8]">
                             {job.error_message}
                           </div>
                         )}
 
-                        {/* Before / After A/B Audio Comparison */}
+                        {/* Before / After A/B Audio Comparison & Stem/Mastering Deck */}
                         {job.status === "completed" && (
-                          <BeforeAfterAudioCompare audio={job.audio} isKm={isKm} />
+                          <div className="space-y-3">
+                            <BeforeAfterAudioCompare audio={job.audio} isKm={isKm} />
+                            <VoiceConversionAudioDeck
+                              isKm={isKm}
+                              audio={job.audio}
+                              recreationMode={job.recreation_mode}
+                              copyrightGovernance={job.copyright_governance}
+                              masteringReport={job.mastering_report}
+                            />
+                          </div>
                         )}
 
                         {/* Job Controls */}
@@ -1351,7 +1465,7 @@ export default function FullSongVoiceConversionStudioPage() {
                               <button
                                 type="button"
                                 onClick={() => void handleCancelJob(job.id)}
-                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 font-semibold text-rose-400 transition hover:bg-rose-500/20"
+                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 font-semibold text-[#FF8CE8] transition hover:bg-[#FF2BD6]/20"
                               >
                                 <XCircle className="h-3 w-3" />
                                 <span>{isKm ? "បោះបង់" : "Cancel"}</span>
@@ -1361,7 +1475,7 @@ export default function FullSongVoiceConversionStudioPage() {
                               <button
                                 type="button"
                                 onClick={() => void handleRetryJob(job.id)}
-                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#00B8CC]/30 bg-[#00B8CC]/10 px-2.5 font-semibold text-[#00B8CC] transition hover:bg-[#00B8CC]/20"
+                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#B026FF]/30 bg-[#B026FF]/10 px-2.5 font-semibold text-[#B026FF] transition hover:bg-[#B026FF]/20"
                               >
                                 <RotateCcw className="h-3 w-3" />
                                 <span>{isKm ? "សាកល្បងម្ដងទៀត" : "Retry"}</span>
@@ -1375,7 +1489,7 @@ export default function FullSongVoiceConversionStudioPage() {
                               {job.visibility === "private" ? (
                                 <Lock className="h-3 w-3" />
                               ) : (
-                                <Globe className="h-3 w-3 text-[#00B8CC]" />
+                                <Globe className="h-3 w-3 text-[#B026FF]" />
                               )}
                               <span>{job.visibility === "private" ? (isKm ? "ឯកជន" : "Private") : isKm ? "សាធារណៈ" : "Public"}</span>
                             </button>
@@ -1384,7 +1498,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           <button
                             type="button"
                             onClick={() => setAbuseJobId(job.id)}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[#737373] hover:bg-rose-500/10 hover:text-rose-400 transition"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[#737373] hover:bg-[#FF2BD6]/10 hover:text-[#FF8CE8] transition"
                           >
                             <Flag className="h-3 w-3" />
                             <span>{isKm ? "រាយការណ៍" : "Report"}</span>
@@ -1412,7 +1526,7 @@ export default function FullSongVoiceConversionStudioPage() {
             className="w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-2xl"
           >
             <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-              <Flag className="h-4 w-4 text-rose-500" />
+              <Flag className="h-4 w-4 text-[#FF8CE8]" />
               <span>{isKm ? "រាយការណ៍ការប្រើសំឡេងខុសច្បាប់" : "Report Unauthorized Voice / Abuse"}</span>
             </h3>
             <div>
@@ -1449,7 +1563,7 @@ export default function FullSongVoiceConversionStudioPage() {
               </button>
               <button
                 type="submit"
-                className="inline-flex h-9 items-center justify-center rounded-xl bg-rose-500 px-4 text-white text-xs font-bold transition hover:bg-rose-600"
+                className="inline-flex h-9 items-center justify-center rounded-xl bg-[#FF2BD6] px-4 text-white text-xs font-bold transition hover:bg-[#FF2BD6]"
               >
                 {isKm ? "ផ្ញើរបាយការណ៍" : "Submit Report"}
               </button>

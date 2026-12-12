@@ -90,9 +90,9 @@ function PlatformAnalyticsChart({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const seriesDefs = [
-    { key: "users" as const, label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "#EC168C" },
-    { key: "songs" as const, label: isKm ? "បទចម្រៀងថ្មី" : "Songs", color: "#00B8CC" },
-    { key: "jobs" as const, label: isKm ? "ការងារ AI" : "AI Jobs", color: "#10B981" },
+    { key: "users" as const, label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "#B026FF" },
+    { key: "songs" as const, label: isKm ? "បទចម្រៀងថ្មី" : "Songs", color: "#B026FF" },
+    { key: "jobs" as const, label: isKm ? "ការងារ AI" : "AI Jobs", color: "#B026FF" },
   ];
   const visibleSeries = metric === "all" ? seriesDefs : seriesDefs.filter((s) => s.key === metric);
 
@@ -633,9 +633,9 @@ function AdminContent() {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700 flex items-center justify-between gap-4">
+      <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-6 text-sm text-[#FF2BD6] flex items-center justify-between gap-4">
         <span>{error}</span>
-        <button type="button" onClick={loadAdmin} className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold">
+        <button type="button" onClick={loadAdmin} className="rounded-lg border border-[#FF2BD6]/35 bg-white px-3 py-1.5 text-xs font-semibold">
           {isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}
         </button>
       </div>
@@ -697,18 +697,18 @@ function AdminContent() {
       {/* Executive Command Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#EC168C]">
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B026FF]">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B026FF] opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B026FF]" />
             </span>
-            MUSICKH AI • ENTERPRISE CONTROL PLANE
+            MUSICKH AI • Enterprise-Level Management System
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717] mt-1">
             {isKm ? currentHeading.km : currentHeading.en}
           </h1>
           {activeTab === "overview" && (
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#8B8B95] sm:text-sm">
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#9D97BC] sm:text-sm">
               {isKm
                 ? "មជ្ឈមណ្ឌលបញ្ជារួមសម្រាប់ វេបសាយសាធារណៈ, MusicKH AI Studio និងប្រព័ន្ធ Admin Console ជាមួយទិន្នន័យផ្ទាល់។"
                 : "Unified executive command center for Public Website, MusicKH AI Studio, and Admin Console live operations."}
@@ -718,12 +718,12 @@ function AdminContent() {
         <div className="flex shrink-0 items-center gap-2">
           {activeTab === "overview" && (
             <div className="hidden text-right sm:block">
-              <div className="text-[10px] text-[#8B8B95] tabular-nums">
+              <div className="text-[10px] text-[#9D97BC] tabular-nums">
                 {lastUpdatedAt
                   ? `${isKm ? "ធ្វើបច្ចុប្បន្នភាព" : "Updated"} ${lastUpdatedAt.toLocaleTimeString(isKm ? "km-KH" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
                   : isKm ? "កំពុងទាញទិន្នន័យ..." : "Loading live data..."}
               </div>
-              <button type="button" onClick={() => setAutoRefresh((value) => !value)} aria-pressed={autoRefresh} className={`mt-0.5 text-[10px] font-semibold ${autoRefresh ? "text-emerald-500" : "text-[#8B8B95]"}`}>
+              <button type="button" onClick={() => setAutoRefresh((value) => !value)} aria-pressed={autoRefresh} className={`mt-0.5 text-[10px] font-semibold ${autoRefresh ? "text-[#D896FF]" : "text-[#9D97BC]"}`}>
                 {autoRefresh
                   ? sseConnected
                     ? isKm ? "● Live SSE · ផ្ទាល់" : "● Live SSE · Real-time"
@@ -739,9 +739,9 @@ function AdminContent() {
               void loadAdmin();
             }}
             disabled={refreshing}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-xs font-semibold text-[#171717] hover:bg-[#FAFAFA] hover:border-[#EC168C]/50 disabled:opacity-50 transition shadow-xs"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-xs font-semibold text-[#171717] hover:bg-[#FAFAFA] hover:border-[#B026FF]/50 disabled:opacity-50 transition shadow-xs"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#EC168C] ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#B026FF] ${refreshing ? "animate-spin" : ""}`} />
             <span>{isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}</span>
           </button>
         </div>
@@ -756,44 +756,44 @@ function AdminContent() {
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/admin/infrastructure/database-health"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#EC168C]/40 hover:text-[#171717]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
                 >
                   <Database className="h-3 w-3 text-[#737373]" />
                   <span>Database</span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${platformHealth?.database === false ? "bg-rose-500" : "bg-emerald-500"}`} />
-                  <span className={`font-semibold ${platformHealth?.database === false ? "text-rose-600" : "text-emerald-600"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${platformHealth?.database === false ? "bg-[#FF2BD6]" : "bg-[#B026FF]"}`} />
+                  <span className={`font-semibold ${platformHealth?.database === false ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>
                     {platformHealth?.database === false ? "Offline" : "Online"}
                   </span>
                 </Link>
 
                 <Link
                   href="/admin/infrastructure/job-queue"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#EC168C]/40 hover:text-[#171717]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
                 >
                   <Server className="h-3 w-3 text-[#737373]" />
                   <span>Redis</span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${overview?.infrastructure?.redis_online === false ? "bg-rose-500" : "bg-emerald-500"}`} />
-                  <span className={`font-semibold ${overview?.infrastructure?.redis_online === false ? "text-rose-600" : "text-emerald-600"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${overview?.infrastructure?.redis_online === false ? "bg-[#FF2BD6]" : "bg-[#B026FF]"}`} />
+                  <span className={`font-semibold ${overview?.infrastructure?.redis_online === false ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>
                     {overview?.infrastructure?.redis_online === false ? "Offline" : "Online"}
                   </span>
                 </Link>
 
                 <Link
                   href="/admin/infrastructure/gpu-workers"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#EC168C]/40 hover:text-[#171717]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
                 >
                   <Cpu className="h-3 w-3 text-[#737373]" />
                   <span>GPU</span>
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       overview?.infrastructure?.is_mock_mode
-                        ? "bg-amber-500"
+                        ? "bg-[#FF2BD6]"
                         : overview?.infrastructure?.gpu_worker?.online
-                          ? "bg-emerald-500"
-                          : "bg-rose-500"
+                          ? "bg-[#B026FF]"
+                          : "bg-[#FF2BD6]"
                     }`}
                   />
-                  <span className="font-semibold text-[#008C9E]">
+                  <span className="font-semibold text-[#B026FF]">
                     {overview?.infrastructure?.is_mock_mode
                       ? "Dev Mock"
                       : overview?.infrastructure?.gpu_worker?.online
@@ -804,12 +804,12 @@ function AdminContent() {
 
                 <Link
                   href="/admin/studio-management"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#EC168C]/40 hover:text-[#171717]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
                 >
-                  <Sparkles className="h-3 w-3 text-[#EC168C]" />
+                  <Sparkles className="h-3 w-3 text-[#B026FF]" />
                   <span>Studio</span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${studioRuntime?.config?.maintenance_mode ? "bg-amber-500" : "bg-emerald-500"}`} />
-                  <span className={`font-semibold ${studioRuntime?.config?.maintenance_mode ? "text-amber-600" : "text-emerald-600"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${studioRuntime?.config?.maintenance_mode ? "bg-[#FF2BD6]" : "bg-[#B026FF]"}`} />
+                  <span className={`font-semibold ${studioRuntime?.config?.maintenance_mode ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>
                     {studioRuntime?.config?.maintenance_mode
                       ? (isKm ? "ជួសជុល" : "Maintenance")
                       : (isKm ? "ដំណើរការ" : "Live")}
@@ -819,12 +819,12 @@ function AdminContent() {
 
               <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
                 {attentionItems.length === 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#B026FF]/35 bg-[#B026FF]/12 px-2.5 py-0.5 text-[#B026FF]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {isKm ? "ប្រព័ន្ធទាំងអស់ដំណើរការធម្មតា" : "All systems operational"}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-amber-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-0.5 text-[#FF2BD6]">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     {attentionItems.length} {isKm ? "បញ្ហាត្រូវពិនិត្យ" : "needs attention"}
                   </span>
@@ -840,17 +840,17 @@ function AdminContent() {
                     href={item.href}
                     className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
                       item.critical
-                        ? "border-rose-200 bg-rose-50 hover:opacity-90"
-                        : "border-amber-200 bg-amber-50 hover:opacity-90"
+                        ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 hover:opacity-90"
+                        : "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 hover:opacity-90"
                     }`}
                   >
                     <span className="min-w-0">
-                      <span className={`block truncate text-xs font-semibold ${item.critical ? "text-rose-700" : "text-amber-700"}`}>
+                      <span className={`block truncate text-xs font-semibold ${item.critical ? "text-[#FF2BD6]" : "text-[#FF2BD6]"}`}>
                         {item.title}
                       </span>
                       <span className="mt-0.5 block truncate text-[11px] text-[#737373]">{item.detail}</span>
                     </span>
-                    <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${item.critical ? "text-rose-600" : "text-amber-600"}`} />
+                    <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${item.critical ? "text-[#FF2BD6]" : "text-[#FF2BD6]"}`} />
                   </Link>
                 ))}
               </div>
@@ -883,9 +883,9 @@ function AdminContent() {
                 <span
                   className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
                     delta.tone === "up"
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      ? "bg-[#B026FF]/12 text-[#B026FF] border border-[#B026FF]/35"
                       : delta.tone === "down"
-                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                        ? "bg-[#FF2BD6]/14 text-[#FF2BD6] border border-[#FF2BD6]/35"
                         : "bg-[#FAFAFA] text-[#737373] border border-[#E5E7EB]"
                   }`}
                 >
@@ -898,10 +898,10 @@ function AdminContent() {
               return (
                 <div className="cascade-drop grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* KPI 1: Studio Users */}
-                  <Link href="/admin/user-management/all" className="admin-panel rounded-xl p-5 hover:border-[#EC168C]/50 transition group">
+                  <Link href="/admin/user-management/all" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/50 transition group">
                     <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
                       <span>{isKm ? "អ្នកប្រើប្រាស់ Studio" : "Studio Users"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#FFF5FA] border border-[#EC168C]/25 flex items-center justify-center text-[#EC168C]">
+                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/25 flex items-center justify-center text-[#B026FF]">
                         <Users className="h-4 w-4" />
                       </span>
                     </div>
@@ -913,7 +913,7 @@ function AdminContent() {
                     </div>
                     <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#FAFAFA] border border-[#E5E7EB]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#EC168C] to-[#F472B6]"
+                        className="h-full rounded-full bg-gradient-to-r from-[#B026FF] to-[#D896FF]"
                         style={{ width: `${activeRatio}%` }}
                       />
                     </div>
@@ -921,15 +921,15 @@ function AdminContent() {
                       <span>
                         {overview.active_users} {isKm ? "សកម្ម" : "active"} ({activeRatio}%)
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#EC168C] transition" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#B026FF] transition" />
                     </div>
                   </Link>
 
                   {/* KPI 2: Revenue & Subscriptions */}
-                  <Link href="/admin/finance/revenue" className="admin-panel rounded-xl p-5 hover:border-emerald-500/50 transition group">
+                  <Link href="/admin/finance/revenue" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/35 transition group">
                     <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
                       <span>{isKm ? "ចំណូល & ការជាវសកម្ម" : "Revenue & Plans"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/35 flex items-center justify-center text-[#B026FF]">
                         <CreditCard className="h-4 w-4" />
                       </span>
                     </div>
@@ -945,15 +945,15 @@ function AdminContent() {
                       <span>
                         {isKm ? "ក្រេឌីតបានប្រើ" : "Burned"}: <strong className="text-[#171717]">{Number(overview.credits_lifetime_spent || 0).toLocaleString()}</strong>
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-emerald-600 transition" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#B026FF] transition" />
                     </div>
                   </Link>
 
                   {/* KPI 3: Tracks & Storage */}
-                  <Link href="/admin/library-management/songs" className="admin-panel rounded-xl p-5 hover:border-[#00B8CC]/50 transition group">
+                  <Link href="/admin/library-management/songs" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/50 transition group">
                     <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
                       <span>{isKm ? "បទចម្រៀង & ការផ្ទុក" : "Tracks & Storage"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#00B8CC]/10 border border-[#00B8CC]/25 flex items-center justify-center text-[#008C9E]">
+                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/25 flex items-center justify-center text-[#B026FF]">
                         <Disc3 className="h-4 w-4" />
                       </span>
                     </div>
@@ -970,15 +970,15 @@ function AdminContent() {
                           {overview.infrastructure?.storage_backend || "local"}
                         </span>
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#008C9E] transition" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#B026FF] transition" />
                     </div>
                   </Link>
 
                   {/* KPI 4: AI Jobs & Queue */}
-                  <Link href="/admin/music-ops/jobs" className="admin-panel rounded-xl p-5 hover:border-[#EC168C]/50 transition group">
+                  <Link href="/admin/music-ops/jobs" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/50 transition group">
                     <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
                       <span>{isKm ? "ការងារ AI សរុប" : "AI Jobs & Queue"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#FFF5FA] border border-[#EC168C]/25 flex items-center justify-center text-[#EC168C]">
+                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/25 flex items-center justify-center text-[#B026FF]">
                         <Activity className="h-4 w-4" />
                       </span>
                     </div>
@@ -990,11 +990,11 @@ function AdminContent() {
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2 text-[10px] tabular-nums">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">
+                        <span className="rounded-md border border-[#B026FF]/35 bg-[#B026FF]/12 px-1.5 py-0.5 font-semibold text-[#B026FF]">
                           {overview.active_jobs} {isKm ? "កំពុងរត់" : "active"}
                         </span>
                         {Number(overview.failed_jobs || 0) > 0 && (
-                          <span className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700">
+                          <span className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-1.5 py-0.5 font-semibold text-[#FF2BD6]">
                             {overview.failed_jobs} {isKm ? "បរាជ័យ" : "failed"}
                           </span>
                         )}
@@ -1002,7 +1002,7 @@ function AdminContent() {
                           M:{overview.jobs_breakdown?.music ?? 0} · V:{overview.jobs_breakdown?.rvc ?? 0} · S:{overview.jobs_breakdown?.separation ?? 0}
                         </span>
                       </div>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#737373] group-hover:text-[#EC168C] transition" />
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#737373] group-hover:text-[#B026FF] transition" />
                     </div>
                   </Link>
                 </div>
@@ -1037,7 +1037,7 @@ function AdminContent() {
                       onClick={() => setTrendMetric(key)}
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                         trendMetric === key
-                          ? "bg-[#EC168C] text-white"
+                          ? "bg-[#B026FF] text-white"
                           : "text-[#737373] hover:text-[#171717]"
                       }`}
                     >
@@ -1067,7 +1067,7 @@ function AdminContent() {
                   disabled={!overviewTrends?.items?.length}
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg btn-secondary px-2.5 text-[11px] font-semibold disabled:opacity-40"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#EC168C]" /> CSV
+                  <Download className="h-3.5 w-3.5 text-[#B026FF]" /> CSV
                 </button>
               </div>
             </div>
@@ -1091,9 +1091,9 @@ function AdminContent() {
                 </div>
                 <aside className="p-4 sm:p-5 flex flex-col justify-between gap-3">
                   {[
-                    { key: "users", label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "text-[#EC168C]" },
-                    { key: "songs", label: isKm ? "បទចម្រៀងថ្មី" : "Songs Created", color: "text-[#008C9E]" },
-                    { key: "jobs", label: isKm ? "ការងារ AI សរុប" : "AI Jobs", color: "text-emerald-600" },
+                    { key: "users", label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "text-[#B026FF]" },
+                    { key: "songs", label: isKm ? "បទចម្រៀងថ្មី" : "Songs Created", color: "text-[#B026FF]" },
+                    { key: "jobs", label: isKm ? "ការងារ AI សរុប" : "AI Jobs", color: "text-[#B026FF]" },
                   ].map(({ key, label, color }) => {
                     const values = (overviewTrends.items || []).map((item: any) => Number(item[key]) || 0);
                     const total = Number(overviewTrends.totals?.[key]) || 0;
@@ -1136,7 +1136,7 @@ function AdminContent() {
                       onClick={() => setActivityTab(key)}
                       className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
                         activityTab === key
-                          ? "bg-[#EC168C] text-white"
+                          ? "bg-[#B026FF] text-white"
                           : "text-[#737373] hover:text-[#171717]"
                       }`}
                     >
@@ -1160,7 +1160,7 @@ function AdminContent() {
                         ? "/admin/user-management/all"
                         : "/admin/security/events"
                   }
-                  className="text-xs font-semibold text-[#EC168C] hover:underline"
+                  className="text-xs font-semibold text-[#B026FF] hover:underline"
                 >
                   {isKm ? "មើលទាំងអស់ →" : "View all →"}
                 </Link>
@@ -1180,7 +1180,7 @@ function AdminContent() {
                           className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="rounded-md bg-[#FFF5FA] border border-[#EC168C]/25 px-2 py-0.5 text-[10px] font-bold uppercase text-[#EC168C] shrink-0">
+                            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/25 px-2 py-0.5 text-[10px] font-bold uppercase text-[#B026FF] shrink-0">
                               {j.job_type}
                             </span>
                             <span className="font-medium text-[#171717] truncate">
@@ -1194,7 +1194,7 @@ function AdminContent() {
                                 type="button"
                                 onClick={() => cancelAdminJob(j)}
                                 title={isKm ? "បោះបង់ការងារ" : "Cancel job"}
-                                className="rounded-md border border-rose-200 bg-rose-50 p-1 text-rose-700 hover:bg-rose-100 transition"
+                                className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-1 text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition"
                               >
                                 <XCircle className="h-3.5 w-3.5" />
                               </button>
@@ -1223,7 +1223,7 @@ function AdminContent() {
                             <div className="text-[11px] text-[#737373] truncate">{u.email}</div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-mono text-[11px] font-semibold text-[#008C9E] tabular-nums">
+                            <span className="font-mono text-[11px] font-semibold text-[#B026FF] tabular-nums">
                               {Number(u.credits_balance || 0).toLocaleString()} cr
                             </span>
                             <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#525252]">
@@ -1232,8 +1232,8 @@ function AdminContent() {
                             <span
                               className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
                                 u.is_active
-                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                  : "border-rose-200 bg-rose-50 text-rose-700"
+                                  ? "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#B026FF]"
+                                  : "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 text-[#FF2BD6]"
                               }`}
                             >
                               {u.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "ផ្អាក" : "Suspended")}
@@ -1258,7 +1258,7 @@ function AdminContent() {
                           className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono font-semibold text-[#008C9E] truncate">{l.action}</span>
+                            <span className="font-mono font-semibold text-[#B026FF] truncate">{l.action}</span>
                             {l.target_type && (
                               <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 py-px text-[10px] uppercase text-[#737373] shrink-0">
                                 {l.target_type}
@@ -1281,10 +1281,10 @@ function AdminContent() {
               <section className="admin-panel rounded-xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                    <Mic2 className="h-4 w-4 text-[#EC168C]" />
+                    <Mic2 className="h-4 w-4 text-[#B026FF]" />
                     <span>{isKm ? "គំរូសំឡេង RVC" : "Voice Models"}</span>
                   </h2>
-                  <Link href="/admin/music-ops/voices" className="text-xs font-semibold text-[#EC168C] hover:underline">
+                  <Link href="/admin/music-ops/voices" className="text-xs font-semibold text-[#B026FF] hover:underline">
                     {voiceModels.length} →
                   </Link>
                 </div>
@@ -1308,7 +1308,7 @@ function AdminContent() {
                           onClick={() => toggleVoiceModel(vm.id)}
                           className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
                             vm.is_active
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:opacity-85"
+                              ? "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#B026FF] hover:opacity-85"
                               : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#171717]"
                           }`}
                         >
@@ -1336,9 +1336,9 @@ function AdminContent() {
                     <Link
                       key={href}
                       href={href}
-                      className="flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-2 text-[11px] font-semibold text-[#171717] transition hover:border-[#EC168C]/45"
+                      className="flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-2 text-[11px] font-semibold text-[#171717] transition hover:border-[#B026FF]/45"
                     >
-                      <Icon className="h-3.5 w-3.5 text-[#EC168C] shrink-0" />
+                      <Icon className="h-3.5 w-3.5 text-[#B026FF] shrink-0" />
                       <span className="truncate">{label}</span>
                     </Link>
                   ))}
@@ -1354,7 +1354,7 @@ function AdminContent() {
         <section className="admin-panel rounded-xl p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Users className="h-4 w-4 text-[#EC168C]" />
+              <Users className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "បញ្ជីអ្នកប្រើប្រាស់" : "Provision & Manage Users"} ({filteredUsers.length})</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -1420,25 +1420,25 @@ function AdminContent() {
                       {u.display_name && <div className="text-xs text-[#737373]">{u.display_name}</div>}
                     </td>
                     <td className="py-3.5 pr-4">
-                      <span className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold uppercase ${u.role === "admin" ? "bg-[#FFF5FA] border-[#EC168C]/25 text-[#EC168C]" : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"}`}>
+                      <span className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold uppercase ${u.role === "admin" ? "bg-[#B026FF]/12 border-[#B026FF]/25 text-[#B026FF]" : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"}`}>
                         {u.role}
                       </span>
                     </td>
-                    <td className="py-3.5 pr-4 font-bold text-[#008C9E] tabular-nums">{u.credits_balance.toLocaleString()}</td>
+                    <td className="py-3.5 pr-4 font-bold text-[#B026FF] tabular-nums">{u.credits_balance.toLocaleString()}</td>
                     <td className="py-3.5 pr-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-rose-50 border-rose-200 text-rose-700"}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-emerald-500" : "bg-rose-500"}`} />
+                      <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]"}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-[#B026FF]" : "bg-[#FF2BD6]"}`} />
                         {u.is_active ? "Active" : "Suspended"}
                       </span>
                     </td>
                     <td className="py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                      <button type="button" onClick={() => grantCredits(u.id)} className="rounded-lg border border-[#00B8CC]/30 bg-[#00B8CC]/10 px-2.5 py-1 text-xs font-semibold text-[#008C9E] hover:bg-[#00B8CC]/20 transition">
+                      <button type="button" onClick={() => grantCredits(u.id)} className="rounded-lg border border-[#B026FF]/30 bg-[#B026FF]/10 px-2.5 py-1 text-xs font-semibold text-[#B026FF] hover:bg-[#B026FF]/20 transition">
                         +100
                       </button>
                       <button type="button" onClick={() => revokeSessions(u)} title="Revoke sessions" className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-xs font-semibold text-[#525252] hover:text-[#171717] transition">
                         <KeyRound className="h-3 w-3" />
                       </button>
-                      <button type="button" onClick={() => toggleUserActive(u)} className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                      <button type="button" onClick={() => toggleUserActive(u)} className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition">
                         {u.is_active ? "Suspend" : "Activate"}
                       </button>
                     </td>
@@ -1476,7 +1476,7 @@ function AdminContent() {
                 <div key={e.id} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-1.5">
                   <div className="font-bold text-sm text-[#171717]">{e.name}</div>
                   <div className="text-xs text-[#737373]">Provider: {e.provider}</div>
-                  <span className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-semibold ${e.status === "connected" ? "bg-emerald-50 border-emerald-200 text-emerald-700" : e.status === "mock_dev" ? "bg-[#00B8CC]/10 border-[#00B8CC]/30 text-[#008C9E]" : "bg-rose-50 border-rose-200 text-rose-700"}`}>
+                  <span className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-semibold ${e.status === "connected" ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : e.status === "mock_dev" ? "bg-[#B026FF]/10 border-[#B026FF]/30 text-[#B026FF]" : "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]"}`}>
                     {e.status}
                   </span>
                 </div>
@@ -1487,7 +1487,7 @@ function AdminContent() {
           <section className="admin-panel rounded-xl p-6 space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-                <Mic2 className="h-4 w-4 text-[#EC168C]" />
+                <Mic2 className="h-4 w-4 text-[#B026FF]" />
                 <span>{isKm ? "ចុះឈ្មោះគំរូសំឡេង RVC" : "Authorized RVC Voice Models"}</span>
               </h2>
               <span className="text-xs text-[#737373] tabular-nums">{voiceModels.length} models</span>
@@ -1507,13 +1507,13 @@ function AdminContent() {
                 <div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
                   <div className="min-w-0">
                     <div className="font-semibold text-sm text-[#171717] truncate">{m.name}</div>
-                    <div className="font-mono text-xs text-[#008C9E] truncate mt-0.5">{m.model_path}</div>
+                    <div className="font-mono text-xs text-[#B026FF] truncate mt-0.5">{m.model_path}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => toggleVoiceModel(m.id)}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition shrink-0 ${
-                      m.is_active ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100" : "bg-white border-[#E5E7EB] text-[#737373] hover:text-[#171717]"
+                      m.is_active ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF] hover:bg-[#B026FF]/12" : "bg-white border-[#E5E7EB] text-[#737373] hover:text-[#171717]"
                     }`}
                   >
                     {m.is_active ? "Active" : "Disabled"}
@@ -1530,7 +1530,7 @@ function AdminContent() {
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Server className="h-4 w-4 text-[#EC168C]" />
+              <Server className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "ការងារប្រព័ន្ធទាំងអស់" : "All Studio & Worker Jobs"} ({filteredJobs.length})</span>
             </h2>
             <div className="flex items-center gap-2">
@@ -1555,10 +1555,10 @@ function AdminContent() {
                 ariaLabel="Status Filter"
                 options={[
                   { value: "", label: "All Statuses" },
-                  { value: "queued", label: "Queued", dot: "bg-sky-400" },
-                  { value: "processing", label: "Processing", dot: "bg-amber-400" },
-                  { value: "completed", label: "Completed", dot: "bg-emerald-400" },
-                  { value: "failed", label: "Failed", dot: "bg-rose-400" },
+                  { value: "queued", label: "Queued", dot: "bg-[#B026FF]" },
+                  { value: "processing", label: "Processing", dot: "bg-[#FF2BD6]" },
+                  { value: "completed", label: "Completed", dot: "bg-[#B026FF]" },
+                  { value: "failed", label: "Failed", dot: "bg-[#FF2BD6]" },
                   { value: "cancelled", label: "Cancelled", dot: "bg-zinc-400" },
                 ]}
               />
@@ -1571,7 +1571,7 @@ function AdminContent() {
               {filteredJobs.map((j) => (
                 <div key={j.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 text-sm">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="rounded-lg bg-[#FFF5FA] border border-[#EC168C]/20 px-2.5 py-0.5 text-xs font-bold uppercase text-[#EC168C]">
+                    <span className="rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/20 px-2.5 py-0.5 text-xs font-bold uppercase text-[#B026FF]">
                       {j.job_type}
                     </span>
                     <span className="text-[#171717] font-medium truncate">{j.title || j.id}</span>
@@ -1582,7 +1582,7 @@ function AdminContent() {
                       <button
                         type="button"
                         onClick={() => cancelAdminJob(j)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14"
                       >
                         <XCircle className="h-3 w-3" /> Cancel
                       </button>
@@ -1619,7 +1619,7 @@ function AdminContent() {
               </div>
               <div className="admin-panel rounded-xl p-4">
                 <div className="text-[#737373]">Admin Cookie</div>
-                <div className="font-bold text-emerald-700 mt-1">Host-Only HttpOnly</div>
+                <div className="font-bold text-[#B026FF] mt-1">Host-Only HttpOnly</div>
               </div>
               <div className="admin-panel rounded-xl p-4">
                 <div className="text-[#737373]">SameSite Policy</div>
@@ -1627,7 +1627,7 @@ function AdminContent() {
               </div>
               <div className="admin-panel rounded-xl p-4">
                 <div className="text-[#737373]">Production Mock Guard</div>
-                <div className="font-bold text-emerald-700 mt-1">Enforced (503)</div>
+                <div className="font-bold text-[#B026FF] mt-1">Enforced (503)</div>
               </div>
             </div>
           )}
@@ -1635,7 +1635,7 @@ function AdminContent() {
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-                <ShieldAlert className="h-4 w-4 text-[#EC168C]" />
+                <ShieldAlert className="h-4 w-4 text-[#B026FF]" />
                 <span>Security Audit Logs ({filteredAuditLogs.length})</span>
               </h2>
               <div className="flex items-center gap-2">
@@ -1651,7 +1651,7 @@ function AdminContent() {
                   download="musickh_audit_logs.csv"
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg btn-secondary px-3 text-xs font-semibold"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#EC168C]" /> CSV
+                  <Download className="h-3.5 w-3.5 text-[#B026FF]" /> CSV
                 </a>
               </div>
             </div>
@@ -1659,7 +1659,7 @@ function AdminContent() {
               {filteredAuditLogs.map((l) => (
                 <div key={l.id} className="flex items-center justify-between gap-4 py-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono font-semibold text-[#008C9E] truncate">{l.action}</span>
+                    <span className="font-mono font-semibold text-[#B026FF] truncate">{l.action}</span>
                     {l.target_type && (
                       <span className="rounded-md bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 text-[10px] uppercase text-[#737373]">
                         {l.target_type}
@@ -1695,7 +1695,7 @@ function AdminContent() {
                   <div className="font-semibold text-xs text-[#171717]">{item.name}</div>
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-[#737373]">{item.mode}</span>
-                    <span className={`font-bold ${item.configured ? "text-emerald-700" : "text-[#737373]"}`}>
+                    <span className={`font-bold ${item.configured ? "text-[#B026FF]" : "text-[#737373]"}`}>
                       {item.configured ? "Configured" : "Not Set"}
                     </span>
                   </div>
@@ -1706,13 +1706,13 @@ function AdminContent() {
 
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Settings className="h-4 w-4 text-[#EC168C]" />
+              <Settings className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "ការកំណត់ប្រព័ន្ធ (System Settings)" : "System Runtime Settings"}</span>
             </h2>
             <div className="grid md:grid-cols-2 gap-3.5 text-sm">
               {settings.map((s) => (
                 <div key={s.key} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2">
-                  <div className="font-mono font-bold text-xs text-[#008C9E]">{s.key}</div>
+                  <div className="font-mono font-bold text-xs text-[#B026FF]">{s.key}</div>
                   {s.description && <div className="text-xs text-[#737373]">{s.description}</div>}
                   <pre className="rounded-lg bg-white border border-[#E5E7EB] p-2.5 font-mono text-xs text-[#171717] overflow-x-auto">
                     {JSON.stringify(s.value_json, null, 2)}

@@ -24,6 +24,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { PublicPageShell } from "@/components/PublicPageShell";
+import { DiscoverStyleBlueprintsSection } from "@/components/public/DiscoverHubView";
 import { useI18n } from "@/i18n/I18nProvider";
 
 const EXPLORE_TRACKS = [
@@ -33,11 +34,23 @@ const EXPLORE_TRACKS = [
     titleKm: "រាំវង់សម័យថ្មី",
     titleEn: "Modern Khmer Romvong",
     bpm: 105,
-    time: "02:42",
-    instrumentsKm: "រនាតឯក • បាសកក់ក្ដៅ",
-    instrumentsEn: "Roneat Ek • Warm Sub Bass",
+    time: "00:15",
+    instrumentsKm: "រនាតឯក • ស្គរ • បាសកក់ក្ដៅ",
+    instrumentsEn: "Roneat Ek • Skor Drums • Warm Sub Bass",
     gradient: "from-[#171717] via-[#262626] to-[#404040]",
-    notes: [261.63, 293.66, 329.63, 392.0, 440.0, 392.0],
+    src: "/audio/explore/romvong.mp3",
+  },
+  {
+    id: "wedding",
+    category: "traditional",
+    titleKm: "ពិធីមង្គលការខ្មែរ",
+    titleEn: "Khmer Wedding Celebration",
+    bpm: 112,
+    time: "00:15",
+    instrumentsKm: "រនាតឯក • ហ្គីតាផ្លុំ • ស្គរ",
+    instrumentsEn: "Roneat Ek • Strummed Strings • Hand Drums",
+    gradient: "from-[#262626] via-[#171717] to-[#3f3f46]",
+    src: "/audio/explore/wedding.mp3",
   },
   {
     id: "kantrum",
@@ -45,11 +58,35 @@ const EXPLORE_TRACKS = [
     titleKm: "កន្ទ្រឹមអេឡិចត្រូនិក",
     titleEn: "Electro Kantrum Fusion",
     bpm: 124,
-    time: "03:08",
-    instrumentsKm: "ទ្រសោ • សំឡេងស៊ីនអាណាឡូក",
-    instrumentsEn: "Tro Sau • Analog Club Synth",
-    gradient: "from-[#262626] via-[#171717] to-[#3f3f46]",
-    notes: [293.66, 349.23, 392.0, 440.0, 523.25, 440.0],
+    time: "00:15",
+    instrumentsKm: "សំឡេងស៊ីនអាណាឡូក • បាស",
+    instrumentsEn: "Analog Club Synth • Pulsing Bass",
+    gradient: "from-[#18181b] via-[#27272a] to-[#3f3f46]",
+    src: "/audio/explore/kantrum.mp3",
+  },
+  {
+    id: "songkran",
+    category: "electronic",
+    titleKm: "ចូលឆ្នាំរាំសប្បាយ",
+    titleEn: "Khmer New Year Dance",
+    bpm: 128,
+    time: "00:15",
+    instrumentsKm: "ស៊ីនភ្លឺ • ជួងរោទិ៍ • បាស",
+    instrumentsEn: "Bright Synth • Bell Sparkles • Four-on-Floor",
+    gradient: "from-[#171717] via-[#1f2937] to-[#374151]",
+    src: "/audio/explore/songkran.mp3",
+  },
+  {
+    id: "nightdrive",
+    category: "electronic",
+    titleKm: "ទេសចរណ៍យប់ភ្នំពេញ",
+    titleEn: "Phnom Penh Night Drive",
+    bpm: 110,
+    time: "00:15",
+    instrumentsKm: "ស៊ីនយប់ • បាសវែង",
+    instrumentsEn: "Neon Synth Lead • Deep Pad",
+    gradient: "from-[#171717] via-[#262626] to-[#404040]",
+    src: "/audio/explore/nightdrive.mp3",
   },
   {
     id: "pop",
@@ -57,38 +94,98 @@ const EXPLORE_TRACKS = [
     titleKm: "ប៉ុបខ្មែរមនោសញ្ចេតនា",
     titleEn: "Khmer Emotional Pop",
     bpm: 92,
-    time: "03:24",
-    instrumentsKm: "ព្យាណូធំ • ខ្សែវីយូឡុង",
-    instrumentsEn: "Grand Piano • Velvet Strings",
-    gradient: "from-[#18181b] via-[#27272a] to-[#3f3f46]",
-    notes: [220.0, 261.63, 329.63, 392.0, 329.63, 293.66],
+    time: "00:15",
+    instrumentsKm: "ព្យាណូ • ខ្សែក្រណាត់ទន់",
+    instrumentsEn: "Piano Lead • Velvet Pad",
+    gradient: "from-[#262626] via-[#171717] to-[#3f3f46]",
+    src: "/audio/explore/pop.mp3",
   },
   {
-    id: "acoustic",
+    id: "sunset",
+    category: "pop",
+    titleKm: "ស្នេហ៍ពេលថ្ងៃលិច",
+    titleEn: "Sunset Romance Pop",
+    bpm: 100,
+    time: "00:15",
+    instrumentsKm: "ហ្គីតា • ព្យាណូអាប៉េហ្សិ",
+    instrumentsEn: "Plucked Lead • Piano Arpeggios",
+    gradient: "from-[#18181b] via-[#27272a] to-[#3f3f46]",
+    src: "/audio/explore/sunset.mp3",
+  },
+  {
+    id: "mekong",
     category: "acoustic",
     titleKm: "អាគូស្ទីកមាត់ទន្លេ",
     titleEn: "Mekong Acoustic Lo-Fi",
     bpm: 85,
-    time: "02:18",
+    time: "00:15",
     instrumentsKm: "ហ្គីតាអាគូស្ទីក • កាសែត Lo-Fi",
     instrumentsEn: "Fingerstyle Guitar • Tape Warmth",
     gradient: "from-[#171717] via-[#1f2937] to-[#374151]",
-    notes: [196.0, 246.94, 293.66, 329.63, 392.0, 329.63],
+    src: "/audio/explore/mekong.mp3",
+  },
+  {
+    id: "rainy",
+    category: "acoustic",
+    titleKm: "ព្យាណូថ្ងៃភ្លៀង",
+    titleEn: "Rainy Day Piano",
+    bpm: 70,
+    time: "00:15",
+    instrumentsKm: "ព្យាណូ • សំឡេងភ្លៀង",
+    instrumentsEn: "Solo Piano • Soft Rain",
+    gradient: "from-[#171717] via-[#262626] to-[#404040]",
+    src: "/audio/explore/rainy.mp3",
+  },
+  {
+    id: "lofi",
+    category: "acoustic",
+    titleKm: "បេតបឹងឈូក Lo-Fi",
+    titleEn: "Lotus Pond Lo-Fi Beat",
+    bpm: 78,
+    time: "00:15",
+    instrumentsKm: "ព្យាណូ • បេត Lo-Fi",
+    instrumentsEn: "Warm Keys • Dusty Lo-Fi Drums",
+    gradient: "from-[#262626] via-[#171717] to-[#3f3f46]",
+    src: "/audio/explore/lofi.mp3",
+  },
+  {
+    id: "sunrise",
+    category: "ambient",
+    titleKm: "ព្រឹកព្រលឹមអង្គរ",
+    titleEn: "Angkor Sunrise Ambient",
+    bpm: 72,
+    time: "00:15",
+    instrumentsKm: "ផាត • ជួងអង្គរ",
+    instrumentsEn: "Evolving Pad • Crystal Bells",
+    gradient: "from-[#18181b] via-[#27272a] to-[#3f3f46]",
+    src: "/audio/explore/sunrise.mp3",
+  },
+  {
+    id: "tonle",
+    category: "ambient",
+    titleKm: "ទន្លេសាបស្ងប់ស្ងាត់",
+    titleEn: "Tonle Sap Calm",
+    bpm: 64,
+    time: "00:15",
+    instrumentsKm: "ផាត • សំឡេងទឹក",
+    instrumentsEn: "Soft Pad • Gentle Plucks • Water Texture",
+    gradient: "from-[#171717] via-[#1f2937] to-[#374151]",
+    src: "/audio/explore/tonle.mp3",
   },
 ];
 
 export function ExploreView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const createStyleHref = isKm ? "/kh/ai-music-generator" : "/ai-music-generator";
   const [genreFilter, setGenreFilter] = useState<string>("all");
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const stopPreview = useCallback(() => {
-    if (timerRef.current !== null) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
     }
     setPlayingId(null);
   }, []);
@@ -99,44 +196,26 @@ export function ExploreView() {
         stopPreview();
         return;
       }
-      stopPreview();
       if (typeof window === "undefined") return;
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
-
-      let step = 0;
-      const playNote = () => {
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(track.notes[step % track.notes.length], now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.05, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.48);
-        step += 1;
-      };
-
+      if (!audioRef.current) audioRef.current = new Audio();
+      const audio = audioRef.current;
+      audio.pause();
+      audio.src = track.src;
+      audio.currentTime = 0;
+      audio.onended = () => setPlayingId(null);
+      audio.onerror = () => setPlayingId(null);
       setPlayingId(track.id);
-      playNote();
-      timerRef.current = window.setInterval(playNote, Math.max(250, Math.round((60 / track.bpm) * 500)));
+      audio.play().catch(() => setPlayingId(null));
     },
     [playingId, stopPreview]
   );
 
   useEffect(() => {
     return () => {
-      if (timerRef.current !== null) window.clearInterval(timerRef.current);
-      if (audioCtxRef.current) audioCtxRef.current.close().catch(() => {});
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = "";
+      }
     };
   }, []);
 
@@ -146,44 +225,48 @@ export function ExploreView() {
       : EXPLORE_TRACKS.filter((t) => t.category === genreFilter);
 
   return (
-    <PublicPageShell breadcrumbs={[{ labelKm: "រុករកតន្ត្រី", labelEn: "Explore" }]}>
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-3 py-1 text-xs font-semibold text-[#EC168C]">
-            <Compass className="h-3.5 w-3.5" />
-            <span>{isKm ? "បណ្ណាល័យស្ទីលភ្លេងខ្មែរ" : "Khmer & Studio Sonic Showcase"}</span>
+    <PublicPageShell>
+      {/* Clean Centered Editorial Hero */}
+      <section className="section-enter pt-6 pb-10 sm:pt-10 sm:pb-14 text-center">
+        <div className="mx-auto max-w-3xl space-y-5">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+            <Compass className="h-3.5 w-3.5 text-[#B026FF]" />
+            <span>{isKm ? "ស្វែងរកតន្ត្រី MusicKH AI" : "MusicKH AI Explore"}</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            {isKm ? "រុករកស្ទីលតន្ត្រី AI និងចង្វាក់ខ្មែរ" : "Discover AI Music & Khmer Styles"}
+
+          <h1 className="fluid-hero-title font-bold tracking-tight text-[var(--text-primary)]">
+            {isKm ? "ស្វែងរកស្ទីលតន្ត្រី AI និងចង្វាក់ខ្មែរ" : "Discover AI Music & Khmer Styles"}
           </h1>
-          <p className="text-sm sm:text-base text-[var(--text-muted)]">
+
+          <p className="fluid-body mx-auto max-w-2xl text-[var(--text-secondary)]">
             {isKm
               ? "សាកស្តាប់គំរូចង្វាក់ synth ផ្ទាល់ ឬបើកស្ទីលណាមួយក្នុងស្ទូឌីយោដើម្បីផលិតបទចម្រៀងផ្ទាល់ខ្លួន។"
               : "Preview curated Khmer & studio synth styles directly in your browser, or open any preset inside the studio."}
           </p>
-        </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: "all", km: "ទាំងអស់", en: "All" },
-            { id: "traditional", km: "រាំវង់", en: "Romvong" },
-            { id: "electronic", km: "កន្ទ្រឹម", en: "Kantrum" },
-            { id: "pop", km: "ប៉ុប", en: "Pop" },
-            { id: "acoustic", km: "អាគូស្ទីក", en: "Acoustic" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setGenreFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                genreFilter === tab.id
-                  ? "bg-[#EC168C] text-white border-[#EC168C]"
-                  : "bg-[var(--bg-panel)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {isKm ? tab.km : tab.en}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            {[
+              { id: "all", km: "ទាំងអស់", en: "All" },
+              { id: "traditional", km: "រាំវង់", en: "Romvong" },
+              { id: "electronic", km: "កន្ទ្រឹម", en: "Kantrum" },
+              { id: "pop", km: "ប៉ុប", en: "Pop" },
+              { id: "acoustic", km: "អាគូស្ទីក", en: "Acoustic" },
+              { id: "ambient", km: "ស្ងប់ស្ងាត់", en: "Ambient" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setGenreFilter(tab.id)}
+                className={`inline-flex h-9 items-center rounded-lg px-3.5 text-xs font-semibold transition ${
+                  genreFilter === tab.id
+                    ? "bg-[#B026FF] text-white shadow-xs"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {isKm ? tab.km : tab.en}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -194,7 +277,7 @@ export function ExploreView() {
             <div
               key={st.id}
               className={`card-hover studio-panel rounded-xl p-3.5 flex flex-col gap-3.5 group ${
-                isPlaying ? "border-[#EC168C]/50 ring-1 ring-[#EC168C]/20" : "hover:border-[#EC168C]/40"
+                isPlaying ? "border-[#B026FF]/50 ring-1 ring-[#B026FF]/20" : "hover:border-[#B026FF]/40"
               }`}
             >
               <div
@@ -206,11 +289,11 @@ export function ExploreView() {
                     isPlaying ? "vinyl-spin" : ""
                   }`}
                 >
-                  <span className="h-8 w-8 rounded-full bg-[#EC168C] border-2 border-white" />
+                  <span className="h-8 w-8 rounded-full bg-[#B026FF] border-2 border-white" />
                 </div>
 
                 <div className="relative z-10 flex items-center justify-between">
-                  <span className="rounded-lg bg-black/50 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-bold text-[#EC168C] tabular-nums">
+                  <span className="rounded-lg bg-black/50 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-bold text-[#B026FF] tabular-nums">
                     {st.bpm} BPM
                   </span>
                   <Music2 className="h-4 w-4 text-white/80" />
@@ -244,7 +327,7 @@ export function ExploreView() {
                 <div className="text-xs text-[var(--text-muted)] truncate">
                   {isKm ? st.instrumentsKm : st.instrumentsEn}
                 </div>
-                <Link href="/create" className="inline-flex items-center gap-1 text-xs font-semibold text-[#EC168C] pt-1 hover:underline">
+                <Link href={createStyleHref} className="inline-flex items-center gap-1 text-xs font-semibold text-[#B026FF] pt-1 hover:underline">
                   <span>{isKm ? "បង្កើតតាមស្ទីលនេះ" : "Create with Style"}</span>
                   <ArrowRight className="h-3 w-3" />
                 </Link>
@@ -254,13 +337,16 @@ export function ExploreView() {
         })}
       </section>
 
+      {/* Merged Discover Style Blueprints & Prompt Starters */}
+      <DiscoverStyleBlueprintsSection isKm={isKm} />
+
       {/* Transparent Community Creations Status */}
       <section
         id="community"
         className="scroll-mt-28 studio-panel rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 border-dashed"
       >
         <div className="flex items-start gap-4">
-          <span className="h-11 w-11 rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center shrink-0">
+          <span className="h-11 w-11 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center shrink-0">
             <Clock className="h-5 w-5" />
           </span>
           <div>
@@ -268,7 +354,7 @@ export function ExploreView() {
               <h2 className="font-bold text-base">
                 {isKm ? "ស្នាដៃសហគមន៍សាធារណៈ (Community Creations Feed)" : "Public Community Creations Feed"}
               </h2>
-              <span className="rounded-md bg-[#EC168C]/10 border border-[#EC168C]/25 px-2 py-0.5 text-[10px] font-bold text-[#EC168C]">
+              <span className="rounded-md bg-[#B026FF]/10 border border-[#B026FF]/25 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
                 {isKm ? "មកដល់ឆាប់ៗ" : "Coming Soon"}
               </span>
             </div>
@@ -397,7 +483,7 @@ export function FeaturesView() {
   return (
     <PublicPageShell breadcrumbs={[{ labelKm: "មុខងារ", labelEn: "Features" }]}>
       <section className="space-y-4 max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-3 py-1 text-xs font-semibold text-[#EC168C]">
+        <div className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/25 bg-[#B026FF]/10 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <ShieldCheck className="h-3.5 w-3.5" />
           <span>{isKm ? "សមត្ថភាពពេញលេញរបស់ MusicKH AI" : "Full-Stack AI Audio Platform"}</span>
         </div>
@@ -418,14 +504,14 @@ export function FeaturesView() {
             <div
               key={f.id}
               id={f.id}
-              className="scroll-mt-28 card-hover studio-panel rounded-xl p-6 flex flex-col justify-between gap-5 hover:border-[#EC168C]/40"
+              className="scroll-mt-28 card-hover studio-panel rounded-xl p-6 flex flex-col justify-between gap-5 hover:border-[#B026FF]/40"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="h-10 w-10 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+                  <span className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
                     <CheckCircle2 className="h-3 w-3" />
                     {isKm ? "មានដំណើរការ" : "Live"}
                   </span>
@@ -435,7 +521,7 @@ export function FeaturesView() {
                   {isKm ? f.descKm : f.descEn}
                 </p>
               </div>
-              <Link href={f.href} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C] hover:underline">
+              <Link href={f.href} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF] hover:underline">
                 <span>{isKm ? "ស្វែងយល់បន្ថែម" : "Explore Feature"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -446,7 +532,7 @@ export function FeaturesView() {
 
       <section className="studio-panel rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <RefreshCw className="h-5 w-5 text-[#EC168C] shrink-0" />
+          <RefreshCw className="h-5 w-5 text-[#B026FF] shrink-0" />
           <p className="text-sm text-[var(--text-secondary)]">
             {isKm
               ? "ចុះឈ្មោះថ្ងៃនេះដើម្បីទទួលបាន ១០០ ក្រេឌីតសាកល្បងមុខងារទាំងអស់ក្នុងស្ទូឌីយោ។"

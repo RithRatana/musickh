@@ -34,6 +34,8 @@
 | `NEXT_PUBLIC_ADMIN_URL` | `apps/web` | Required | All | PUBLIC | Admin Console canonical URL | `https://admin.musickh.com` | Cloudflare DNS | https://dash.cloudflare.com | Yes | Free DNS | IMPLEMENTED | Yes |
 | `NEXT_PUBLIC_API_URL` | `apps/web` | Required | All | PUBLIC | Browser API base URL | `https://api.musickh.com/api/v1` | Cloudflare DNS | https://dash.cloudflare.com | Yes | Free DNS | IMPLEMENTED | Yes |
 | `API_INTERNAL_URL` | `apps/web` (SSR/Middleware) | Required | All | INTERNAL | Server-side API proxy URL | `https://api.musickh.com/api/v1` | Backend host | N/A | N/A | None | IMPLEMENTED | Yes |
+| `NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED` | `apps/web` (Admin auth) | Required | Admin | PUBLIC | Enables Java-only Admin auth and session validation | `true` | Deployment config | N/A | N/A | None | IMPLEMENTED; fails closed when disabled | Yes |
+| `NEXT_PUBLIC_ADMIN_JAVA_API_URL` | `apps/web` (Admin auth) | Required | Admin | PUBLIC | Java Admin API base; Admin auth never falls back to Customer API | `https://<admin-java-host>/api/v1` | Admin Java service deployment | N/A | N/A | None | IMPLEMENTED; must be configured | Yes |
 | `NODE_ENV` | `apps/web` | Required | Prod | INFRA | Node runtime mode | `production` | Runtime | N/A | N/A | None | IMPLEMENTED | Yes |
 | `ENVIRONMENT` | `apps/web`, `services/python` | Optional | All | INFRA | Deployment environment label | `production` | Runtime | N/A | N/A | None | IMPLEMENTED | No |
 | `BUILD_TARGET` | `apps/web` | Optional | Prod | INFRA | Set `docker` for standalone output | `docker` | Build config | N/A | N/A | None | IMPLEMENTED | Only for Docker |
@@ -63,7 +65,8 @@
 
 | Variable | Service | Req/Opt | Scope | Class | Purpose | Placeholder Format | Obtain From | Dashboard URL | Free Plan | Cost / Limits | Code Status | Required Before Prod? |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `DATABASE_URL` | `apps/api` (psycopg), `services/java` (JDBC) | Required | All | SECRET | PostgreSQL connection URI (`sslmode=require`) | `__SET_IN_DEPLOYMENT_SECRET_MANAGER__` | Neon Console → Connection Details | https://console.neon.tech | Yes | 0.5 GB storage, 190 compute hrs/mo free | IMPLEMENTED | Yes |
+| `PYTHON_DATABASE_URL` | `apps/api` (Customer Neon) | Required | Dev/Prod | SECRET | Customer PostgreSQL URL (`postgresql+psycopg://`, `sslmode=require`) | `__SET_IN_DEPLOYMENT_SECRET_MANAGER__` | Neon Console → Customer project connection details | https://console.neon.tech | Yes | 0.5 GB storage, 190 compute hrs/mo free | IMPLEMENTED | Yes |
+| `ADMIN_DATABASE_JDBC_URL` / `ADMIN_DATABASE_USERNAME` / `ADMIN_DATABASE_PASSWORD` | `admin-service` (Admin Neon only) | Required | Dev/Prod | SECRET | Admin PostgreSQL JDBC URL and separate credentials | `__SET_IN_DEPLOYMENT_SECRET_MANAGER__` | Neon Console → Admin project connection details | https://console.neon.tech | Yes | Included in Neon | IMPLEMENTED | Yes |
 | `DATABASE_USERNAME` | `services/java` (10 services) | Required (Java) | Prod | SECRET | PostgreSQL user for JDBC | `__SET_IN_DEPLOYMENT_SECRET_MANAGER__` | Neon Console | https://console.neon.tech | Yes | Included in Neon | IMPLEMENTED | Yes (for Java) |
 | `DATABASE_PASSWORD` | `services/java` (10 services) | Required (Java) | Prod | SECRET | PostgreSQL password for JDBC | `__SET_IN_DEPLOYMENT_SECRET_MANAGER__` | Neon Console | https://console.neon.tech | Yes | Included in Neon | IMPLEMENTED | Yes (for Java) |
 | `DB_POOL_MAX` | `services/java` | Optional | Prod | INFRA | HikariCP max pool size | `5` | Self-defined | N/A | N/A | Respect Neon connection cap | IMPLEMENTED | No |

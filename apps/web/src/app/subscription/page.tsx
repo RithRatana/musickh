@@ -47,12 +47,12 @@ export default function SubscriptionPage() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-6 space-y-3">
+              <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-6 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
                     {isKm ? "ស្ថានភាពគណនី" : "Account Tier"}
                   </span>
-                  <ShieldCheck className="h-4 w-4 text-[#00B8CC]" />
+                  <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
                 </div>
                 <div className="text-xl font-bold text-[#FAFAFA]">
                   {plansData?.active_subscription?.plan_name
@@ -68,19 +68,19 @@ export default function SubscriptionPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#EC168C]/30 bg-[#18181F] p-6 space-y-3">
+              <div className="rounded-xl border border-[#B026FF]/30 bg-[#121733] p-6 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
                     {isKm ? "សមតុល្យក្រេឌីត" : "Current Credit Balance"}
                   </span>
-                  <Coins className="h-4 w-4 text-[#F472B6]" />
+                  <Coins className="h-4 w-4 text-[#D896FF]" />
                 </div>
                 <div className="text-3xl font-bold tabular-nums text-[#FAFAFA]">
                   {(user?.credits_balance ?? 0).toLocaleString()} {t("common.credits")}
                 </div>
                 <Link
                   href="/credits"
-                  className="inline-flex text-xs font-semibold text-[#F472B6] hover:underline"
+                  className="inline-flex text-xs font-semibold text-[#D896FF] hover:underline"
                 >
                   {isKm ? "មើលប្រវត្តិក្រេឌីត និងការប្រើប្រាស់ →" : "View Credits & Usage Ledger →"}
                 </Link>
@@ -101,14 +101,14 @@ export default function SubscriptionPage() {
                         key={plan.id}
                         className={`rounded-xl border p-5 space-y-3 ${
                           isCurrent
-                            ? "border-[#EC168C]/50 bg-[#EC168C]/10"
-                            : "border-[#2B2B36] bg-[#18181F]"
+                            ? "border-[#B026FF]/50 bg-[#B026FF]/10"
+                            : "border-[#252D5C] bg-[#121733]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="text-base font-bold text-[#FAFAFA]">{plan.name}</div>
                           {isCurrent && (
-                            <span className="rounded-md bg-[#EC168C]/20 border border-[#EC168C]/40 px-2 py-0.5 text-[10px] font-bold text-[#F472B6]">
+                            <span className="rounded-md bg-[#B026FF]/20 border border-[#B026FF]/40 px-2 py-0.5 text-[10px] font-bold text-[#D896FF]">
                               {isKm ? "គម្រោងបច្ចុប្បន្ន" : "Current"}
                             </span>
                           )}
@@ -134,18 +134,18 @@ export default function SubscriptionPage() {
               </div>
             )}
 
-            <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-6 flex items-start gap-3.5">
-              <AlertCircle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 p-6 flex items-start gap-3.5">
+              <AlertCircle className="h-5 w-5 text-[#FF8CE8] shrink-0 mt-0.5" />
               <div className="space-y-1.5">
                 <h2 className="text-sm font-semibold text-[#FAFAFA] flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-amber-400" />
+                  <CreditCard className="h-4 w-4 text-[#FF8CE8]" />
                   <span>
                     {isKm
                       ? "ប្រព័ន្ធទូទាត់ និងការជាវប្រចាំខែ៖ Not Configured"
                       : "Payment Gateway & Self-Serve Billing: Not Configured"}
                   </span>
                 </h2>
-                <p className="text-xs text-amber-100/80 leading-relaxed">
+                <p className="text-xs text-[#FF8CE8] leading-relaxed">
                   {isKm
                     ? "មិនទាន់មានការភ្ជាប់ប្រព័ន្ធទូទាត់ប្រាក់ (Stripe/KHQR) ឬការកាត់ប្រាក់ដោយស្វ័យប្រវត្តិនៅឡើយទេ។ សម្រាប់ការបន្ថែមក្រេឌីត ឬសំណួរអំពីគម្រោង សូមទាក់ទងក្រុមជំនួយ។"
                     : "Automated payment checkout, renewal billing, and self-serve plan upgrades are not configured in this environment. No payment method is stored. Contact Support for credit or plan inquiries."}
@@ -153,7 +153,7 @@ export default function SubscriptionPage() {
                 <div className="pt-2">
                   <Link
                     href="/support"
-                    className="inline-flex h-8.5 items-center rounded-lg border border-amber-400/35 bg-amber-500/15 px-3.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+                    className="inline-flex h-8.5 items-center rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 px-3.5 text-xs font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/25 transition"
                   >
                     {isKm ? "ទាក់ទងជំនួយ" : "Contact Support"}
                   </Link>

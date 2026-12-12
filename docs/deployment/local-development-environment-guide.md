@@ -16,16 +16,9 @@
 
 ---
 
-## 2. Quick Setup from Templates
+## 2. Environment Files
 
-Copy placeholder templates into local untracked `.env` files (**never overwrite an existing `.env` with real credentials**):
-
-```bash
-cp -n .env.local.example .env
-cp -n apps/web/.env.example apps/web/.env.local
-cp -n apps/api/.env.example apps/api/.env
-cp -n apps/workers/.env.example apps/workers/.env
-```
+Use the existing root `.env.development` for Local Development and `.env.production` for Production Deployment. Keep both files private and mode `0600`; never copy credentials into generic or frontend-specific environment files. The frontend receives only public configuration, never database credentials.
 
 ---
 
@@ -37,8 +30,8 @@ cp -n apps/workers/.env.example apps/workers/.env
 - `STORAGE_BACKEND=local` (stores dev uploads under `storage_data/` which is gitignored)
 - `COOKIE_SECURE=false` (required for `http://localhost` cookies)
 - `REDIS_SSL_ENABLED=false` (local Redis on `127.0.0.1:6379` without TLS)
-- `PYTHON_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:5432/musickh_ai`
-- `JAVA_DATABASE_JDBC_URL=jdbc:postgresql://127.0.0.1:5432/musickh_ai`
+- `PYTHON_DATABASE_URL` points to the existing Customer project's `develop` branch on Neon with `sslmode=require`.
+- `ADMIN_DATABASE_JDBC_URL` and the separate `ADMIN_DATABASE_USERNAME` / `ADMIN_DATABASE_PASSWORD` point to the shared Admin production branch. Local Admin writes therefore affect Production Admin data.
 
 ---
 
@@ -46,7 +39,7 @@ cp -n apps/workers/.env.example apps/workers/.env
 
 1. **Python FastAPI (`:8000`):**
    ```bash
-   cd apps/api && DEBUG=false PYTHONPATH="$(pwd)/../.." .venv/bin/uvicorn app.main:app --reload --port 8000
+   cd apps/api && APP_ENV=development DEBUG=false PYTHONPATH="$(pwd)/../.." .venv/bin/uvicorn app.main:app --reload --port 8000
    ```
 2. **Next.js Frontend (`:3000`):**
    ```bash

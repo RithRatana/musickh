@@ -1,0 +1,70 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.queued,
+.cancelled {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.processing {
+  background-color: rgba(176, 38, 255, 0.14);
+  color: #D896FF;
+  border-color: rgba(176, 38, 255, 0.42);
+}
+
+.completed {
+  background-color: rgba(176, 38, 255, 0.18);
+  color: #F5F3FF;
+  border-color: rgba(176, 38, 255, 0.55);
+}
+
+.failed {
+  background-color: rgba(255, 43, 214, 0.18);
+  color: #FF8CE8;
+  border-color: rgba(255, 43, 214, 0.5);
+}
+
+.dotWrapper {
+  position: relative;
+  display: flex;
+  height: 0.375rem;
+  width: 0.375rem;
+  flex-shrink: 0;
+}
+
+.dot {
+  position: relative;
+  display: inline-flex;
+  height: 0.375rem;
+  width: 0.375rem;
+  border-radius: 9999px;
+}
+
+.dotNeutral {
+  background-color: var(--text-subtle);
+}
+
+.dotGold {
+  background-color: #B026FF;
+}
+
+.dotSuccess {
+  background-color: #D896FF;
+}
+
+.dotDanger {
+  background-color: #FF2BD6;
+}

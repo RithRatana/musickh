@@ -162,7 +162,7 @@ export default function LibraryPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2.5">
-              <span className="h-9 w-9 rounded-xl bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
                 <Disc3 className="h-5 w-5" />
               </span>
               <span>{t("library.title")}</span>
@@ -187,7 +187,7 @@ export default function LibraryPage() {
               onClick={() => setFilterMode("all")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ease-out border ${
                 filterMode === "all"
-                  ? "bg-[#EC168C]/10 text-[#EC168C] border-[#EC168C]/25"
+                  ? "bg-[#B026FF]/10 text-[#B026FF] border-[#B026FF]/25"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
               }`}
             >
@@ -198,7 +198,7 @@ export default function LibraryPage() {
               onClick={() => setFilterMode("favorites")}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ease-out border ${
                 filterMode === "favorites"
-                  ? "bg-[#EC168C]/10 text-[#EC168C] border-[#EC168C]/25"
+                  ? "bg-[#B026FF]/10 text-[#B026FF] border-[#B026FF]/25"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
               }`}
             >
@@ -239,7 +239,7 @@ export default function LibraryPage() {
                 onClick={() => setViewMode("grid")}
                 className={`p-1.5 rounded-md transition ${
                   viewMode === "grid"
-                    ? "bg-[var(--bg-panel)] text-[#EC168C] shadow-xs"
+                    ? "bg-[var(--bg-panel)] text-[#B026FF] shadow-xs"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
                 aria-label="Album grid view"
@@ -251,7 +251,7 @@ export default function LibraryPage() {
                 onClick={() => setViewMode("list")}
                 className={`p-1.5 rounded-md transition ${
                   viewMode === "list"
-                    ? "bg-[var(--bg-panel)] text-[#EC168C] shadow-xs"
+                    ? "bg-[var(--bg-panel)] text-[#B026FF] shadow-xs"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
                 aria-label="Track list view"
@@ -270,20 +270,20 @@ export default function LibraryPage() {
             ))}
           </div>
         ) : loadError ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+              <AlertCircle className="h-5 w-5 text-[#FF2BD6] shrink-0 mt-0.5" />
               <div>
-                <div className="text-sm font-bold text-rose-800">
+                <div className="text-sm font-bold text-[#FF2BD6]">
                   {isKm ? "បរាជ័យក្នុងការផ្ទុកបណ្ណាល័យតន្ត្រី" : "Unable to load your library"}
                 </div>
-                <p className="text-xs text-rose-700 mt-0.5">{loadError}</p>
+                <p className="text-xs text-[#FF2BD6] mt-0.5">{loadError}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={loadSongs}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition shrink-0"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-white px-3.5 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition shrink-0"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>{isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}</span>
@@ -291,7 +291,7 @@ export default function LibraryPage() {
           </div>
         ) : visibleSongs.length === 0 ? (
           <div className="studio-panel rounded-xl p-14 text-center space-y-3">
-            <Disc3 className="h-10 w-10 text-[#EC168C]/50 mx-auto" />
+            <Disc3 className="h-10 w-10 text-[#B026FF]/50 mx-auto" />
             <p className="text-sm font-semibold">
               {songs.length === 0
                 ? isKm
@@ -328,7 +328,7 @@ export default function LibraryPage() {
                   type="button"
                   onClick={() => openMetadataModal(s)}
                   title={isKm ? "កែព័ត៌មានបទ" : "Edit metadata"}
-                  className="absolute top-3 left-3 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 border border-[#E5E7EB] text-[#525252] hover:text-[#EC168C] hover:border-[#EC168C]/40 shadow-xs transition"
+                  className="absolute top-3 left-3 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 border border-[#E5E7EB] text-[#525252] hover:text-[#B026FF] hover:border-[#B026FF]/40 shadow-xs transition"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -363,7 +363,7 @@ export default function LibraryPage() {
                   type="button"
                   onClick={() => openMetadataModal(s)}
                   title={isKm ? "កែព័ត៌មានបទ" : "Edit metadata"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#EC168C] hover:border-[#EC168C]/40 transition shrink-0"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#B026FF] hover:border-[#B026FF]/40 transition shrink-0"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>

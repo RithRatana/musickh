@@ -14,9 +14,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableMethodSecurity
 public class SecurityConfig {
     private final InternalServiceAuthFilter internalServiceAuthFilter;
+    private final AdminSessionAuthFilter adminSessionAuthFilter;
+    private final AdminCsrfFilter adminCsrfFilter;
 
-    public SecurityConfig(InternalServiceAuthFilter internalServiceAuthFilter) {
+    public SecurityConfig(InternalServiceAuthFilter internalServiceAuthFilter, AdminSessionAuthFilter adminSessionAuthFilter, AdminCsrfFilter adminCsrfFilter) {
         this.internalServiceAuthFilter = internalServiceAuthFilter;
+        this.adminSessionAuthFilter = adminSessionAuthFilter;
+        this.adminCsrfFilter = adminCsrfFilter;
     }
 
     @Bean
@@ -25,8 +29,16 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilterBefore(internalServiceAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(adminSessionAuthFilter, InternalServiceAuthFilter.class)
+            .addFilterAfter(adminCsrfFilter, AdminSessionAuthFilter.class)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**", "/api/v1/admin/status").permitAll()
+                .requestMatchers("/api/v1/admin/auth/mfa/enroll", "/api/v1/admin/auth/mfa/verify")
+                    .hasAnyAuthority("ROLE_MFA_ENROLLMENT", "ROLE_ADMIN")
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                    .hasAuthority("ROLE_SUPER_ADMIN")
+                .requestMatchers("/actuator/health", "/actuator/info", "/api/v1/admin/status",
+                        "/api/v1/admin/auth/login", "/api/v1/admin/auth/recovery/**",
+                        "/api/v1/public/auth-settings/social-login").permitAll()
                 .anyRequest().authenticated()
             );
         return http.build();

@@ -37,13 +37,13 @@ jobs:
       - name: Run database migrations
         working-directory: apps/api
         env:
-          DATABASE_URL: postgresql+psycopg://khmusic:khmusic_dev_password@localhost:5432/khmusic_db
+          PYTHON_DATABASE_URL: postgresql+psycopg://khmusic:khmusic_dev_password@localhost:5432/khmusic_db
         run: alembic upgrade head
       - name: Run unit & security tests
         env:
           DEBUG: "false"
           PYTHONPATH: ".:apps/api"
-          DATABASE_URL: postgresql+psycopg://khmusic:khmusic_dev_password@localhost:5432/khmusic_db
+          PYTHON_DATABASE_URL: postgresql+psycopg://khmusic:khmusic_dev_password@localhost:5432/khmusic_db
         run: pytest tests/ -q
 
   frontend-checks:
@@ -66,8 +66,10 @@ jobs:
     needs: [backend-tests, frontend-checks]
     steps:
       - uses: actions/checkout@v4
-      - name: Create placeholder .env for compose config validation
-        run: cp infrastructure/deployment/.env.contabo.example .env
-      - run: docker compose -f docker-compose.yml config >/dev/null
-      - run: docker compose -f docker-compose.prod.yml config >/dev/null
+      - name: Create placeholder environment files for compose config validation
+        run: |
+          cp infrastructure/deployment/.env.contabo.example .env.development
+          cp infrastructure/deployment/.env.contabo.example .env.production
+      - run: docker compose --env-file .env.development -f docker-compose.yml config >/dev/null
+      - run: docker compose --env-file .env.production -f docker-compose.prod.yml config >/dev/null
       - run: docker compose -f infrastructure/docker-compose/docker-compose.contabo.yml config >/dev/null

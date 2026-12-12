@@ -141,7 +141,7 @@ export default function CoverArtStudioPage() {
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form onSubmit={handleSaveToSong} className="lg:col-span-7 studio-panel rounded-xl p-6 space-y-5">
           {loadError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 flex items-center justify-between gap-2">
+            <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3.5 py-2.5 text-xs text-[#FF2BD6] flex items-center justify-between gap-2">
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{loadError}</span>
@@ -203,8 +203,8 @@ export default function CoverArtStudioPage() {
             />
           </div>
 
-          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 cursor-pointer hover:border-[#EC168C]/50 transition text-center">
-            <Upload className="h-5 w-5 text-[#EC168C]" />
+          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 cursor-pointer hover:border-[#B026FF]/50 transition text-center">
+            <Upload className="h-5 w-5 text-[#B026FF]" />
             <span className="text-xs font-semibold">
               {isKm ? "ជ្រើសរើសរូបភាព (PNG, JPG, WEBP)" : "Upload cover image (PNG, JPG, WEBP)"}
             </span>
@@ -237,9 +237,9 @@ export default function CoverArtStudioPage() {
                 <a
                   href={previewDataUrl}
                   download={`cover_${targetSize}x${targetSize}.png`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold hover:border-[#EC168C]/40"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold hover:border-[#B026FF]/40"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#EC168C]" />
+                  <Download className="h-3.5 w-3.5 text-[#B026FF]" />
                   <span>{isKm ? "ទាញយក PNG" : "Export PNG"}</span>
                 </a>
               )}
@@ -260,7 +260,7 @@ export default function CoverArtStudioPage() {
           <div className="studio-panel rounded-xl p-5 border-dashed space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold text-xs">{isKm ? "បង្កើតគម្របដោយ AI" : "AI Cover Art Generation"}</span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#EC168C]/10 border border-[#EC168C]/25 px-2 py-0.5 text-[10px] font-bold text-[#EC168C]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/10 border border-[#B026FF]/25 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
                 <Clock className="h-3 w-3" />
                 Image Model Planned
               </span>

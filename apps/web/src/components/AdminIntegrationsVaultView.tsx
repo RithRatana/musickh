@@ -154,10 +154,10 @@ const PROVIDER_META: Record<
         labelEn: "GPU Provider (Switchable)",
         placeholder: "vast_ai",
         options: [
-          { value: "vast_ai", label: "Vast.ai GPU (RTX 4090 / Cloud)", dot: "bg-emerald-400" },
-          { value: "runpod_pod", label: "RunPod Dedicated Pod", dot: "bg-[#EC168C]" },
-          { value: "self_hosted", label: "Self-Hosted NVIDIA GPU Server", dot: "bg-[#00B8CC]" },
-          { value: "lambda_labs", label: "Lambda Labs / Custom GPU", dot: "bg-purple-400" },
+          { value: "vast_ai", label: "Vast.ai GPU (RTX 4090 / Cloud)", dot: "bg-[#B026FF]" },
+          { value: "runpod_pod", label: "RunPod Dedicated Pod", dot: "bg-[#B026FF]" },
+          { value: "self_hosted", label: "Self-Hosted NVIDIA GPU Server", dot: "bg-[#B026FF]" },
+          { value: "lambda_labs", label: "Lambda Labs / Custom GPU", dot: "bg-[#B026FF]" },
         ],
       },
       { key: "worker_url", labelKm: "GPU Worker Endpoint URL", labelEn: "GPU Worker Endpoint URL", placeholder: "http://175.155.64.164:19910" },
@@ -432,7 +432,7 @@ export function AdminIntegrationsVaultView() {
       <div className="space-y-5 cascade-children">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#EC168C]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B026FF]">
               {isKm ? "ការកំណត់ប្រព័ន្ធ • ENCRYPTED VAULT" : "SYSTEM INTEGRATIONS • ENCRYPTED VAULT"}
             </p>
             <h1 className="mt-1 text-xl font-bold text-[#F4F4F5]">
@@ -459,9 +459,9 @@ export function AdminIntegrationsVaultView() {
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#EC168C]/50 disabled:opacity-50"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#B026FF]/50 disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#EC168C] ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#B026FF] ${loading ? "animate-spin" : ""}`} />
               {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
             </button>
           </div>
@@ -480,11 +480,11 @@ export function AdminIntegrationsVaultView() {
             aria-modal="true"
             aria-label={customSlug ? `Edit Service: ${customName}` : "Add New Service"}
             onSubmit={handleSaveCustom}
-            className="modal-panel admin-panel w-full max-w-2xl rounded-xl p-6 space-y-4 border-[#EC168C]/40 shadow-2xl"
+            className="modal-panel admin-panel w-full max-w-2xl rounded-xl p-6 space-y-4 border-[#B026FF]/40 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#2B2B36] pb-3">
+            <div className="flex items-center justify-between border-b border-[#252D5C] pb-3">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Plus className="h-4 w-4 text-[#EC168C]" />
+                <Plus className="h-4 w-4 text-[#B026FF]" />
                 {customSlug
                   ? isKm ? `កែសម្រួល Service: ${customName}` : `Edit Service: ${customName}`
                   : isKm ? "បន្ថែម Service ថ្មី (សម្រាប់ប្ដូរ ឬភ្ជាប់សេវាបន្ថែម)" : "Add New Service (Encrypted Vault)"}
@@ -577,13 +577,13 @@ export function AdminIntegrationsVaultView() {
                 />
               </div>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-[#2B2B36]">
+            <div className="flex items-center justify-between pt-2 border-t border-[#252D5C]">
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#D4D4D8]">
                 <input
                   type="checkbox"
                   checked={customEnabled}
                   onChange={(e) => setCustomEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#EC168C]"
+                  className="h-4 w-4 accent-[#B026FF]"
                 />
                 {customEnabled ? (isKm ? "បើកប្រើប្រាស់" : "Enabled") : isKm ? "ផ្អាក" : "Disabled"}
               </label>
@@ -591,7 +591,7 @@ export function AdminIntegrationsVaultView() {
                 <button
                   type="button"
                   onClick={() => setShowAddCustom(false)}
-                  className="rounded-lg border border-[#2B2B36] px-3 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white"
+                  className="rounded-lg border border-[#252D5C] px-3 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white"
                 >
                   {isKm ? "បោះបង់" : "Cancel"}
                 </button>
@@ -636,15 +636,15 @@ export function AdminIntegrationsVaultView() {
                   setActiveTab(key);
                   setModalOpen(true);
                 }}
-                className="admin-panel group rounded-xl p-4 text-left transition hover:border-[#EC168C]/55 hover:bg-[#1A1A22] flex flex-col justify-between gap-3"
+                className="admin-panel group rounded-xl p-4 text-left transition hover:border-[#B026FF]/55 hover:bg-[#1A1A22] flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                         item?.configured
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                          : "border-[#EC168C]/25 bg-[#EC168C]/10 text-[#EC168C]"
+                          ? "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#D896FF]"
+                          : "border-[#B026FF]/25 bg-[#B026FF]/10 text-[#B026FF]"
                       }`}
                     >
                       <CardIcon className="h-4 w-4" />
@@ -653,27 +653,27 @@ export function AdminIntegrationsVaultView() {
                       <div className="text-xs font-bold text-white truncate">{cardLabel}</div>
                       <div className="mt-0.5 text-[10px] font-semibold">
                         {item?.configured ? (
-                          <span className="text-emerald-400">
+                          <span className="text-[#D896FF]">
                             {item.source === "dashboard"
                               ? isKm ? "បានកំណត់ (Dashboard)" : "Configured (Dashboard)"
                               : isKm ? "បានកំណត់ (.env)" : "Configured (.env)"}
                           </span>
                         ) : (
-                          <span className="text-amber-400">{isKm ? "មិនទាន់កំណត់" : "Not Configured"}</span>
+                          <span className="text-[#FF8CE8]">{isKm ? "មិនទាន់កំណត់" : "Not Configured"}</span>
                         )}
                       </div>
                     </div>
                   </div>
                   <span
                     className={`mt-1 h-2 w-2 rounded-full shrink-0 ${
-                      item?.configured ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" : "bg-amber-400"
+                      item?.configured ? "bg-[#B026FF] shadow-[0_0_8px_rgba(52,211,153,0.7)]" : "bg-[#FF2BD6]"
                     }`}
                   />
                 </div>
                 <p className="text-[11px] text-[#A1A1AA] line-clamp-2 leading-relaxed">
                   {isKm ? pMeta.descKm : pMeta.descEn}
                 </p>
-                <div className="flex items-center justify-between pt-1 border-t border-[#2B2B36]/70 text-[11px] font-semibold text-[#A1A1AA] group-hover:text-[#EC168C] transition">
+                <div className="flex items-center justify-between pt-1 border-t border-[#252D5C]/70 text-[11px] font-semibold text-[#A1A1AA] group-hover:text-[#B026FF] transition">
                   <span>{isKm ? "ចុចដើម្បីកំណត់" : "Configure"}</span>
                   <span>→</span>
                 </div>
@@ -683,9 +683,9 @@ export function AdminIntegrationsVaultView() {
         </div>
 
         {/* Vault Security Summary Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2B2B36] bg-[#14141A] px-4 py-2.5 text-[11px] text-[#A1A1AA]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#252D5C] bg-[#121733] px-4 py-2.5 text-[11px] text-[#A1A1AA]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+            <ShieldCheck className="h-4 w-4 text-[#D896FF] shrink-0" />
             <span>
               {isKm
                 ? `AES-256-GCM Encrypted at Rest · បានកំណត់ ${configuredCount}/${PROVIDER_ORDER.length} សេវា`
@@ -705,10 +705,10 @@ export function AdminIntegrationsVaultView() {
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
           >
-            <section className="admin-panel popover-enter relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl p-6 space-y-5 shadow-2xl border border-[#2B2B36] bg-[#14141A]">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#2B2B36] pb-4">
+            <section className="admin-panel popover-enter relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl p-6 space-y-5 shadow-2xl border border-[#252D5C] bg-[#121733]">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#252D5C] pb-4">
                 <div className="flex items-start gap-3 min-w-0">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EC168C]/30 bg-[#EC168C]/10 text-[#EC168C]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B026FF]/30 bg-[#B026FF]/10 text-[#B026FF]">
                     {activeTab === "smtp_email" ? (
                       <Mail className="h-5 w-5" />
                     ) : activeTab === "cloudflare_r2" ? (
@@ -733,8 +733,8 @@ export function AdminIntegrationsVaultView() {
                       <span
                         className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                           activeItem?.configured
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-amber-500/15 text-amber-300"
+                            ? "bg-[#B026FF]/15 text-[#D896FF]"
+                            : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                         }`}
                       >
                         {activeItem?.configured
@@ -755,7 +755,7 @@ export function AdminIntegrationsVaultView() {
                         type="checkbox"
                         checked={enabledDraft}
                         onChange={(e) => setEnabledDraft(e.target.checked)}
-                        className="h-4 w-4 accent-[#EC168C]"
+                        className="h-4 w-4 accent-[#B026FF]"
                       />
                       {enabledDraft ? (isKm ? "បើកប្រើប្រាស់" : "Enabled") : isKm ? "ផ្អាក" : "Disabled"}
                     </label>
@@ -773,12 +773,12 @@ export function AdminIntegrationsVaultView() {
 
               {/* 1-Click Callback URL for OAuth providers */}
               {callbackUrl && (
-                <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                       Authorized Redirect / Callback URL
                     </div>
-                    <div className="mt-0.5 font-mono text-xs text-[#00B8CC] truncate">{callbackUrl}</div>
+                    <div className="mt-0.5 font-mono text-xs text-[#B026FF] truncate">{callbackUrl}</div>
                   </div>
                   <button
                     type="button"
@@ -787,9 +787,9 @@ export function AdminIntegrationsVaultView() {
                       setCopiedUrl(true);
                       setTimeout(() => setCopiedUrl(false), 1800);
                     }}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#2B2B36] bg-[#14141A] px-2.5 text-[11px] font-semibold text-white hover:border-[#00B8CC]/50 transition"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#252D5C] bg-[#121733] px-2.5 text-[11px] font-semibold text-white hover:border-[#B026FF]/50 transition"
                   >
-                    {copiedUrl ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3 text-[#00B8CC]" />}
+                    {copiedUrl ? <Check className="h-3 w-3 text-[#D896FF]" /> : <Copy className="h-3 w-3 text-[#B026FF]" />}
                     {copiedUrl ? (isKm ? "បានចម្លង" : "Copied") : isKm ? "ចម្លង URL" : "Copy URL"}
                   </button>
                 </div>
@@ -806,7 +806,7 @@ export function AdminIntegrationsVaultView() {
                             {isKm ? field.labelKm : field.labelEn}
                           </label>
                           {field.secret && hint && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#D896FF]">
                               <Lock className="h-2.5 w-2.5" /> {hint}
                             </span>
                           )}
@@ -862,9 +862,9 @@ export function AdminIntegrationsVaultView() {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2B2B36] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#252D5C] pt-4">
                   <div className="flex items-center gap-2 text-[11px] text-[#A1A1AA]">
-                    <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <ShieldCheck className="h-4 w-4 text-[#D896FF] shrink-0" />
                     <span>AES-256-GCM Encrypted</span>
                   </div>
 
@@ -875,7 +875,7 @@ export function AdminIntegrationsVaultView() {
                           type="button"
                           disabled={clearing}
                           onClick={() => void handleClear()}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 px-3 text-xs font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10 disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           {clearing ? (isKm ? "កំពុងលុប..." : "Clearing...") : isKm ? "លុបការកំណត់" : "Clear"}
@@ -884,7 +884,7 @@ export function AdminIntegrationsVaultView() {
                       <button
                         type="button"
                         onClick={() => setModalOpen(false)}
-                        className="inline-flex h-9 items-center rounded-lg border border-[#2B2B36] px-3.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
+                        className="inline-flex h-9 items-center rounded-lg border border-[#252D5C] px-3.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
                       >
                         {isKm ? "បិទ" : "Close"}
                       </button>
@@ -902,7 +902,7 @@ export function AdminIntegrationsVaultView() {
                       </button>
                     </div>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-amber-300">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#FF8CE8]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {isKm ? "ត្រូវការសិទ្ធិ SUPER_ADMIN ដើម្បីកែប្រែ" : "Requires SUPER_ADMIN to edit"}
                     </span>
@@ -916,14 +916,14 @@ export function AdminIntegrationsVaultView() {
         {/* Custom / Added Services Table */}
         {customItems.length > 0 && (
           <section className="admin-panel overflow-hidden rounded-xl">
-            <div className="flex items-center justify-between border-b border-[#2B2B36] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[#252D5C] px-4 py-3">
               <h2 className="text-sm font-bold text-white">
                 {isKm ? "Service បន្ថែមដោយអ្នកគ្រប់គ្រង" : "Custom Added Services"} ({customItems.length})
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-xs">
-                <thead className="border-b border-[#2B2B36] bg-[#14141A] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <thead className="border-b border-[#252D5C] bg-[#121733] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                   <tr>
                     <th className="px-4 py-2.5">{isKm ? "ឈ្មោះ Service" : "Service"}</th>
                     <th className="px-3 py-2.5">{isKm ? "ប្រភេទ" : "Category"}</th>
@@ -933,7 +933,7 @@ export function AdminIntegrationsVaultView() {
                     <th className="px-4 py-2.5 text-right">{isKm ? "សកម្មភាព" : "Actions"}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2B2B36]">
+                <tbody className="divide-y divide-[#252D5C]">
                   {customItems.map((svc) => (
                     <tr key={svc.slug} className="transition hover:bg-white/[0.025]">
                       <td className="px-4 py-2.5">
@@ -941,22 +941,22 @@ export function AdminIntegrationsVaultView() {
                         {svc.notes && <div className="text-[10px] text-[#A1A1AA]">{svc.notes}</div>}
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className="rounded-md bg-[#1E1E28] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#D4D4D8]">
+                        <span className="rounded-md bg-[#121733] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#D4D4D8]">
                           {svc.category}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 max-w-[220px] truncate font-mono text-[10px] text-[#00B8CC]">
+                      <td className="px-3 py-2.5 max-w-[220px] truncate font-mono text-[10px] text-[#B026FF]">
                         {svc.endpoint_url || svc.public_key || "—"}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-[10px] text-emerald-300">
+                      <td className="px-3 py-2.5 font-mono text-[10px] text-[#D896FF]">
                         {svc.secret_hint || "—"}
                       </td>
                       <td className="px-3 py-2.5">
                         <span
                           className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                             svc.enabled
-                              ? "bg-emerald-500/15 text-emerald-300"
-                              : "bg-amber-500/15 text-amber-300"
+                              ? "bg-[#B026FF]/15 text-[#D896FF]"
+                              : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
                           }`}
                         >
                           {svc.enabled ? (isKm ? "សកម្ម" : "Active") : isKm ? "ផ្អាក" : "Paused"}
@@ -968,14 +968,14 @@ export function AdminIntegrationsVaultView() {
                             <button
                               type="button"
                               onClick={() => openEditCustom(svc)}
-                              className="rounded-md border border-[#2B2B36] px-2 py-1 text-[10px] font-semibold text-[#D4D4D8] hover:border-[#EC168C]/50 hover:text-white"
+                              className="rounded-md border border-[#252D5C] px-2 py-1 text-[10px] font-semibold text-[#D4D4D8] hover:border-[#B026FF]/50 hover:text-white"
                             >
                               {isKm ? "កែ" : "Edit"}
                             </button>
                             <button
                               type="button"
                               onClick={() => void handleDeleteCustom(svc)}
-                              className="rounded-md border border-rose-500/30 px-2 py-1 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10"
+                              className="rounded-md border border-[#FF2BD6]/35 px-2 py-1 text-[10px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/10"
                             >
                               {isKm ? "លុប" : "Delete"}
                             </button>

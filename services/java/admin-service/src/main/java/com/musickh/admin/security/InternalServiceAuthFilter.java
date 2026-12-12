@@ -19,7 +19,6 @@ import java.util.List;
 @Component
 public class InternalServiceAuthFilter extends OncePerRequestFilter {
     public static final String TOKEN_HEADER = "X-Internal-Token";
-    public static final String ACTOR_ROLE_HEADER = "X-Actor-Role";
 
     private final String expectedToken;
 
@@ -40,9 +39,10 @@ public class InternalServiceAuthFilter extends OncePerRequestFilter {
                 expectedToken.getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8)
         )) {
-            String role = request.getHeader(ACTOR_ROLE_HEADER);
-            String authority = (role == null || role.isBlank()) ? "ROLE_INTERNAL" : "ROLE_" + role.trim().toUpperCase();
-            var auth = new UsernamePasswordAuthenticationToken("internal-gateway", null, List.of(new SimpleGrantedAuthority(authority)));
+            // The token identifies a trusted internal caller only. Never derive
+            // an Admin role from a client-controlled header.
+            var auth = new UsernamePasswordAuthenticationToken("internal-service", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_INTERNAL_SERVICE")));
             SecurityContextHolder.getContext().setAuthentication(auth);
         }
         filterChain.doFilter(request, response);

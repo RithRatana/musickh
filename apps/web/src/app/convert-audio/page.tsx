@@ -51,15 +51,15 @@ export default function ConvertAudioPage() {
       <div className="max-w-3xl space-y-6">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2 text-[#171717]">
-            <RefreshCw className="h-6 w-6 text-[#EC168C]" />
+            <RefreshCw className="h-6 w-6 text-[#B026FF]" />
             <span>{t("convertAudio.title")}</span>
           </h1>
           <p className="text-sm text-[#737373] mt-1">{t("convertAudio.subtitle")}</p>
         </div>
 
         <form onSubmit={handleConvert} className="studio-panel rounded-xl p-6 space-y-5">
-          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#E5E7EB] bg-[#FAFAFA] p-6 cursor-pointer hover:border-[#EC168C]/50 hover:bg-[#FFF5FA] transition">
-            <Upload className="h-5 w-5 text-[#EC168C]" />
+          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#E5E7EB] bg-[#FAFAFA] p-6 cursor-pointer hover:border-[#B026FF]/50 hover:bg-[#B026FF]/12 transition">
+            <Upload className="h-5 w-5 text-[#B026FF]" />
             <span className="text-sm text-[#171717]">
               {file ? file.name : t("convertAudio.uploadLabel")}
             </span>
@@ -125,7 +125,7 @@ export default function ConvertAudioPage() {
         </form>
 
         {result && (
-          <div className="studio-panel rounded-xl border-emerald-200 p-5 flex items-center justify-between gap-4">
+          <div className="studio-panel rounded-xl border-[#B026FF]/35 p-5 flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="font-bold text-sm text-[#171717] truncate">{result.filename}</div>
               <div className="text-xs text-[#737373] mt-0.5">

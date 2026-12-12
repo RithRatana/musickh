@@ -78,11 +78,11 @@ class ServiceProcessor:
             output = output_dir / f"{record['job_id']}.mp3"
             p = req.parameters
             filters = []
-            if p.get("vocal_cleaning", True): filters += ["highpass=f=80", "equalizer=f=3200:t=q:w=1.2:g=2.5"]
+            if p.get("vocal_cleaning", True): filters += ["highpass=f=80", "equalizer=f=2800:t=q:w=1.2:g=1.8", "equalizer=f=6500:t=q:w=1.8:g=-1.5"]
             if p.get("noise_reduction", True):
                 strength = max(0.0, min(1.0, float(p.get("denoise_strength", 0.5))))
                 filters.append(f"afftdn=nf={int(-20 - strength * 30)}")
-            if p.get("normalize", True): filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
+            if p.get("normalize", True): filters += ["loudnorm=I=-14:TP=-1.0:LRA=11", "alimiter=limit=0.891:attack=2:release=50:level=disabled"]
             command = ["ffmpeg", "-y", "-i", str(source), "-vn", "-af", ",".join(filters or ["anull"]), "-acodec", "libmp3lame", "-b:a", "192k", str(output)]
             await run_ffmpeg(command, self.worker._semaphore, self.settings.job_timeout_seconds)
             updated = self.worker.update_job(record["job_id"], status="completed", output_uri=f"file://{output}", detail="FFmpeg enhancement completed.")

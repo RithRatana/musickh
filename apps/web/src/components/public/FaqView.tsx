@@ -140,7 +140,7 @@ export function FaqView() {
       <section className="section-enter pt-6 pb-8 sm:pt-10 sm:pb-12 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <HelpCircle className="h-3.5 w-3.5 text-[#EC168C]" />
+            <HelpCircle className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? "សំណួរញឹកញាប់ (FAQ)" : "Frequently Asked Questions"}</span>
           </div>
 
@@ -162,7 +162,7 @@ export function FaqView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={isKm ? "ស្វែងរកសំណួរ..." : "Search questions..."}
-                className="w-full h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#EC168C] focus:outline-none transition"
+                className="w-full h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#B026FF] focus:outline-none transition"
               />
             </div>
           </div>
@@ -175,7 +175,7 @@ export function FaqView() {
                 onClick={() => setCategory(tab.id)}
                 className={`h-9 rounded-lg px-3.5 text-xs font-semibold transition ${
                   category === tab.id
-                    ? "bg-[#EC168C] text-white shadow-xs"
+                    ? "bg-[#B026FF] text-white shadow-xs"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -221,7 +221,7 @@ export function FaqView() {
                   <span>{isKm ? item.qKm : item.qEn}</span>
                   <ChevronDown
                     className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
-                      isOpen ? "rotate-180 text-[#EC168C]" : ""
+                      isOpen ? "rotate-180 text-[#B026FF]" : ""
                     }`}
                   />
                 </button>
@@ -258,7 +258,7 @@ export function FaqView() {
             href="mailto:support@rithratana.com"
             className="btn-secondary inline-flex min-h-10 items-center gap-2 rounded-xl px-5 text-xs font-semibold"
           >
-            <Mail className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Mail className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>support@rithratana.com</span>
           </a>
           <Link
@@ -272,7 +272,7 @@ export function FaqView() {
             href={studioHomeHref}
             className="btn-secondary inline-flex min-h-10 items-center gap-2 rounded-xl px-5 text-xs font-semibold"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? "បើក Studio" : "Open Studio"}</span>
           </Link>
         </div>

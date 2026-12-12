@@ -438,7 +438,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
       <section className="section-enter pt-6 pb-10 sm:pt-10 sm:pb-12 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <Icon className="h-3.5 w-3.5 text-[#EC168C]" />
+            <Icon className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? tool.badgeKm : tool.badgeEn}</span>
           </div>
 
@@ -488,7 +488,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
                 href={`/${tab.slug}`}
                 className={`inline-flex h-8.5 items-center rounded-lg px-3.5 text-xs font-semibold transition ${
                   active
-                    ? "bg-[#EC168C]/15 text-[#EC168C] border border-[#EC168C]/35"
+                    ? "bg-[#B026FF]/15 text-[#B026FF] border border-[#B026FF]/35"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -502,7 +502,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
       {/* 3-Step Workflow */}
       <section className="space-y-5">
         <div className="text-center max-w-2xl mx-auto space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
             {isKm ? "របៀបដំណើរការ" : "How It Works"}
           </p>
           <h2 className="fluid-h2 font-bold text-[var(--text-primary)]">
@@ -527,7 +527,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
       {/* Use Cases */}
       <section className="space-y-5">
         <div className="max-w-2xl space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#00B8CC]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
             {isKm ? "ការប្រើប្រាស់ជាក់ស្តែង" : "Practical Use Cases"}
           </p>
           <h2 className="fluid-h2 font-bold text-[var(--text-primary)]">
@@ -538,7 +538,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
         <div className="cascade-drop grid gap-4 sm:grid-cols-2">
           {tool.useCases.map((uc) => (
             <div key={uc.titleEn} className="studio-panel flex items-start gap-3.5 rounded-xl p-5">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#EC168C]" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#B026FF]" />
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   {isKm ? uc.titleKm : uc.titleEn}
@@ -562,7 +562,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
             <details key={faq.qEn} open className="studio-panel group rounded-xl p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-[var(--text-primary)]">
                 <span>{isKm ? faq.qKm : faq.qEn}</span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180 group-open:text-[#EC168C]" />
+                <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180 group-open:text-[#B026FF]" />
               </summary>
               <p className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isKm ? faq.aKm : faq.aEn}
@@ -574,7 +574,7 @@ export function AudioToolLandingView({ slug }: { slug: AudioToolSlug }) {
 
       {/* Privacy & Closing CTA */}
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-6 py-12 text-center sm:px-12 space-y-4">
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-500">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D896FF]">
           <ShieldCheck className="h-4 w-4" />
           <span>{isKm ? "ឯកសារអូឌីយ៉ូរបស់អ្នកត្រូវបានរក្សាជាឯកជន 100%" : "Your audio files remain 100% private"}</span>
         </div>

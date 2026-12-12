@@ -53,7 +53,7 @@ export function AiMusicHubView() {
       {/* Hero */}
       <section className="grid lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[#EC168C]/25 bg-[#EC168C]/10 px-3 py-1 text-xs font-semibold text-[#EC168C]">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/25 bg-[#B026FF]/10 px-3 py-1 text-xs font-semibold text-[#B026FF]">
             <Sparkles className="h-3.5 w-3.5" />
             <span>{isKm ? "ម៉ាស៊ីនផលិតតន្ត្រី ACE-Step" : "ACE-Step AI Synthesis Engine"}</span>
           </div>
@@ -75,21 +75,21 @@ export function AiMusicHubView() {
             </Link>
             <Link
               href="/ai-music/batch"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#EC168C]/40 transition"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#B026FF]/40 transition"
             >
-              <Layers className="h-4 w-4 text-[#EC168C]" />
+              <Layers className="h-4 w-4 text-[#B026FF]" />
               <span>{isKm ? "ស្វែងយល់ពី Batch Generation" : "Explore Batch Generation"}</span>
             </Link>
           </div>
         </div>
 
         {/* Interactive Prompt Preview Card */}
-        <div className="lg:col-span-5 studio-panel rounded-xl p-5 sm:p-6 space-y-4 border-[#EC168C]/20">
+        <div className="lg:col-span-5 studio-panel rounded-xl p-5 sm:p-6 space-y-4 border-[#B026FF]/20">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#EC168C]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#B026FF]">
               {isKm ? "សាកល្បងគំរូ Prompt" : "Interactive Prompt Preview"}
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">
               {isKm ? "ដំណើរការផ្ទាល់" : "Live in Studio"}
             </span>
           </div>
@@ -102,7 +102,7 @@ export function AiMusicHubView() {
                 onClick={() => setSelectedPromptIdx(idx)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
                   idx === selectedPromptIdx
-                    ? "bg-[#EC168C] text-white border-[#EC168C]"
+                    ? "bg-[#B026FF] text-white border-[#B026FF]"
                     : "bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -116,8 +116,8 @@ export function AiMusicHubView() {
           </div>
 
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span className="tabular-nums font-semibold text-[#EC168C]">{currentPrompt.bpm} BPM • 10–20 Credits</span>
-            <Link href="/create" className="font-semibold text-[#EC168C] hover:underline">
+            <span className="tabular-nums font-semibold text-[#B026FF]">{currentPrompt.bpm} BPM • 10–20 Credits</span>
+            <Link href="/create" className="font-semibold text-[#B026FF] hover:underline">
               {isKm ? "ប្រើក្នុងស្ទូឌីយោ →" : "Use in Studio →"}
             </Link>
           </div>
@@ -128,18 +128,18 @@ export function AiMusicHubView() {
       <section className="grid md:grid-cols-2 gap-6">
         <Link
           href="/ai-music/create"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
           <div className="flex items-center justify-between">
-            <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+            <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <Disc3 className="h-5 w-5" />
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មានដំណើរការ" : "Available Now"}
             </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-xl font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "បង្កើតតន្ត្រី (Create Music)" : "Create Music"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -148,25 +148,25 @@ export function AiMusicHubView() {
                 : "Compose tracks with Khmer lyrics tags, custom BPM, 15s–180s duration controls, and pure instrumental mode in a dual-pane studio rack."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "មើលលម្អិត" : "Explore Create Music"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
         <Link
           href="/ai-music/batch"
-          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#EC168C]/40 group"
+          className="card-hover studio-panel rounded-xl p-6 space-y-4 hover:border-[#B026FF]/40 group"
         >
           <div className="flex items-center justify-between">
-            <span className="h-11 w-11 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+            <span className="h-11 w-11 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
               <Layers className="h-5 w-5" />
             </span>
-            <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B026FF]">
               {isKm ? "មានដំណើរការ" : "Available Now"}
             </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold group-hover:text-[#EC168C] transition-colors">
+            <h2 className="text-xl font-bold group-hover:text-[#B026FF] transition-colors">
               {isKm ? "បង្កើតច្រើនបទ (Batch Generation)" : "Batch Generation"}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -175,7 +175,7 @@ export function AiMusicHubView() {
                 : "Submit up to 20 music, voice conversion, or separation jobs in a single studio batch with real-time queue tracking and automatic refunds on failure."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EC168C]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
             {isKm ? "មើលលម្អិត" : "Explore Batch Generation"} <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
@@ -196,7 +196,7 @@ export function AiMusicCreateView() {
       ]}
     >
       <section className="space-y-5 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>{isKm ? "ដំណើរការផ្ទាល់ក្នុងស្ទូឌីយោ" : "Live in Studio (/create)"}</span>
         </span>
@@ -215,7 +215,7 @@ export function AiMusicCreateView() {
           </Link>
           <Link
             href="/register"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#EC168C]/40"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#B026FF]/40"
           >
             {isKm ? "បង្កើតគណនី (១០០ ក្រេឌីត)" : "Get Started (100 Free Credits)"}
           </Link>
@@ -249,7 +249,7 @@ export function AiMusicCreateView() {
           const Icon = card.icon;
           return (
             <div key={card.titleEn} className="studio-panel rounded-xl p-6 space-y-3">
-              <span className="h-10 w-10 rounded-lg bg-[#EC168C]/10 border border-[#EC168C]/20 text-[#EC168C] flex items-center justify-center">
+              <span className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center">
                 <Icon className="h-5 w-5" />
               </span>
               <h2 className="font-bold text-base">{isKm ? card.titleKm : card.titleEn}</h2>
@@ -276,7 +276,7 @@ export function AiMusicBatchView() {
       ]}
     >
       <section className="space-y-5 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>{isKm ? "ដំណើរការផ្ទាល់ក្នុងស្ទូឌីយោ" : "Live in Studio (/batch)"}</span>
         </span>
@@ -295,7 +295,7 @@ export function AiMusicBatchView() {
           </Link>
           <Link
             href="/ai-music/create"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#EC168C]/40"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 text-sm font-semibold hover:border-[#B026FF]/40"
           >
             {isKm ? "បង្កើតមួយបទ" : "Single Track Creator"}
           </Link>
@@ -327,7 +327,7 @@ export function AiMusicBatchView() {
           },
         ].map((item) => (
           <div key={item.titleEn} className="studio-panel rounded-xl p-6 space-y-2">
-            <div className="text-2xl font-extrabold text-[#EC168C] tabular-nums">{item.stat}</div>
+            <div className="text-2xl font-extrabold text-[#B026FF] tabular-nums">{item.stat}</div>
             <h2 className="font-bold text-base">{isKm ? item.titleKm : item.titleEn}</h2>
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
               {isKm ? item.descKm : item.descEn}

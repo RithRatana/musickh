@@ -23,13 +23,13 @@ export default function PendingApprovalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl border border-[#2B2B36] bg-[#18181F] p-8 text-center space-y-5 shadow-2xl">
-        <div className="mx-auto h-12 w-12 rounded-xl border border-[#EC168C]/35 bg-[#EC168C]/15 text-[#EC168C] flex items-center justify-center">
+    <div className="min-h-screen bg-[#080B1A] text-[#FAFAFA] flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-xl border border-[#252D5C] bg-[#121733] p-8 text-center space-y-5 shadow-2xl">
+        <div className="mx-auto h-12 w-12 rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/15 text-[#B026FF] flex items-center justify-center">
           <Clock className="h-6 w-6" />
         </div>
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F472B6]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D896FF]">
             {isKm ? "ស្ថានភាពគណនី" : "ACCOUNT APPROVAL REQUIRED"}
           </p>
           <h1 className="text-xl font-bold">
@@ -42,8 +42,8 @@ export default function PendingApprovalPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#2B2B36] bg-[#111116] p-3.5 flex items-center gap-2.5 text-left text-xs text-[#A1A1AA]">
-          <ShieldCheck className="h-4 w-4 text-[#00B8CC] shrink-0" />
+        <div className="rounded-xl border border-[#252D5C] bg-[#111116] p-3.5 flex items-center gap-2.5 text-left text-xs text-[#A1A1AA]">
+          <ShieldCheck className="h-4 w-4 text-[#B026FF] shrink-0" />
           <span>
             {isKm
               ? "ការអនុម័តគណនីត្រូវបានផ្ទៀងផ្ទាត់នៅលើម៉ាស៊ីនមេ ដើម្បីធានាសុវត្ថិភាពវេទិកា។"
@@ -54,18 +54,21 @@ export default function PendingApprovalPage() {
         <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
           <Link
             href="/support"
-            className="flex-1 inline-flex h-10 items-center justify-center rounded-xl border border-[#2B2B36] bg-[#20202A] text-xs font-semibold text-[#FAFAFA] hover:bg-[#2B2B36] transition"
+            className="flex-1 inline-flex h-10 items-center justify-center rounded-xl border border-[#252D5C] bg-[#192044] text-xs font-semibold text-[#FAFAFA] hover:bg-[#252D5C] transition"
           >
             {isKm ? "ទាក់ទងជំនួយ" : "Contact Support"}
           </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#EC168C] hover:bg-[#D90B78] text-xs font-semibold text-white transition"
+          <Link
+            href="/login"
+            onClick={() => {
+              setAccessToken("");
+              setCsrfToken("");
+            }}
+            className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#B026FF] hover:bg-[#8A12D6] text-xs font-semibold text-white transition"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>{isKm ? "ចាកចេញ" : "Sign Out"}</span>
-          </button>
+            <span>{isKm ? "ត្រឡប់ទៅចូលគណនី" : "Back to Sign In"}</span>
+          </Link>
         </div>
       </div>
     </div>

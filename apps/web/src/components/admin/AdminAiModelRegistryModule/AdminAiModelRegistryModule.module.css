@@ -1,0 +1,157 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.panelCard {
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panelTitle {
+  font-size: var(--admin-text-card);
+  line-height: var(--admin-leading-card);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.panelSubtitle {
+  font-size: var(--admin-text-helper);
+  line-height: var(--admin-leading-helper);
+  color: var(--text-secondary);
+}
+
+.formCard {
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  padding: 1.25rem;
+  max-width: 52rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.875rem;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: var(--admin-text-label);
+  line-height: var(--admin-leading-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fieldInput,
+.fieldSelect,
+.fieldTextarea {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  padding: 0.5rem 0.75rem;
+  font-size: var(--admin-text-input);
+  line-height: var(--admin-leading-input);
+  color: var(--text-primary);
+}
+
+.fieldInput:focus,
+.fieldSelect:focus,
+.fieldTextarea:focus {
+  outline: 2px solid #b026ff;
+  outline-offset: 1px;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--admin-text-body-sm);
+  color: var(--text-primary);
+  padding-top: 0.5rem;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(176, 38, 255, 0.55);
+  background: linear-gradient(135deg, #b026ff 0%, #8b1be0 100%);
+  padding: 0.55rem 1rem;
+  font-size: var(--admin-text-btn);
+  line-height: var(--admin-leading-ui);
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  padding: 0.45rem 0.85rem;
+  font-size: var(--admin-text-btn-sm);
+  line-height: var(--admin-leading-ui);
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.noticeBanner {
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 43, 214, 0.35);
+  background-color: rgba(255, 43, 214, 0.08);
+  padding: 0.75rem 1rem;
+  font-size: var(--admin-text-body-sm);
+  line-height: var(--admin-leading-body);
+  color: var(--text-primary);
+}
+
+.lockedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 43, 214, 0.45);
+  background-color: rgba(255, 43, 214, 0.12);
+  padding: 0.2rem 0.65rem;
+  font-size: var(--admin-text-badge);
+  font-weight: 600;
+  color: #ff2bd6;
+}

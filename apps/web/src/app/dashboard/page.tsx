@@ -137,7 +137,7 @@ export default function DashboardPage() {
         <section className="shrink-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#EC168C]">{isKm ? "ស្ទូឌីយោ MusicKH AI" : "MusicKH AI Studio"}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B026FF]">{isKm ? "ស្ទូឌីយោ MusicKH AI" : "MusicKH AI Studio"}</p>
               <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#171717]">
                 {isKm ? `សូមស្វាគមន៍ ${profile?.display_name || "មិត្តភក្តិ"}` : `Welcome back${profile?.display_name ? `, ${profile.display_name}` : ""}`}
               </h1>
@@ -149,7 +149,7 @@ export default function DashboardPage() {
           <form onSubmit={handleQuickCreate} className="mt-4 space-y-2.5">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="relative flex-1">
-                <Sparkles className="h-4 w-4 text-[#EC168C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Sparkles className="h-4 w-4 text-[#B026FF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={quickPrompt}
@@ -159,7 +159,7 @@ export default function DashboardPage() {
                       ? "ពណ៌នាគំនិតបទចម្រៀងរបស់អ្នក... (ឧ. បទ Pop ខ្មែររ៉ូមែនទិក ល្បឿនមធ្យម មានព្យាណូ)"
                       : "Describe your song idea... (e.g. Emotional Khmer Pop ballad with warm piano)"
                   }
-                  className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] pl-10 pr-3.5 text-xs sm:text-sm text-[#171717] placeholder:text-[#737373] focus:border-[#EC168C]/60 focus:outline-none transition"
+                  className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] pl-10 pr-3.5 text-xs sm:text-sm text-[#171717] placeholder:text-[#737373] focus:border-[#B026FF]/60 focus:outline-none transition"
                 />
               </div>
               <button
@@ -186,8 +186,8 @@ export default function DashboardPage() {
                     }}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
                       active
-                        ? "border-[#EC168C]/60 bg-[#EC168C]/15 text-[#EC168C]"
-                        : "border-[#E5E7EB] bg-[#FAFAFA] text-[#525252] hover:border-[#EC168C]/40 hover:text-[#171717]"
+                        ? "border-[#B026FF]/60 bg-[#B026FF]/15 text-[#B026FF]"
+                        : "border-[#E5E7EB] bg-[#FAFAFA] text-[#525252] hover:border-[#B026FF]/40 hover:text-[#171717]"
                     }`}
                   >
                     {isKm ? preset.km : preset.en}
@@ -198,16 +198,16 @@ export default function DashboardPage() {
           </form>
           <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 select-none cursor-default">
-              <Coins className="h-4 w-4 text-[#EC168C]" /><div className="mt-2 text-lg font-bold text-[#171717] tabular-nums">{profile?.credits?.balance ?? "—"}</div><div className="text-[11px] text-[#737373]">{t("common.credits")}</div>
+              <Coins className="h-4 w-4 text-[#B026FF]" /><div className="mt-2 text-lg font-bold text-[#171717] tabular-nums">{profile?.credits?.balance ?? "—"}</div><div className="text-[11px] text-[#737373]">{t("common.credits")}</div>
             </div>
-            <Link href="/projects" className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 hover:border-[#EC168C]/35 transition">
+            <Link href="/projects" className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 hover:border-[#B026FF]/35 transition">
               <FolderKanban className="h-4 w-4 text-[#00A0B3]" /><div className="mt-2 text-lg font-bold text-[#171717]">{projects.length}</div><div className="text-[11px] text-[#737373]">{isKm ? "គម្រោង" : "Projects"}</div>
             </Link>
-            <Link href="/subscription" className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 hover:border-[#EC168C]/35 transition">
-              <CreditCard className="h-4 w-4 text-[#EC168C]" /><div className="mt-2 text-sm font-bold text-[#171717] truncate">{plans?.active_subscription?.plan_name || (isKm ? "ឥតគិតថ្លៃ" : "Free")}</div><div className="text-[11px] text-[#737373]">{isKm ? "គម្រោងបច្ចុប្បន្ន" : "Current plan"}</div>
+            <Link href="/subscription" className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 hover:border-[#B026FF]/35 transition">
+              <CreditCard className="h-4 w-4 text-[#B026FF]" /><div className="mt-2 text-sm font-bold text-[#171717] truncate">{plans?.active_subscription?.plan_name || (isKm ? "ឥតគិតថ្លៃ" : "Free")}</div><div className="text-[11px] text-[#737373]">{isKm ? "គម្រោងបច្ចុប្បន្ន" : "Current plan"}</div>
             </Link>
-            <Link href="/profile" className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 hover:border-[#EC168C]/35 transition">
-              <Bell className="h-4 w-4 text-[#EC168C]" /><div className="mt-2 text-lg font-bold text-[#171717]">{notifications.filter((n) => !n.is_read).length}</div><div className="text-[11px] text-[#737373]">{isKm ? "ការជូនដំណឹងថ្មី" : "Unread notifications"}</div>
+            <Link href="/profile" className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 hover:border-[#B026FF]/35 transition">
+              <Bell className="h-4 w-4 text-[#B026FF]" /><div className="mt-2 text-lg font-bold text-[#171717]">{notifications.filter((n) => !n.is_read).length}</div><div className="text-[11px] text-[#737373]">{isKm ? "ការជូនដំណឹងថ្មី" : "Unread notifications"}</div>
             </Link>
           </div>
         </section>
@@ -231,7 +231,7 @@ export default function DashboardPage() {
                   <div
                     className={`card-hover rounded-xl border p-3.5 shadow-xs flex items-center justify-between gap-3 group transition ${
                       isAvailable
-                        ? "border-[#EC168C]/45 bg-[#FFF5FA] hover:border-[#EC168C]"
+                        ? "border-[#B026FF]/45 bg-[#B026FF]/12 hover:border-[#B026FF]"
                         : "border-[#E5E7EB] bg-white opacity-75"
                     }`}
                   >
@@ -239,8 +239,8 @@ export default function DashboardPage() {
                       <div
                         className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 ${
                           isAvailable
-                            ? "bg-[#EC168C] border-[#EC168C] text-white"
-                            : "bg-[#FFF5FA] border-[#EC168C]/20 text-[#EC168C]"
+                            ? "bg-[#B026FF] border-[#B026FF] text-white"
+                            : "bg-[#B026FF]/12 border-[#B026FF]/20 text-[#B026FF]"
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -251,7 +251,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
                     {isAvailable ? (
-                      <ArrowUpRight className="h-4 w-4 text-[#EC168C] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+                      <ArrowUpRight className="h-4 w-4 text-[#B026FF] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
                     ) : (
                       <span className="rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-0.5 text-[10px] font-semibold text-[#737373] shrink-0">
                         {isKm ? "ឆាប់ៗនេះ" : "Coming Soon"}
@@ -266,7 +266,7 @@ export default function DashboardPage() {
           <section className="shrink-0 rounded-xl border border-[#E5E7EB] bg-white shadow-xs p-4">
             <div className="flex items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2"><FolderKanban className="h-4 w-4 text-[#00A0B3]" /><h2 className="text-sm font-bold text-[#171717]">{isKm ? "គម្រោងថ្មីៗ" : "Recent Projects"}</h2></div>
-              <Link href="/projects" className="text-xs font-semibold text-[#EC168C] hover:underline">{t("dashboard.viewAll")} →</Link>
+              <Link href="/projects" className="text-xs font-semibold text-[#B026FF] hover:underline">{t("dashboard.viewAll")} →</Link>
             </div>
             {loading ? (
               <div className="grid sm:grid-cols-3 gap-2.5">{[1, 2, 3].map((item) => <div key={item} className="h-14 rounded-xl bg-[#F5F5F5] animate-pulse" />)}</div>
@@ -275,7 +275,7 @@ export default function DashboardPage() {
                 <span className="text-xs text-[#737373]">{isKm ? "មិនទាន់មានគម្រោងទេ" : "No projects yet."}</span>
                 <Link
                   href="/dashboard/voice-studio"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#EC168C] hover:underline shrink-0"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B026FF] hover:underline shrink-0"
                 >
                   <span>{isKm ? "ចាប់ផ្ដើមបំប្លែងសំឡេង" : "Start Voice Studio"}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -284,7 +284,7 @@ export default function DashboardPage() {
             ) : (
               <div className="grid sm:grid-cols-3 gap-2.5">
                 {projects.slice(0, 3).map((project) => (
-                  <Link key={project.id} href={`/projects/${project.id}`} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2.5 hover:border-[#EC168C]/35 transition min-w-0">
+                  <Link key={project.id} href={`/projects/${project.id}`} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2.5 hover:border-[#B026FF]/35 transition min-w-0">
                     <div className="text-xs font-bold text-[#171717] truncate">{project.name}</div>
                     <div className="mt-1 text-[11px] text-[#737373]">{project.song_count || 0} {isKm ? "បទ" : "songs"}</div>
                   </Link>
@@ -297,7 +297,7 @@ export default function DashboardPage() {
           <div className="flex-1 min-h-0 rounded-xl border border-[#E5E7EB] bg-white shadow-xs flex flex-col overflow-hidden">
             <div className="h-12 shrink-0 px-4 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
-                <Disc3 className="h-4 w-4 text-[#EC168C] shrink-0" />
+                <Disc3 className="h-4 w-4 text-[#B026FF] shrink-0" />
                 <h2 className="font-bold text-sm text-[#171717] truncate">{t("dashboard.myTracks")}</h2>
                 <span className="rounded-md bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-semibold text-[#737373] tabular-nums shrink-0">
                   {songs.length}
@@ -317,7 +317,7 @@ export default function DashboardPage() {
                 </div>
                 <Link
                   href="/library"
-                  className="text-xs font-semibold text-[#EC168C] hover:text-[#D90B78] whitespace-nowrap transition"
+                  className="text-xs font-semibold text-[#B026FF] hover:text-[#8A12D6] whitespace-nowrap transition"
                 >
                   {t("dashboard.viewAll")} →
                 </Link>
@@ -326,10 +326,10 @@ export default function DashboardPage() {
 
             <div className="cascade-drop flex-1 min-h-0 p-4 sm:p-5 overflow-y-auto studio-scroll space-y-3">
               {activeJobs.length > 0 && (
-                <div className="rounded-xl border border-[#EC168C]/25 bg-[#EC168C]/[0.05] p-3.5 space-y-2">
+                <div className="rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/[0.05] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#EC168C]">
-                      <span className="h-2 w-2 rounded-full bg-[#EC168C] animate-ping" />
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#B026FF]">
+                      <span className="h-2 w-2 rounded-full bg-[#B026FF] animate-ping" />
                       <span>{t("dashboard.activeQueue")}</span>
                     </div>
                     <span className="text-xs text-[var(--text-muted)] tabular-nums">
@@ -348,7 +348,7 @@ export default function DashboardPage() {
                       {typeof j.progress === "number" && (
                         <div className="h-1 w-full rounded-full bg-slate-700/40 overflow-hidden">
                           <div
-                            className="h-full bg-[#EC168C] transition-all duration-300"
+                            className="h-full bg-[#B026FF] transition-all duration-300"
                             style={{ width: `${Math.max(8, j.progress)}%` }}
                           />
                         </div>
@@ -369,8 +369,8 @@ export default function DashboardPage() {
                 </div>
               ) : filteredSongs.length === 0 ? (
                 <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-6 py-8">
-                  <div className="h-14 w-14 rounded-xl bg-[#FFF5FA] border border-[#EC168C]/20 flex items-center justify-center mb-4 shadow-xs">
-                    <Disc3 className="h-7 w-7 text-[#EC168C]" />
+                  <div className="h-14 w-14 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/20 flex items-center justify-center mb-4 shadow-xs">
+                    <Disc3 className="h-7 w-7 text-[#B026FF]" />
                   </div>
                   <p className="text-base font-bold text-[#171717]">
                     {searchQuery

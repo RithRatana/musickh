@@ -16,7 +16,7 @@ export function ModeSwitcher({
     <div
       role="tablist"
       aria-label={isKm ? "របៀបបង្កើតតន្ត្រី" : "Composer mode"}
-      className="inline-flex rounded-xl border border-[#2B2B36] bg-[#111116] p-1 text-xs shrink-0"
+      className="inline-flex rounded-xl border border-[#252D5C] bg-[#0B0F21] p-1 text-xs shrink-0"
     >
       <button
         type="button"
@@ -25,7 +25,7 @@ export function ModeSwitcher({
         onClick={() => onChange("simple")}
         className={`px-3.5 py-1.5 rounded-lg font-semibold transition-all duration-150 ${
           mode === "simple"
-            ? "bg-[#EC168C] text-white shadow-sm shadow-[#EC168C]/30"
+            ? "bg-[#B026FF] text-white shadow-sm shadow-[#B026FF]/30"
             : "text-[#A1A1AA] hover:text-[#FAFAFA]"
         }`}
       >
@@ -38,7 +38,7 @@ export function ModeSwitcher({
         onClick={() => onChange("custom")}
         className={`px-3.5 py-1.5 rounded-lg font-semibold transition-all duration-150 ${
           mode === "custom"
-            ? "bg-[#EC168C] text-white shadow-sm shadow-[#EC168C]/30"
+            ? "bg-[#B026FF] text-white shadow-sm shadow-[#B026FF]/30"
             : "text-[#A1A1AA] hover:text-[#FAFAFA]"
         }`}
       >
@@ -87,11 +87,11 @@ export function PromptComposer({
   };
 
   return (
-    <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-4 sm:p-5 space-y-3 transition-colors">
+    <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4 sm:p-5 space-y-3 transition-colors">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
           <label htmlFor="studio-prompt-composer" className="text-sm font-bold text-[#FAFAFA] flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#EC168C]" />
+            <Sparkles className="h-4 w-4 text-[#B026FF]" />
             <span>
               {mode === "simple"
                 ? isKm ? "ពិពណ៌នាបទចម្រៀងដែលអ្នកចង់បង្កើត" : "Describe the song you want to create"
@@ -113,7 +113,7 @@ export function PromptComposer({
           <button
             type="button"
             onClick={handleInspire}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#20202A] px-2.5 text-[11px] font-semibold text-[#F472B6] hover:border-[#EC168C]/40 hover:bg-[#EC168C]/10 transition"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#192044] px-2.5 text-[11px] font-semibold text-[#D896FF] hover:border-[#B026FF]/40 hover:bg-[#B026FF]/10 transition"
           >
             <RotateCcw className="h-3 w-3" />
             <span>{isKm ? "ឧទាហរណ៍ថ្មី" : "Inspire"}</span>
@@ -122,7 +122,7 @@ export function PromptComposer({
             <button
               type="button"
               onClick={() => onChange("")}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2B2B36] bg-[#20202A] px-2.5 text-[11px] font-medium text-[#A1A1AA] hover:text-rose-400 hover:border-rose-500/35 transition"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#252D5C] bg-[#192044] px-2.5 text-[11px] font-medium text-[#A1A1AA] hover:text-[#FF8CE8] hover:border-[#FF2BD6]/35 transition"
               aria-label={isKm ? "លុបការពិពណ៌នា" : "Clear prompt"}
             >
               <Trash2 className="h-3 w-3" />
@@ -145,12 +145,12 @@ export function PromptComposer({
           }
         }}
         placeholder={examples[exampleIdx]}
-        className="w-full rounded-xl border border-[#2B2B36] bg-[#111116] px-4 py-3 text-sm text-[#FAFAFA] placeholder:text-[#71717A] leading-relaxed resize-y min-h-[112px] focus:outline-none"
+        className="w-full rounded-xl border border-[#252D5C] bg-[#0B0F21] px-4 py-3 text-sm text-[#FAFAFA] placeholder:text-[#71717A] leading-relaxed resize-y min-h-[112px] focus:outline-none"
       />
 
       <div className="flex items-center justify-between text-[11px] text-[#71717A]">
         <span>{isKm ? "ចុច ⌘/Ctrl + Enter ដើម្បីបង្កើតភ្លាម" : "Press ⌘/Ctrl + Enter to generate"}</span>
-        <span className={`tabular-nums font-medium ${value.length > maxLength * 0.9 ? "text-amber-400" : ""}`}>
+        <span className={`tabular-nums font-medium ${value.length > maxLength * 0.9 ? "text-[#FF8CE8]" : ""}`}>
           {value.length} / {maxLength}
         </span>
       </div>

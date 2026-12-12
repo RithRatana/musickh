@@ -192,7 +192,7 @@ def test_google_oauth_full_security_matrix(monkeypatch):
         )
         assert cb_res.status_code == 302
         assert cb_res.headers["location"] == "http://studio.localhost:3000/pending-approval"
-        assert "kh_session" in cb_res.cookies
+        assert "kh_session" not in cb_res.cookies or not cb_res.cookies.get("kh_session")
         assert len(captured_verifier["v"]) >= 32
 
         created_user = db.scalar(select(User).where(User.email == "newcreator@gmail.com"))

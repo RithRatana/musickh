@@ -11,6 +11,9 @@ const logoUrl = productionSiteUrl ? new URL("/logo.png?v=2", productionSiteUrl) 
 export const metadata: Metadata = {
   title,
   description,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     title,

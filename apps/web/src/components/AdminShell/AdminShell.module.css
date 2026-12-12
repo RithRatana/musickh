@@ -1,0 +1,77 @@
+.shellDark {
+  background-color: #080B1A;
+  color: #F5F3FF;
+}
+
+.shellLight {
+  background-color: #F8F7FF;
+  color: #080B1A;
+}
+
+.sidebarDark {
+  border-color: #252D5C;
+  background-color: #0D1126;
+}
+
+.sidebarLight {
+  border-color: #DDD6F3;
+  background-color: #FFFFFF;
+}
+
+.brandBadge {
+  background: linear-gradient(135deg, #B026FF 0%, #FF2BD6 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 16px rgba(176, 38, 255, 0.4);
+}
+
+.sidebarGroupBtn {
+  font-size: var(--admin-text-sidebar);
+  line-height: var(--admin-leading-sidebar);
+  font-weight: var(--admin-weight-sidebar);
+}
+
+.sidebarGroupBtnActive {
+  font-weight: var(--admin-weight-sidebar-active);
+}
+
+.sidebarItemLink {
+  font-size: var(--admin-text-sidebar);
+  line-height: var(--admin-leading-sidebar);
+  font-weight: var(--admin-weight-sidebar);
+}
+
+.sidebarItemLinkActive {
+  font-weight: var(--admin-weight-sidebar-active);
+}
+
+.sidebarCountBadge {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.breadcrumbNav {
+  font-size: var(--admin-text-body);
+  line-height: var(--admin-leading-body);
+}
+
+:global(html[lang="km"]) .sidebarGroupBtn {
+  font-size: var(--kh-sidebar);
+  line-height: var(--kh-leading-ui);
+}
+
+:global(html[lang="km"]) .sidebarItemLink {
+  font-size: var(--kh-submenu);
+  line-height: var(--kh-leading-ui);
+}
+
+:global(html[lang="km"]) .sidebarCountBadge {
+  font-size: var(--kh-micro);
+  line-height: var(--kh-leading-ui);
+}
+
+:global(html[lang="km"]) .breadcrumbNav {
+  font-size: var(--kh-breadcrumb);
+  line-height: var(--kh-leading-ui);
+  font-weight: 500;
+}

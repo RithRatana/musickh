@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
     ];
@@ -28,12 +29,14 @@ const nextConfig: NextConfig = {
     const apiTarget = (
       process.env.API_INTERNAL_URL || defaultTarget
     ).replace(/\/$/, "");
-    return [
-      {
-        source: "/api/v1/:path*",
-        destination: `${apiTarget}/:path*`,
-      },
-    ];
+    return {
+      fallback: [
+        {
+          source: "/api/v1/:path*",
+          destination: `${apiTarget}/:path*`,
+        },
+      ],
+    };
   },
 };
 

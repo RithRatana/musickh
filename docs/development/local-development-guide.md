@@ -28,7 +28,7 @@ npm run web:build
 # Active FastAPI Backend & Security Tests (57 tests)
 npm run api:test
 
-# Java 21+ Spring Boot Services (11 Maven modules)
+# Java 25+ Spring Boot Services (11 Maven modules)
 cd services/java && mvn test -q
 
 # Python AI Microservices

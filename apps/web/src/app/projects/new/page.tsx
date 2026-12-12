@@ -124,7 +124,7 @@ export default function CreateNewProjectPage() {
           actions={
             <Link
               href="/projects"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-3.5 text-xs font-medium text-[#FAFAFA] hover:bg-[#20202A] transition"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3.5 text-xs font-medium text-[#FAFAFA] hover:bg-[#192044] transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{isKm ? "គម្រោងរបស់ខ្ញុំ" : "My Projects"}</span>
@@ -133,12 +133,12 @@ export default function CreateNewProjectPage() {
         />
 
         {error && (
-          <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
+          <div role="alert" className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 px-4 py-3 text-xs text-[#FF8CE8]">
             {error}
           </div>
         )}
 
-        <div className="rounded-xl border border-[#2B2B36] bg-[#18181F] p-6 space-y-6">
+        <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-6 space-y-6">
           <div className="space-y-2">
             <label htmlFor="project-name" className="block text-xs font-semibold text-[#FAFAFA]">
               {isKm ? "ឈ្មោះគម្រោង *" : "Project Name *"}
@@ -151,7 +151,7 @@ export default function CreateNewProjectPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={isKm ? "ឧ. បទចម្រៀងរដូវភ្លៀង 2026" : "e.g., Phnom Penh Midnight EP"}
-              className="w-full h-10 rounded-xl border border-[#2B2B36] bg-[#111116] px-3.5 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#EC168C] focus:outline-none"
+              className="w-full h-10 rounded-xl border border-[#252D5C] bg-[#0B0F21] px-3.5 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#B026FF] focus:outline-none"
             />
           </div>
 
@@ -170,11 +170,11 @@ export default function CreateNewProjectPage() {
                     onClick={() => setProjectType(item.id)}
                     className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left transition ${
                       active
-                        ? "border-[#EC168C] bg-[#EC168C]/15 text-[#FAFAFA]"
-                        : "border-[#2B2B36] bg-[#111116] text-[#A1A1AA] hover:border-[#3F3F50] hover:text-[#FAFAFA]"
+                        ? "border-[#B026FF] bg-[#B026FF]/15 text-[#FAFAFA]"
+                        : "border-[#252D5C] bg-[#0B0F21] text-[#A1A1AA] hover:border-[#252D5C] hover:text-[#FAFAFA]"
                     }`}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#F472B6]" : "text-[#71717A]"}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#D896FF]" : "text-[#71717A]"}`} />
                     <span className="text-xs font-semibold truncate">{isKm ? item.labelKm : item.labelEn}</span>
                   </button>
                 );
@@ -197,7 +197,7 @@ export default function CreateNewProjectPage() {
                   ? "កត់ត្រាស្ទីលភ្លេង អារម្មណ៍ BPM ឬកំណត់ចំណាំផលិតកម្ម..."
                   : "Notes on style, mood, tempo, vocal direction, or arrangement..."
               }
-              className="w-full rounded-xl border border-[#2B2B36] bg-[#111116] p-3.5 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#EC168C] focus:outline-none"
+              className="w-full rounded-xl border border-[#252D5C] bg-[#0B0F21] p-3.5 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#B026FF] focus:outline-none"
             />
           </div>
 
@@ -205,9 +205,9 @@ export default function CreateNewProjectPage() {
             <span className="block text-xs font-semibold text-[#FAFAFA]">
               {isKm ? "រូបភាពគម្រប (ស្រេចចិត្ត)" : "Artwork (Optional)"}
             </span>
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#2B2B36] bg-[#111116] px-4 py-3 cursor-pointer hover:border-[#EC168C]/60 transition">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#252D5C] bg-[#0B0F21] px-4 py-3 cursor-pointer hover:border-[#B026FF]/60 transition">
               <span className="flex items-center gap-2.5 min-w-0">
-                <ImageIcon className="h-4 w-4 text-[#F472B6] shrink-0" />
+                <ImageIcon className="h-4 w-4 text-[#D896FF] shrink-0" />
                 <span className="text-xs text-[#A1A1AA] truncate">
                   {uploadingCover
                     ? isKm ? "កំពុងផ្ទុកឡើង..." : "Uploading artwork..."
@@ -216,7 +216,7 @@ export default function CreateNewProjectPage() {
                     : isKm ? "ជ្រើសរើសរូបភាព PNG/JPG សម្រាប់គម្រោង" : "Upload PNG/JPG artwork for this project"}
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[#2B2B36] bg-[#20202A] px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] shrink-0">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#252D5C] bg-[#192044] px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] shrink-0">
                 <Upload className="h-3 w-3" />
                 <span>{isKm ? "ផ្ទុកឡើង" : "Upload"}</span>
               </span>
@@ -224,12 +224,12 @@ export default function CreateNewProjectPage() {
             </label>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-[#2B2B36]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-[#252D5C]">
             <button
               type="button"
               disabled={submitting || uploadingCover}
               onClick={() => handleCreate(false)}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#2B2B36] bg-[#20202A] px-4 text-xs font-semibold text-[#FAFAFA] hover:bg-[#2B2B36] transition disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#252D5C] bg-[#192044] px-4 text-xs font-semibold text-[#FAFAFA] hover:bg-[#252D5C] transition disabled:opacity-50"
             >
               <FolderPlus className="h-4 w-4" />
               <span>{isKm ? "រក្សាទុកជាគម្រោងព្រាង" : "Save as Draft Project"}</span>
@@ -238,7 +238,7 @@ export default function CreateNewProjectPage() {
               type="button"
               disabled={submitting || uploadingCover}
               onClick={() => handleCreate(true)}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#EC168C] hover:bg-[#D90B78] px-5 text-xs font-semibold text-white shadow-sm shadow-[#EC168C]/25 transition disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#B026FF] hover:bg-[#8A12D6] px-5 text-xs font-semibold text-white shadow-sm shadow-[#B026FF]/25 transition disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" />
               <span>{isKm ? "បង្កើត និងបើកឧបករណ៍" : "Create & Open Production Tool"}</span>

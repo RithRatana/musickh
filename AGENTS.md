@@ -7,7 +7,7 @@ This document defines mandatory repository-wide rules for **Antigravity**, **Cod
 2. **Follow the documented target folder structure**: Place frontend code under `apps/web/`, Java business microservices under `services/java/`, Python AI inference services under `services/python/`, shared packages under `packages/`, contracts under `contracts/`, infrastructure under `infrastructure/`, and documentation under `docs/`.
 3. **Respect the three-layer technology stack**:
    - **Frontend**: Next.js 16 + React 19 + TypeScript (`apps/web/`).
-   - **Main Business Backend**: Java 21+ + Spring Boot + Spring Data JPA/Hibernate + Flyway (`services/java/`).
+   - **Main Business Backend**: Java 25+ + Spring Boot + Spring Data JPA/Hibernate + Flyway (`services/java/`).
    - **AI Inference Backend**: Python 3.11+ + FastAPI (`services/python/`).
 4. **Isolate AI & GPU workloads**: Keep AI model inference, audio DSP, and GPU workloads strictly separated from the Next.js frontend and Java business APIs. Never load all AI models into memory simultaneously; enforce lazy model loading, worker concurrency limits, and GPU/CPU health telemetry.
 

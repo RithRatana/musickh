@@ -30,9 +30,15 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     env_file:
-      - ../../.env
+      - ../../.env.production
     environment:
       REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: ""
+      RUN_DATABASE_MIGRATIONS: "false"
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
     depends_on:
       redis:
         condition: service_healthy
@@ -48,9 +54,14 @@ services:
       dockerfile: apps/workers/Dockerfile
     restart: unless-stopped
     env_file:
-      - ../../.env
+      - ../../.env.production
     environment:
       REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: ""
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
     depends_on:
       redis:
         condition: service_healthy

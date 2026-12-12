@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
+import { buildPublicMetadata } from "@/lib/public-metadata";
 import { AudioToolLandingView } from "@/components/public/AudioToolLandingView";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Vocal Separation | បំបែកសំឡេងច្រៀង",
   description:
     "Isolate clean vocals and backing instrumentals from any track using Demucs AI inside MusicKH AI Studio.",
-  alternates: {
-    canonical: "/vocal-separation",
-  },
-};
+  path: "/vocal-separation",
+});
 
 export default function VocalSeparationPage() {
   return <AudioToolLandingView slug="vocal-separation" />;

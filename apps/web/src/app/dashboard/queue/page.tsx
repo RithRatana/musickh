@@ -73,7 +73,7 @@ export default function QueueAndJobsPage() {
         <button
           type="button"
           onClick={loadJobs}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 text-xs font-semibold hover:border-[#EC168C]/40"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 text-xs font-semibold hover:border-[#B026FF]/40"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span>{isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}</span>
@@ -86,7 +86,7 @@ export default function QueueAndJobsPage() {
           onClick={() => setFilter("active")}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
             filter === "active"
-              ? "bg-[#EC168C] text-white border-[#EC168C]"
+              ? "bg-[#B026FF] text-white border-[#B026FF]"
               : "bg-[var(--bg-panel)] text-[var(--text-muted)] border-[var(--border-subtle)]"
           }`}
         >
@@ -97,7 +97,7 @@ export default function QueueAndJobsPage() {
           onClick={() => setFilter("all")}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
             filter === "all"
-              ? "bg-[#EC168C] text-white border-[#EC168C]"
+              ? "bg-[#B026FF] text-white border-[#B026FF]"
               : "bg-[var(--bg-panel)] text-[var(--text-muted)] border-[var(--border-subtle)]"
           }`}
         >
@@ -139,7 +139,7 @@ export default function QueueAndJobsPage() {
                     <button
                       type="button"
                       onClick={() => cancelJob(j)}
-                      className="inline-flex h-7 items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-500/20"
+                      className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/20"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       <span>{isKm ? "បោះបង់" : "Cancel"}</span>
@@ -150,13 +150,13 @@ export default function QueueAndJobsPage() {
               {(j.status === "queued" || j.status === "processing") && (
                 <div className="h-1.5 w-full rounded-full bg-slate-700/40 overflow-hidden">
                   <div
-                    className="h-full bg-[#EC168C] transition-all duration-300"
+                    className="h-full bg-[#B026FF] transition-all duration-300"
                     style={{ width: `${Math.max(6, j.progress)}%` }}
                   />
                 </div>
               )}
               {j.error_message && (
-                <div className="text-xs text-rose-600">{j.error_message}</div>
+                <div className="text-xs text-[#FF2BD6]">{j.error_message}</div>
               )}
             </div>
           ))}

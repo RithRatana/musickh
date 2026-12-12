@@ -5,11 +5,25 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
+_db_url = settings.effective_database_url
+_connect_args = (
+    {
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 5,
+    }
+    if _db_url.startswith("postgresql")
+    else {}
+)
+
 engine = create_engine(
-    settings.effective_database_url,
+    _db_url,
     pool_pre_ping=True,
+    pool_recycle=240,
     pool_size=10,
     max_overflow=20,
+    connect_args=_connect_args,
     future=True,
 )
 

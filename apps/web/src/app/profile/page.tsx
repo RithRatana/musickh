@@ -102,7 +102,7 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <div className="relative shrink-0">
-                <div className="h-16 w-16 overflow-hidden rounded-full bg-gradient-to-br from-[#EC168C] to-[#9333EA] text-lg font-bold text-white ring-2 ring-[#EC168C]/30 flex items-center justify-center shadow-sm">
+                <div className="h-16 w-16 overflow-hidden rounded-full bg-gradient-to-br from-[#B026FF] to-[#8A12D6] text-lg font-bold text-white ring-2 ring-[#B026FF]/30 flex items-center justify-center shadow-sm">
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={t("profile.photo")} className="h-full w-full object-cover" />
                   ) : (
@@ -111,7 +111,7 @@ export default function ProfilePage() {
                 </div>
                 <label
                   title={t("profile.changePhoto")}
-                  className="absolute -bottom-0.5 -right-0.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#171717] shadow-sm hover:border-[#EC168C] hover:text-[#EC168C] transition"
+                  className="absolute -bottom-0.5 -right-0.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#171717] shadow-sm hover:border-[#B026FF] hover:text-[#B026FF] transition"
                 >
                   <Camera className="h-3 w-3" />
                   <input
@@ -128,7 +128,7 @@ export default function ProfilePage() {
                 </label>
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EC168C]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
                   {isKm ? "គណនីស្ទូឌីយោ" : "Studio Account"}
                 </p>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#171717] truncate">
@@ -142,8 +142,8 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
-              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 text-xs font-semibold text-[#171717] hover:border-[#EC168C]/40 transition">
-                <Camera className="h-3.5 w-3.5 text-[#EC168C]" />
+              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/40 transition">
+                <Camera className="h-3.5 w-3.5 text-[#B026FF]" />
                 <span>{uploadingPhoto ? t("profile.uploadingPhoto") : t("profile.changePhoto")}</span>
                 <input
                   type="file"
@@ -170,7 +170,7 @@ export default function ProfilePage() {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
               <div className="flex items-center gap-2.5">
-                <span className="h-8 w-8 rounded-lg bg-[#FFF5FA] border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+                <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
                   <User className="h-4 w-4" />
                 </span>
                 <div>
@@ -240,29 +240,29 @@ export default function ProfilePage() {
             <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <span className="h-7 w-7 rounded-lg bg-[#FFF5FA] border border-[#EC168C]/20 text-[#EC168C] inline-flex items-center justify-center">
+                  <span className="h-7 w-7 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
                     <Coins className="h-3.5 w-3.5" />
                   </span>
                   <span>{t("profile.creditLedger")}</span>
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-md bg-[#FFF5FA] border border-[#EC168C]/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#EC168C]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/12 border border-[#B026FF]/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#B026FF]">
                   <Sparkles className="h-3 w-3" />
                   {isKm ? "សកម្ម" : "Active"}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-[#EC168C]/25 bg-[#FFF5FA] p-4">
+              <div className="rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/12 p-4">
                 <div className="text-[11px] font-medium text-[#737373]">{t("profile.availableBalance")}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-extrabold tracking-tight text-[#EC168C] tabular-nums">
+                  <span className="text-3xl font-extrabold tracking-tight text-[#B026FF] tabular-nums">
                     {(credits?.balance ?? 0).toLocaleString()}
                   </span>
-                  <span className="text-xs font-semibold text-[#EC168C]/80">{t("common.credits")}</span>
+                  <span className="text-xs font-semibold text-[#B026FF]/80">{t("common.credits")}</span>
                 </div>
-                <div className="mt-3 pt-3 border-t border-[#EC168C]/15 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="mt-3 pt-3 border-t border-[#B026FF]/15 grid grid-cols-2 gap-2 text-[11px]">
                   <div>
                     <span className="text-[#737373]">{isKm ? "ទទួលបានសរុប" : "Total earned"}</span>
-                    <div className="font-bold text-emerald-500 tabular-nums mt-0.5">
+                    <div className="font-bold text-[#D896FF] tabular-nums mt-0.5">
                       +{Number(totalEarned).toLocaleString()}
                     </div>
                   </div>
@@ -292,8 +292,8 @@ export default function ProfilePage() {
                           <span
                             className={`h-7 w-7 rounded-lg inline-flex items-center justify-center shrink-0 ${
                               isPositive
-                                ? "bg-emerald-500/10 text-emerald-500"
-                                : "bg-rose-500/10 text-rose-500"
+                                ? "bg-[#B026FF]/10 text-[#D896FF]"
+                                : "bg-[#FF2BD6]/10 text-[#FF8CE8]"
                             }`}
                           >
                             {isPositive ? (
@@ -318,8 +318,8 @@ export default function ProfilePage() {
                         <span
                           className={`font-bold tabular-nums shrink-0 rounded-md px-2 py-0.5 text-[11px] ${
                             isPositive
-                              ? "bg-emerald-500/10 text-emerald-500"
-                              : "bg-rose-500/10 text-rose-500"
+                              ? "bg-[#B026FF]/10 text-[#D896FF]"
+                              : "bg-[#FF2BD6]/10 text-[#FF8CE8]"
                           }`}
                         >
                           {isPositive ? `+${tx.amount}` : tx.amount}
@@ -335,7 +335,7 @@ export default function ProfilePage() {
             <section id="notifications" className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <span className="h-7 w-7 rounded-lg bg-[#00B8CC]/10 border border-[#00B8CC]/20 text-[#00B8CC] inline-flex items-center justify-center">
+                  <span className="h-7 w-7 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
                     <Bell className="h-3.5 w-3.5" />
                   </span>
                   <span>{t("profile.notifications")}</span>

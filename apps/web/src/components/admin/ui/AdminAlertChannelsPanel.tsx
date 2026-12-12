@@ -109,10 +109,10 @@ export function AdminAlertChannelsPanel() {
   };
 
   return (
-    <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#23232D] pb-3">
+    <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252D5C] pb-3">
         <div className="flex items-center gap-2">
-          <BellRing className="h-4 w-4 text-[#EC168C]" />
+          <BellRing className="h-4 w-4 text-[#B026FF]" />
           <div>
             <h3 className="text-xs font-bold text-white">
               {isKm ? "ការជូនដំណឹងផ្ទាល់ (Telegram Bot & Webhook)" : "Real-Time Incident Alert Channels (Telegram & Webhook)"}
@@ -129,9 +129,9 @@ export function AdminAlertChannelsPanel() {
             type="button"
             onClick={() => void handleTest()}
             disabled={testing}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-3 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#00B8CC]/50 hover:text-white disabled:opacity-50 transition"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#B026FF]/50 hover:text-white disabled:opacity-50 transition"
           >
-            <Send className="h-3 w-3 text-[#00B8CC]" />
+            <Send className="h-3 w-3 text-[#B026FF]" />
             {testing ? (isKm ? "កំពុងផ្ញើ..." : "Testing...") : isKm ? "សាកល្បងផ្ញើ" : "Send Test"}
           </button>
           <button
@@ -148,10 +148,10 @@ export function AdminAlertChannelsPanel() {
 
       <div className="grid gap-3 md:grid-cols-2">
         {/* Telegram Bot */}
-        <div className="rounded-xl border border-[#23232D] bg-[#14141C] p-3.5 space-y-3">
+        <div className="rounded-xl border border-[#252D5C] bg-[#14141C] p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Send className="h-3.5 w-3.5 text-[#00B8CC]" />
+              <Send className="h-3.5 w-3.5 text-[#B026FF]" />
               Telegram Bot
             </span>
             <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer">
@@ -159,7 +159,7 @@ export function AdminAlertChannelsPanel() {
                 type="checkbox"
                 checked={telegramEnabled}
                 onChange={(e) => setTelegramEnabled(e.target.checked)}
-                className="accent-[#EC168C]"
+                className="accent-[#B026FF]"
               />
               {telegramEnabled ? (isKm ? "បើក" : "Enabled") : isKm ? "បិទ" : "Disabled"}
             </label>
@@ -189,7 +189,7 @@ export function AdminAlertChannelsPanel() {
           </div>
 
           <div className="text-[10px] text-[#71717A] flex items-center gap-1.5">
-            <CheckCircle2 className={`h-3 w-3 ${data?.telegram.configured ? "text-emerald-400" : "text-zinc-600"}`} />
+            <CheckCircle2 className={`h-3 w-3 ${data?.telegram.configured ? "text-[#D896FF]" : "text-zinc-600"}`} />
             {data?.telegram.configured
               ? isKm ? "បានកំណត់រួចរាល់" : "Configured"
               : isKm ? "មិនទាន់កំណត់ (Not Configured)" : "Not Configured"}
@@ -197,10 +197,10 @@ export function AdminAlertChannelsPanel() {
         </div>
 
         {/* Generic HTTPS Webhook (Slack / Discord) */}
-        <div className="rounded-xl border border-[#23232D] bg-[#14141C] p-3.5 space-y-3">
+        <div className="rounded-xl border border-[#252D5C] bg-[#14141C] p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Webhook className="h-3.5 w-3.5 text-violet-400" />
+              <Webhook className="h-3.5 w-3.5 text-[#D896FF]" />
               Slack / Discord Webhook
             </span>
             <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer">
@@ -208,7 +208,7 @@ export function AdminAlertChannelsPanel() {
                 type="checkbox"
                 checked={webhookEnabled}
                 onChange={(e) => setWebhookEnabled(e.target.checked)}
-                className="accent-[#EC168C]"
+                className="accent-[#B026FF]"
               />
               {webhookEnabled ? (isKm ? "បើក" : "Enabled") : isKm ? "បិទ" : "Disabled"}
             </label>
@@ -232,7 +232,7 @@ export function AdminAlertChannelsPanel() {
                 type="checkbox"
                 checked={notifyFailedJobs}
                 onChange={(e) => setNotifyFailedJobs(e.target.checked)}
-                className="accent-[#EC168C]"
+                className="accent-[#B026FF]"
               />
               {isKm ? "ព្រមានការងារ AI បរាជ័យ" : "Failed AI jobs"}
             </label>
@@ -241,14 +241,14 @@ export function AdminAlertChannelsPanel() {
                 type="checkbox"
                 checked={notifySecurity}
                 onChange={(e) => setNotifySecurity(e.target.checked)}
-                className="accent-[#EC168C]"
+                className="accent-[#B026FF]"
               />
               {isKm ? "ព្រមានសុវត្ថិភាព" : "Security alerts"}
             </label>
           </div>
 
           <div className="text-[10px] text-[#71717A] flex items-center gap-1.5">
-            <CheckCircle2 className={`h-3 w-3 ${data?.webhook.configured ? "text-emerald-400" : "text-zinc-600"}`} />
+            <CheckCircle2 className={`h-3 w-3 ${data?.webhook.configured ? "text-[#D896FF]" : "text-zinc-600"}`} />
             {data?.webhook.configured
               ? isKm ? "បានកំណត់រួចរាល់" : "Configured"
               : isKm ? "មិនទាន់កំណត់ (Not Configured)" : "Not Configured"}

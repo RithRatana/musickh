@@ -62,19 +62,19 @@ interface PreviewResponse {
 }
 
 const STATUS_BADGE_CLASS: Record<StudioNavStatus, string> = {
-  ACTIVE: "bg-emerald-500/15 text-emerald-400 border-emerald-500/35",
-  COMING_SOON: "bg-pink-500/15 text-pink-300 border-pink-500/35",
-  BETA: "bg-cyan-500/15 text-cyan-300 border-cyan-500/35",
-  MAINTENANCE: "bg-amber-500/15 text-amber-300 border-amber-500/35",
+  ACTIVE: "bg-[#B026FF]/15 text-[#D896FF] border-[#B026FF]/35",
+  COMING_SOON: "bg-[#FF2BD6]/15 text-[#FF8CE8] border-[#FF2BD6]/35",
+  BETA: "bg-[#B026FF]/15 text-[#D896FF] border-[#B026FF]/35",
+  MAINTENANCE: "bg-[#FF2BD6]/15 text-[#FF8CE8] border-[#FF2BD6]/35",
   DISABLED: "bg-zinc-500/15 text-zinc-400 border-zinc-500/35",
 };
 
 const STATUS_DOT_CLASS: Record<string, string> = {
-  ALL: "bg-[#EC168C]",
-  ACTIVE: "bg-emerald-400",
-  COMING_SOON: "bg-pink-400",
-  BETA: "bg-cyan-400",
-  MAINTENANCE: "bg-amber-400",
+  ALL: "bg-[#B026FF]",
+  ACTIVE: "bg-[#B026FF]",
+  COMING_SOON: "bg-[#FF2BD6]",
+  BETA: "bg-[#B026FF]",
+  MAINTENANCE: "bg-[#FF2BD6]",
   DISABLED: "bg-zinc-500",
 };
 
@@ -482,12 +482,12 @@ export function AdminStudioNavigationManager() {
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-lg font-bold text-zinc-100">Studio Navigation Management</h1>
-            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#B026FF]/35 bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-semibold text-[#D896FF]">
               <CheckCircle2 className="h-3 w-3" />
               Live v{state?.published_version ?? "—"}
             </span>
             {state?.has_unpublished_changes && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 px-2 py-0.5 text-[10px] font-semibold text-[#FF8CE8]">
                 <Clock className="h-3 w-3" />
                 Draft
               </span>
@@ -518,7 +518,7 @@ export function AdminStudioNavigationManager() {
           <button
             type="button"
             onClick={() => openCreateModal("")}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-pink-500/40 bg-pink-500/15 hover:bg-pink-500/25 px-2.5 text-[11px] font-semibold text-pink-200 whitespace-nowrap transition"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/15 hover:bg-[#FF2BD6]/25 px-2.5 text-[11px] font-semibold text-[#FF8CE8] whitespace-nowrap transition"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Item
@@ -526,7 +526,7 @@ export function AdminStudioNavigationManager() {
           <button
             type="button"
             onClick={() => setPublishModalOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#EC168C] hover:bg-[#D90B78] px-3 text-[11px] font-semibold text-white whitespace-nowrap shadow-sm transition"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#B026FF] hover:bg-[#8A12D6] px-3 text-[11px] font-semibold text-white whitespace-nowrap shadow-sm transition"
           >
             <Send className="h-3.5 w-3.5" />
             Publish
@@ -539,7 +539,7 @@ export function AdminStudioNavigationManager() {
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-              <History className="h-4 w-4 text-pink-400" />
+              <History className="h-4 w-4 text-[#FF8CE8]" />
               Published Version History (Super Admin Rollback)
             </h2>
             <button
@@ -557,7 +557,7 @@ export function AdminStudioNavigationManager() {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-zinc-100">v{ver.version}</span>
                     {ver.is_published && (
-                      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
+                      <span className="rounded-md bg-[#B026FF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#D896FF]">
                         LIVE
                       </span>
                     )}
@@ -569,7 +569,7 @@ export function AdminStudioNavigationManager() {
                   <button
                     type="button"
                     onClick={() => handleRollback(ver.version)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 transition"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 hover:bg-[#FF2BD6]/20 px-2.5 py-1.5 text-[11px] font-semibold text-[#FF8CE8] transition"
                   >
                     <RotateCcw className="h-3 w-3" />
                     Rollback
@@ -593,7 +593,7 @@ export function AdminStudioNavigationManager() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search menu key, label, or route..."
-                className="w-full h-8 rounded-lg border border-zinc-700 bg-zinc-950 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-[#EC168C]"
+                className="w-full h-8 rounded-lg border border-zinc-700 bg-zinc-950 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-[#B026FF]"
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -678,7 +678,7 @@ export function AdminStudioNavigationManager() {
                         <td className="px-2.5 py-2 max-w-[240px]">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="h-7 w-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0">
-                              <Icon className="h-3.5 w-3.5 text-pink-400" />
+                              <Icon className="h-3.5 w-3.5 text-[#FF8CE8]" />
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="font-semibold text-zinc-100 truncate">
@@ -721,7 +721,7 @@ export function AdminStudioNavigationManager() {
                               className="p-1.5 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-300 hover:text-white"
                             >
                               {item.is_visible ? (
-                                <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                                <Eye className="h-3.5 w-3.5 text-[#D896FF]" />
                               ) : (
                                 <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
                               )}
@@ -738,7 +738,7 @@ export function AdminStudioNavigationManager() {
                               type="button"
                               onClick={() => handleArchiveToggle(item)}
                               title={item.is_archived ? "Restore item" : "Archive item"}
-                              className="p-1.5 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-400 hover:text-rose-400"
+                              className="p-1.5 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-400 hover:text-[#FF8CE8]"
                             >
                               <Archive className="h-3.5 w-3.5" />
                             </button>
@@ -755,7 +755,7 @@ export function AdminStudioNavigationManager() {
 
         {/* Right: Authentic Studio Sidebar Live Draft Preview */}
         {previewOpen && (
-          <div className="admin-panel rounded-xl bg-[#0C0C10] p-4 flex flex-col gap-3">
+          <div className="admin-panel rounded-xl bg-[#0D1126] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-200">
@@ -768,7 +768,7 @@ export function AdminStudioNavigationManager() {
                   type="button"
                   onClick={() => setPreviewLocale("en")}
                   className={`px-2 py-1 rounded-md text-[10px] font-bold ${
-                    previewLocale === "en" ? "bg-[#EC168C] text-white" : "bg-zinc-900 text-zinc-400"
+                    previewLocale === "en" ? "bg-[#B026FF] text-white" : "bg-zinc-900 text-zinc-400"
                   }`}
                 >
                   EN
@@ -777,7 +777,7 @@ export function AdminStudioNavigationManager() {
                   type="button"
                   onClick={() => setPreviewLocale("km")}
                   className={`px-2 py-1 rounded-md text-[10px] font-bold ${
-                    previewLocale === "km" ? "bg-[#EC168C] text-white" : "bg-zinc-900 text-zinc-400"
+                    previewLocale === "km" ? "bg-[#B026FF] text-white" : "bg-zinc-900 text-zinc-400"
                   }`}
                 >
                   KH
@@ -805,7 +805,7 @@ export function AdminStudioNavigationManager() {
               />
             </div>
 
-            <div className="rounded-xl border border-[#2B2B36] bg-[#09090B] p-3 space-y-1">
+            <div className="rounded-xl border border-[#252D5C] bg-[#080B1A] p-3 space-y-1">
               {(previewData?.items || []).map((root) => {
                 const RootIcon = resolveStudioNavIcon(root.icon);
                 const children = root.children || [];
@@ -814,12 +814,12 @@ export function AdminStudioNavigationManager() {
                     <div
                       className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-xs ${
                         root.clickable === false
-                          ? "text-[#52525B]"
-                          : "text-[#D4D4D8] bg-[#18181F]/50"
+                          ? "text-[#564F7A]"
+                          : "text-[#D4D4D8] bg-[#121733]/50"
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
-                        <RootIcon className="h-3.5 w-3.5 shrink-0 text-[#F472B6]" />
+                        <RootIcon className="h-3.5 w-3.5 shrink-0 text-[#D896FF]" />
                         <span className="truncate font-medium">
                           {getLocalizedNavLabel(root, previewLocale)}
                         </span>
@@ -827,7 +827,7 @@ export function AdminStudioNavigationManager() {
                       {children.length > 0 ? (
                         <ChevronDown className="h-3 w-3 text-[#71717A]" />
                       ) : root.status !== "ACTIVE" ? (
-                        <span className="rounded-md border border-[#2B2B36] bg-[#18181F] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#A1A1AA]">
+                        <span className="rounded-md border border-[#252D5C] bg-[#121733] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#A1A1AA]">
                           {getLocalizedStatusLabel(root.status, previewLocale, root)}
                         </span>
                       ) : null}
@@ -840,7 +840,7 @@ export function AdminStudioNavigationManager() {
                             <div
                               key={`prev-c-${child.id}`}
                               className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-[11px] ${
-                                child.clickable === false ? "text-[#52525B]" : "text-[#A1A1AA]"
+                                child.clickable === false ? "text-[#564F7A]" : "text-[#A1A1AA]"
                               }`}
                             >
                               <span className="flex items-center gap-2 min-w-0">
@@ -850,7 +850,7 @@ export function AdminStudioNavigationManager() {
                                 </span>
                               </span>
                               {child.status !== "ACTIVE" && (
-                                <span className="rounded-md border border-[#2B2B36] bg-[#18181F] px-1.5 py-0.5 text-[9px] uppercase">
+                                <span className="rounded-md border border-[#252D5C] bg-[#121733] px-1.5 py-0.5 text-[9px] uppercase">
                                   {getLocalizedStatusLabel(child.status, previewLocale, child)}
                                 </span>
                               )}
@@ -1006,7 +1006,7 @@ export function AdminStudioNavigationManager() {
                       title={iconName}
                       className={`h-8 rounded-lg flex items-center justify-center border transition ${
                         form.icon === iconName
-                          ? "border-[#EC168C] bg-[#EC168C]/20 text-pink-300"
+                          ? "border-[#B026FF] bg-[#B026FF]/20 text-[#FF8CE8]"
                           : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
                       }`}
                     >
@@ -1047,7 +1047,7 @@ export function AdminStudioNavigationManager() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#EC168C] hover:bg-[#D90B78] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#B026FF] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save to Draft"}
@@ -1061,7 +1061,7 @@ export function AdminStudioNavigationManager() {
       {publishModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 space-y-4">
-            <div className="flex items-center gap-2 text-amber-300">
+            <div className="flex items-center gap-2 text-[#FF8CE8]">
               <ShieldAlert className="h-5 w-5" />
               <h2 className="text-base font-bold text-zinc-100">Publish Navigation to Live Studio</h2>
             </div>
@@ -1090,7 +1090,7 @@ export function AdminStudioNavigationManager() {
                 type="button"
                 disabled={publishing}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#EC168C] hover:bg-[#D90B78] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#B026FF] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 {publishing ? "Publishing..." : "Confirm & Publish"}

@@ -7,9 +7,9 @@ import React from "react";
  */
 export default function AdminLoading() {
   return (
-    <div data-admin-theme="dark" className="min-h-screen bg-[#09090B] text-zinc-100 flex">
-      <aside className="hidden lg:flex w-72 flex-col border-r border-[#27272A] bg-[#09090B] p-3 gap-3 shrink-0">
-        <div className="flex items-center justify-between pb-3 border-b border-[#27272A]">
+    <div data-admin-theme="dark" className="min-h-screen bg-[#080B1A] text-[#F5F3FF] flex">
+      <aside className="hidden lg:flex w-72 flex-col border-r border-[#252D5C] bg-[#0D1126] p-3 gap-3 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-[#252D5C]">
           <div className="h-7 w-32 rounded-lg skeleton-shimmer" />
           <div className="h-9 w-9 rounded-lg skeleton-shimmer" />
         </div>
@@ -22,7 +22,7 @@ export default function AdminLoading() {
         </div>
       </aside>
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-14 border-b border-[#27272A] bg-[#09090B] px-6 flex items-center justify-between">
+        <div className="h-14 border-b border-[#252D5C] bg-[#0D1126] px-6 flex items-center justify-between">
           <div className="h-4 w-48 rounded skeleton-shimmer" />
           <div className="flex items-center gap-2">
             <div className="h-8 w-36 rounded-lg skeleton-shimmer" />
@@ -41,7 +41,7 @@ export default function AdminLoading() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="rounded-xl border border-[#27272A] bg-[#111115] p-5 space-y-3">
+              <div key={i} className="rounded-xl border border-[#252D5C] bg-[#0B0F21] p-5 space-y-3">
                 <div className="h-4 w-24 rounded skeleton-shimmer" />
                 <div className="h-8 w-16 rounded skeleton-shimmer" />
                 <div className="h-3 w-20 rounded skeleton-shimmer" />
@@ -49,12 +49,12 @@ export default function AdminLoading() {
             ))}
           </div>
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="h-64 rounded-xl border border-[#27272A] bg-[#111115] p-6 space-y-3">
+            <div className="h-64 rounded-xl border border-[#252D5C] bg-[#0B0F21] p-6 space-y-3">
               <div className="h-5 w-40 rounded skeleton-shimmer" />
               <div className="h-10 w-full rounded-lg skeleton-shimmer" />
               <div className="h-10 w-full rounded-lg skeleton-shimmer" />
             </div>
-            <div className="h-64 rounded-xl border border-[#27272A] bg-[#111115] p-6 space-y-3">
+            <div className="h-64 rounded-xl border border-[#252D5C] bg-[#0B0F21] p-6 space-y-3">
               <div className="h-5 w-44 rounded skeleton-shimmer" />
               <div className="h-10 w-full rounded-lg skeleton-shimmer" />
               <div className="h-10 w-full rounded-lg skeleton-shimmer" />

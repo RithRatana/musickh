@@ -86,16 +86,16 @@ function SvgStatusBadge({
         : "#4C0519";
   const stroke =
     state === "live"
-      ? "#34D399"
+      ? "#D896FF"
       : state === "warn"
-        ? "#FBBF24"
-        : "#FB7185";
+        ? "#FF8CE8"
+        : "#FF8CE8";
   const text =
     state === "live"
       ? "#6EE7B7"
       : state === "warn"
-        ? "#FDE68A"
-        : "#FDA4AF";
+        ? "#FF8CE8"
+        : "#FF8CE8";
   const width = Math.max(46, label.length * 6.5 + 18);
   return (
     <g transform={`translate(${x - width}, ${y})`}>
@@ -136,10 +136,10 @@ interface DiagnosticIssue {
 function StatusDot({ state }: { state: "online" | "warn" | "offline" }) {
   const color =
     state === "online"
-      ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]"
+      ? "bg-[#B026FF] shadow-[0_0_8px_rgba(52,211,153,0.7)]"
       : state === "warn"
-        ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]"
-        : "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.7)]";
+        ? "bg-[#FF2BD6] shadow-[0_0_8px_rgba(251,191,36,0.6)]"
+        : "bg-[#FF2BD6] shadow-[0_0_8px_rgba(251,113,133,0.7)]";
   return <span className={`inline-block h-2 w-2 rounded-full shrink-0 ${color}`} />;
 }
 
@@ -680,7 +680,7 @@ export function AdminSystemOverviewView() {
         {/* Header */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#EC168C]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B026FF]">
               {isKm ? "ការត្រួតពិនិត្យប្រព័ន្ធផ្ទាល់ • LIVE DIAGNOSTICS" : "LIVE SYSTEM DIAGNOSTICS • REAL TELEMETRY"}
             </p>
             <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#F4F4F5]">
@@ -698,19 +698,19 @@ export function AdminSystemOverviewView() {
               onClick={() => setAutoRefresh((v) => !v)}
               className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition ${
                 autoRefresh
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                  : "border-[#2B2B36] bg-[#18181F] text-[#A1A1AA]"
+                  ? "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#D896FF]"
+                  : "border-[#252D5C] bg-[#121733] text-[#A1A1AA]"
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${autoRefresh ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${autoRefresh ? "bg-[#B026FF] animate-pulse" : "bg-zinc-500"}`} />
               {autoRefresh ? (isKm ? "Auto 15វិ" : "Auto 15s") : isKm ? "ផ្អាក Auto" : "Auto Off"}
             </button>
             <button
               type="button"
               onClick={() => setShowRawJson((v) => !v)}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#00B8CC]/50 transition"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#B026FF]/50 transition"
             >
-              <Code2 className="h-3.5 w-3.5 text-[#00B8CC]" />
+              <Code2 className="h-3.5 w-3.5 text-[#B026FF]" />
               {showRawJson ? (isKm ? "លាក់ JSON" : "Hide JSON") : "JSON"}
             </button>
             <button
@@ -720,9 +720,9 @@ export function AdminSystemOverviewView() {
                 void load(false);
               }}
               disabled={loading}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#2B2B36] bg-[#18181F] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#EC168C]/50 disabled:opacity-50 transition"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#B026FF]/50 disabled:opacity-50 transition"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#EC168C] ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#B026FF] ${loading ? "animate-spin" : ""}`} />
               {isKm ? "ពិនិត្យឥឡូវ" : "Check Now"}
             </button>
           </div>
@@ -732,18 +732,18 @@ export function AdminSystemOverviewView() {
         <section
           className={`rounded-xl border px-3.5 py-2.5 ${
             hasCritical
-              ? "border-rose-500/40 bg-rose-500/10"
+              ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/10"
               : diagnostics.length > 0
-                ? "border-amber-500/35 bg-amber-500/[0.07]"
-                : "border-emerald-500/30 bg-emerald-500/[0.07]"
+                ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/[0.07]"
+                : "border-[#B026FF]/35 bg-[#B026FF]/[0.07]"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold">
               {hasCritical ? (
                 <>
-                  <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
-                  <span className="text-rose-300">
+                  <XCircle className="h-3.5 w-3.5 text-[#FF8CE8] shrink-0" />
+                  <span className="text-[#FF8CE8]">
                     {isKm
                       ? `រកឃើញបញ្ហាធ្ងន់ធ្ងរ (${diagnostics.filter((d) => d.severity === "critical").length})`
                       : `Critical Outage (${diagnostics.filter((d) => d.severity === "critical").length})`}
@@ -751,8 +751,8 @@ export function AdminSystemOverviewView() {
                 </>
               ) : diagnostics.length > 0 ? (
                 <>
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                  <span className="text-amber-300">
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#FF8CE8] shrink-0" />
+                  <span className="text-[#FF8CE8]">
                     {isKm
                       ? `ប្រព័ន្ធស្នូលដំណើរការល្អ · មានចំណុចព្រមាន (${diagnostics.length})`
                       : `Core Systems Healthy · ${diagnostics.length} Notice(s)`}
@@ -760,8 +760,8 @@ export function AdminSystemOverviewView() {
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span className="text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#D896FF] shrink-0" />
+                  <span className="text-[#D896FF]">
                     {isKm ? "គ្រប់ផ្នែកទាំងអស់ដំណើរការធម្មតា 100%" : "All Systems Operational 100%"}
                   </span>
                 </>
@@ -769,7 +769,7 @@ export function AdminSystemOverviewView() {
             </div>
             <div className="text-[10px] text-[#A1A1AA] tabular-nums">
               {data?.apiLatencyMs !== null && data?.apiLatencyMs !== undefined && (
-                <span className="mr-3 font-mono text-emerald-400">API: {data.apiLatencyMs} ms</span>
+                <span className="mr-3 font-mono text-[#D896FF]">API: {data.apiLatencyMs} ms</span>
               )}
               {data?.checkedAt && (
                 <span>
@@ -794,7 +794,7 @@ export function AdminSystemOverviewView() {
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <StatusDot state={issue.severity === "critical" ? "offline" : "warn"} />
-                      <span className={`font-semibold shrink-0 ${issue.severity === "critical" ? "text-rose-300" : "text-amber-300"}`}>
+                      <span className={`font-semibold shrink-0 ${issue.severity === "critical" ? "text-[#FF8CE8]" : "text-[#FF8CE8]"}`}>
                         {issue.component}
                       </span>
                       <span className="text-[#71717A]">—</span>
@@ -813,7 +813,7 @@ export function AdminSystemOverviewView() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
               <span>Backend API</span>
-              <Layers className="h-4 w-4 text-[#EC168C]" />
+              <Layers className="h-4 w-4 text-[#B026FF]" />
             </div>
             <div className="mt-2 flex items-center gap-2 text-lg font-extrabold text-white">
               <StatusDot state={apiOnline ? "online" : "offline"} />
@@ -828,7 +828,7 @@ export function AdminSystemOverviewView() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
               <span>PostgreSQL</span>
-              <Database className="h-4 w-4 text-emerald-400" />
+              <Database className="h-4 w-4 text-[#D896FF]" />
             </div>
             <div className="mt-2 flex items-center gap-2 text-lg font-extrabold text-white">
               <StatusDot state={dbOnline ? "online" : "offline"} />
@@ -842,7 +842,7 @@ export function AdminSystemOverviewView() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
               <span>Queue &amp; GPU</span>
-              <Cpu className="h-4 w-4 text-[#00B8CC]" />
+              <Cpu className="h-4 w-4 text-[#B026FF]" />
             </div>
             <div className="mt-2 flex items-center gap-2 text-lg font-extrabold text-white">
               <StatusDot state={gpuOnline ? "online" : gpuMock ? "warn" : "offline"} />
@@ -851,14 +851,14 @@ export function AdminSystemOverviewView() {
               </span>
             </div>
             <div className="mt-1 text-[10px] text-[#A1A1AA]">
-              Redis: <span className={redisOnline ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>{redisOnline ? "Online" : "Offline"}</span>
+              Redis: <span className={redisOnline ? "text-[#D896FF] font-semibold" : "text-[#FF8CE8] font-semibold"}>{redisOnline ? "Online" : "Offline"}</span>
             </div>
           </div>
 
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
               <span>{isKm ? "ការផ្ទុក & CPU" : "Storage & Host"}</span>
-              <HardDrive className="h-4 w-4 text-amber-400" />
+              <HardDrive className="h-4 w-4 text-[#FF8CE8]" />
             </div>
             <div className="mt-2 text-lg font-extrabold text-white tabular-nums">
               {loading ? "—" : `${storageMb} MB`}
@@ -871,9 +871,9 @@ export function AdminSystemOverviewView() {
 
         {/* UNIFIED SLEEK TABBED LIVE SYSTEM & CLOUD DIAGRAM */}
         <section className="admin-panel rounded-xl p-3.5 sm:p-4 space-y-3 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2B2B36] pb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#252D5C] pb-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap rounded-lg border border-[#2B2B36] bg-[#14141A] p-0.5 gap-0.5">
+              <div className="inline-flex flex-wrap rounded-lg border border-[#252D5C] bg-[#121733] p-0.5 gap-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -882,7 +882,7 @@ export function AdminSystemOverviewView() {
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     diagramTab === "app"
-                      ? "bg-[#EC168C] text-white"
+                      ? "bg-[#B026FF] text-white"
                       : "text-[#A1A1AA] hover:text-white"
                   }`}
                 >
@@ -897,7 +897,7 @@ export function AdminSystemOverviewView() {
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     diagramTab === "cloud"
-                      ? "bg-[#00B8CC] text-[#09090B]"
+                      ? "bg-[#B026FF] text-white"
                       : "text-[#A1A1AA] hover:text-white"
                   }`}
                 >
@@ -909,7 +909,7 @@ export function AdminSystemOverviewView() {
                   onClick={() => setDiagramTab("latency")}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     diagramTab === "latency"
-                      ? "bg-violet-500 text-white"
+                      ? "bg-[#B026FF] text-white"
                       : "text-[#A1A1AA] hover:text-white"
                   }`}
                 >
@@ -921,7 +921,7 @@ export function AdminSystemOverviewView() {
                   onClick={() => setDiagramTab("incidents")}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     diagramTab === "incidents"
-                      ? "bg-amber-400 text-[#09090B]"
+                      ? "bg-[#FF2BD6] text-[#080B1A]"
                       : "text-[#A1A1AA] hover:text-white"
                   }`}
                 >
@@ -966,11 +966,11 @@ export function AdminSystemOverviewView() {
                     className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${
                       flowMode === key
                         ? key === "website"
-                          ? "bg-[#00B8CC] text-[#09090B]"
+                          ? "bg-[#B026FF] text-white"
                           : key === "admin"
-                            ? "bg-amber-400 text-[#09090B]"
-                            : "bg-[#EC168C] text-white"
-                        : "border border-[#2B2B36] bg-[#14141A] text-[#A1A1AA] hover:text-white"
+                            ? "bg-[#FF2BD6] text-[#080B1A]"
+                            : "bg-[#B026FF] text-white"
+                        : "border border-[#252D5C] bg-[#121733] text-[#A1A1AA] hover:text-white"
                     }`}
                   >
                     {label}
@@ -979,7 +979,7 @@ export function AdminSystemOverviewView() {
               {diagramTab === "cloud" && (
                 <Link
                   href="/admin/infrastructure/cloud-services"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#2B2B36] bg-[#14141A] px-2 py-1 text-[10px] font-semibold text-[#00B8CC] hover:border-[#00B8CC]/50 transition"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#252D5C] bg-[#121733] px-2 py-1 text-[10px] font-semibold text-[#B026FF] hover:border-[#B026FF]/50 transition"
                 >
                   {isKm ? "គ្រប់គ្រង Cloud" : "Manage Cloud"} <ArrowRight className="h-3 w-3" />
                 </Link>
@@ -987,16 +987,16 @@ export function AdminSystemOverviewView() {
               <button
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex items-center gap-1 rounded-md border border-[#2B2B36] bg-[#14141A] px-2 py-1 text-[10px] font-semibold text-white hover:border-[#EC168C]/50 transition"
+                className="inline-flex items-center gap-1 rounded-md border border-[#252D5C] bg-[#121733] px-2 py-1 text-[10px] font-semibold text-white hover:border-[#B026FF]/50 transition"
               >
-                {isPlaying ? <Pause className="h-3 w-3 text-[#EC168C]" /> : <Play className="h-3 w-3 text-emerald-400" />}
+                {isPlaying ? <Pause className="h-3 w-3 text-[#B026FF]" /> : <Play className="h-3 w-3 text-[#D896FF]" />}
                 {isPlaying ? (isKm ? "ផ្អាក" : "Pause") : isKm ? "លេង" : "Play"}
               </button>
             </div>
           </div>
 
           {(diagramTab === "app" || diagramTab === "cloud") && (
-          <div className="relative rounded-lg border border-[#23232D] bg-[#0B0B10] p-2 overflow-x-auto">
+          <div className="relative rounded-lg border border-[#252D5C] bg-[#0B0B10] p-2 overflow-x-auto">
             <style>{`
               @keyframes flowDash {
                 to { stroke-dashoffset: -32; }
@@ -1041,22 +1041,22 @@ export function AdminSystemOverviewView() {
                   <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
                 </filter>
                 <pattern id="techGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-                  <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E1E28" strokeWidth="0.7" />
+                  <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#121733" strokeWidth="0.7" />
                 </pattern>
               </defs>
 
               <rect x="0" y="0" width="980" height="440" rx="12" fill="url(#techGrid)" />
               <g transform="translate(10, 0)">
 
-              <text x="18" y="24" fill="#00B8CC" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 1 · FRONTEND (NEXT.JS 16)</text>
-              <text x="18" y="180" fill="#EC168C" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 2 · API &amp; CONTROL PLANE</text>
-              <text x="18" y="328" fill="#34D399" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 3 · DATA, QUEUE, STORAGE &amp; AI GPU</text>
+              <text x="18" y="24" fill="#B026FF" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 1 · FRONTEND (NEXT.JS 16)</text>
+              <text x="18" y="180" fill="#B026FF" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 2 · API &amp; CONTROL PLANE</text>
+              <text x="18" y="328" fill="#D896FF" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 3 · DATA, QUEUE, STORAGE &amp; AI GPU</text>
 
               {/* LAYER 1 -> LAYER 2 PATHS (Bound to REAL status!) */}
               <path
                 d="M 165 104 C 165 148, 370 142, 420 192"
                 fill="none"
-                stroke={!apiOnline ? "#FB7185" : "#00B8CC"}
+                stroke={!apiOnline ? "#FF8CE8" : "#B026FF"}
                 strokeOpacity={flowMode === "all" || flowMode === "website" ? 0.7 : 0.14}
                 strokeWidth={2.2}
                 className={canAnimateWebApi ? "flow-line-active" : "flow-line-static"}
@@ -1064,7 +1064,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 480 104 L 480 192"
                 fill="none"
-                stroke={!apiOnline ? "#FB7185" : studioMaintenance ? "#FBBF24" : "#EC168C"}
+                stroke={!apiOnline ? "#FF8CE8" : studioMaintenance ? "#FF8CE8" : "#B026FF"}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.78 : 0.14}
                 strokeWidth={2.4}
                 className={canAnimateStudioApi ? "flow-line-active" : "flow-line-static"}
@@ -1072,7 +1072,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 795 104 C 795 148, 590 142, 540 192"
                 fill="none"
-                stroke={!apiOnline ? "#FB7185" : "#F59E0B"}
+                stroke={!apiOnline ? "#FF8CE8" : "#FF2BD6"}
                 strokeOpacity={flowMode === "all" || flowMode === "admin" ? 0.7 : 0.14}
                 strokeWidth={2.2}
                 className={canAnimateAdminApi ? "flow-line-active" : "flow-line-static"}
@@ -1082,7 +1082,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 380 264 C 330 302, 130 296, 130 346"
                 fill="none"
-                stroke={dbOnline ? "#34D399" : "#FB7185"}
+                stroke={dbOnline ? "#D896FF" : "#FF8CE8"}
                 strokeOpacity={0.75}
                 strokeWidth={2.2}
                 className={canAnimateApiDb ? "flow-line-active" : "flow-line-static"}
@@ -1090,7 +1090,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 455 264 C 440 302, 365 304, 365 346"
                 fill="none"
-                stroke={redisOnline ? "#00B8CC" : "#FB7185"}
+                stroke={redisOnline ? "#B026FF" : "#FF8CE8"}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.75 : 0.16}
                 strokeWidth={2.2}
                 className={canAnimateApiRedis ? "flow-line-active" : "flow-line-static"}
@@ -1098,7 +1098,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 505 264 C 520 302, 595 304, 595 346"
                 fill="none"
-                stroke={storageHealthy ? "#F59E0B" : "#FB7185"}
+                stroke={storageHealthy ? "#FF2BD6" : "#FF8CE8"}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.7 : 0.16}
                 strokeWidth={2.2}
                 className={canAnimateApiStorage ? "flow-line-active" : "flow-line-static"}
@@ -1106,7 +1106,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 580 264 C 630 302, 830 296, 830 346"
                 fill="none"
-                stroke={gpuOnline ? "#EC168C" : gpuMock ? "#FBBF24" : "#FB7185"}
+                stroke={gpuOnline ? "#B026FF" : gpuMock ? "#FF8CE8" : "#FF8CE8"}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.75 : 0.16}
                 strokeWidth={gpuOnline ? 2.4 : 1.6}
                 className={canAnimateApiGpu ? "flow-line-active" : "flow-line-static"}
@@ -1114,7 +1114,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 465 384 C 570 424, 650 424, 730 384"
                 fill="none"
-                stroke={gpuOnline && redisOnline ? "#EC168C" : gpuMock ? "#FBBF24" : "#FB7185"}
+                stroke={gpuOnline && redisOnline ? "#B026FF" : gpuMock ? "#FF8CE8" : "#FF8CE8"}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.55 : 0.12}
                 strokeWidth={1.6}
                 className={canAnimateRedisGpu ? "flow-line-active" : "flow-line-static"}
@@ -1122,83 +1122,83 @@ export function AdminSystemOverviewView() {
 
               {/* REAL-STATUS GLOWING PACKETS (ONLY ON LIVE HEALTHY LINKS!) */}
               {canAnimateWebApi && (
-                <circle r="5" fill="#22D3EE" filter="url(#glowCyan)">
+                <circle r="5" fill="#FF2BD6" filter="url(#glowCyan)">
                   <animateMotion dur="2.2s" repeatCount="indefinite" path="M 165 104 C 165 148, 370 142, 420 192" />
                 </circle>
               )}
               {canAnimateStudioApi && (
                 <>
-                  <circle r="5.5" fill="#EC168C" filter="url(#glowPink)">
+                  <circle r="5.5" fill="#B026FF" filter="url(#glowPink)">
                     <animateMotion dur="1.7s" repeatCount="indefinite" path="M 480 104 L 480 192" />
                   </circle>
-                  <circle r="4" fill="#F472B6" filter="url(#glowPink)">
+                  <circle r="4" fill="#D896FF" filter="url(#glowPink)">
                     <animateMotion dur="2.1s" begin="0.8s" repeatCount="indefinite" path="M 480 192 L 480 104" />
                   </circle>
                 </>
               )}
               {canAnimateAdminApi && (
-                <circle r="5" fill="#FBBF24" filter="url(#glowAmber)">
+                <circle r="5" fill="#FF8CE8" filter="url(#glowAmber)">
                   <animateMotion dur="2.3s" repeatCount="indefinite" path="M 795 104 C 795 148, 590 142, 540 192" />
                 </circle>
               )}
               {canAnimateApiDb && (
-                <circle r="5" fill="#34D399" filter="url(#glowGreen)">
+                <circle r="5" fill="#D896FF" filter="url(#glowGreen)">
                   <animateMotion dur="2.4s" repeatCount="indefinite" path="M 380 264 C 330 302, 130 296, 130 346" />
                 </circle>
               )}
               {canAnimateApiRedis && (
-                <circle r="4.8" fill="#22D3EE" filter="url(#glowCyan)">
+                <circle r="4.8" fill="#FF2BD6" filter="url(#glowCyan)">
                   <animateMotion dur="1.9s" begin="0.3s" repeatCount="indefinite" path="M 455 264 C 440 302, 365 304, 365 346" />
                 </circle>
               )}
               {canAnimateApiStorage && (
-                <circle r="4.8" fill="#FBBF24" filter="url(#glowAmber)">
+                <circle r="4.8" fill="#FF8CE8" filter="url(#glowAmber)">
                   <animateMotion dur="2.1s" begin="0.6s" repeatCount="indefinite" path="M 505 264 C 520 302, 595 304, 595 346" />
                 </circle>
               )}
               {canAnimateApiGpu && (
-                <circle r="5.5" fill="#EC168C" filter="url(#glowPink)">
+                <circle r="5.5" fill="#B026FF" filter="url(#glowPink)">
                   <animateMotion dur="2.2s" begin="0.4s" repeatCount="indefinite" path="M 580 264 C 630 302, 830 296, 830 346" />
                 </circle>
               )}
               {canAnimateRedisGpu && (
-                <circle r="4.5" fill="#F472B6" filter="url(#glowPink)">
+                <circle r="4.5" fill="#D896FF" filter="url(#glowPink)">
                   <animateMotion dur="2.6s" begin="1.1s" repeatCount="indefinite" path="M 465 384 C 570 424, 650 424, 730 384" />
                 </circle>
               )}
 
               {/* LAYER 1 NODES */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("website")}>
-                <rect x="45" y="38" width="240" height="66" rx="12" fill="#131922" stroke="#00B8CC" strokeOpacity={selectedNode === "website" ? 0.9 : 0.32} strokeWidth={selectedNode === "website" ? 1.8 : 1} />
+                <rect x="45" y="38" width="240" height="66" rx="12" fill="#131922" stroke="#B026FF" strokeOpacity={selectedNode === "website" ? 0.9 : 0.32} strokeWidth={selectedNode === "website" ? 1.8 : 1} />
                 <SvgStatusBadge x={275} y={46} state={apiOnline ? "live" : "warn"} label={apiOnline ? "LIVE" : "WARN"} pulse={isPlaying} />
                 <text x="63" y="64" fill="#FAFAFA" fontSize="13" fontWeight="700">{isKm ? "វេបសាយសាធារណៈ" : "Public Website"}</text>
                 <text x="63" y="84" fill="#94A3B8" fontSize="10.5">{isKm ? "ដំណើរការ • Next.js 16 Frontend" : "Serving • Next.js 16 Frontend"}</text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("studio")}>
-                <rect x="360" y="38" width="240" height="66" rx="12" fill="#1E131D" stroke={studioMaintenance ? "#FBBF24" : "#EC168C"} strokeOpacity={selectedNode === "studio" ? 0.9 : 0.35} strokeWidth={selectedNode === "studio" ? 1.8 : 1} />
+                <rect x="360" y="38" width="240" height="66" rx="12" fill="#1E131D" stroke={studioMaintenance ? "#FF8CE8" : "#B026FF"} strokeOpacity={selectedNode === "studio" ? 0.9 : 0.35} strokeWidth={selectedNode === "studio" ? 1.8 : 1} />
                 <SvgStatusBadge x={590} y={46} state={!apiOnline ? "down" : studioMaintenance ? "warn" : "live"} label={!apiOnline ? "DOWN" : studioMaintenance ? "MAINT" : "LIVE"} pulse={isPlaying} />
                 <text x="378" y="64" fill="#FAFAFA" fontSize="13" fontWeight="700">MusicKH AI Studio</text>
-                <text x="378" y="84" fill={studioMaintenance ? "#FDE68A" : "#F9A8D4"} fontSize="10.5">
+                <text x="378" y="84" fill={studioMaintenance ? "#FF8CE8" : "#F9A8D4"} fontSize="10.5">
                   {studioMaintenance ? (isKm ? "កំពុងថែទាំ (Maintenance)" : "Maintenance Mode ON") : `AI Music · RVC · ${probes?.studioMs ? `${probes.studioMs} ms` : "role=user"}`}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("admin")}>
-                <rect x="675" y="38" width="240" height="66" rx="12" fill="#1E1A12" stroke="#F59E0B" strokeOpacity={selectedNode === "admin" ? 0.9 : 0.32} strokeWidth={selectedNode === "admin" ? 1.8 : 1} />
+                <rect x="675" y="38" width="240" height="66" rx="12" fill="#1E1A12" stroke="#FF2BD6" strokeOpacity={selectedNode === "admin" ? 0.9 : 0.32} strokeWidth={selectedNode === "admin" ? 1.8 : 1} />
                 <SvgStatusBadge x={905} y={46} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
                 <text x="693" y="64" fill="#FAFAFA" fontSize="13" fontWeight="700">Admin Console</text>
-                <text x="693" y="84" fill="#FDE68A" fontSize="10.5">admin.musickh.com · role=admin</text>
+                <text x="693" y="84" fill="#FF8CE8" fontSize="10.5">admin.musickh.com · role=admin</text>
               </g>
 
               {/* LAYER 2 CENTRAL HUB */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("api")}>
-                <rect x="255" y="192" width="450" height="72" rx="14" fill="#181422" stroke={apiOnline ? "#EC168C" : "#FB7185"} strokeOpacity={selectedNode === "api" ? 0.92 : 0.38} strokeWidth={selectedNode === "api" ? 1.8 : 1} />
+                <rect x="255" y="192" width="450" height="72" rx="14" fill="#181422" stroke={apiOnline ? "#B026FF" : "#FF8CE8"} strokeOpacity={selectedNode === "api" ? 0.92 : 0.38} strokeWidth={selectedNode === "api" ? 1.8 : 1} />
                 <SvgStatusBadge x={693} y={202} state={apiOnline ? "live" : "down"} label={apiOnline ? `LIVE · ${probes?.overviewMs ?? data?.apiLatencyMs ?? "—"}ms` : "DOWN"} pulse={isPlaying} />
                 <text x="278" y="220" fill="#FFFFFF" fontSize="14" fontWeight="800">
                   Backend API Gateway &amp; Control Plane
                 </text>
-                <text x="278" y="242" fill={apiOnline ? "#A1A1AA" : "#FDA4AF"} fontSize="11">
+                <text x="278" y="242" fill={apiOnline ? "#A1A1AA" : "#FF8CE8"} fontSize="11">
                   {apiOnline
                     ? `${res?.cpu_count ?? "—"} vCPU · load ${res?.load_avg_1m ?? "0"} · Auth/RBAC · CSRF · AI Orchestrator`
                     : isKm ? "ដាច់ការតភ្ជាប់ — Backend API មិនឆ្លើយតប!" : "OFFLINE — Backend API unreachable!"}
@@ -1207,37 +1207,37 @@ export function AdminSystemOverviewView() {
 
               {/* LAYER 3 NODES */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("postgres")}>
-                <rect x="30" y="346" width="200" height="68" rx="12" fill="#121A17" stroke={dbOnline ? "#34D399" : "#FB7185"} strokeOpacity={selectedNode === "postgres" ? 0.9 : 0.32} strokeWidth={selectedNode === "postgres" ? 1.8 : 1} />
+                <rect x="30" y="346" width="200" height="68" rx="12" fill="#121A17" stroke={dbOnline ? "#D896FF" : "#FF8CE8"} strokeOpacity={selectedNode === "postgres" ? 0.9 : 0.32} strokeWidth={selectedNode === "postgres" ? 1.8 : 1} />
                 <SvgStatusBadge x={220} y={354} state={dbOnline ? "live" : "down"} label={dbOnline ? `LIVE${probes?.databaseMs ? ` ${probes.databaseMs}ms` : ""}` : "DOWN"} pulse={isPlaying} />
                 <text x="48" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">PostgreSQL DB</text>
-                <text x="48" y="392" fill={dbOnline ? "#A1A1AA" : "#FDA4AF"} fontSize="10.5">
+                <text x="48" y="392" fill={dbOnline ? "#A1A1AA" : "#FF8CE8"} fontSize="10.5">
                   {dbOnline ? `${ov?.total_users ?? 0} users · ${db?.public_tables_count ?? db?.tables_count ?? "—"} tables` : isKm ? "ខូច / ដាច់ការតភ្ជាប់" : "OFFLINE / ERROR"}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("redis")}>
-                <rect x="265" y="346" width="200" height="68" rx="12" fill="#12191E" stroke={redisOnline ? "#00B8CC" : "#FB7185"} strokeOpacity={selectedNode === "redis" ? 0.9 : 0.32} strokeWidth={selectedNode === "redis" ? 1.8 : 1} />
+                <rect x="265" y="346" width="200" height="68" rx="12" fill="#12191E" stroke={redisOnline ? "#B026FF" : "#FF8CE8"} strokeOpacity={selectedNode === "redis" ? 0.9 : 0.32} strokeWidth={selectedNode === "redis" ? 1.8 : 1} />
                 <SvgStatusBadge x={455} y={354} state={redisOnline ? "live" : "down"} label={redisOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
                 <text x="283" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Redis Job Queue</text>
-                <text x="283" y="392" fill={redisOnline ? "#A1A1AA" : "#FDA4AF"} fontSize="10.5">
+                <text x="283" y="392" fill={redisOnline ? "#A1A1AA" : "#FF8CE8"} fontSize="10.5">
                   {redisOnline ? `Active: ${ov?.active_jobs ?? 0} · Failed: ${failedJobs}` : isKm ? "Redis បិទ / ដាច់" : "OFFLINE / DOWN"}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("storage")}>
-                <rect x="495" y="346" width="200" height="68" rx="12" fill="#1C1812" stroke={storageHealthy ? "#F59E0B" : "#FB7185"} strokeOpacity={selectedNode === "storage" ? 0.9 : 0.32} strokeWidth={selectedNode === "storage" ? 1.8 : 1} />
+                <rect x="495" y="346" width="200" height="68" rx="12" fill="#1C1812" stroke={storageHealthy ? "#FF2BD6" : "#FF8CE8"} strokeOpacity={selectedNode === "storage" ? 0.9 : 0.32} strokeWidth={selectedNode === "storage" ? 1.8 : 1} />
                 <SvgStatusBadge x={685} y={354} state={storageHealthy ? "live" : "down"} label={storageHealthy ? "LIVE" : "WARN"} pulse={isPlaying} />
                 <text x="513" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Audio Storage</text>
-                <text x="513" y="392" fill={storageHealthy ? "#A1A1AA" : "#FDA4AF"} fontSize="10.5">
+                <text x="513" y="392" fill={storageHealthy ? "#A1A1AA" : "#FF8CE8"} fontSize="10.5">
                   {storageBackend} · {storageMb} MB · Disk {diskPct.toFixed(0)}%
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("gpu")}>
-                <rect x="730" y="346" width="200" height="68" rx="12" fill="#1D131C" stroke={gpuOnline ? "#34D399" : gpuMock ? "#FBBF24" : "#FB7185"} strokeOpacity={selectedNode === "gpu" ? 0.9 : 0.34} strokeWidth={selectedNode === "gpu" ? 1.8 : 1} />
+                <rect x="730" y="346" width="200" height="68" rx="12" fill="#1D131C" stroke={gpuOnline ? "#D896FF" : gpuMock ? "#FF8CE8" : "#FF8CE8"} strokeOpacity={selectedNode === "gpu" ? 0.9 : 0.34} strokeWidth={selectedNode === "gpu" ? 1.8 : 1} />
                 <SvgStatusBadge x={920} y={354} state={gpuOnline ? "live" : gpuMock ? "warn" : "down"} label={gpuOnline ? "LIVE" : gpuMock ? "MOCK" : "OFF"} pulse={isPlaying} />
                 <text x="748" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">AI / GPU Workers</text>
-                <text x="748" y="392" fill={gpuOnline ? "#6EE7B7" : gpuMock ? "#FDE68A" : "#FDA4AF"} fontSize="10.5">
+                <text x="748" y="392" fill={gpuOnline ? "#6EE7B7" : gpuMock ? "#FF8CE8" : "#FF8CE8"} fontSize="10.5">
                   {gpuOnline ? "GPU Online" : gpuMock ? (isKm ? "Dev Mock (ឈប់រត់)" : "Dev Mock (Idle)") : isKm ? "ដាច់ / មិនទាន់ភ្ជាប់" : "OFFLINE"}
                 </text>
               </g>
@@ -1269,7 +1269,7 @@ export function AdminSystemOverviewView() {
                     <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
                   </filter>
                   <pattern id="techGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-                    <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E1E28" strokeWidth="0.7" />
+                    <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#121733" strokeWidth="0.7" />
                   </pattern>
                 </defs>
               <rect x="0" y="0" width="980" height="440" rx="12" fill="url(#techGrid)" />
@@ -1278,10 +1278,10 @@ export function AdminSystemOverviewView() {
               <text x="18" y="24" fill="#A1A1AA" fontSize="10" fontWeight="800" letterSpacing="1.4">
                 SOURCE CODE · EDGE CDN · IDENTITY
               </text>
-              <text x="18" y="172" fill="#EC168C" fontSize="10" fontWeight="800" letterSpacing="1.4">
+              <text x="18" y="172" fill="#B026FF" fontSize="10" fontWeight="800" letterSpacing="1.4">
                 CORE BACKEND &amp; ORCHESTRATION
               </text>
-              <text x="18" y="306" fill="#00B8CC" fontSize="10" fontWeight="800" letterSpacing="1.4">
+              <text x="18" y="306" fill="#B026FF" fontSize="10" fontWeight="800" letterSpacing="1.4">
                 CLOUD DATA · STORAGE · QUEUE · GPU · PAYMENTS
               </text>
 
@@ -1299,7 +1299,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 490 104 L 490 184"
                 fill="none"
-                stroke={apiOnline ? "#F97316" : "#FB7185"}
+                stroke={apiOnline ? "#FF2BD6" : "#FF8CE8"}
                 strokeOpacity={0.65}
                 strokeWidth={2}
                 className={isPlaying && apiOnline ? "flow-line-active" : "flow-line-static"}
@@ -1308,7 +1308,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 815 104 C 815 148, 600 142, 565 184"
                 fill="none"
-                stroke={isOauthConfigured && apiOnline ? "#38BDF8" : "#FBBF24"}
+                stroke={isOauthConfigured && apiOnline ? "#38BDF8" : "#FF8CE8"}
                 strokeOpacity={isOauthConfigured ? 0.65 : 0.3}
                 strokeWidth={isOauthConfigured ? 2 : 1.4}
                 className={isPlaying && isOauthConfigured && apiOnline ? "flow-line-active" : "flow-line-static"}
@@ -1319,7 +1319,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 350 250 C 290 286, 110 282, 110 326"
                 fill="none"
-                stroke={dbOnline ? "#34D399" : "#FB7185"}
+                stroke={dbOnline ? "#D896FF" : "#FF8CE8"}
                 strokeOpacity={0.7}
                 strokeWidth={2}
                 className={isPlaying && dbOnline ? "flow-line-active" : "flow-line-static"}
@@ -1328,7 +1328,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 430 250 C 395 286, 300 286, 300 326"
                 fill="none"
-                stroke={isR2Configured && apiOnline ? "#F97316" : "#FBBF24"}
+                stroke={isR2Configured && apiOnline ? "#FF2BD6" : "#FF8CE8"}
                 strokeOpacity={isR2Configured ? 0.7 : 0.35}
                 strokeWidth={isR2Configured ? 2 : 1.4}
                 className={isPlaying && isR2Configured && apiOnline ? "flow-line-active" : "flow-line-static"}
@@ -1337,7 +1337,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 490 250 L 490 326"
                 fill="none"
-                stroke={redisOnline ? "#00B8CC" : "#FB7185"}
+                stroke={redisOnline ? "#B026FF" : "#FF8CE8"}
                 strokeOpacity={0.7}
                 strokeWidth={2}
                 className={isPlaying && redisOnline ? "flow-line-active" : "flow-line-static"}
@@ -1346,7 +1346,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 550 250 C 585 286, 680 286, 680 326"
                 fill="none"
-                stroke={gpuOnline ? "#EC168C" : gpuMock ? "#FBBF24" : "#FB7185"}
+                stroke={gpuOnline ? "#B026FF" : gpuMock ? "#FF8CE8" : "#FF8CE8"}
                 strokeOpacity={gpuOnline ? 0.75 : 0.35}
                 strokeWidth={gpuOnline ? 2 : 1.4}
                 className={isPlaying && gpuOnline ? "flow-line-active" : "flow-line-static"}
@@ -1355,7 +1355,7 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 630 250 C 690 286, 870 282, 870 326"
                 fill="none"
-                stroke={isPaymentConfigured && apiOnline ? "#34D399" : "#FBBF24"}
+                stroke={isPaymentConfigured && apiOnline ? "#D896FF" : "#FF8CE8"}
                 strokeOpacity={isPaymentConfigured ? 0.7 : 0.28}
                 strokeWidth={isPaymentConfigured ? 2 : 1.3}
                 className={isPlaying && isPaymentConfigured && apiOnline ? "flow-line-active" : "flow-line-static"}
@@ -1364,7 +1364,7 @@ export function AdminSystemOverviewView() {
               {/* REAL-STATUS CLOUD PACKETS */}
               {isPlaying && (
                 <>
-                  <circle r="3.8" fill="#E4E4E7">
+                  <circle r="3.8" fill="#DDD6F3">
                     <animateMotion dur="2s" repeatCount="indefinite" path="M 275 72 L 350 72" />
                   </circle>
                   {apiOnline && (
@@ -1378,7 +1378,7 @@ export function AdminSystemOverviewView() {
                     </circle>
                   )}
                   {dbOnline && (
-                    <circle r="4.8" fill="#34D399" filter="url(#glowGreen)">
+                    <circle r="4.8" fill="#D896FF" filter="url(#glowGreen)">
                       <animateMotion dur="2.2s" repeatCount="indefinite" path="M 350 250 C 290 286, 110 282, 110 326" />
                     </circle>
                   )}
@@ -1388,17 +1388,17 @@ export function AdminSystemOverviewView() {
                     </circle>
                   )}
                   {redisOnline && (
-                    <circle r="4.5" fill="#22D3EE" filter="url(#glowCyan)">
+                    <circle r="4.5" fill="#FF2BD6" filter="url(#glowCyan)">
                       <animateMotion dur="1.7s" begin="0.2s" repeatCount="indefinite" path="M 490 250 L 490 326" />
                     </circle>
                   )}
                   {gpuOnline && (
-                    <circle r="5" fill="#EC168C" filter="url(#glowPink)">
+                    <circle r="5" fill="#B026FF" filter="url(#glowPink)">
                       <animateMotion dur="2.1s" begin="0.4s" repeatCount="indefinite" path="M 550 250 C 585 286, 680 286, 680 326" />
                     </circle>
                   )}
                   {isPaymentConfigured && apiOnline && (
-                    <circle r="4.5" fill="#34D399" filter="url(#glowGreen)">
+                    <circle r="4.5" fill="#D896FF" filter="url(#glowGreen)">
                       <animateMotion dur="2.3s" begin="0.5s" repeatCount="indefinite" path="M 630 250 C 690 286, 870 282, 870 326" />
                     </circle>
                   )}
@@ -1408,7 +1408,7 @@ export function AdminSystemOverviewView() {
               {/* ROW 1 NODES */}
               {/* GitHub */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("github")}>
-                <rect x="35" y="40" width="240" height="64" rx="12" fill="#14141A" stroke="#A1A1AA" strokeOpacity={selectedNode === "github" ? 0.9 : 0.32} strokeWidth={selectedNode === "github" ? 1.8 : 1} />
+                <rect x="35" y="40" width="240" height="64" rx="12" fill="#121733" stroke="#A1A1AA" strokeOpacity={selectedNode === "github" ? 0.9 : 0.32} strokeWidth={selectedNode === "github" ? 1.8 : 1} />
                 <SvgStatusBadge x={265} y={48} state="live" label="SRC" />
                 <text x="53" y="64" fill="#FAFAFA" fontSize="12.5" fontWeight="700">GitHub Monorepo</text>
                 <text x="53" y="84" fill="#A1A1AA" fontSize="10">musickh-ai · CI/CD &amp; Source</text>
@@ -1416,7 +1416,7 @@ export function AdminSystemOverviewView() {
 
               {/* Cloudflare */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("cloudflare")}>
-                <rect x="350" y="40" width="280" height="64" rx="12" fill="#1B1510" stroke="#F97316" strokeOpacity={selectedNode === "cloudflare" ? 0.9 : 0.35} strokeWidth={selectedNode === "cloudflare" ? 1.8 : 1} />
+                <rect x="350" y="40" width="280" height="64" rx="12" fill="#1B1510" stroke="#FF2BD6" strokeOpacity={selectedNode === "cloudflare" ? 0.9 : 0.35} strokeWidth={selectedNode === "cloudflare" ? 1.8 : 1} />
                 <SvgStatusBadge x={620} y={48} state={isProdHost ? "live" : "warn"} label={isProdHost ? "LIVE" : "LOCAL"} pulse={isPlaying} />
                 <text x="368" y="64" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Cloudflare Workers &amp; DNS</text>
                 <text x="368" y="84" fill="#FDBA74" fontSize="10">
@@ -1426,22 +1426,22 @@ export function AdminSystemOverviewView() {
 
               {/* Google OAuth */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("oauth")}>
-                <rect x="695" y="40" width="240" height="64" rx="12" fill="#121821" stroke={isOauthConfigured ? "#38BDF8" : "#FBBF24"} strokeOpacity={selectedNode === "oauth" ? 0.9 : 0.32} strokeWidth={selectedNode === "oauth" ? 1.8 : 1} />
+                <rect x="695" y="40" width="240" height="64" rx="12" fill="#121821" stroke={isOauthConfigured ? "#38BDF8" : "#FF8CE8"} strokeOpacity={selectedNode === "oauth" ? 0.9 : 0.32} strokeWidth={selectedNode === "oauth" ? 1.8 : 1} />
                 <SvgStatusBadge x={925} y={48} state={isOauthConfigured ? "live" : "warn"} label={isOauthConfigured ? "READY" : "UNSET"} pulse={isPlaying} />
                 <text x="713" y="64" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Google OAuth / SSO</text>
-                <text x="713" y="84" fill={isOauthConfigured ? "#7DD3FC" : "#FDE68A"} fontSize="10">
+                <text x="713" y="84" fill={isOauthConfigured ? "#7DD3FC" : "#FF8CE8"} fontSize="10">
                   {isOauthConfigured ? "Configured · Ready" : "Not Configured"}
                 </text>
               </g>
 
               {/* ROW 2 CENTRAL BACKEND */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("backend-cloud")}>
-                <rect x="285" y="184" width="410" height="66" rx="14" fill="#181422" stroke={apiOnline ? "#EC168C" : "#FB7185"} strokeOpacity={selectedNode === "backend-cloud" ? 0.92 : 0.38} strokeWidth={selectedNode === "backend-cloud" ? 1.8 : 1} />
+                <rect x="285" y="184" width="410" height="66" rx="14" fill="#181422" stroke={apiOnline ? "#B026FF" : "#FF8CE8"} strokeOpacity={selectedNode === "backend-cloud" ? 0.92 : 0.38} strokeWidth={selectedNode === "backend-cloud" ? 1.8 : 1} />
                 <SvgStatusBadge x={683} y={194} state={apiOnline ? "live" : "down"} label={apiOnline ? `LIVE · ${probes?.overviewMs ?? data?.apiLatencyMs ?? "—"}ms` : "DOWN"} pulse={isPlaying} />
                 <text x="307" y="210" fill="#FFFFFF" fontSize="13.5" fontWeight="800">
                   MusicKH AI Backend Services
                 </text>
-                <text x="307" y="230" fill={apiOnline ? "#A1A1AA" : "#FDA4AF"} fontSize="10.5">
+                <text x="307" y="230" fill={apiOnline ? "#A1A1AA" : "#FF8CE8"} fontSize="10.5">
                   FastAPI + Java Spring Boot · API Gateway · {res?.cpu_count ?? "—"} vCPU
                 </text>
               </g>
@@ -1449,17 +1449,17 @@ export function AdminSystemOverviewView() {
               {/* ROW 3: 5 CLOUD SERVICES */}
               {/* Neon PostgreSQL */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("neon")}>
-                <rect x="24" y="326" width="172" height="68" rx="12" fill="#111A16" stroke={dbOnline ? "#34D399" : "#FB7185"} strokeOpacity={selectedNode === "neon" ? 0.9 : 0.34} strokeWidth={selectedNode === "neon" ? 1.8 : 1} />
+                <rect x="24" y="326" width="172" height="68" rx="12" fill="#111A16" stroke={dbOnline ? "#D896FF" : "#FF8CE8"} strokeOpacity={selectedNode === "neon" ? 0.9 : 0.34} strokeWidth={selectedNode === "neon" ? 1.8 : 1} />
                 <SvgStatusBadge x={188} y={334} state={dbOnline ? "live" : "down"} label={!dbOnline ? "DOWN" : isNeonCloud ? "LIVE" : "LOCAL"} pulse={isPlaying} />
                 <text x="38" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Neon PostgreSQL</text>
-                <text x="38" y="376" fill={dbOnline ? "#6EE7B7" : "#FDA4AF"} fontSize="10">
+                <text x="38" y="376" fill={dbOnline ? "#6EE7B7" : "#FF8CE8"} fontSize="10">
                   {!dbOnline ? "Offline" : `${probes?.databaseMs ?? "—"} ms · ${db?.public_tables_count ?? db?.tables_count ?? "—"} tables`}
                 </text>
               </g>
 
               {/* Cloudflare R2 */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("r2")}>
-                <rect x="214" y="326" width="172" height="68" rx="12" fill="#1B1510" stroke={isR2Configured ? "#F97316" : "#FBBF24"} strokeOpacity={selectedNode === "r2" ? 0.9 : 0.32} strokeWidth={selectedNode === "r2" ? 1.8 : 1} />
+                <rect x="214" y="326" width="172" height="68" rx="12" fill="#1B1510" stroke={isR2Configured ? "#FF2BD6" : "#FF8CE8"} strokeOpacity={selectedNode === "r2" ? 0.9 : 0.32} strokeWidth={selectedNode === "r2" ? 1.8 : 1} />
                 <SvgStatusBadge x={378} y={334} state={isR2Configured ? "live" : "warn"} label={isR2Configured ? "LIVE" : "LOCAL"} pulse={isPlaying} />
                 <text x="228" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Cloudflare R2</text>
                 <text x="228" y="376" fill="#FDBA74" fontSize="10">
@@ -1469,30 +1469,30 @@ export function AdminSystemOverviewView() {
 
               {/* Redis Queue */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("redis-cloud")}>
-                <rect x="404" y="326" width="172" height="68" rx="12" fill="#11191E" stroke={redisOnline ? "#00B8CC" : "#FB7185"} strokeOpacity={selectedNode === "redis-cloud" ? 0.9 : 0.34} strokeWidth={selectedNode === "redis-cloud" ? 1.8 : 1} />
+                <rect x="404" y="326" width="172" height="68" rx="12" fill="#11191E" stroke={redisOnline ? "#B026FF" : "#FF8CE8"} strokeOpacity={selectedNode === "redis-cloud" ? 0.9 : 0.34} strokeWidth={selectedNode === "redis-cloud" ? 1.8 : 1} />
                 <SvgStatusBadge x={568} y={334} state={redisOnline ? "live" : "down"} label={redisOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
                 <text x="418" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Redis Queue</text>
-                <text x="418" y="376" fill={redisOnline ? "#67E8F9" : "#FDA4AF"} fontSize="10">
+                <text x="418" y="376" fill={redisOnline ? "#67E8F9" : "#FF8CE8"} fontSize="10">
                   {redisOnline ? `Online · ${ov?.active_jobs ?? 0} active` : "Offline"}
                 </text>
               </g>
 
               {/* RunPod / Vast.ai GPU */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("runpod")}>
-                <rect x="594" y="326" width="172" height="68" rx="12" fill="#1C121B" stroke={gpuOnline ? "#EC168C" : gpuMock ? "#FBBF24" : "#FB7185"} strokeOpacity={selectedNode === "runpod" ? 0.9 : 0.34} strokeWidth={selectedNode === "runpod" ? 1.8 : 1} />
+                <rect x="594" y="326" width="172" height="68" rx="12" fill="#1C121B" stroke={gpuOnline ? "#B026FF" : gpuMock ? "#FF8CE8" : "#FF8CE8"} strokeOpacity={selectedNode === "runpod" ? 0.9 : 0.34} strokeWidth={selectedNode === "runpod" ? 1.8 : 1} />
                 <SvgStatusBadge x={758} y={334} state={gpuOnline ? "live" : gpuMock ? "warn" : "down"} label={gpuOnline ? "LIVE" : gpuMock ? "MOCK" : "OFF"} pulse={isPlaying} />
                 <text x="608" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">RunPod / GPU</text>
-                <text x="608" y="376" fill={gpuOnline ? "#F9A8D4" : "#FDE68A"} fontSize="10">
+                <text x="608" y="376" fill={gpuOnline ? "#F9A8D4" : "#FF8CE8"} fontSize="10">
                   {gpuOnline ? "GPU Connected" : runpodInt?.configured ? "Configured (Idle)" : "Dev Mock / Off"}
                 </text>
               </g>
 
               {/* Payments & SMTP */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("payments")}>
-                <rect x="784" y="326" width="172" height="68" rx="12" fill="#181612" stroke={isPaymentConfigured ? "#34D399" : "#FBBF24"} strokeOpacity={selectedNode === "payments" ? 0.9 : 0.3} strokeWidth={selectedNode === "payments" ? 1.8 : 1} />
+                <rect x="784" y="326" width="172" height="68" rx="12" fill="#181612" stroke={isPaymentConfigured ? "#D896FF" : "#FF8CE8"} strokeOpacity={selectedNode === "payments" ? 0.9 : 0.3} strokeWidth={selectedNode === "payments" ? 1.8 : 1} />
                 <SvgStatusBadge x={948} y={334} state={isPaymentConfigured ? "live" : "warn"} label={isPaymentConfigured ? "READY" : "UNSET"} pulse={isPlaying} />
                 <text x="798" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Payments &amp; SMTP</text>
-                <text x="798" y="376" fill="#FDE68A" fontSize="10">
+                <text x="798" y="376" fill="#FF8CE8" fontSize="10">
                   {isPaymentConfigured ? "Configured" : "Not Configured"}
                 </text>
               </g>
@@ -1519,30 +1519,30 @@ export function AdminSystemOverviewView() {
             return (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ល្បឿនមធ្យម API (Avg)" : "Avg API Latency"}</div>
-                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${avgMs !== null && avgMs < 250 ? "text-emerald-400" : "text-amber-400"}`}>
+                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${avgMs !== null && avgMs < 250 ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
                       {avgMs !== null ? `${avgMs} ms` : "—"}
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">{isKm ? "វាស់ផ្ទាល់ពី 5 endpoints" : "Measured across 5 live probes"}</div>
                   </div>
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "លឿនបំផុត / យឺតបំផុត" : "Min / Max Probe"}</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#00B8CC] tabular-nums">
+                    <div className="mt-1 text-2xl font-extrabold text-[#B026FF] tabular-nums">
                       {minMs !== null && maxMs !== null ? `${minMs} / ${maxMs} ms` : "—"}
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">{isKm ? "គម្លាតល្បឿនឆ្លើយតប" : "Live response spread"}</div>
                   </div>
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "CPU & Load Average" : "CPU & Load Avg"}</div>
                     <div className="mt-1 text-2xl font-extrabold text-white tabular-nums">
                       {res?.cpu_count ?? "—"} <span className="text-xs font-semibold text-[#A1A1AA]">vCPU</span>
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">Load 1m: {res?.load_avg_1m ?? "0.00"} · Python {res?.python_version || "3.11+"}</div>
                   </div>
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ការប្រើប្រាស់ Disk & DB" : "Disk & Database"}</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#EC168C] tabular-nums">
+                    <div className="mt-1 text-2xl font-extrabold text-[#B026FF] tabular-nums">
                       {diskPct ? `${diskPct.toFixed(1)}%` : "—"}
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">
@@ -1553,10 +1553,10 @@ export function AdminSystemOverviewView() {
 
                 <div className="grid lg:grid-cols-12 gap-4">
                   {/* Per-Endpoint Latency Bars */}
-                  <div className="lg:col-span-7 rounded-xl border border-[#23232D] bg-[#101016] p-4 space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#23232D] pb-2.5">
+                  <div className="lg:col-span-7 rounded-xl border border-[#252D5C] bg-[#0D1126] p-4 space-y-3">
+                    <div className="flex items-center justify-between border-b border-[#252D5C] pb-2.5">
                       <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <Activity className="h-3.5 w-3.5 text-violet-400" />
+                        <Activity className="h-3.5 w-3.5 text-[#D896FF]" />
                         {isKm ? "ល្បឿនឆ្លើយតប API Endpoint នីមួយៗ (Real-Time)" : "Per-Endpoint Live Probe Latency"}
                       </span>
                       <span className="text-[10px] font-mono text-[#71717A]">SLA &lt; 250ms</span>
@@ -1569,10 +1569,10 @@ export function AdminSystemOverviewView() {
                           ms === null
                             ? "bg-zinc-600"
                             : ms <= 150
-                              ? "bg-emerald-400"
+                              ? "bg-[#B026FF]"
                               : ms <= 350
-                                ? "bg-amber-400"
-                                : "bg-rose-400";
+                                ? "bg-[#FF2BD6]"
+                                : "bg-[#FF2BD6]";
                         return (
                           <div key={row.endpoint} className="space-y-1">
                             <div className="flex items-center justify-between gap-2 text-xs">
@@ -1580,7 +1580,7 @@ export function AdminSystemOverviewView() {
                                 <span className="font-semibold text-white">{row.name}</span>
                                 <span className="ml-2 hidden sm:inline font-mono text-[10px] text-[#71717A]">{row.endpoint}</span>
                               </div>
-                              <span className={`font-mono text-xs font-bold tabular-nums shrink-0 ${ms !== null && ms <= 150 ? "text-emerald-400" : ms !== null && ms <= 350 ? "text-amber-400" : "text-rose-400"}`}>
+                              <span className={`font-mono text-xs font-bold tabular-nums shrink-0 ${ms !== null && ms <= 150 ? "text-[#D896FF]" : ms !== null && ms <= 350 ? "text-[#FF8CE8]" : "text-[#FF8CE8]"}`}>
                                 {ms !== null ? `${ms} ms` : isKm ? "បរាជ័យ" : "Failed"}
                               </span>
                             </div>
@@ -1594,13 +1594,13 @@ export function AdminSystemOverviewView() {
                   </div>
 
                   {/* Host, Storage & Database Breakdown */}
-                  <div className="lg:col-span-5 rounded-xl border border-[#23232D] bg-[#101016] p-4 space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#23232D] pb-2.5">
+                  <div className="lg:col-span-5 rounded-xl border border-[#252D5C] bg-[#0D1126] p-4 space-y-3">
+                    <div className="flex items-center justify-between border-b border-[#252D5C] pb-2.5">
                       <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <HardDrive className="h-3.5 w-3.5 text-[#00B8CC]" />
+                        <HardDrive className="h-3.5 w-3.5 text-[#B026FF]" />
                         {isKm ? "ធនធាន Server & Database" : "Compute, Storage & DB Specs"}
                       </span>
-                      <Link href="/admin/infrastructure/database-health" className="text-[10px] font-semibold text-[#00B8CC] hover:underline">
+                      <Link href="/admin/infrastructure/database-health" className="text-[10px] font-semibold text-[#B026FF] hover:underline">
                         {isKm ? "លម្អិត →" : "Details →"}
                       </Link>
                     </div>
@@ -1614,7 +1614,7 @@ export function AdminSystemOverviewView() {
                         [isKm ? "ការផ្ទុក (Storage)" : "Storage Backend", isR2Configured ? "Cloudflare R2" : "Local Disk"],
                         [isKm ? "ការងារកំពុងដំណើរការ" : "Active / Failed Jobs", `${ov?.active_jobs ?? 0} active · ${failedJobs} failed`],
                       ].map(([k, v]) => (
-                        <div key={String(k)} className="flex items-center justify-between gap-2 rounded-lg border border-[#1E1E28] bg-[#14141D] px-3 py-2">
+                        <div key={String(k)} className="flex items-center justify-between gap-2 rounded-lg border border-[#121733] bg-[#14141D] px-3 py-2">
                           <span className="text-[#A1A1AA]">{k}</span>
                           <span className="font-mono font-semibold text-white truncate max-w-[58%]">{v}</span>
                         </div>
@@ -1720,36 +1720,36 @@ export function AdminSystemOverviewView() {
             return (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ពិន្ទុសុខភាពប្រព័ន្ធ" : "System Health Score"}</div>
-                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${healthScore >= 80 ? "text-emerald-400" : "text-amber-400"}`}>
+                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${healthScore >= 80 ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
                       {healthScore}%
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">{okCount}/{diagnostics.length} {isKm ? "សេវាល្អ" : "checks passed"}</div>
                   </div>
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "សេវាដំណើរការល្អ" : "Healthy Checks"}</div>
-                    <div className="mt-1 text-2xl font-extrabold text-emerald-400 tabular-nums">{okCount}</div>
+                    <div className="mt-1 text-2xl font-extrabold text-[#D896FF] tabular-nums">{okCount}</div>
                     <div className="text-[10px] text-[#71717A] mt-1">{isKm ? "គ្មានបញ្ហា" : "Operating normally"}</div>
                   </div>
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ចំណុចព្រមាន / មិនទាន់ភ្ជាប់" : "Warnings / Unset"}</div>
-                    <div className="mt-1 text-2xl font-extrabold text-amber-400 tabular-nums">{warnCount}</div>
+                    <div className="mt-1 text-2xl font-extrabold text-[#FF8CE8] tabular-nums">{warnCount}</div>
                     <div className="text-[10px] text-[#71717A] mt-1">{isKm ? "គួរពិនិត្យមុន Production" : "Review before production"}</div>
                   </div>
-                  <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4">
+                  <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "បញ្ហាធ្ងន់ធ្ងរ (Critical)" : "Critical Outages"}</div>
-                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${critCount > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${critCount > 0 ? "text-[#FF8CE8]" : "text-[#D896FF]"}`}>
                       {critCount}
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">{critCount === 0 ? (isKm ? "គ្មានការដាច់សេវា" : "Zero outages") : (isKm ? "ត្រូវជួសជុលបន្ទាន់" : "Immediate action needed")}</div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#23232D] bg-[#101016] p-4 space-y-2.5">
-                  <div className="flex items-center justify-between border-b border-[#23232D] pb-2.5">
+                <div className="rounded-xl border border-[#252D5C] bg-[#0D1126] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-[#252D5C] pb-2.5">
                     <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                      <AlertTriangle className="h-3.5 w-3.5 text-[#FF8CE8]" />
                       {isKm ? "បញ្ជីពិនិត្យសុខភាពសេវា និងសកម្មភាពជួសជុលផ្ទាល់" : "Live Service Diagnostics & Quick Remediation"}
                     </span>
                     <span className="text-[10px] font-mono text-[#71717A]">
@@ -1762,20 +1762,20 @@ export function AdminSystemOverviewView() {
                         key={d.id}
                         className={`rounded-lg border p-3 flex items-center justify-between gap-3 ${
                           d.state === "critical"
-                            ? "border-rose-500/40 bg-rose-500/10"
+                            ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/10"
                             : d.state === "warn"
-                              ? "border-amber-500/30 bg-amber-500/[0.06]"
-                              : "border-[#23232D] bg-[#14141D]"
+                              ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/[0.06]"
+                              : "border-[#252D5C] bg-[#14141D]"
                         }`}
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             {d.state === "ok" ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#D896FF] shrink-0" />
                             ) : d.state === "warn" ? (
-                              <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                              <AlertTriangle className="h-3.5 w-3.5 text-[#FF8CE8] shrink-0" />
                             ) : (
-                              <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                              <XCircle className="h-3.5 w-3.5 text-[#FF8CE8] shrink-0" />
                             )}
                             <span className="text-xs font-bold text-white truncate">{d.name}</span>
                           </div>
@@ -1783,7 +1783,7 @@ export function AdminSystemOverviewView() {
                         </div>
                         <Link
                           href={d.href}
-                          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white hover:border-[#EC168C]/50 hover:text-[#F472B6] transition"
+                          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white hover:border-[#B026FF]/50 hover:text-[#D896FF] transition"
                         >
                           {d.actionLabel} <ArrowRight className="h-3 w-3" />
                         </Link>
@@ -1800,7 +1800,7 @@ export function AdminSystemOverviewView() {
 
           {/* Live Selected Node Telemetry Inspector (shown on Topology & Cloud tabs) */}
           {(diagramTab === "app" || diagramTab === "cloud") && (
-          <div className="rounded-lg border border-[#23232D] bg-[#101016] px-3.5 py-2.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="rounded-lg border border-[#252D5C] bg-[#0D1126] px-3.5 py-2.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusDot state={activeNodeSpec.state === "live" ? "online" : activeNodeSpec.state === "warn" ? "warn" : "offline"} />
@@ -1808,10 +1808,10 @@ export function AdminSystemOverviewView() {
                 <span
                   className={`rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
                     activeNodeSpec.state === "live"
-                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      ? "bg-[#B026FF]/15 text-[#D896FF] border border-[#B026FF]/35"
                       : activeNodeSpec.state === "warn"
-                        ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                        : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                        ? "bg-[#FF2BD6]/15 text-[#FF8CE8] border border-[#FF2BD6]/35"
+                        : "bg-[#FF2BD6]/15 text-[#FF8CE8] border border-[#FF2BD6]/35"
                   }`}
                 >
                   {activeNodeSpec.badge}
@@ -1827,7 +1827,7 @@ export function AdminSystemOverviewView() {
               {activeNodeSpec.metrics.map((m) => (
                 <div
                   key={m.label}
-                  className="rounded-md border border-[#23232D] bg-[#16161F] px-2.5 py-1 text-[10px]"
+                  className="rounded-md border border-[#252D5C] bg-[#16161F] px-2.5 py-1 text-[10px]"
                 >
                   <span className="text-[#71717A]">{m.label}: </span>
                   <span className="font-semibold text-white font-mono">{m.value}</span>
@@ -1835,7 +1835,7 @@ export function AdminSystemOverviewView() {
               ))}
               <Link
                 href={activeNodeSpec.href}
-                className="inline-flex items-center gap-1 rounded-md border border-[#EC168C]/35 bg-[#EC168C]/12 px-2.5 py-1 text-[10px] font-semibold text-[#F472B6] hover:bg-[#EC168C]/20 transition"
+                className="inline-flex items-center gap-1 rounded-md border border-[#B026FF]/35 bg-[#B026FF]/12 px-2.5 py-1 text-[10px] font-semibold text-[#D896FF] hover:bg-[#B026FF]/20 transition"
               >
                 {isKm ? "បើកគ្រប់គ្រង" : "Inspect"} <ArrowRight className="h-3 w-3" />
               </Link>
@@ -1847,20 +1847,20 @@ export function AdminSystemOverviewView() {
         {/* Bottom 2-Column Live Breakdown */}
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="admin-panel rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#2B2B36] pb-3">
+            <div className="flex items-center justify-between border-b border-[#252D5C] pb-3">
               <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-                <Mic2 className="h-4 w-4 text-[#EC168C]" />
+                <Mic2 className="h-4 w-4 text-[#B026FF]" />
                 {isKm ? "បំណែងចែកការងារ AI Pipeline" : "AI Job Pipeline Breakdown"}
               </h2>
-              <Link href="/admin/music-ops/jobs" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#EC168C] hover:underline">
+              <Link href="/admin/music-ops/jobs" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B026FF] hover:underline">
                 {isKm ? "មើលទាំងអស់" : "View all"} <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
             <div className="space-y-3">
               {[
-                { label: isKm ? "បង្កើតតន្ត្រី (Music Generation)" : "Music Generation", count: musicJobs, color: "bg-[#EC168C]" },
-                { label: isKm ? "បំម្លែងសំឡេង (RVC Voice Conversion)" : "Voice Conversion (RVC)", count: rvcJobs, color: "bg-[#00B8CC]" },
-                { label: isKm ? "បំបែកសំឡេង & ភ្លេង (Vocal Separation)" : "Vocal Separation (Demucs)", count: sepJobs, color: "bg-emerald-400" },
+                { label: isKm ? "បង្កើតតន្ត្រី (Music Generation)" : "Music Generation", count: musicJobs, color: "bg-[#B026FF]" },
+                { label: isKm ? "បំម្លែងសំឡេង (RVC Voice Conversion)" : "Voice Conversion (RVC)", count: rvcJobs, color: "bg-[#B026FF]" },
+                { label: isKm ? "បំបែកសំឡេង & ភ្លេង (Vocal Separation)" : "Vocal Separation (Demucs)", count: sepJobs, color: "bg-[#B026FF]" },
               ].map((row) => {
                 const pct = jobsTotal > 0 ? Math.round((row.count / jobsTotal) * 100) : 0;
                 return (
@@ -1869,7 +1869,7 @@ export function AdminSystemOverviewView() {
                       <span className="text-[#D4D4D8]">{row.label}</span>
                       <span className="font-bold text-white tabular-nums">{row.count} ({pct}%)</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#20202A]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#192044]">
                       <div className={`h-full rounded-full ${row.color} transition-all duration-500`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -1879,29 +1879,29 @@ export function AdminSystemOverviewView() {
           </section>
 
           <section className="admin-panel rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#2B2B36] pb-3">
+            <div className="flex items-center justify-between border-b border-[#252D5C] pb-3">
               <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-                <Activity className="h-4 w-4 text-[#00B8CC]" />
+                <Activity className="h-4 w-4 text-[#B026FF]" />
                 {isKm ? "ធនធានម៉ាស៊ីនមេ (Host Telemetry)" : "Host & Runtime Telemetry"}
               </h2>
-              <Link href="/admin/infrastructure" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00B8CC] hover:underline">
+              <Link href="/admin/infrastructure" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B026FF] hover:underline">
                 {isKm ? "ហេដ្ឋារចនាសម្ព័ន្ធ" : "Infrastructure"} <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+              <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">OS / Platform</div>
                 <div className="mt-1 font-semibold text-white truncate">{res?.platform || res?.os || "macOS / Linux"}</div>
               </div>
-              <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+              <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">Python Runtime</div>
                 <div className="mt-1 font-semibold text-white">{res?.python_version || "3.11+"}</div>
               </div>
-              <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+              <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">CPU Cores</div>
                 <div className="mt-1 font-semibold text-white tabular-nums">{res?.cpu_count ?? "—"}</div>
               </div>
-              <div className="rounded-lg border border-[#2B2B36] bg-[#14141A] p-3">
+              <div className="rounded-lg border border-[#252D5C] bg-[#121733] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">Disk Usage</div>
                 <div className="mt-1 font-semibold text-white tabular-nums">
                   {diskPct ? `${diskPct.toFixed(1)}%` : "—"}
@@ -1920,12 +1920,12 @@ export function AdminSystemOverviewView() {
               className="flex w-full items-center justify-between text-xs font-bold text-white"
             >
               <span className="inline-flex items-center gap-2">
-                <Code2 className="h-4 w-4 text-[#00B8CC]" />
+                <Code2 className="h-4 w-4 text-[#B026FF]" />
                 Live Infrastructure Telemetry (Raw JSON)
               </span>
               <ChevronDown className="h-4 w-4 text-[#A1A1AA] rotate-180" />
             </button>
-            <pre className="max-h-80 overflow-auto rounded-lg border border-[#2B2B36] bg-[#0D0D12] p-3.5 text-[11px] font-mono text-[#D4D4D8]">
+            <pre className="max-h-80 overflow-auto rounded-lg border border-[#252D5C] bg-[#0D0D12] p-3.5 text-[11px] font-mono text-[#D4D4D8]">
               {JSON.stringify(data, null, 2)}
             </pre>
           </section>

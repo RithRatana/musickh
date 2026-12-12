@@ -1,0 +1,1 @@
+export { VoiceConversionConsentPanel } from "./VoiceConversionConsentPanel";

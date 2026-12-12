@@ -217,7 +217,7 @@ function TutorialStudioLink({ studioPath, label }: { studioPath: string; label: 
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EC168C] hover:underline"
+      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B026FF] hover:underline"
     >
       <span>{label}</span>
       <ArrowRight className="h-3.5 w-3.5" />
@@ -249,7 +249,7 @@ export function TutorialsView() {
       <section className="section-enter pt-6 pb-8 sm:pt-10 sm:pb-12 text-center">
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            <GraduationCap className="h-3.5 w-3.5 text-[#EC168C]" />
+            <GraduationCap className="h-3.5 w-3.5 text-[#B026FF]" />
             <span>{isKm ? "មេរៀន និងការណែនាំជាជំហានៗ" : "Step-by-Step Tutorials"}</span>
           </div>
 
@@ -274,7 +274,7 @@ export function TutorialsView() {
                 onClick={() => setCategory(tab.id)}
                 className={`h-9 rounded-lg px-4 text-xs font-semibold transition ${
                   category === tab.id
-                    ? "bg-[#EC168C] text-white shadow-xs"
+                    ? "bg-[#B026FF] text-white shadow-xs"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -293,7 +293,7 @@ export function TutorialsView() {
           return (
             <article key={guide.id} className="studio-panel flex h-full flex-col rounded-xl p-6 space-y-5">
               <div className="flex items-start justify-between gap-3">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#EC168C]">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#B026FF]">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div className="flex items-center gap-2 text-[11px]">
@@ -319,7 +319,7 @@ export function TutorialsView() {
               <ol className="flex-1 space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
                 {steps.map((step, idx) => (
                   <li key={step} className="flex items-start gap-2.5 text-xs leading-6 text-[var(--text-secondary)]">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EC168C]/12 text-[10px] font-bold text-[#EC168C] tabular-nums">
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#B026FF]/12 text-[10px] font-bold text-[#B026FF] tabular-nums">
                       {idx + 1}
                     </span>
                     <span>{step}</span>
@@ -327,8 +327,8 @@ export function TutorialsView() {
                 ))}
               </ol>
 
-              <div className="rounded-xl border border-[#00B8CC]/25 bg-[#00B8CC]/[0.06] px-3.5 py-2.5 flex items-start gap-2 text-[11px] leading-5 text-[var(--text-secondary)]">
-                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00B8CC]" />
+              <div className="rounded-xl border border-[#B026FF]/25 bg-[#B026FF]/[0.06] px-3.5 py-2.5 flex items-start gap-2 text-[11px] leading-5 text-[var(--text-secondary)]">
+                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B026FF]" />
                 <span>
                   <strong className="text-[var(--text-primary)]">{isKm ? "គន្លឹះ: " : "Pro tip: "}</strong>
                   {isKm ? guide.tipKm : guide.tipEn}

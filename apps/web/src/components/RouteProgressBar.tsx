@@ -53,7 +53,7 @@ export function RouteProgressBar() {
       }}
     >
       <div
-        className="h-full w-full origin-left bg-gradient-to-r from-[#EC168C] via-[#F43F9E] to-[#00B8CC]"
+        className="h-full w-full origin-left bg-gradient-to-r from-[#B026FF] via-[#FF2BD6] to-[#B026FF]"
         style={{
           transform: `scaleX(${progress})`,
           transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",

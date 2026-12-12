@@ -76,7 +76,7 @@ export default function TrashPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-bold text-[#171717]">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 text-[#FF2BD6]">
               <Trash2 className="h-5 w-5" />
             </span>
             <span>{isKm ? "ធុងសំរាម" : "Trash"}</span>
@@ -98,7 +98,7 @@ export default function TrashPage() {
             {songs.map((song) => (
               <div key={song.id} className="studio-panel flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF8CE8]" />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-[#171717]">{song.title}</div>
                     <div className="mt-1 text-xs text-[#737373]">
@@ -111,7 +111,7 @@ export default function TrashPage() {
                     type="button"
                     disabled={busyId === song.id}
                     onClick={() => restoreSong(song)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#00B8CC]/30 bg-[#00B8CC]/10 px-3 text-xs font-semibold text-[#008C9E] transition hover:bg-[#00B8CC]/15 disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#B026FF]/30 bg-[#B026FF]/10 px-3 text-xs font-semibold text-[#B026FF] transition hover:bg-[#B026FF]/15 disabled:opacity-50"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     {isKm ? "ស្ដារ" : "Restore"}
@@ -120,7 +120,7 @@ export default function TrashPage() {
                     type="button"
                     disabled={busyId === song.id}
                     onClick={() => permanentlyDeleteSong(song)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3 text-xs font-semibold text-[#FF2BD6] transition hover:bg-[#FF2BD6]/14 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     {isKm ? "លុបជាអចិន្ត្រៃយ៍" : "Delete permanently"}

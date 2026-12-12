@@ -18,7 +18,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, func, or_, select, text
+from sqlalchemy import desc, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import require_admin, require_super_admin, verify_csrf
@@ -81,6 +81,27 @@ def _customer_has_login():
     ).correlate(User).exists()
     issued_session = select(SessionRecord.id).where(SessionRecord.user_id == User.id).correlate(User).exists()
     return or_(explicit_login, issued_session)
+
+
+def _customer_is_visible_in_user_mgmt():
+    """Include customers who signed up and either logged in or are awaiting/denied approval."""
+    return or_(
+        _customer_has_login(),
+        User.approval_status.in_(("PENDING", "PENDING_APPROVAL", "REJECTED")),
+    )
+
+
+def _audit_actor_for_customer_db(request: Request, admin: User) -> Optional[uuid.UUID]:
+    """Avoid FK violation on Customer DB audit_logs.actor_user_id for separate Java Admin accounts."""
+    if getattr(request.state, "java_admin_authenticated", False):
+        return None
+    return admin.id
+
+
+def _audit_actor_details(request: Request, admin: User, extra: dict[str, Any]) -> dict[str, Any]:
+    if getattr(request.state, "java_admin_authenticated", False):
+        return {"actor_admin_id": str(admin.id), "actor_admin_email": admin.email, **extra}
+    return extra
 
 
 # ============================================================================
@@ -817,7 +838,7 @@ def user_management_overview(
     db: Session = Depends(get_db),
 ):
     has_signup = _customer_has_signup()
-    has_login = _customer_has_login()
+    has_login = _customer_is_visible_in_user_mgmt()
     users = db.scalars(select(User).where(User.role == "user", has_signup, has_login)).all()
     active_users = [u for u in users if u.deleted_at is None and u.is_active]
     suspended_users = [u for u in users if u.deleted_at is None and not u.is_active]
@@ -868,12 +889,15 @@ def list_customer_users(
     q: Optional[str] = Query(default=None),
     status_filter: Optional[str] = Query(default=None, alias="status"),
     verified: Optional[bool] = Query(default=None),
+    approval_status: Optional[str] = Query(default=None),
     deleted: bool = Query(default=False),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     has_signup = _customer_has_signup()
-    has_login = _customer_has_login()
+    is_visible = _customer_is_visible_in_user_mgmt()
     last_login_audit = (
         select(func.max(AuditLog.created_at))
         .where(AuditLog.actor_user_id == User.id, AuditLog.action == "auth.login")
@@ -887,7 +911,7 @@ def list_customer_users(
         .scalar_subquery()
     )
     last_login_at = func.coalesce(last_login_audit, last_session_login)
-    stmt = select(User, last_login_at.label("last_login_at")).where(User.role == "user", has_signup, has_login)
+    stmt = select(User, last_login_at.label("last_login_at")).where(User.role == "user", has_signup, is_visible)
     if deleted:
         stmt = stmt.where(User.deleted_at.is_not(None))
     else:
@@ -898,20 +922,32 @@ def list_customer_users(
         stmt = stmt.where(User.is_active.is_(False))
     if verified is not None:
         stmt = stmt.where(User.is_verified.is_(verified))
+    if approval_status:
+        normalized_status = approval_status.strip().upper()
+        if normalized_status in ("PENDING", "PENDING_APPROVAL"):
+            stmt = stmt.where(User.approval_status.in_(("PENDING", "PENDING_APPROVAL")))
+        else:
+            stmt = stmt.where(User.approval_status == normalized_status)
 
     rows = db.execute(stmt.order_by(desc(User.created_at)).limit(200)).all()
     items = []
     for u, last_login in rows:
         profile = db.scalar(select(UserProfile).where(UserProfile.user_id == u.id))
         credit = db.scalar(select(Credit).where(Credit.user_id == u.id))
+        reviewed_at = getattr(u, "approval_reviewed_at", None)
+        reviewed_by = getattr(u, "approval_reviewed_by", None)
         entry = {
             "id": str(u.id),
             "email": u.email,
             "display_name": profile.display_name if profile else u.email,
+            "preferred_language": profile.preferred_language if profile else "km",
             "role": "user",
             "is_active": u.is_active,
             "is_verified": u.is_verified,
             "approval_status": getattr(u, "approval_status", "APPROVED"),
+            "approval_reviewed_by": str(reviewed_by) if reviewed_by else None,
+            "approval_reviewed_at": reviewed_at.isoformat() if reviewed_at else None,
+            "approval_rejection_reason": getattr(u, "approval_rejection_reason", None),
             "credits_balance": credit.balance if credit else 0,
             "created_at": u.created_at.isoformat(),
             "last_login_at": last_login.isoformat() if last_login else None,
@@ -922,7 +958,16 @@ def list_customer_users(
             if needle not in entry["email"].lower() and needle not in entry["display_name"].lower():
                 continue
         items.append(entry)
-    return {"items": items, "total": len(items)}
+    total = len(items)
+    start = (page - 1) * page_size
+    paged_items = items[start : start + page_size]
+    return {
+        "items": paged_items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": max(1, (total + page_size - 1) // page_size),
+    }
 
 
 @user_mgmt_router.post("/users", status_code=201, dependencies=[Depends(require_admin), Depends(verify_csrf)])
@@ -972,14 +1017,21 @@ def update_customer_status(
     if not u:
         raise HTTPException(status_code=404, detail="Customer user not found.")
     u.is_active = payload.is_active
+    if not payload.is_active:
+        now = datetime.now(timezone.utc)
+        db.execute(
+            update(SessionRecord)
+            .where(SessionRecord.user_id == u.id, SessionRecord.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
     record_audit_log(
         db,
         action="user_mgmt.status_changed",
         target_type="user",
         target_id=str(u.id),
-        actor_user_id=admin.id,
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
         ip_address=request.client.host if request.client else None,
-        details={"email": u.email, "is_active": u.is_active},
+        details=_audit_actor_details(request, admin, {"email": u.email, "is_active": u.is_active}),
     )
     db.commit()
     return {"id": str(u.id), "is_active": u.is_active}
@@ -999,6 +1051,12 @@ def verify_customer_user(
     if currently_approved:
         u.is_verified = False
         u.approval_status = "PENDING_APPROVAL"
+        now = datetime.now(timezone.utc)
+        db.execute(
+            update(SessionRecord)
+            .where(SessionRecord.user_id == u.id, SessionRecord.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
     else:
         u.is_verified = True
         u.approval_status = "APPROVED"
@@ -1007,12 +1065,257 @@ def verify_customer_user(
         action="user_mgmt.verification_toggled",
         target_type="user",
         target_id=str(u.id),
-        actor_user_id=admin.id,
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
         ip_address=request.client.host if request.client else None,
-        details={"email": u.email, "is_verified": u.is_verified, "approval_status": u.approval_status},
+        details=_audit_actor_details(request, admin, {"email": u.email, "is_verified": u.is_verified, "approval_status": u.approval_status}),
     )
     db.commit()
     return {"id": str(u.id), "is_verified": u.is_verified, "approval_status": u.approval_status}
+
+
+class CustomerRejectRequest(BaseModel):
+    reason: str = Field(..., min_length=3, max_length=500)
+
+
+def _try_notify_customer_approval(db: Session, email: str, approved: bool, reason: str | None = None) -> bool:
+    """Best-effort customer notification using configured SMTP integration; never fabricates delivery."""
+    try:
+        smtp_cfg = resolve_integration_runtime(db, "smtp_email")
+        if not smtp_cfg or not smtp_cfg.get("host") or not smtp_cfg.get("from_email"):
+            return False
+        import smtplib
+        from email.message import EmailMessage
+
+        msg = EmailMessage()
+        msg["Subject"] = "MusicKH AI — Account Approved" if approved else "MusicKH AI — Registration Update"
+        msg["From"] = smtp_cfg["from_email"]
+        msg["To"] = email
+        if approved:
+            msg.set_content("Your MusicKH AI Studio account has been approved. You can now sign in and use all Studio features.")
+        else:
+            msg.set_content(f"Your MusicKH AI registration was not approved. Reason: {reason or 'Policy review'}")
+        port = int(smtp_cfg.get("port") or 587)
+        with smtplib.SMTP(smtp_cfg["host"], port, timeout=5) as client:
+            if smtp_cfg.get("username") and smtp_cfg.get("password"):
+                client.starttls()
+                client.login(smtp_cfg["username"], smtp_cfg["password"])
+            client.send_message(msg)
+        return True
+    except Exception:
+        return False
+
+
+@user_mgmt_router.get("/users/{user_id}")
+def get_customer_user_detail(
+    user_id: uuid.UUID,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    u = db.scalar(select(User).where(User.id == user_id, User.role == "user"))
+    if not u:
+        raise HTTPException(status_code=404, detail="Customer user not found.")
+    profile = db.scalar(select(UserProfile).where(UserProfile.user_id == u.id))
+    credit = db.scalar(select(Credit).where(Credit.user_id == u.id))
+    now = datetime.now(timezone.utc)
+    active_sessions = db.scalar(
+        select(func.count(SessionRecord.id)).where(
+            SessionRecord.user_id == u.id,
+            SessionRecord.revoked_at.is_(None),
+            SessionRecord.expires_at > now,
+        )
+    ) or 0
+    recent_jobs = db.scalar(select(func.count(GenerationJob.id)).where(GenerationJob.user_id == u.id)) or 0
+    recent_logs = db.scalars(
+        select(AuditLog)
+        .where(or_(AuditLog.actor_user_id == u.id, AuditLog.target_id == str(u.id)))
+        .order_by(desc(AuditLog.created_at))
+        .limit(15)
+    ).all()
+    reviewed_at = getattr(u, "approval_reviewed_at", None)
+    reviewed_by = getattr(u, "approval_reviewed_by", None)
+    return {
+        "id": str(u.id),
+        "email": u.email,
+        "display_name": profile.display_name if profile else u.email,
+        "preferred_language": profile.preferred_language if profile else "km",
+        "role": "user",
+        "is_active": u.is_active,
+        "is_verified": u.is_verified,
+        "approval_status": getattr(u, "approval_status", "APPROVED"),
+        "approval_reviewed_by": str(reviewed_by) if reviewed_by else None,
+        "approval_reviewed_at": reviewed_at.isoformat() if reviewed_at else None,
+        "approval_rejection_reason": getattr(u, "approval_rejection_reason", None),
+        "credits_balance": credit.balance if credit else 0,
+        "active_sessions": active_sessions,
+        "total_jobs": recent_jobs,
+        "created_at": u.created_at.isoformat(),
+        "recent_activity": [
+            {
+                "id": str(log.id),
+                "action": log.action,
+                "ip_address": log.ip_address or "unknown",
+                "created_at": log.created_at.isoformat(),
+            }
+            for log in recent_logs
+        ],
+    }
+
+
+@user_mgmt_router.post("/users/{user_id}/approve", dependencies=[Depends(require_admin), Depends(verify_csrf)])
+def approve_customer_registration(
+    user_id: uuid.UUID,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    result = db.execute(
+        update(User)
+        .where(
+            User.id == user_id,
+            User.role == "user",
+            User.deleted_at.is_(None),
+            User.approval_status.in_(("PENDING", "PENDING_APPROVAL")),
+        )
+        .values(
+            approval_status="APPROVED",
+            is_active=True,
+            is_verified=True,
+            approval_reviewed_by=admin.id,
+            approval_reviewed_at=now,
+            approval_rejection_reason=None,
+        )
+    )
+    if result.rowcount == 0:
+        existing = db.scalar(select(User).where(User.id == user_id, User.role == "user", User.deleted_at.is_(None)))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Customer user not found.")
+        raise HTTPException(status_code=409, detail="Registration decision has already been recorded.")
+
+    u = db.scalar(select(User).where(User.id == user_id))
+    notified = _try_notify_customer_approval(db, u.email, approved=True) if u else False
+    record_audit_log(
+        db,
+        action="user_mgmt.registration_approved",
+        target_type="user",
+        target_id=str(user_id),
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
+        ip_address=request.client.host if request.client else None,
+        details=_audit_actor_details(
+            request,
+            admin,
+            {"email": u.email if u else str(user_id), "approval_status": "APPROVED", "notified": notified},
+        ),
+    )
+    db.commit()
+    return {
+        "id": str(user_id),
+        "approval_status": "APPROVED",
+        "is_active": True,
+        "is_verified": True,
+        "reviewed_by": str(admin.id),
+        "reviewed_at": now.isoformat(),
+        "notified": notified,
+    }
+
+
+@user_mgmt_router.post("/users/{user_id}/reject", dependencies=[Depends(require_admin), Depends(verify_csrf)])
+def reject_customer_registration(
+    user_id: uuid.UUID,
+    payload: CustomerRejectRequest,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    reason = payload.reason.strip()
+    result = db.execute(
+        update(User)
+        .where(
+            User.id == user_id,
+            User.role == "user",
+            User.deleted_at.is_(None),
+            User.approval_status.in_(("PENDING", "PENDING_APPROVAL")),
+        )
+        .values(
+            approval_status="REJECTED",
+            is_verified=False,
+            approval_reviewed_by=admin.id,
+            approval_reviewed_at=now,
+            approval_rejection_reason=reason,
+        )
+    )
+    if result.rowcount == 0:
+        existing = db.scalar(select(User).where(User.id == user_id, User.role == "user", User.deleted_at.is_(None)))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Customer user not found.")
+        raise HTTPException(status_code=409, detail="Registration decision has already been recorded.")
+
+    db.execute(
+        update(SessionRecord)
+        .where(SessionRecord.user_id == user_id, SessionRecord.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    u = db.scalar(select(User).where(User.id == user_id))
+    notified = _try_notify_customer_approval(db, u.email, approved=False, reason=reason) if u else False
+    record_audit_log(
+        db,
+        action="user_mgmt.registration_rejected",
+        target_type="user",
+        target_id=str(user_id),
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
+        ip_address=request.client.host if request.client else None,
+        details=_audit_actor_details(
+            request,
+            admin,
+            {"email": u.email if u else str(user_id), "approval_status": "REJECTED", "reason": reason, "notified": notified},
+        ),
+    )
+    db.commit()
+    return {
+        "id": str(user_id),
+        "approval_status": "REJECTED",
+        "is_verified": False,
+        "rejection_reason": reason,
+        "reviewed_by": str(admin.id),
+        "reviewed_at": now.isoformat(),
+        "notified": notified,
+    }
+
+
+@user_mgmt_router.get("/activity")
+def list_customer_activity(
+    q: Optional[str] = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=200),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(
+        select(AuditLog, User.email)
+        .join(User, User.id == AuditLog.actor_user_id)
+        .where(User.role == "user")
+        .order_by(desc(AuditLog.created_at))
+        .limit(limit)
+    ).all()
+    items = []
+    for log, email in rows:
+        if q and q.strip():
+            needle = q.strip().lower()
+            if needle not in email.lower() and needle not in log.action.lower():
+                continue
+        items.append(
+            {
+                "id": str(log.id),
+                "user_id": str(log.actor_user_id) if log.actor_user_id else None,
+                "email": email,
+                "action": log.action,
+                "target_type": log.target_type,
+                "target_id": log.target_id,
+                "ip_address": log.ip_address or "unknown",
+                "created_at": log.created_at.isoformat(),
+            }
+        )
+    return {"items": items, "total": len(items)}
 
 
 @user_mgmt_router.post("/users/{user_id}/credits", dependencies=[Depends(require_admin), Depends(verify_csrf)])

@@ -147,7 +147,7 @@ export function StudioSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={`flex w-full items-center justify-between gap-2.5 h-10 rounded-xl studio-input px-3.5 text-xs font-medium transition disabled:opacity-50 ${
-          open ? "!border-[#EC168C] ring-2 ring-[#EC168C]/15" : ""
+          open ? "!border-[#B026FF] ring-2 ring-[#B026FF]/15" : ""
         } ${triggerClassName}`}
       >
         <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -158,14 +158,14 @@ export function StudioSelect({
             {current ? current.label : placeholder}
           </span>
           {current?.badge && (
-            <span className="shrink-0 rounded-md bg-[#EC168C]/12 px-2 py-0.5 text-[10px] font-semibold text-[#EC168C]">
+            <span className="shrink-0 rounded-md bg-[#B026FF]/12 px-2 py-0.5 text-[10px] font-semibold text-[#B026FF]">
               {current.badge}
             </span>
           )}
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
-            open ? "rotate-180 text-[#EC168C]" : "opacity-65"
+            open ? "rotate-180 text-[#B026FF]" : "opacity-65"
           }`}
         />
       </button>
@@ -186,7 +186,7 @@ export function StudioSelect({
             }}
             className={`popover-enter z-[9999] max-h-72 overflow-y-auto rounded-xl border p-1.5 shadow-2xl backdrop-blur-xl ${
               isDark
-                ? "border-[#2B2B36] bg-[#16161D]/95 text-[#F4F4F5] shadow-black/60"
+                ? "border-[#252D5C] bg-[#16161D]/95 text-[#F4F4F5] shadow-black/60"
                 : "border-[#E5E7EB] bg-white/95 text-[#171717] shadow-black/10"
             }`}
           >
@@ -207,8 +207,8 @@ export function StudioSelect({
                   className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs transition ${
                     active
                       ? isDark
-                        ? "bg-[#EC168C]/16 text-white font-semibold"
-                        : "bg-[#EC168C]/10 text-[#171717] font-semibold"
+                        ? "bg-[#B026FF]/16 text-white font-semibold"
+                        : "bg-[#B026FF]/10 text-[#171717] font-semibold"
                       : highlighted
                       ? isDark
                         ? "bg-white/[0.06] text-white"
@@ -223,7 +223,7 @@ export function StudioSelect({
                       <span
                         className={`mt-0.5 shrink-0 ${
                           active
-                            ? "text-[#EC168C]"
+                            ? "text-[#B026FF]"
                             : isDark
                             ? "text-[#A1A1AA]"
                             : "text-[#737373]"
@@ -239,7 +239,7 @@ export function StudioSelect({
                           <span
                             className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                               active
-                                ? "bg-[#EC168C]/20 text-[#EC168C]"
+                                ? "bg-[#B026FF]/20 text-[#B026FF]"
                                 : isDark
                                 ? "bg-white/[0.08] text-[#A1A1AA]"
                                 : "bg-[#F3F4F6] text-[#525252]"
@@ -261,7 +261,7 @@ export function StudioSelect({
                     </span>
                   </span>
                   {active && (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[#EC168C]" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[#B026FF]" />
                   )}
                 </button>
               );

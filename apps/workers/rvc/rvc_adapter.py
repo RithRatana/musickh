@@ -81,9 +81,7 @@ class RVCRemoteAdapter(RVCAdapter):
                 wav_out = output_dir / "rvc_output.wav"
                 wav_out.write_bytes(resp.content)
 
-        mp3_out = output_dir / "rvc_output.mp3"
-        transcode_to_mp3(wav_out, mp3_out)
-        return RVCResult(output_path=mp3_out, mime_type="audio/mpeg", engine_used="rvc-remote-gpu")
+        return RVCResult(output_path=wav_out, mime_type="audio/wav", engine_used="rvc-remote-gpu")
 
 
 class MockRVCAdapter(RVCAdapter):
@@ -101,9 +99,16 @@ class MockRVCAdapter(RVCAdapter):
     ) -> RVCResult:
         mp3_out = output_dir / ("zeroshot_mock_output.mp3" if reference_path else "rvc_mock_output.mp3")
         semitones = max(-12, min(12, pitch_shift))
-        pitch_factor = 2 ** (semitones / 12.0)
-        inv_tempo = max(0.5, min(2.0, 1.0 / pitch_factor))
-        af = f"asetrate=44100*{pitch_factor:.4f},aresample=44100,atempo={inv_tempo:.4f}"
+        if semitones == 0:
+            af = "aresample=44100,alimiter=limit=0.92:attack=2:release=50:level=disabled"
+        else:
+            pitch_factor = 2 ** (semitones / 12.0)
+            inv_tempo = max(0.5, min(2.0, 1.0 / pitch_factor))
+            af = (
+                f"aresample=44100,asetrate=44100*{pitch_factor:.4f},"
+                f"aresample=44100,atempo={inv_tempo:.4f},"
+                "alimiter=limit=0.92:attack=2:release=50:level=disabled"
+            )
         cmd = ["ffmpeg", "-y", "-i", str(source_path), "-af", af, "-acodec", "libmp3lame", "-b:a", "192k", str(mp3_out)]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
         if proc.returncode != 0:

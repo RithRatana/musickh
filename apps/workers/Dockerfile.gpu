@@ -48,7 +48,13 @@ RUN python3.12 -m venv /opt/soulx-venv && \
       torch==2.2.0 torchaudio==2.2.0 --index-url ${SOULX_TORCH_INDEX_URL} && \
     awk '!/^torch==|^torchaudio==/' /opt/soulx-singer/requirements.txt | \
       /opt/soulx-venv/bin/pip install --no-cache-dir -r /dev/stdin
-RUN mkdir -p /opt/kh-gpu-worker/soulx
+# Official ACE-Step runtime checkout (checkpoints staged separately at runtime)
+RUN git clone --depth 1 https://github.com/ace-step/ACE-Step.git /opt/ace-step && \
+    python3.12 -m venv --system-site-packages /opt/ai-model-venv && \
+    /opt/ai-model-venv/bin/pip install --no-cache-dir \
+      "audio-separator>=0.24.0" -e /opt/ace-step
+
+RUN mkdir -p /opt/kh-gpu-worker/soulx /opt/bs-roformer-models /opt/ace-step/checkpoints
 COPY apps/workers/gpu_server.py /opt/kh-gpu-worker/server.py
 COPY apps/workers/soulx/prepare_f0.py /opt/kh-gpu-worker/soulx/prepare_f0.py
 
@@ -69,6 +75,15 @@ ENV RVC_RUNTIME_ROOT=/opt/rvc \
     DEMUCS_MODEL_DIR=/opt/demucs-models \
     DEMUCS_MODEL_NAME=htdemucs \
     DEMUCS_MODEL_FILE=955717e8-8726e21a.th \
+    BS_ROFORMER_ENABLED=false \
+    BS_ROFORMER_MODEL=model_bs_roformer_ep_317_sdr_12.9755.ckpt \
+    BS_ROFORMER_MODEL_DIR=/opt/bs-roformer-models \
+    BS_ROFORMER_PYTHON=/opt/ai-model-venv/bin/python \
+    ACE_STEP_ENABLED=false \
+    ACE_STEP_RUNTIME_ROOT=/opt/ace-step \
+    ACE_STEP_CLI_PATH=/opt/ace-step/infer.py \
+    ACE_STEP_PYTHON=/opt/ai-model-venv/bin/python \
+    ACE_STEP_MODEL_DIR=/opt/ace-step/checkpoints \
     GPU_WORKER_MAX_CONCURRENT_JOBS=2 \
     GPU_WORKER_INFERENCE_TIMEOUT_SECONDS=600
 
