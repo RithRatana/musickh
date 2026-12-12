@@ -868,12 +868,14 @@ def list_customer_users(
     q: Optional[str] = Query(default=None),
     status_filter: Optional[str] = Query(default=None, alias="status"),
     verified: Optional[bool] = Query(default=None),
+    approval_status: Optional[str] = Query(
+        default=None,
+        pattern="^(PENDING_APPROVAL|APPROVED|REJECTED)$",
+    ),
     deleted: bool = Query(default=False),
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    has_signup = _customer_has_signup()
-    has_login = _customer_has_login()
     last_login_audit = (
         select(func.max(AuditLog.created_at))
         .where(AuditLog.actor_user_id == User.id, AuditLog.action == "auth.login")
@@ -887,7 +889,9 @@ def list_customer_users(
         .scalar_subquery()
     )
     last_login_at = func.coalesce(last_login_audit, last_session_login)
-    stmt = select(User, last_login_at.label("last_login_at")).where(User.role == "user", has_signup, has_login)
+    # The User row is the source of truth. Do not require signup/login audit rows:
+    # audit retention, OAuth paths, or legacy accounts must not hide pending approvals.
+    stmt = select(User, last_login_at.label("last_login_at")).where(User.role == "user")
     if deleted:
         stmt = stmt.where(User.deleted_at.is_not(None))
     else:
@@ -898,6 +902,8 @@ def list_customer_users(
         stmt = stmt.where(User.is_active.is_(False))
     if verified is not None:
         stmt = stmt.where(User.is_verified.is_(verified))
+    if approval_status is not None:
+        stmt = stmt.where(User.approval_status == approval_status)
 
     rows = db.execute(stmt.order_by(desc(User.created_at)).limit(200)).all()
     items = []
