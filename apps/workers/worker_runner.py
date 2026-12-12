@@ -813,7 +813,7 @@ if __name__ == "__main__":
 
     cfg = get_settings()
     threading.Thread(target=_idle_gpu_watchdog, daemon=True).start()
-    if cfg.OUTBOX_DISPATCH_ENABLED:
+    if getattr(cfg, "OUTBOX_DISPATCH_ENABLED", False):
         from app.services.outbox import run_outbox_dispatcher
         threading.Thread(target=run_outbox_dispatcher, daemon=True, name="outbox-dispatcher").start()
     conn = redis.Redis.from_url(cfg.REDIS_URL)
