@@ -87,3 +87,14 @@ def test_strict_role_separation_in_handlers():
     create_user_src = inspect.getsource(admin_console_extended.create_customer_user)
     assert 'role="user"' in create_user_src
     assert 'role="admin"' not in create_user_src
+
+def test_pending_approval_listing_does_not_require_audit_or_login_rows():
+    """Pending customers must remain visible even if audit/session rows are absent."""
+    source = inspect.getsource(admin_console_extended.list_customer_users)
+    signature = inspect.signature(admin_console_extended.list_customer_users)
+
+    assert "approval_status" in signature.parameters
+    assert "PENDING_APPROVAL" in source
+    assert 'User.role == "user"' in source
+    assert "_customer_has_signup" not in source
+    assert "_customer_has_login" not in source
