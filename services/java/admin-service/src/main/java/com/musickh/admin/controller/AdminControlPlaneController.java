@@ -195,12 +195,18 @@ public class AdminControlPlaneController {
     // 2. Live SSE Telemetry Stream
     // -------------------------------------------------------------------------
 
+    private volatile long liveSnapExpiresAtMs = 0L;
+    private volatile Map<String, Object> liveSnapCache = null;
+
     @GetMapping(value = "/live/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter liveStream() {
         SseEmitter emitter = new SseEmitter(15_000L);
         try {
             Map<String, Object> snapshot = buildLiveSnapshot();
-            emitter.send(SseEmitter.event().name("telemetry").data(snapshot));
+            emitter.send(SseEmitter.event()
+                    .name("telemetry")
+                    .reconnectTime(30_000L)
+                    .data(snapshot));
             emitter.complete();
         } catch (Exception ex) {
             emitter.completeWithError(ex);
@@ -209,11 +215,26 @@ public class AdminControlPlaneController {
     }
 
     private Map<String, Object> buildLiveSnapshot() {
-        long totalAccounts = accounts.count();
-        long activeAccounts = queryCount("SELECT COUNT(*) FROM admin_accounts WHERE status = 'ACTIVE'");
-        long totalModels = aiModels.count();
-        long activeSessions = queryCount("SELECT COUNT(*) FROM admin_sessions WHERE revoked_at IS NULL AND expires_at > NOW()");
-        long failedEvents = queryCount("SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) <> 'SUCCESS' AND created_at >= NOW() - INTERVAL '7 days'");
+        long now = System.currentTimeMillis();
+        Map<String, Object> cached = liveSnapCache;
+        if (cached != null && liveSnapExpiresAtMs > now) {
+            return cached;
+        }
+        Map<String, Object> counts = Map.of();
+        try {
+            counts = jdbc.queryForMap(
+                    "SELECT "
+                            + "(SELECT COUNT(*) FROM admin_accounts) AS total_accounts, "
+                            + "(SELECT COUNT(*) FROM admin_accounts WHERE status = 'ACTIVE') AS active_accounts, "
+                            + "(SELECT COUNT(*) FROM admin_ai_models) AS total_models, "
+                            + "(SELECT COUNT(*) FROM admin_sessions WHERE revoked_at IS NULL AND expires_at > NOW()) AS active_sessions, "
+                            + "(SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) <> 'SUCCESS' AND created_at >= NOW() - INTERVAL '7 days') AS failed_events");
+        } catch (Exception ignored) {}
+        long totalAccounts = counts.get("total_accounts") instanceof Number n ? n.longValue() : 0L;
+        long activeAccounts = counts.get("active_accounts") instanceof Number n ? n.longValue() : 0L;
+        long totalModels = counts.get("total_models") instanceof Number n ? n.longValue() : 0L;
+        long activeSessions = counts.get("active_sessions") instanceof Number n ? n.longValue() : 0L;
+        long failedEvents = counts.get("failed_events") instanceof Number n ? n.longValue() : 0L;
         double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
 
         List<Map<String, Object>> recentEvents = auditLogs.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 5))
@@ -237,6 +258,8 @@ public class AdminControlPlaneController {
         snap.put("cpu_count", Runtime.getRuntime().availableProcessors());
         snap.put("load_avg_1m", load >= 0 ? Math.round(load * 100.0) / 100.0 : 0.0);
         snap.put("recent_events", recentEvents);
+        liveSnapCache = snap;
+        liveSnapExpiresAtMs = now + 15_000L;
         return snap;
     }
 
@@ -244,36 +267,51 @@ public class AdminControlPlaneController {
     // 3. Extended Telemetry: Database Health, System Resources, Cloud Services
     // -------------------------------------------------------------------------
 
+    private volatile long dbHealthExpiresAtMs = 0L;
+    private volatile Map<String, Object> dbHealthCache = null;
+
     @GetMapping("/extended/database-health")
     public Map<String, Object> databaseHealth() {
+        long now = System.currentTimeMillis();
+        Map<String, Object> cached = dbHealthCache;
+        if (cached != null && dbHealthExpiresAtMs > now) {
+            return cached;
+        }
         boolean connected = false;
         String dbVersion = "PostgreSQL";
         String dbName = "musickh_admin";
         long tableCount = 0;
         String migrationVersion = "V15";
+        Map<String, Long> rowCounts = new LinkedHashMap<>();
 
         try {
-            dbName = jdbc.queryForObject("SELECT current_database()", String.class);
-            dbVersion = jdbc.queryForObject("SELECT version()", String.class);
-            tableCount = queryCount("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'");
-            String flywayVer = jdbc.queryForObject(
-                    "SELECT version FROM flyway_schema_history WHERE success = TRUE ORDER BY installed_rank DESC LIMIT 1",
-                    String.class);
-            if (flywayVer != null && !flywayVer.isBlank()) {
-                migrationVersion = "V" + flywayVer;
+            Map<String, Object> row = jdbc.queryForMap(
+                    "SELECT current_database() AS db_name, version() AS db_version, "
+                            + "(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public') AS tbl_cnt, "
+                            + "(SELECT version FROM flyway_schema_history WHERE success = TRUE ORDER BY installed_rank DESC LIMIT 1) AS fw_ver, "
+                            + "(SELECT COUNT(*) FROM admin_accounts) AS c_accounts, "
+                            + "(SELECT COUNT(*) FROM admin_sessions) AS c_sessions, "
+                            + "(SELECT COUNT(*) FROM admin_ai_models) AS c_models, "
+                            + "(SELECT COUNT(*) FROM admin_audit_events) AS c_audits, "
+                            + "(SELECT COUNT(*) FROM admin_navigation_groups) AS c_nav_groups, "
+                            + "(SELECT COUNT(*) FROM admin_navigation_items) AS c_nav_items");
+            dbName = String.valueOf(row.getOrDefault("db_name", "musickh_admin"));
+            dbVersion = String.valueOf(row.getOrDefault("db_version", "PostgreSQL"));
+            tableCount = row.get("tbl_cnt") instanceof Number n ? n.longValue() : 0L;
+            Object fwVer = row.get("fw_ver");
+            if (fwVer != null && !String.valueOf(fwVer).isBlank()) {
+                migrationVersion = "V" + fwVer;
             }
+            rowCounts.put("admin_accounts", row.get("c_accounts") instanceof Number n ? n.longValue() : 0L);
+            rowCounts.put("admin_sessions", row.get("c_sessions") instanceof Number n ? n.longValue() : 0L);
+            rowCounts.put("admin_ai_models", row.get("c_models") instanceof Number n ? n.longValue() : 0L);
+            rowCounts.put("admin_audit_events", row.get("c_audits") instanceof Number n ? n.longValue() : 0L);
+            rowCounts.put("admin_navigation_groups", row.get("c_nav_groups") instanceof Number n ? n.longValue() : 0L);
+            rowCounts.put("admin_navigation_items", row.get("c_nav_items") instanceof Number n ? n.longValue() : 0L);
             connected = true;
         } catch (Exception ignored) {
             connected = false;
         }
-
-        Map<String, Long> rowCounts = new LinkedHashMap<>();
-        rowCounts.put("admin_accounts", queryCount("SELECT COUNT(*) FROM admin_accounts"));
-        rowCounts.put("admin_sessions", queryCount("SELECT COUNT(*) FROM admin_sessions"));
-        rowCounts.put("admin_ai_models", queryCount("SELECT COUNT(*) FROM admin_ai_models"));
-        rowCounts.put("admin_audit_events", queryCount("SELECT COUNT(*) FROM admin_audit_events"));
-        rowCounts.put("admin_navigation_groups", queryCount("SELECT COUNT(*) FROM admin_navigation_groups"));
-        rowCounts.put("admin_navigation_items", queryCount("SELECT COUNT(*) FROM admin_navigation_items"));
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("connected", connected);
@@ -288,6 +326,8 @@ public class AdminControlPlaneController {
         body.put("tables_count", tableCount);
         body.put("row_counts", rowCounts);
         body.put("checked_at", Instant.now().toString());
+        dbHealthCache = body;
+        dbHealthExpiresAtMs = now + 30_000L;
         return body;
     }
 
@@ -754,25 +794,44 @@ public class AdminControlPlaneController {
         return listAdminAccounts("");
     }
 
+    private volatile long analyticsExpiresAtMs = 0L;
+    private volatile Map<String, Object> analyticsCache = null;
+
     @GetMapping("/analytics")
     public Map<String, Object> analytics() {
-        long totalAccounts = accounts.count();
-        long activeAccounts = queryCount("SELECT COUNT(*) FROM admin_accounts WHERE status = 'ACTIVE'");
-        long totalModels = aiModels.count();
-        long totalAudits = auditLogs.count();
+        long now = System.currentTimeMillis();
+        Map<String, Object> cached = analyticsCache;
+        if (cached != null && analyticsExpiresAtMs > now) {
+            return cached;
+        }
+        Map<String, Object> row = Map.of();
+        try {
+            row = jdbc.queryForMap(
+                    "SELECT "
+                            + "(SELECT COUNT(*) FROM admin_accounts) AS total_accounts, "
+                            + "(SELECT COUNT(*) FROM admin_accounts WHERE status = 'ACTIVE') AS active_accounts, "
+                            + "(SELECT COUNT(*) FROM admin_accounts WHERE created_at >= NOW() - INTERVAL '30 days') AS new_30d, "
+                            + "(SELECT COUNT(*) FROM admin_ai_models) AS total_models, "
+                            + "(SELECT COUNT(*) FROM admin_audit_events) AS total_audits, "
+                            + "(SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) = 'SUCCESS') AS ok_audits, "
+                            + "(SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) <> 'SUCCESS') AS fail_audits");
+        } catch (Exception ignored) {}
         Map<String, Object> totals = new LinkedHashMap<>();
-        totals.put("total_users", totalAccounts);
-        totals.put("active_users", activeAccounts);
-        totals.put("new_users_30d", queryCount("SELECT COUNT(*) FROM admin_accounts WHERE created_at >= NOW() - INTERVAL '30 days'"));
-        totals.put("total_songs", totalModels);
-        totals.put("total_jobs", totalAudits);
-        totals.put("completed_jobs", queryCount("SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) = 'SUCCESS'"));
-        totals.put("failed_jobs", queryCount("SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) <> 'SUCCESS'"));
+        totals.put("total_users", row.get("total_accounts") instanceof Number n ? n.longValue() : 0L);
+        totals.put("active_users", row.get("active_accounts") instanceof Number n ? n.longValue() : 0L);
+        totals.put("new_users_30d", row.get("new_30d") instanceof Number n ? n.longValue() : 0L);
+        totals.put("total_songs", row.get("total_models") instanceof Number n ? n.longValue() : 0L);
+        totals.put("total_jobs", row.get("total_audits") instanceof Number n ? n.longValue() : 0L);
+        totals.put("completed_jobs", row.get("ok_audits") instanceof Number n ? n.longValue() : 0L);
+        totals.put("failed_jobs", row.get("fail_audits") instanceof Number n ? n.longValue() : 0L);
         totals.put("total_revenue_usd", 0.0);
         totals.put("active_subscriptions", 0);
         totals.put("credits_spent", 0);
         totals.put("paid_payments", 0);
-        return Map.of("totals", totals, "summary", totals, "tool_usage", List.of(), "scope", "admin_control_plane");
+        Map<String, Object> res = Map.of("totals", totals, "summary", totals, "tool_usage", List.of(), "scope", "admin_control_plane");
+        analyticsCache = res;
+        analyticsExpiresAtMs = now + 30_000L;
+        return res;
     }
 
     @GetMapping("/plans")

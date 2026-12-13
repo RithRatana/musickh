@@ -248,6 +248,19 @@ function PlatformAnalyticsChart({
   );
 }
 
+let cachedOverviewBundle: {
+  overview: any;
+  jobs: any[];
+  auditLogs: any[];
+  securityPosture: any;
+  voiceModels: any[];
+  users: any[];
+  approvals: any[];
+  trends: any;
+  trendsDays: number;
+  updatedAt: number;
+} | null = null;
+
 function AdminContent() {
   const { pushToast } = useToast();
   const { locale } = useI18n();
@@ -255,7 +268,7 @@ function AdminContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
 
-  const [overview, setOverview] = useState<any>(null);
+  const [overview, setOverview] = useState<any>(() => cachedOverviewBundle?.overview ?? null);
   const [users, setUsers] = useState<any[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("");
@@ -330,25 +343,50 @@ function AdminContent() {
     try {
       switch (activeTab) {
         case "overview": {
-          const [ov, jb, au, vm, us, ap, runtime, health] = await Promise.all([
-            apiFetch<any>("/admin/overview"),
+          if (cachedOverviewBundle) {
+            setOverview(cachedOverviewBundle.overview);
+            setJobs(cachedOverviewBundle.jobs);
+            setAuditLogs(cachedOverviewBundle.auditLogs);
+            setSecurityPosture(cachedOverviewBundle.securityPosture);
+            setVoiceModels(cachedOverviewBundle.voiceModels);
+            setUsers(cachedOverviewBundle.users);
+            setApprovalsData(cachedOverviewBundle.approvals);
+          }
+          const ov = await apiFetch<any>("/admin/overview");
+          setOverview(ov);
+          setPlatformHealth({
+            database: true,
+            redis: ov?.infrastructure?.redis_online !== false,
+          });
+          setError("");
+          setLastUpdatedAt(new Date());
+          setRefreshing(false);
+
+          const [jb, au, vm, us, ap] = await Promise.all([
             apiFetch<{ items: any[] }>("/admin/jobs?page_size=20").catch(() => ({ items: [] })),
             apiFetch<{ items: any[]; security_posture?: any }>("/admin/audit-logs?page_size=20").catch(() => ({ items: [], security_posture: undefined })),
             apiFetch<{ items: any[]; ai_engines?: any[] }>("/admin/voice-models").catch(() => ({ items: [] })),
             apiFetch<{ items: any[] }>("/admin/users?page_size=8").catch(() => ({ items: [] })),
             apiFetch<{ items: any[] }>("/admin/approvals").catch(() => ({ items: [] })),
-            apiFetch<any>("/studio/runtime-config").catch(() => null),
-            apiFetch<any>("/health/ready").catch(() => null),
           ]);
-          setOverview(ov);
           setJobs(jb.items);
           setAuditLogs(au.items);
           setSecurityPosture(au.security_posture || null);
           setVoiceModels(vm.items || []);
           setUsers(us.items || []);
           setApprovalsData(ap.items || []);
-          setStudioRuntime(runtime);
-          setPlatformHealth(health);
+          cachedOverviewBundle = {
+            overview: ov,
+            jobs: jb.items,
+            auditLogs: au.items,
+            securityPosture: au.security_posture || null,
+            voiceModels: vm.items || [],
+            users: us.items || [],
+            approvals: ap.items || [],
+            trends: cachedOverviewBundle?.trends ?? null,
+            trendsDays: cachedOverviewBundle?.trendsDays ?? 30,
+            updatedAt: Date.now(),
+          };
           break;
         }
         case "staff": {
@@ -482,13 +520,24 @@ function AdminContent() {
   useEffect(() => {
     if (activeTab !== "overview") return;
     let current = true;
-    setTrendsLoading(true);
+    if (cachedOverviewBundle?.trends && cachedOverviewBundle.trendsDays === trendDays) {
+      setOverviewTrends(cachedOverviewBundle.trends);
+    } else {
+      setTrendsLoading(true);
+    }
     apiFetch<any>(`/admin/overview/trends?days=${trendDays}`)
-      .then((data) => { if (current) setOverviewTrends(data); })
-      .catch(() => { if (current) setOverviewTrends(null); })
+      .then((data) => {
+        if (!current) return;
+        setOverviewTrends(data);
+        if (cachedOverviewBundle) {
+          cachedOverviewBundle.trends = data;
+          cachedOverviewBundle.trendsDays = trendDays;
+        }
+      })
+      .catch(() => { if (current && !cachedOverviewBundle?.trends) setOverviewTrends(null); })
       .finally(() => { if (current) setTrendsLoading(false); });
     return () => { current = false; };
-  }, [activeTab, trendDays, lastUpdatedAt]);
+  }, [activeTab, trendDays, refreshTick]);
 
 
 

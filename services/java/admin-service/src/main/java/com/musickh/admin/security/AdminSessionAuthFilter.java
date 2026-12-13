@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 @Component
 public class AdminSessionAuthFilter extends OncePerRequestFilter {
     public static final String COOKIE = "__Host-kh_admin_session";
-    private static final long AUTH_CACHE_TTL_MS = 15_000L;
+    private static final long AUTH_CACHE_TTL_MS = 60_000L;
     private static final int AUTH_CACHE_MAX_SIZE = 500;
     private static final Set<String> MFA_ENROLLMENT_PATHS = Set.of(
             "/api/v1/admin/auth/mfa/enroll",

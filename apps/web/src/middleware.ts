@@ -107,7 +107,7 @@ const ADMIN_LEGACY_USER_REDIRECTS: Record<string, string> = {
   "/admin/user-management/sessions": "/users/sessions",
 };
 
-const ADMIN_SESSION_CACHE_TTL_MS = 15_000;
+const ADMIN_SESSION_CACHE_TTL_MS = 120_000;
 const ADMIN_SESSION_CACHE_MAX = 200;
 const adminVerifyCache = new Map<string, { valid: boolean; expiresAt: number }>();
 
