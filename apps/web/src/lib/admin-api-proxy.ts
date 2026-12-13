@@ -12,7 +12,9 @@ function resolveApiBase(): string | null {
     process.env.ADMIN_JAVA_API_URL ||
     process.env.NEXT_PUBLIC_ADMIN_JAVA_API_URL ||
     "";
-  return configured.startsWith("http") ? configured.replace(/\/$/, "") : null;
+  if (!configured.startsWith("http")) return null;
+  const base = configured.replace(/\/+$/, "");
+  return base.endsWith("/api/v1") ? base : `${base}/api/v1`;
 }
 
 export async function proxyAdminApi(
@@ -37,12 +39,21 @@ export async function proxyAdminApi(
     "cookie",
     "authorization",
     "x-csrf-token",
+    "x-admin-mfa-code",
+    "origin",
+    "referer",
+    "x-forwarded-for",
+    "x-real-ip",
     "accept",
     "accept-language",
     "user-agent",
   ]) {
     const value = request.headers.get(headerName);
     if (value) forwardHeaders.set(headerName, value);
+  }
+  if (!forwardHeaders.has("x-forwarded-for")) {
+    const realIp = request.headers.get("x-real-ip");
+    if (realIp) forwardHeaders.set("x-forwarded-for", realIp);
   }
 
   const host = request.headers.get("host");
