@@ -813,6 +813,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
             {(mode === "activity" || mode === "audit-logs") && (
               <a
                 href="/api/v1/admin/audit-logs/export"
+                download
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-2.5 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#B026FF]/40"
               >
                 <Download className="h-3.5 w-3.5 text-[#B026FF]" />

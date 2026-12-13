@@ -864,7 +864,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                   : "Export immutable Admin audit trail as CSV for spreadsheet analysis."}
               </p>
             </div>
-            <a href="/api/v1/admin/audit-logs/export?format=csv" className="btn-primary rounded-lg px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
+            <a href="/api/v1/admin/audit-logs/export?format=csv" download className="btn-primary rounded-lg px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
               <Download className="h-3.5 w-3.5" /> {isKm ? "ទាញយក CSV" : "Download CSV"}
             </a>
           </div>
@@ -879,7 +879,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                   : "Export structured JSON audit log feed for compliance tooling."}
               </p>
             </div>
-            <a href="/api/v1/admin/audit-logs/export?format=json" className="btn-secondary rounded-lg px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
+            <a href="/api/v1/admin/audit-logs/export?format=json" download className="btn-secondary rounded-lg px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
               <Download className="h-3.5 w-3.5" /> {isKm ? "ទាញយក JSON" : "Download JSON"}
             </a>
           </div>

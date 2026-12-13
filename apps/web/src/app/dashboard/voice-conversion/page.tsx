@@ -258,44 +258,49 @@ export default function FullSongVoiceConversionStudioPage() {
   );
 
   const loadModels = useCallback(async (allowRetry = true) => {
-    try {
-      const [mRes, rtRes] = await Promise.all([
-        apiFetch<{ runtime_mode: string; items: AuthorizedVoiceModel[] }>("/song-conversion/models"),
-        apiFetch<{ config?: { tools?: { voice_conversion?: { default_engine?: string } } } }>("/studio/runtime-config").catch(() => null),
-      ]);
-      const adminEngine = (rtRes?.config?.tools?.voice_conversion?.default_engine || "").toLowerCase();
-      if (adminEngine === "rvc-v2") {
-        setVoiceSourceMode("library");
-      } else if (adminEngine === "soulx-singer-svc" || adminEngine === "soulx") {
-        setVoiceSourceMode("upload");
+    const maxAttempts = allowRetry ? 2 : 1;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const [mRes, rtRes] = await Promise.all([
+          apiFetch<{ runtime_mode: string; items: AuthorizedVoiceModel[] }>("/song-conversion/models"),
+          apiFetch<{ config?: { tools?: { voice_conversion?: { default_engine?: string } } } }>("/studio/runtime-config").catch(() => null),
+        ]);
+        const adminEngine = (rtRes?.config?.tools?.voice_conversion?.default_engine || "").toLowerCase();
+        if (adminEngine === "rvc-v2") {
+          setVoiceSourceMode("library");
+        } else if (adminEngine === "soulx-singer-svc" || adminEngine === "soulx") {
+          setVoiceSourceMode("upload");
+        }
+        setRuntimeMode(mRes.runtime_mode);
+        setModels(mRes.items);
+        hasLoadedModelsRef.current = true;
+        setLoadError(null);
+        if (mRes.items.length) {
+          const queryModelId =
+            typeof window !== "undefined"
+              ? new URLSearchParams(window.location.search).get("modelId")
+              : null;
+          setSelectedModelId((prev) => {
+            if (prev && mRes.items.some((m) => m.id === prev && m.availability_status !== "maintenance")) return prev;
+            if (queryModelId && mRes.items.some((m) => m.id === queryModelId && m.availability_status !== "maintenance")) {
+              return queryModelId;
+            }
+            const activeItems = mRes.items.filter((m) => m.availability_status !== "maintenance");
+            const refCapable = activeItems.find((m) => m.supports_reference_audio);
+            return (refCapable || activeItems[0])?.id || "";
+          });
+        }
+        return;
+      } catch (err: unknown) {
+        const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+        if (isTimeout && attempt + 1 < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue;
+        }
+        if (hasLoadedModelsRef.current && isTimeout) return;
+        setLoadError(err instanceof Error ? err.message : isKm ? "មិនអាចផ្ទុកទិន្នន័យការបំប្លែងសំឡេងបានទេ។" : "Failed to load Voice Conversion.");
+        return;
       }
-      setRuntimeMode(mRes.runtime_mode);
-      setModels(mRes.items);
-      hasLoadedModelsRef.current = true;
-      setLoadError(null);
-      if (mRes.items.length) {
-        const queryModelId =
-          typeof window !== "undefined"
-            ? new URLSearchParams(window.location.search).get("modelId")
-            : null;
-        setSelectedModelId((prev) => {
-          if (prev && mRes.items.some((m) => m.id === prev && m.availability_status !== "maintenance")) return prev;
-          if (queryModelId && mRes.items.some((m) => m.id === queryModelId && m.availability_status !== "maintenance")) {
-            return queryModelId;
-          }
-          const activeItems = mRes.items.filter((m) => m.availability_status !== "maintenance");
-          const refCapable = activeItems.find((m) => m.supports_reference_audio);
-          return (refCapable || activeItems[0])?.id || "";
-        });
-      }
-    } catch (err: unknown) {
-      const isTimeout = err instanceof Error && /timed out/i.test(err.message);
-      if (isTimeout && allowRetry) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        return loadModels(false);
-      }
-      if (hasLoadedModelsRef.current && isTimeout) return;
-      setLoadError(err instanceof Error ? err.message : isKm ? "មិនអាចផ្ទុកទិន្នន័យការបំប្លែងសំឡេងបានទេ។" : "Failed to load Voice Conversion.");
     }
   }, [isKm]);
 

@@ -48,9 +48,18 @@ tmp/
 
 # OS & IDE
 .DS_Store
+**/.DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# Java / Maven
+**/target/
+*.jar
+*.war
+*.ear
+*.class
+.mvn/
 
 # Local AI Models & Checkpoints
 .voxpocket-venv/
