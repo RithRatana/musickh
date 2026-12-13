@@ -4,6 +4,7 @@ import com.musickh.admin.dto.AdminAuthDtos;
 import com.musickh.admin.entity.*;
 import com.musickh.admin.entity.AdminSessionEntity.SessionPurpose;
 import com.musickh.admin.repository.*;
+import com.musickh.admin.security.AdminSessionAuthFilter;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -141,7 +142,9 @@ public class AdminAuthService {
     @Transactional
     public void logout(UUID adminId, String token, String ip) {
         if (token == null || token.isBlank()) return;
-        sessions.findActive(crypto.sha256(token), Instant.now()).ifPresent(session -> {
+        String tokenHash = crypto.sha256(token);
+        AdminSessionAuthFilter.evictTokenHash(tokenHash);
+        sessions.findActive(tokenHash, Instant.now()).ifPresent(session -> {
             sessions.revoke(session.getId(), Instant.now());
             stepUpService.clear(session.getId());
             audit.recordAudit(adminId, "admin.auth.logout", "admin_session", session.getId().toString(), ip);
@@ -294,6 +297,7 @@ public class AdminAuthService {
         });
         jdbc.update("UPDATE admin_recovery_tokens SET used_at = CURRENT_TIMESTAMP WHERE id = ?", tokenId);
         jdbc.update("UPDATE admin_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE admin_id = ? AND revoked_at IS NULL", adminId);
+        AdminSessionAuthFilter.evictAdminId(adminId);
         audit.recordAudit(adminId, "admin.auth.password_reset", "admin_account", adminId.toString(), ip);
     }
 

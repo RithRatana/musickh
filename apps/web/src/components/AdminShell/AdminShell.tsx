@@ -99,7 +99,10 @@ const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: s
   "system-config-dr": Settings,
 };
 
+const ADMIN_CLIENT_CACHE_TTL_MS = 60_000;
 let cachedAdminProfile: any = null;
+let cachedDbNavGroups: AdminNavGroup[] | null = null;
+let cachedAdminCheckedAt = 0;
 let hasAnimatedAdminShell = false;
 
 function AdminShellInner({ children }: { children: React.ReactNode }) {
@@ -109,6 +112,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const isKm = locale === "km";
 
   const [admin, setAdmin] = useState<any>(() => cachedAdminProfile);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [shellSettled] = useState<boolean>(() => hasAnimatedAdminShell);
@@ -120,7 +124,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => ({
     [findAdminNavByPath(pathname)?.groupId || "executive-dashboard"]: true,
   }));
-  const [dbNavGroups, setDbNavGroups] = useState<AdminNavGroup[] | null>(null);
+  const [dbNavGroups, setDbNavGroups] = useState<AdminNavGroup[] | null>(() => cachedDbNavGroups);
 
   // Command Center: Global Search & Notifications
   const [searchOpen, setSearchOpen] = useState(false);
@@ -246,33 +250,56 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const cacheFresh = Boolean(cachedAdminProfile) && Date.now() - cachedAdminCheckedAt < ADMIN_CLIENT_CACHE_TTL_MS;
+    if (cacheFresh) {
+      setAdmin(cachedAdminProfile);
+      if (cachedDbNavGroups) setDbNavGroups(cachedDbNavGroups);
+      return;
+    }
+
     adminApiFetch<any>("/admin/auth/me")
       .then((u) => {
         if (u.csrf_token) setCsrfToken(u.csrf_token);
         const profile = normalizeAdminProfile(u);
         if (!isAdminProfile(profile)) {
+          cachedAdminProfile = null;
+          cachedDbNavGroups = null;
+          cachedAdminCheckedAt = 0;
           router.replace("/login");
           return;
         }
         cachedAdminProfile = profile;
+        cachedAdminCheckedAt = Date.now();
         setAdmin(profile);
         if (isAdminJavaApiEnabled()) {
-          adminApiFetch<{ groups?: JavaNavGroupDto[] }>("/admin/navigation/me")
-            .then((navRes) => {
-              if (Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
-                setDbNavGroups(mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, navRes.groups));
-              }
-            })
+          if (!cachedDbNavGroups) {
+            adminApiFetch<{ groups?: JavaNavGroupDto[] }>("/admin/navigation/me")
+              .then((navRes) => {
+                if (Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
+                  const merged = mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, navRes.groups);
+                  cachedDbNavGroups = merged;
+                  setDbNavGroups(merged);
+                }
+              })
+              .catch(() => {});
+          }
+        } else {
+          apiFetch<{ alerts: any[] }>("/admin/notifications")
+            .then((n) => setAlerts(n.alerts || []))
             .catch(() => {});
         }
-        apiFetch<{ alerts: any[] }>("/admin/notifications")
-          .then((n) => setAlerts(n.alerts || []))
-          .catch(() => {});
       })
       .catch(() => {
+        cachedAdminProfile = null;
+        cachedDbNavGroups = null;
+        cachedAdminCheckedAt = 0;
         router.replace("/login");
       });
   }, [router]);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   const toggleGroup = (groupId: string) => {
     if (collapsed) {
@@ -345,6 +372,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       // ignore
     }
     cachedAdminProfile = null;
+    cachedDbNavGroups = null;
+    cachedAdminCheckedAt = 0;
     setAccessToken("");
     window.location.replace("/login");
   };
@@ -580,12 +609,18 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                         }`}
                       >
                         {grp.items.map((item) => {
-                          const isActive = pathname === item.href;
+                          const isActive = pendingHref ? pendingHref === item.href : pathname === item.href;
                           return (
                             <Link
                               key={item.id}
                               href={item.href}
-                              onClick={onNavigate}
+                              prefetch={true}
+                              onMouseEnter={() => router.prefetch(item.href)}
+                              onFocus={() => router.prefetch(item.href)}
+                              onClick={() => {
+                                if (item.href !== pathname) setPendingHref(item.href);
+                                onNavigate?.();
+                              }}
                               className={`${styles.sidebarItemLink} group/item flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-150 active:!transform-none ${
                                 isActive
                                   ? darkMode

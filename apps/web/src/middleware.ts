@@ -107,6 +107,10 @@ const ADMIN_LEGACY_USER_REDIRECTS: Record<string, string> = {
   "/admin/user-management/sessions": "/users/sessions",
 };
 
+const ADMIN_SESSION_CACHE_TTL_MS = 15_000;
+const ADMIN_SESSION_CACHE_MAX = 200;
+const adminVerifyCache = new Map<string, { valid: boolean; expiresAt: number }>();
+
 async function verifySessionWithApi(
   cookieHeader: string,
   requireAdmin: boolean,
@@ -128,6 +132,13 @@ async function verifySessionWithApi(
       }
     } catch {
       return false;
+    }
+
+    const cacheKey = `${cookieHeader}|${(userAgent || "").slice(0, 128)}`;
+    const now = Date.now();
+    const cached = adminVerifyCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.valid;
     }
   }
   const javaAdminApiEnabled = requireAdmin;
@@ -162,7 +173,19 @@ async function verifySessionWithApi(
     if (requireAdmin) {
       const data = (await res.json().catch(() => null)) as { role?: string; rbac_role?: string } | null;
       const role = (data?.rbac_role || data?.role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-      return role === "admin" || role === "super_admin";
+      const valid = role === "admin" || role === "super_admin";
+      if (valid) {
+        const cacheKey = `${cookieHeader}|${(userAgent || "").slice(0, 128)}`;
+        if (adminVerifyCache.size >= ADMIN_SESSION_CACHE_MAX) {
+          const oldestKey = adminVerifyCache.keys().next().value;
+          if (oldestKey) adminVerifyCache.delete(oldestKey);
+        }
+        adminVerifyCache.set(cacheKey, {
+          valid: true,
+          expiresAt: Date.now() + ADMIN_SESSION_CACHE_TTL_MS,
+        });
+      }
+      return valid;
     }
     return true;
   } catch {
