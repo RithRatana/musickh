@@ -76,7 +76,7 @@ public class AdminAuthController {
     private void addCookie(HttpServletResponse response, String value, java.time.Instant expires, boolean secure) {
         String cookieName = secure ? "__Host-kh_admin_session" : "kh_admin_session";
         ResponseCookie cookie = ResponseCookie.from(cookieName, value)
-                .httpOnly(true).secure(secure).path("/").sameSite("Strict")
+                .httpOnly(true).secure(secure).path("/").sameSite("Lax")
                 .maxAge(Duration.between(java.time.Instant.now(), expires)).build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
@@ -84,14 +84,14 @@ public class AdminAuthController {
     private void addExpiredCookie(HttpServletResponse response, boolean secure) {
         String cookieName = secure ? "__Host-kh_admin_session" : "kh_admin_session";
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(cookieName, "")
-                .httpOnly(true).secure(secure).path("/").sameSite("Strict").maxAge(Duration.ZERO).build().toString());
+                .httpOnly(true).secure(secure).path("/").sameSite("Lax").maxAge(Duration.ZERO).build().toString());
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("kh_admin_csrf", "")
-                .httpOnly(false).secure(secure).path("/").sameSite("Strict").maxAge(Duration.ZERO).build().toString());
+                .httpOnly(false).secure(secure).path("/").sameSite("Lax").maxAge(Duration.ZERO).build().toString());
     }
 
     private void addCsrfCookie(HttpServletResponse response, String value, java.time.Instant expires, boolean secure) {
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("kh_admin_csrf", value)
-                .httpOnly(false).secure(secure).path("/").sameSite("Strict")
+                .httpOnly(false).secure(secure).path("/").sameSite("Lax")
                 .maxAge(Duration.between(java.time.Instant.now(), expires)).build().toString());
     }
     private String cookie(HttpServletRequest request, String name) { if (request.getCookies() == null) return null; for (Cookie c : request.getCookies()) if (name.equals(c.getName())) return c.getValue(); return null; }

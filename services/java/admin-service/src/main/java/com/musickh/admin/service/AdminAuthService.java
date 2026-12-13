@@ -110,7 +110,8 @@ public class AdminAuthService {
         session.setId(UUID.randomUUID()); session.setAdminId(account.getId()); session.setTokenHash(crypto.sha256(rawToken)); session.setCsrfTokenHash(crypto.sha256(csrfToken));
         session.setSessionPurpose(SessionPurpose.ADMIN);
         session.setIpAddress(ip); session.setUserAgent(userAgent == null ? null : userAgent.substring(0, Math.min(512, userAgent.length())));
-        session.setCreatedAt(now); session.setExpiresAt(now.plus(Duration.ofHours(8)));
+        session.setCreatedAt(now);
+        session.setExpiresAt(now.plus(request.rememberSession() ? Duration.ofDays(30) : Duration.ofHours(8)));
         sessions.save(session);
         stepUpService.markVerified(session.getId());
         audit.recordAudit(account.getId(), "admin.auth.login", "admin_account", account.getId().toString(), ip);

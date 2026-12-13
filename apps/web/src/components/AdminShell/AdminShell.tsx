@@ -257,8 +257,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    adminApiFetch<any>("/admin/auth/me")
-      .then((u) => {
+    let cancelled = false;
+    const verifyAdminClientSession = async (attempt = 0): Promise<void> => {
+      try {
+        const u = await adminApiFetch<any>("/admin/auth/me");
+        if (cancelled) return;
         if (u.csrf_token) setCsrfToken(u.csrf_token);
         const profile = normalizeAdminProfile(u);
         if (!isAdminProfile(profile)) {
@@ -274,7 +277,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         if (isAdminJavaApiEnabled() && !cachedDbNavGroups) {
           adminApiFetch<{ groups?: JavaNavGroupDto[] }>("/admin/navigation/me")
             .then((navRes) => {
-              if (Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
+              if (!cancelled && Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
                 const merged = mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, navRes.groups);
                 cachedDbNavGroups = merged;
                 setDbNavGroups(merged);
@@ -283,15 +286,32 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             .catch(() => {});
         }
         apiFetch<{ alerts: any[] }>("/admin/notifications")
-          .then((n) => setAlerts(n.alerts || []))
+          .then((n) => {
+            if (!cancelled) setAlerts(n.alerts || []);
+          })
           .catch(() => {});
-      })
-      .catch(() => {
-        cachedAdminProfile = null;
-        cachedDbNavGroups = null;
-        cachedAdminCheckedAt = 0;
-        router.replace("/login");
-      });
+      } catch (err: any) {
+        if (cancelled) return;
+        const status = typeof err?.status === "number" ? err.status : 0;
+        if (status === 401 || status === 403) {
+          cachedAdminProfile = null;
+          cachedDbNavGroups = null;
+          cachedAdminCheckedAt = 0;
+          router.replace("/login");
+          return;
+        }
+        if (attempt < 1) {
+          setTimeout(() => {
+            if (!cancelled) void verifyAdminClientSession(attempt + 1);
+          }, 800);
+        }
+      }
+    };
+
+    void verifyAdminClientSession();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   useEffect(() => {

@@ -88,10 +88,40 @@ public class AdminSessionAuthFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    private boolean isProxyRuntimeUa(String ua) {
+        if (ua == null || ua.isBlank()) return true;
+        String lower = ua.toLowerCase();
+        return lower.contains("vercel")
+                || lower.contains("next.js")
+                || lower.contains("nextjs")
+                || lower.contains("undici")
+                || lower.contains("cloudflare")
+                || lower.equals("node")
+                || lower.startsWith("node/")
+                || lower.startsWith("node-fetch");
+    }
+
+    private String browserFamily(String ua) {
+        if (ua == null || ua.isBlank()) return "";
+        String lower = ua.toLowerCase();
+        if (lower.contains("edg/") || lower.contains("edge/")) return "edge";
+        if (lower.contains("opr/") || lower.contains("opera")) return "opera";
+        if (lower.contains("firefox/") || lower.contains("fxios/")) return "firefox";
+        if (lower.contains("chrome/") || lower.contains("crios/")) return "chrome";
+        if (lower.contains("safari/")) return "safari";
+        return "";
+    }
+
     private boolean checkUaDrift(String sessionUa, String requestUa) {
-        return sessionUa != null && !sessionUa.isBlank()
-                && requestUa != null && !requestUa.isBlank()
-                && !sessionUa.equals(requestUa.substring(0, Math.min(512, requestUa.length())));
+        if (sessionUa == null || sessionUa.isBlank() || isProxyRuntimeUa(requestUa) || isProxyRuntimeUa(sessionUa)) {
+            return false;
+        }
+        String sessionFamily = browserFamily(sessionUa);
+        String requestFamily = browserFamily(requestUa);
+        if (!sessionFamily.isEmpty() && !requestFamily.isEmpty()) {
+            return !sessionFamily.equals(requestFamily);
+        }
+        return false;
     }
 
     private void authenticate(HttpServletRequest request, String tokenHash, SessionAccount sessionAccount) {
@@ -101,8 +131,6 @@ public class AdminSessionAuthFilter extends OncePerRequestFilter {
         String requestUa = request.getHeader("User-Agent");
         if (checkUaDrift(session.getUserAgent(), requestUa)) {
             AUTH_CACHE.remove(tokenHash);
-            session.setRevokedAt(Instant.now());
-            sessions.save(session);
             audit.recordAudit(account.getId(), "admin.auth.suspicious_session_reuse",
                     "admin_session", session.getId().toString(), requestIp);
             org.springframework.security.core.context.SecurityContextHolder.clearContext();

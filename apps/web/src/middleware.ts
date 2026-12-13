@@ -111,16 +111,18 @@ const ADMIN_SESSION_CACHE_TTL_MS = 120_000;
 const ADMIN_SESSION_CACHE_MAX = 200;
 const adminVerifyCache = new Map<string, { valid: boolean; expiresAt: number }>();
 
+type SessionVerifyStatus = "valid" | "unauthorized" | "transient_error";
+
 async function verifySessionWithApi(
   cookieHeader: string,
   requireAdmin: boolean,
   userAgent?: string | null
-): Promise<boolean> {
+): Promise<SessionVerifyStatus> {
   const configuredInternal = process.env.API_INTERNAL_URL || "";
   const configuredPublic = process.env.NEXT_PUBLIC_API_URL || "";
   const javaApiBase = process.env.NEXT_PUBLIC_ADMIN_JAVA_API_URL || "";
   if (requireAdmin) {
-    if (process.env.NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED !== "true") return false;
+    if (process.env.NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED !== "true") return "transient_error";
     try {
       const javaUrl = new URL(javaApiBase);
       if (
@@ -128,17 +130,17 @@ async function verifySessionWithApi(
         javaUrl.username ||
         javaUrl.password
       ) {
-        return false;
+        return "transient_error";
       }
     } catch {
-      return false;
+      return "transient_error";
     }
 
-    const cacheKey = `${cookieHeader}|${(userAgent || "").slice(0, 128)}`;
+    const cacheKey = cookieHeader;
     const now = Date.now();
     const cached = adminVerifyCache.get(cacheKey);
     if (cached && cached.expiresAt > now) {
-      return cached.valid;
+      return cached.valid ? "valid" : "unauthorized";
     }
   }
   const javaAdminApiEnabled = requireAdmin;
@@ -156,43 +158,55 @@ async function verifySessionWithApi(
     : `${configuredApiBase.replace(/\/+$/, "")}/api/v1`;
 
   const endpoint = requireAdmin ? "/admin/auth/me" : "/auth/me";
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4_000);
-  try {
-    const forwardHeaders: Record<string, string> = { Cookie: cookieHeader };
-    if (userAgent) {
-      forwardHeaders["User-Agent"] = userAgent;
-    }
-    const res = await fetch(`${apiBase}${endpoint}`, {
-      method: "GET",
-      headers: forwardHeaders,
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    if (!res.ok) return false;
-    if (requireAdmin) {
-      const data = (await res.json().catch(() => null)) as { role?: string; rbac_role?: string } | null;
-      const role = (data?.rbac_role || data?.role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-      const valid = role === "admin" || role === "super_admin";
-      if (valid) {
-        const cacheKey = `${cookieHeader}|${(userAgent || "").slice(0, 128)}`;
-        if (adminVerifyCache.size >= ADMIN_SESSION_CACHE_MAX) {
-          const oldestKey = adminVerifyCache.keys().next().value;
-          if (oldestKey) adminVerifyCache.delete(oldestKey);
-        }
-        adminVerifyCache.set(cacheKey, {
-          valid: true,
-          expiresAt: Date.now() + ADMIN_SESSION_CACHE_TTL_MS,
-        });
+  const maxAttempts = requireAdmin ? 2 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    try {
+      const forwardHeaders: Record<string, string> = { Cookie: cookieHeader };
+      if (userAgent) {
+        forwardHeaders["User-Agent"] = userAgent;
       }
-      return valid;
+      const res = await fetch(`${apiBase}${endpoint}`, {
+        method: "GET",
+        headers: forwardHeaders,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.status === 401 || res.status === 403) {
+        return "unauthorized";
+      }
+      if (!res.ok) {
+        if (attempt + 1 < maxAttempts) continue;
+        return "transient_error";
+      }
+      if (requireAdmin) {
+        const data = (await res.json().catch(() => null)) as { role?: string; rbac_role?: string } | null;
+        const role = (data?.rbac_role || data?.role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+        const valid = role === "admin" || role === "super_admin";
+        if (valid) {
+          const cacheKey = cookieHeader;
+          if (adminVerifyCache.size >= ADMIN_SESSION_CACHE_MAX) {
+            const oldestKey = adminVerifyCache.keys().next().value;
+            if (oldestKey) adminVerifyCache.delete(oldestKey);
+          }
+          adminVerifyCache.set(cacheKey, {
+            valid: true,
+            expiresAt: Date.now() + ADMIN_SESSION_CACHE_TTL_MS,
+          });
+          return "valid";
+        }
+        return "unauthorized";
+      }
+      return "valid";
+    } catch {
+      if (attempt + 1 < maxAttempts) continue;
+      return "transient_error";
+    } finally {
+      clearTimeout(timer);
     }
-    return true;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
   }
+  return "transient_error";
 }
 
 function applyNoStoreHeaders(response: NextResponse): NextResponse {
@@ -380,9 +394,9 @@ export async function middleware(request: NextRequest) {
       return buildLoginRedirect(false);
     }
 
-    const valid = await verifySessionWithApi(`kh_session=${khSession}`, false, request.headers.get("user-agent"));
-    if (!valid) {
-      return buildLoginRedirect(true);
+    const studioStatus = await verifySessionWithApi(`kh_session=${khSession}`, false, request.headers.get("user-agent"));
+    if (studioStatus !== "valid") {
+      return buildLoginRedirect(studioStatus === "unauthorized");
     }
 
     // Redirect the retired dashboard URL to the canonical voice-conversion
@@ -442,14 +456,22 @@ export async function middleware(request: NextRequest) {
       return applyNoStoreHeaders(NextResponse.redirect(url));
     }
 
-    const isAdminValid = await verifySessionWithApi(cookieHeader, true, request.headers.get("user-agent"));
-    if (!isAdminValid) {
+    const adminStatus = await verifySessionWithApi(cookieHeader, true, request.headers.get("user-agent"));
+    if (adminStatus === "unauthorized") {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       const res = NextResponse.redirect(url);
       res.cookies.delete("kh_admin_session");
       res.cookies.delete("__Host-kh_admin_session");
       return applyNoStoreHeaders(res);
+    }
+    if (adminStatus === "transient_error") {
+      return applyNoStoreHeaders(
+        new NextResponse(
+          "<!doctype html><html><head><meta http-equiv=\"refresh\" content=\"2\"><title>Reconnecting...</title></head><body style=\"background:#080B1A;color:#F5F3FF;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0\"><div>Reconnecting to Admin API...</div></body></html>",
+          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "2" } }
+        )
+      );
     }
 
     if (isAdminDashboardRoute) {

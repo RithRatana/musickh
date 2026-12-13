@@ -26,7 +26,9 @@ export async function adminApiFetch<T = any>(path: string, options: RequestInit 
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(typeof body?.message === "string" ? body.message : `Admin API request failed (${response.status})`);
+    const err = new Error(typeof body?.message === "string" ? body.message : `Admin API request failed (${response.status})`) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
   const csrfHeader = response.headers.get("X-CSRF-Token");
   if (csrfHeader) setCsrfToken(csrfHeader);
