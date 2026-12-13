@@ -61,16 +61,19 @@ public class AdminDashboardController {
         long models7d = getLong(metrics, "models_7d");
         long modelsPrev7d = getLong(metrics, "models_prev_7d");
 
+        boolean dbOk = !metrics.isEmpty() || checkDatabase();
         boolean redisOnline = checkRedis();
 
         Map<String, Object> infrastructure = new LinkedHashMap<>();
+        infrastructure.put("database_ok", dbOk);
+        infrastructure.put("database_connected", dbOk);
         infrastructure.put("redis_online", redisOnline);
         infrastructure.put("redis_connected", redisOnline);
         infrastructure.put("is_mock_mode", false);
         infrastructure.put("app_env", "production");
         infrastructure.put("environment", "production");
         infrastructure.put("storage_backend", "admin-isolated");
-        infrastructure.put("gpu_worker", Map.of("online", true));
+        infrastructure.put("gpu_worker", Map.of("online", false, "status", "not_configured"));
 
         Map<String, Object> growth7d = new LinkedHashMap<>();
         growth7d.put("users", Map.of("current", accounts7d, "previous", accountsPrev7d));
@@ -201,6 +204,15 @@ public class AdminDashboardController {
     private long getLong(Map<String, Object> row, String key) {
         Object val = row.get(key);
         return val instanceof Number n ? n.longValue() : 0L;
+    }
+
+    private boolean checkDatabase() {
+        try {
+            Integer one = jdbc.queryForObject("SELECT 1", Integer.class);
+            return one != null && one == 1;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private boolean checkRedis() {

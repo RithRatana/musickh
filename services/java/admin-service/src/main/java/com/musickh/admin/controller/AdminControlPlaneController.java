@@ -221,6 +221,7 @@ public class AdminControlPlaneController {
             return cached;
         }
         Map<String, Object> counts = Map.of();
+        boolean dbOk = false;
         try {
             counts = jdbc.queryForMap(
                     "SELECT "
@@ -229,7 +230,10 @@ public class AdminControlPlaneController {
                             + "(SELECT COUNT(*) FROM admin_ai_models) AS total_models, "
                             + "(SELECT COUNT(*) FROM admin_sessions WHERE revoked_at IS NULL AND expires_at > NOW()) AS active_sessions, "
                             + "(SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) <> 'SUCCESS' AND created_at >= NOW() - INTERVAL '7 days') AS failed_events");
-        } catch (Exception ignored) {}
+            dbOk = true;
+        } catch (Exception ignored) {
+            dbOk = false;
+        }
         long totalAccounts = counts.get("total_accounts") instanceof Number n ? n.longValue() : 0L;
         long activeAccounts = counts.get("active_accounts") instanceof Number n ? n.longValue() : 0L;
         long totalModels = counts.get("total_models") instanceof Number n ? n.longValue() : 0L;
@@ -237,19 +241,24 @@ public class AdminControlPlaneController {
         long failedEvents = counts.get("failed_events") instanceof Number n ? n.longValue() : 0L;
         double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
 
-        List<Map<String, Object>> recentEvents = auditLogs.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 5))
-                .getContent().stream().map(e -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("id", e.getId().toString());
-                    m.put("action", e.getAction());
-                    m.put("target_type", e.getTargetType());
-                    m.put("created_at", e.getCreatedAt() != null ? e.getCreatedAt().toString() : null);
-                    return m;
-                }).toList();
+        List<Map<String, Object>> recentEvents = List.of();
+        if (dbOk) {
+            try {
+                recentEvents = auditLogs.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 5))
+                        .getContent().stream().map(e -> {
+                            Map<String, Object> m = new LinkedHashMap<>();
+                            m.put("id", e.getId().toString());
+                            m.put("action", e.getAction());
+                            m.put("target_type", e.getTargetType());
+                            m.put("created_at", e.getCreatedAt() != null ? e.getCreatedAt().toString() : null);
+                            return m;
+                        }).toList();
+            } catch (Exception ignored) {}
+        }
 
         Map<String, Object> snap = new LinkedHashMap<>();
         snap.put("timestamp", Instant.now().toString());
-        snap.put("database_ok", true);
+        snap.put("database_ok", dbOk);
         snap.put("total_users", totalAccounts);
         snap.put("active_users", activeAccounts);
         snap.put("total_songs", totalModels);
@@ -258,8 +267,10 @@ public class AdminControlPlaneController {
         snap.put("cpu_count", Runtime.getRuntime().availableProcessors());
         snap.put("load_avg_1m", load >= 0 ? Math.round(load * 100.0) / 100.0 : 0.0);
         snap.put("recent_events", recentEvents);
-        liveSnapCache = snap;
-        liveSnapExpiresAtMs = now + 15_000L;
+        if (dbOk) {
+            liveSnapCache = snap;
+            liveSnapExpiresAtMs = now + 15_000L;
+        }
         return snap;
     }
 
@@ -449,11 +460,11 @@ public class AdminControlPlaneController {
         boolean dbOk = queryCount("SELECT 1") == 1;
         boolean redisOk = checkRedis();
         List<Map<String, Object>> integrations = List.of(
-                serviceRow("Neon PostgreSQL", dbOk, "production"),
-                serviceRow("Admin Redis", redisOk, "production"),
-                serviceRow("Cloudflare R2", true, "production"),
-                serviceRow("RunPod GPU Worker", true, "production"),
-                serviceRow("Google OAuth / SSO", true, "production"),
+                serviceRow("Neon PostgreSQL (Admin DB)", dbOk, dbOk ? "production" : "offline"),
+                serviceRow("Admin Redis", redisOk, redisOk ? "production" : "offline"),
+                serviceRow("Cloudflare R2", false, "not_configured"),
+                serviceRow("GPU Inference Worker", false, "not_configured"),
+                serviceRow("Google OAuth / SSO", false, "not_configured"),
                 serviceRow("SMTP Email Delivery", false, "not_configured"),
                 serviceRow("Payment Gateway", false, "not_configured")
         );
