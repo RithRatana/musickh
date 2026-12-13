@@ -40,6 +40,8 @@ musickh:
   security:
     internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
     trusted-proxies: ${TRUSTED_PROXY_IPS:127.0.0.1,::1,0:0:0:0:0:0:0:1}
+  customer:
+    api-base-url: ${CUSTOMER_API_URL:https://api.musickh.com}
   isolation:
     database-name: ${ADMIN_DATABASE_NAME:admin-db}
     neon-project: ${ADMIN_NEON_PROJECT:music-ai-admin}

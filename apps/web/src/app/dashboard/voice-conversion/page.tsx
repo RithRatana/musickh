@@ -204,6 +204,7 @@ export default function FullSongVoiceConversionStudioPage() {
   // Jobs & abuse report modal
   const [jobs, setJobs] = useState<SongConversionJobItem[]>([]);
   const [refreshingJobs, setRefreshingJobs] = useState(false);
+  const [clearingTracks, setClearingTracks] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const jobsInFlightRef = useRef(false);
   const hasLoadedJobsRef = useRef(false);
@@ -469,6 +470,32 @@ export default function FullSongVoiceConversionStudioPage() {
       void loadJobs();
     } catch {
       // ignore
+    }
+  };
+
+  const handleClearSingleTrack = async (jobId: string) => {
+    try {
+      await apiFetch(`/song-conversion/jobs/${jobId}`, { method: "DELETE" });
+      setJobs((prev) => prev.filter((j) => j.id !== jobId));
+      pushToast(isKm ? "បានសម្អាតបទចម្រៀងចេញពីបញ្ជី" : "Track cleared from list.", "info");
+    } catch (err: unknown) {
+      pushToast(err instanceof Error ? err.message : isKm ? "មិនអាចសម្អាតបានទេ" : "Failed to clear track", "error");
+    }
+  };
+
+  const handleClearAllTracks = async () => {
+    if (clearingTracks) return;
+    const clearable = jobs.filter((j) => j.status === "completed" || j.status === "failed" || j.status === "cancelled");
+    if (clearable.length === 0) return;
+    setClearingTracks(true);
+    try {
+      await apiFetch("/song-conversion/jobs", { method: "DELETE" });
+      setJobs((prev) => prev.filter((j) => j.status === "queued" || j.status === "processing"));
+      pushToast(isKm ? "បានសម្អាតបទចម្រៀងទាំងអស់រួចរាល់" : "Cleared finished tracks.", "info");
+    } catch (err: unknown) {
+      pushToast(err instanceof Error ? err.message : isKm ? "មិនអាចសម្អាតបានទេ" : "Failed to clear tracks", "error");
+    } finally {
+      setClearingTracks(false);
     }
   };
 
@@ -1192,6 +1219,18 @@ export default function FullSongVoiceConversionStudioPage() {
               <span className="rounded-md bg-white/[0.05] border border-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-slate-300 tabular-nums">
                 {jobs.length}
               </span>
+              {jobs.some((j) => j.status === "completed" || j.status === "failed" || j.status === "cancelled") && (
+                <button
+                  type="button"
+                  onClick={() => void handleClearAllTracks()}
+                  disabled={clearingTracks}
+                  className="inline-flex h-6 items-center gap-1 rounded-md border border-pink-500/25 bg-pink-500/10 px-2 text-[10px] font-medium text-pink-200 hover:bg-pink-500/20 disabled:opacity-50 transition"
+                  title={isKm ? "សម្អាតបទដែលបានបញ្ចប់ទាំងអស់" : "Clear all finished tracks"}
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span>{isKm ? "សម្អាត" : "Clear"}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void loadJobs(true)}
@@ -1252,6 +1291,14 @@ export default function FullSongVoiceConversionStudioPage() {
                           >
                             <Flag className="h-3 w-3" />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleClearSingleTrack(job.id)}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20 transition"
+                            title={isKm ? "សម្អាតបទនេះ" : "Clear track"}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
                         </>
                       }
                     />
@@ -1282,14 +1329,24 @@ export default function FullSongVoiceConversionStudioPage() {
                             <span>{isKm ? "បោះបង់" : "Cancel"}</span>
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => void handleRetryJob(job.id)}
-                            className="inline-flex h-6 items-center gap-1 rounded-md border border-purple-500/30 bg-purple-500/15 px-2 text-[10px] font-medium text-purple-200 hover:bg-purple-500/25 transition"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>{isKm ? "ម្ដងទៀត" : "Retry"}</span>
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handleRetryJob(job.id)}
+                              className="inline-flex h-6 items-center gap-1 rounded-md border border-purple-500/30 bg-purple-500/15 px-2 text-[10px] font-medium text-purple-200 hover:bg-purple-500/25 transition"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              <span>{isKm ? "ម្ដងទៀត" : "Retry"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleClearSingleTrack(job.id)}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20 transition"
+                              title={isKm ? "សម្អាត" : "Clear"}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>

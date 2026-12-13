@@ -128,6 +128,37 @@ def _verify_java_admin_session(request: Request, settings) -> Optional[User]:
     )
 
 
+def _verify_internal_admin_bridge(request: Request, settings) -> Optional[User]:
+    """Authenticate signed server-to-server calls from Java Admin Service for user-management ONLY."""
+    if not request.url.path.startswith("/api/v1/admin/user-management"):
+        return None
+    expected = (getattr(settings, "INTERNAL_SERVICE_TOKEN", "") or "").strip()
+    provided = (request.headers.get("x-internal-token") or "").strip()
+    if not expected or not provided or not hmac.compare_digest(expected, provided):
+        return None
+    raw_id = (request.headers.get("x-admin-actor-id") or "").strip()
+    raw_email = (request.headers.get("x-admin-actor-email") or "").strip().lower()
+    raw_role = (request.headers.get("x-admin-actor-role") or "admin").strip().lower().replace("-", "_").replace(" ", "_")
+    if raw_role not in ("admin", "super_admin"):
+        raw_role = "admin"
+    try:
+        admin_uuid = uuid.UUID(raw_id) if raw_id else uuid.UUID("00000000-0000-0000-0000-000000000001")
+    except ValueError:
+        admin_uuid = uuid.UUID("00000000-0000-0000-0000-000000000001")
+    request.state.java_admin_authenticated = True
+    request.state.java_admin_role = raw_role
+    request.state.internal_bridge_authenticated = True
+    return User(
+        id=admin_uuid,
+        email=raw_email or "admin-bridge@musickh.com",
+        password_hash="",
+        role="admin",
+        is_active=True,
+        is_verified=True,
+        approval_status="APPROVED",
+    )
+
+
 def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
@@ -137,6 +168,10 @@ def get_current_user(
 ) -> User:
     settings = get_settings()
     is_admin_path = request.url.path.startswith("/api/v1/admin")
+    if is_admin_path:
+        bridged = _verify_internal_admin_bridge(request, settings)
+        if bridged is not None:
+            return bridged
     host_prefixed_admin = request.cookies.get(f"__Host-{settings.ADMIN_COOKIE_NAME}")
     admin_cookie = host_prefixed_admin or kh_admin_session
 
@@ -260,6 +295,9 @@ def verify_csrf(
     x_csrf_token: Optional[str] = Header(default=None),
 ) -> None:
     if request.method in ("GET", "HEAD", "OPTIONS"):
+        return
+    # Signed server-to-server internal bridge calls are exempt from browser cookie CSRF
+    if getattr(request.state, "internal_bridge_authenticated", False):
         return
     # Bearer-token API clients are exempt from cookie CSRF; cookie sessions require X-CSRF-Token
     auth_header = request.headers.get("authorization", "")

@@ -215,3 +215,18 @@ def mark_notification_read(
     notif.is_read = True
     db.commit()
     return {"message": "Marked as read."}
+
+
+@router.delete("/notifications", dependencies=[Depends(verify_csrf)])
+def clear_notifications(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    rows = db.scalars(
+        select(Notification).where(Notification.user_id == user.id)
+    ).all()
+    cleared = len(rows)
+    for row in rows:
+        db.delete(row)
+    db.commit()
+    return {"cleared": cleared, "status": "ok"}
+

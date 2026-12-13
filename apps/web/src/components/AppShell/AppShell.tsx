@@ -77,6 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<Array<{ id?: string; title?: string; message?: string; body?: string; is_read?: boolean; created_at?: string }>>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [clearingNotifications, setClearingNotifications] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [redirectingAdmin, setRedirectingAdmin] = useState(false);
@@ -125,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const avatarMenuRef = useRef<HTMLDivElement | null>(null);
+  const notifMenuRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const displayNavLabel = useCallback((item: StudioNavNode): string => {
@@ -245,15 +247,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [searchOpen]);
 
   useEffect(() => {
-    if (!avatarMenuOpen) return;
+    if (!avatarMenuOpen && !notificationsOpen) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (avatarMenuRef.current && !avatarMenuRef.current.contains(e.target as Node)) {
+      if (avatarMenuOpen && avatarMenuRef.current && !avatarMenuRef.current.contains(e.target as Node)) {
         setAvatarMenuOpen(false);
+      }
+      if (notificationsOpen && notifMenuRef.current && !notifMenuRef.current.contains(e.target as Node)) {
+        setNotificationsOpen(false);
       }
     };
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [avatarMenuOpen]);
+  }, [avatarMenuOpen, notificationsOpen]);
+
+  const handleClearNotifications = async () => {
+    if (clearingNotifications || notifications.length === 0) return;
+    setClearingNotifications(true);
+    try {
+      await apiFetch("/users/notifications", { method: "DELETE" });
+      setNotifications([]);
+      setUnreadCount(0);
+      invalidateStudioSessionCache();
+    } catch {
+      // Keep UI responsive even if offline
+    } finally {
+      setClearingNotifications(false);
+    }
+  };
 
   const isNodeActive = (node: StudioNavNode): boolean => {
     if (!node.route_path || node.is_external || node.clickable === false) return false;
@@ -720,7 +740,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
 
             {/* Notifications */}
-            <div className="relative">
+            <div ref={notifMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNotificationsOpen((value) => !value)}
@@ -735,9 +755,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
               {notificationsOpen && (
                 <div role="menu" className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#252D5C] bg-[#121733] p-2 shadow-2xl z-50">
-                  <div className="flex items-center justify-between px-2.5 py-2 border-b border-[#252D5C] mb-1">
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 border-b border-[#252D5C] mb-1">
                     <span className="text-xs font-semibold text-[#F5F3FF]">{t("studioNav.topbar.notifications")}</span>
-                    <Link href="/profile" onClick={() => setNotificationsOpen(false)} className="text-[11px] text-[#D896FF] hover:underline">{t("common.viewAll")}</Link>
+                    <div className="flex items-center gap-2.5">
+                      {notifications.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={clearingNotifications}
+                          onClick={() => void handleClearNotifications()}
+                          className="text-[11px] font-medium text-[#FF8CE8] hover:text-white disabled:opacity-50 transition"
+                        >
+                          {clearingNotifications
+                            ? locale === "km" ? "កំពុងសម្អាត..." : "Clearing..."
+                            : locale === "km" ? "សម្អាត" : "Clear"}
+                        </button>
+                      )}
+                      <Link href="/profile" onClick={() => setNotificationsOpen(false)} className="text-[11px] text-[#D896FF] hover:underline">{t("common.viewAll")}</Link>
+                    </div>
                   </div>
                   {notifications.length === 0 ? (
                     <div className="px-2.5 py-6 text-center text-xs text-[#B8B3D1]">{t("common.noNotifications")}</div>

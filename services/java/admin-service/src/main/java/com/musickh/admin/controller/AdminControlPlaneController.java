@@ -10,6 +10,8 @@ import com.musickh.admin.repository.AdminAiModelRepository;
 import com.musickh.admin.repository.AuditLogRepository;
 import com.musickh.admin.repository.StudioControlPlaneConfigRepository;
 import com.musickh.admin.security.AdminPrincipal;
+import com.musickh.admin.service.AdminCustomerBridgeService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -26,8 +28,8 @@ import java.util.*;
 
 /**
  * Unified Admin Control Plane telemetry, diagnostics, and operational read/config API.
- * Strictly isolated to the Admin Neon PostgreSQL database, Admin Redis, and local JVM host telemetry.
- * Zero Customer DB or Customer API access.
+ * Strictly isolated to the Admin Neon PostgreSQL database and Admin Redis.
+ * Customer User Management delegates over signed internal HTTP bridge (zero direct Customer DB access).
  */
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -44,6 +46,7 @@ public class AdminControlPlaneController {
     private final JdbcTemplate jdbc;
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
+    private final AdminCustomerBridgeService customerBridge;
 
     public AdminControlPlaneController(
             AdminAccountRepository accounts,
@@ -52,7 +55,8 @@ public class AdminControlPlaneController {
             StudioControlPlaneConfigRepository controlPlaneConfigs,
             JdbcTemplate jdbc,
             StringRedisTemplate redis,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            AdminCustomerBridgeService customerBridge) {
         this.accounts = accounts;
         this.aiModels = aiModels;
         this.auditLogs = auditLogs;
@@ -60,6 +64,7 @@ public class AdminControlPlaneController {
         this.jdbc = jdbc;
         this.redis = redis;
         this.objectMapper = objectMapper;
+        this.customerBridge = customerBridge;
     }
 
     // -------------------------------------------------------------------------
@@ -459,14 +464,18 @@ public class AdminControlPlaneController {
 
         boolean dbOk = queryCount("SELECT 1") == 1;
         boolean redisOk = checkRedis();
+        boolean r2Ok = isVaultProviderConfigured("cloudflare_r2");
+        boolean gpuOk = isVaultProviderConfigured("runpod_gpu");
+        boolean googleOk = isVaultProviderConfigured("google_oauth");
+        boolean smtpOk = isVaultProviderConfigured("smtp_email");
         List<Map<String, Object>> integrations = List.of(
                 serviceRow("Neon PostgreSQL (Admin DB)", dbOk, dbOk ? "production" : "offline"),
                 serviceRow("Admin Redis", redisOk, redisOk ? "production" : "offline"),
-                serviceRow("Cloudflare R2", false, "not_configured"),
-                serviceRow("GPU Inference Worker", false, "not_configured"),
-                serviceRow("Google OAuth / SSO", false, "not_configured"),
-                serviceRow("SMTP Email Delivery", false, "not_configured"),
-                serviceRow("Payment Gateway", false, "not_configured")
+                serviceRow("Cloudflare R2", r2Ok, r2Ok ? "dashboard" : "not_configured"),
+                serviceRow("GPU Inference Worker", gpuOk, gpuOk ? "dashboard" : "not_configured"),
+                serviceRow("Google OAuth / SSO", googleOk, googleOk ? "dashboard" : "not_configured"),
+                serviceRow("SMTP Email Delivery", smtpOk, smtpOk ? "dashboard" : "not_configured"),
+                serviceRow("Payment Gateway", false, "disabled_by_policy")
         );
 
         return Map.of("items", items, "integrations", integrations);
@@ -939,25 +948,116 @@ public class AdminControlPlaneController {
     }
 
     @GetMapping("/user-management/overview")
-    public Map<String, Object> userManagementOverview() {
-        return Map.of(
-                "total_users", 0,
-                "active_users", 0,
-                "suspended_users", 0,
-                "verified_users", 0,
-                "total_user_songs", 0,
-                "scope", "isolated_control_plane");
+    public Map<String, Object> userManagementOverview(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        if (!customerBridge.isConfigured()) {
+            return Map.of(
+                    "total_users", 0,
+                    "active_users", 0,
+                    "suspended_users", 0,
+                    "verified_users", 0,
+                    "total_user_songs", 0,
+                    "bridge_configured", false,
+                    "scope", "isolated_control_plane");
+        }
+        return customerBridge.get("/overview", request.getQueryString(), actor);
     }
 
-    @GetMapping({
-            "/user-management/users",
-            "/user-management/credits",
-            "/user-management/songs",
-            "/user-management/sessions",
-            "/user-management/restrictions"
-    })
-    public Map<String, Object> userManagementIsolatedLists() {
-        return Map.of("items", List.of(), "ledger", List.of(), "total", 0, "scope", "isolated_control_plane");
+    @GetMapping("/user-management/users")
+    public Map<String, Object> userManagementUsers(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        return customerBridge.get("/users", request.getQueryString(), actor);
+    }
+
+    @GetMapping("/user-management/users/{userId}")
+    public Map<String, Object> userManagementUserDetail(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @PathVariable String userId) {
+        return customerBridge.get("/users/" + userId, null, actor);
+    }
+
+    @PostMapping("/user-management/users/{userId}/approve")
+    public Map<String, Object> userManagementApprove(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @PathVariable String userId) {
+        return customerBridge.post("/users/" + userId + "/approve", Map.of(), actor);
+    }
+
+    @PostMapping("/user-management/users/{userId}/reject")
+    public Map<String, Object> userManagementReject(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @PathVariable String userId,
+            @RequestBody Map<String, Object> body) {
+        return customerBridge.post("/users/" + userId + "/reject", body, actor);
+    }
+
+    @PatchMapping("/user-management/users/{userId}/status")
+    public Map<String, Object> userManagementUpdateStatus(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @PathVariable String userId,
+            @RequestBody Map<String, Object> body) {
+        return customerBridge.patch("/users/" + userId + "/status", body, actor);
+    }
+
+    @PatchMapping("/user-management/users/{userId}/verify")
+    public Map<String, Object> userManagementVerify(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @PathVariable String userId) {
+        return customerBridge.patch("/users/" + userId + "/verify", Map.of(), actor);
+    }
+
+    @GetMapping("/user-management/activity")
+    public Map<String, Object> userManagementActivity(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        return customerBridge.get("/activity", request.getQueryString(), actor);
+    }
+
+    @GetMapping("/user-management/sessions")
+    public Map<String, Object> userManagementSessions(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        return customerBridge.get("/sessions", request.getQueryString(), actor);
+    }
+
+    @PostMapping("/user-management/security-center/sessions/{sessionId}/revoke")
+    public Map<String, Object> userManagementRevokeSession(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @PathVariable String sessionId) {
+        return customerBridge.post("/security-center/sessions/" + sessionId + "/revoke", Map.of(), actor);
+    }
+
+    @GetMapping("/user-management/credits")
+    public Map<String, Object> userManagementCredits(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        return customerBridge.get("/credits", request.getQueryString(), actor);
+    }
+
+    @GetMapping("/user-management/songs")
+    public Map<String, Object> userManagementSongs(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        return customerBridge.get("/songs", request.getQueryString(), actor);
+    }
+
+    @GetMapping("/user-management/restrictions")
+    public Map<String, Object> userManagementRestrictions(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            HttpServletRequest request) {
+        return customerBridge.get("/restrictions", request.getQueryString(), actor);
+    }
+
+    private boolean isVaultProviderConfigured(String provider) {
+        try {
+            return controlPlaneConfigs.findById(AdminIntegrationsVaultController.PROVIDER_PREFIX + provider)
+                    .map(e -> e.getConfigJson() != null && !e.getConfigJson().isBlank())
+                    .orElse(false);
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     // -------------------------------------------------------------------------

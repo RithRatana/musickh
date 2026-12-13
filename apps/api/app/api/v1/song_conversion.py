@@ -616,9 +616,54 @@ def list_full_song_conversion_jobs(
         select(ConversionJob)
         .where(ConversionJob.user_id == user.id)
         .order_by(desc(ConversionJob.created_at))
-        .limit(min(50, max(1, limit)))
+        .limit(min(100, max(1, limit * 2)))
     ).all()
-    return {"items": [_serialize_job(db, storage, j) for j in jobs]}
+    visible = [j for j in jobs if not (j.settings_json or {}).get("hidden_from_feed")][: min(50, max(1, limit))]
+    return {"items": [_serialize_job(db, storage, j) for j in visible]}
+
+
+@router.delete("/jobs", dependencies=[Depends(verify_csrf)])
+def clear_finished_song_conversion_jobs(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Clear completed, failed, and cancelled tracks from the user's Generated Tracks feed."""
+    jobs = db.scalars(
+        select(ConversionJob).where(
+            ConversionJob.user_id == user.id,
+            ConversionJob.status.in_(("completed", "failed", "cancelled")),
+        )
+    ).all()
+    cleared = 0
+    for j in jobs:
+        cfg = dict(j.settings_json or {})
+        if not cfg.get("hidden_from_feed"):
+            cfg["hidden_from_feed"] = True
+            cfg["hidden_at"] = datetime.now(timezone.utc).isoformat()
+            j.settings_json = cfg
+            cleared += 1
+    db.commit()
+    return {"cleared": cleared, "status": "ok"}
+
+
+@router.delete("/jobs/{job_id}", dependencies=[Depends(verify_csrf)])
+def clear_single_song_conversion_job(
+    job_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Clear a single finished/failed/cancelled track from the user's Generated Tracks feed."""
+    job = db.scalar(select(ConversionJob).where(ConversionJob.id == job_id, ConversionJob.user_id == user.id))
+    if not job:
+        raise HTTPException(status_code=404, detail="Conversion job not found.")
+    if job.status in ("queued", "processing"):
+        raise HTTPException(status_code=400, detail="Cancel the running job before clearing it.")
+    cfg = dict(job.settings_json or {})
+    cfg["hidden_from_feed"] = True
+    cfg["hidden_at"] = datetime.now(timezone.utc).isoformat()
+    job.settings_json = cfg
+    db.commit()
+    return {"cleared": True, "job_id": str(job.id)}
 
 
 @router.get("/jobs/{job_id}")

@@ -167,6 +167,8 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
   const [createName, setCreateName] = useState("");
   const [createPassword, setCreatePassword] = useState("");
   const [createRoleKey, setCreateRoleKey] = useState("ADMIN");
+  const [createMfaCode, setCreateMfaCode] = useState("");
+  const [createdAdminEmail, setCreatedAdminEmail] = useState<string | null>(null);
 
   // Role modal state
   const [showCreateRole, setShowCreateRole] = useState(false);
@@ -236,8 +238,14 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
     e.preventDefault();
     setBusyId("create-admin");
     try {
+      const extraHeaders: Record<string, string> = {};
+      const trimmedMfa = createMfaCode.replace(/\s+/g, "").trim();
+      if (trimmedMfa) {
+        extraHeaders["X-Admin-MFA-Code"] = trimmedMfa;
+      }
       await adminApiFetch("/admin/accounts/create", {
         method: "POST",
+        headers: extraHeaders,
         body: JSON.stringify({
           email: createEmail,
           displayName: createName,
@@ -246,9 +254,11 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
         }),
       });
       pushToast(isKm ? "បានបង្កើតគណនី Admin ថ្មីរួចរាល់" : "Created Admin account with mandatory MFA.", "success");
+      setCreatedAdminEmail(createEmail.trim());
       setCreateEmail("");
       setCreateName("");
       setCreatePassword("");
+      setCreateMfaCode("");
       await loadData();
     } catch (err: unknown) {
       pushToast(err instanceof Error ? err.message : "Failed to create Admin.", "error");
@@ -707,9 +717,37 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
               </select>
             </div>
           </div>
+          <div>
+            <label className={styles.fieldLabel}>
+              {isKm
+                ? "កូដ 2FA Authenticator (Step-Up MFA — បញ្ចូលបើ Login លើស 5 នាទី)"
+                : "Authenticator 2FA Code (Step-Up MFA — required if logged in >5 min ago)"}
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={createMfaCode}
+              onChange={(e) => setCreateMfaCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+              placeholder="123456"
+              className={`${styles.fieldInput} max-w-xs font-mono tracking-widest`}
+            />
+          </div>
           <button type="submit" disabled={busyId === "create-admin"} className="btn-primary">
             {isKm ? "បង្កើតគណនី Admin" : "Create Admin Account"}
           </button>
+          {createdAdminEmail && (
+            <div className="rounded-xl border border-[#B026FF]/40 bg-[#B026FF]/10 p-3.5 text-xs space-y-1">
+              <div className="font-semibold text-[#D896FF]">
+                {isKm ? `បានបង្កើតគណនី ${createdAdminEmail} ជោគជ័យ!` : `Created ${createdAdminEmail}!`}
+              </div>
+              <p className="text-[var(--text-secondary)]">
+                {isKm
+                  ? "សូមផ្ញើតំណ Admin Login អ៊ីមែល និងពាក្យសម្ងាត់ដំបូងទៅឱ្យ Admin ថ្មីផ្ទាល់ (ប្រព័ន្ធមិនផ្ញើអ៊ីមែលដោយស្វ័យប្រវត្តិទេ ហើយតម្រូវឱ្យភ្ជាប់ 2FA ពេលចូលលើកដំបូង)។"
+                  : "Share the Admin login link, email, and initial password directly via secure chat (no email is sent automatically; 2FA setup is required on first login)."}
+              </p>
+            </div>
+          )}
         </form>
       )}
 
