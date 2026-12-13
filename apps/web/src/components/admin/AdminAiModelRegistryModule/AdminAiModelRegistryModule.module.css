@@ -75,8 +75,8 @@
 .fieldInput:focus,
 .fieldSelect:focus,
 .fieldTextarea:focus {
-  outline: 2px solid #b026ff;
-  outline-offset: 1px;
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .checkboxRow {

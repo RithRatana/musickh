@@ -6,12 +6,12 @@
   gap: 0.5rem;
   border-radius: 0.75rem;
   padding: 1rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .card:hover {
-  border-color: rgba(176, 38, 255, 0.52);
-  box-shadow: 0 6px 20px -10px rgba(176, 38, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
 }
 
 .label {

@@ -60,14 +60,15 @@
 }
 
 .tabBtn:hover {
-  border-color: rgba(176, 38, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.18);
+  background-color: rgba(255, 255, 255, 0.03);
   color: var(--text-primary);
 }
 
 .tabBtnActive {
-  border-color: rgba(176, 38, 255, 0.6);
-  background-color: rgba(176, 38, 255, 0.16);
-  color: #D896FF;
+  border-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
 }
 
 .groupCard {

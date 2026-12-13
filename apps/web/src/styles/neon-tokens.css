@@ -124,68 +124,68 @@
   --admin-text-badge: 0.75rem;
   --admin-leading-badge: 1rem;
 
-  /* Khmer Typography Master Tokens (Mobile < 768px -> Tablet >= 768px -> Desktop >= 1024px) */
-  --font-khmer: "KH Kantumruy Pro", var(--font-kantumruy-pro), "Noto Sans Khmer", sans-serif;
+  /* Khmer Typography Master Tokens (Optically balanced with Manrope EN) */
+  --font-khmer: var(--font-manrope), var(--font-kantumruy-pro), "Noto Sans Khmer", sans-serif;
 
   /* Khmer Headings */
-  --kh-display: 32px;
-  --kh-h1: 26px;
-  --kh-h2: 22px;
-  --kh-h3: 20px;
-  --kh-h4: 18px;
-  --kh-h5: 16px;
-  --kh-h6: 15px;
+  --kh-display: 30px;
+  --kh-h1: 22px;
+  --kh-h2: 18px;
+  --kh-h3: 15px;
+  --kh-h4: 14px;
+  --kh-h5: 13.5px;
+  --kh-h6: 13px;
 
   /* Khmer Body */
-  --kh-body-lg: 16px;
-  --kh-body: 15px;
-  --kh-body-sm: 14px;
-  --kh-caption: 13px;
-  --kh-helper: 12px;
-  --kh-micro: 11px;
+  --kh-body-lg: 15px;
+  --kh-body: 13.5px;
+  --kh-body-sm: 13px;
+  --kh-caption: 12px;
+  --kh-helper: 11.5px;
+  --kh-micro: 10.5px;
 
   /* Khmer Navigation */
-  --kh-sidebar: 15px;
-  --kh-submenu: 14px;
-  --kh-sidebar-section: 13px;
-  --kh-top-nav: 15px;
-  --kh-breadcrumb: 13px;
-  --kh-dropdown: 14px;
-  --kh-tab: 14px;
+  --kh-sidebar: 13px;
+  --kh-submenu: 12.5px;
+  --kh-sidebar-section: 11px;
+  --kh-top-nav: 13.5px;
+  --kh-breadcrumb: 12.5px;
+  --kh-dropdown: 13px;
+  --kh-tab: 13px;
 
   /* Khmer Forms */
-  --kh-label: 14px;
-  --kh-input: 16px;
-  --kh-placeholder: 14px;
-  --kh-select: 15px;
-  --kh-textarea: 15px;
-  --kh-error: 12px;
-  --kh-description: 13px;
+  --kh-label: 12.5px;
+  --kh-input: 13.5px;
+  --kh-placeholder: 12.5px;
+  --kh-select: 13.5px;
+  --kh-textarea: 13.5px;
+  --kh-error: 11.5px;
+  --kh-description: 12px;
 
   /* Khmer Tables */
-  --kh-table-heading: 14px;
-  --kh-table-header: 13px;
+  --kh-table-heading: 13px;
+  --kh-table-header: 12px;
   --kh-table-content: 13px;
-  --kh-table-desc: 12px;
-  --kh-pagination: 13px;
-  --kh-empty: 14px;
+  --kh-table-desc: 11.5px;
+  --kh-pagination: 12px;
+  --kh-empty: 13px;
 
   /* Khmer Buttons, Badges, Status & Modals */
-  --kh-button: 14px;
-  --kh-button-secondary: 14px;
-  --kh-button-sm: 12px;
-  --kh-badge: 12px;
-  --kh-notification: 13px;
-  --kh-tooltip: 12px;
-  --kh-modal-title: 20px;
-  --kh-modal-body: 14px;
+  --kh-button: 13px;
+  --kh-button-secondary: 13px;
+  --kh-button-sm: 11.5px;
+  --kh-badge: 11px;
+  --kh-notification: 12.5px;
+  --kh-tooltip: 11.5px;
+  --kh-modal-title: 18px;
+  --kh-modal-body: 13.5px;
 
-  /* Khmer Line Heights */
-  --kh-leading-display: 1.5;
-  --kh-leading-heading: 1.55;
-  --kh-leading-subheading: 1.6;
-  --kh-leading-body: 1.8;
-  --kh-leading-ui: 1.7;
+  /* Khmer Line Heights (clean & compact without clipping diacritics) */
+  --kh-leading-display: 1.4;
+  --kh-leading-heading: 1.45;
+  --kh-leading-subheading: 1.5;
+  --kh-leading-body: 1.65;
+  --kh-leading-ui: 1.5;
 }
 
 @media (min-width: 768px) {
@@ -197,60 +197,60 @@
     --admin-text-table-header: 0.8125rem;
     --admin-text-table-cell: 0.875rem;
 
-    /* Khmer Tablet Scale (>= 768px) */
-    --kh-display: 36px;
-    --kh-h1: 28px;
-    --kh-h2: 24px;
-    --kh-h3: 21px;
-    --kh-h4: 19px;
-    --kh-h5: 17px;
-    --kh-h6: 16px;
-    --kh-body-lg: 17px;
-    --kh-body: 16px;
-    --kh-body-sm: 15px;
-    --kh-caption: 14px;
-    --kh-helper: 13px;
-    --kh-micro: 12px;
-    --kh-sidebar: 16px;
-    --kh-submenu: 15px;
-    --kh-sidebar-section: 14px;
-    --kh-top-nav: 15px;
-    --kh-breadcrumb: 14px;
-    --kh-dropdown: 15px;
-    --kh-tab: 15px;
-    --kh-label: 15px;
-    --kh-textarea: 16px;
-    --kh-error: 13px;
-    --kh-description: 14px;
-    --kh-table-heading: 15px;
-    --kh-table-header: 14px;
-    --kh-table-content: 14px;
-    --kh-table-desc: 13px;
-    --kh-pagination: 14px;
-    --kh-empty: 15px;
-    --kh-button: 15px;
-    --kh-button-sm: 13px;
-    --kh-badge: 13px;
-    --kh-notification: 14px;
-    --kh-tooltip: 13px;
-    --kh-modal-title: 21px;
-    --kh-modal-body: 15px;
+    /* Khmer Tablet/Desktop Scale (optically matched to Manrope EN) */
+    --kh-display: 34px;
+    --kh-h1: 24px;
+    --kh-h2: 19px;
+    --kh-h3: 15.5px;
+    --kh-h4: 14px;
+    --kh-h5: 13.5px;
+    --kh-h6: 13px;
+    --kh-body-lg: 15px;
+    --kh-body: 13.5px;
+    --kh-body-sm: 13px;
+    --kh-caption: 12px;
+    --kh-helper: 11.5px;
+    --kh-micro: 10.5px;
+    --kh-sidebar: 13px;
+    --kh-submenu: 12.5px;
+    --kh-sidebar-section: 11px;
+    --kh-top-nav: 13.5px;
+    --kh-breadcrumb: 12.5px;
+    --kh-dropdown: 13px;
+    --kh-tab: 13px;
+    --kh-label: 12.5px;
+    --kh-input: 13.5px;
+    --kh-textarea: 13.5px;
+    --kh-error: 11.5px;
+    --kh-description: 12px;
+    --kh-table-heading: 13px;
+    --kh-table-header: 12px;
+    --kh-table-content: 13px;
+    --kh-table-desc: 11.5px;
+    --kh-pagination: 12px;
+    --kh-empty: 13.5px;
+    --kh-button: 13px;
+    --kh-button-sm: 11.5px;
+    --kh-badge: 11px;
+    --kh-notification: 12.5px;
+    --kh-tooltip: 11.5px;
+    --kh-modal-title: 18px;
+    --kh-modal-body: 13.5px;
   }
 }
 
 @media (min-width: 1024px) {
   :root {
-    /* Khmer Desktop Scale (>= 1024px) */
-    --kh-display: 40px;
-    --kh-h1: 30px;
-    --kh-h2: 26px;
-    --kh-h3: 22px;
-    --kh-body-lg: 18px;
-    --kh-top-nav: 16px;
-    --kh-table-heading: 16px;
-    --kh-table-content: 15px;
-    --kh-empty: 16px;
-    --kh-modal-title: 22px;
+    --kh-display: 36px;
+    --kh-h1: 25px;
+    --kh-h2: 20px;
+    --kh-h3: 15.5px;
+    --kh-body-lg: 15.5px;
+    --kh-top-nav: 13.5px;
+    --kh-table-heading: 13.5px;
+    --kh-table-content: 13px;
+    --kh-empty: 13.5px;
+    --kh-modal-title: 19px;
   }
 }
 

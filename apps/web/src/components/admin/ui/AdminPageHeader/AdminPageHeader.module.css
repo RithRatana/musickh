@@ -63,14 +63,15 @@
 }
 
 .subTab:hover {
-  border-color: rgba(176, 38, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.18);
+  background-color: rgba(255, 255, 255, 0.03);
   color: var(--text-primary);
 }
 
 .subTabActive {
-  border-color: rgba(176, 38, 255, 0.55);
-  background-color: rgba(176, 38, 255, 0.16);
-  color: #D896FF;
+  border-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
 }
 
 :global(html[lang="km"]) .eyebrow {

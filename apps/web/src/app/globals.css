@@ -358,15 +358,14 @@ button.studio-panel:hover,
 a.admin-panel,
 button.admin-panel {
   transition:
-    border-color 180ms ease-out,
-    background-color 180ms ease-out,
-    box-shadow 200ms ease-out;
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
 }
 
 a.admin-panel:hover,
 button.admin-panel:hover {
-  border-color: rgba(236, 22, 140, 0.42);
-  box-shadow: 0 8px 22px -12px rgba(236, 22, 140, 0.22);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
 }
 
 .studio-workspace-dark a.studio-panel:hover,
@@ -880,18 +879,18 @@ html.locale-no-anim *::after {
 
 /* Interactive micro-animations across Admin shell, cards, sidebar & buttons */
 [data-admin-shell="true"] .admin-panel {
-  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 [data-admin-shell="true"] a.admin-panel:hover,
 [data-admin-shell="true"] button.admin-panel:hover,
 [data-admin-shell="true"] .admin-cascade-root .grid > a[class*="rounded-"]:hover {
-  transform: translateY(-2px);
+  transform: none;
 }
 
 [data-admin-shell="true"] button:not(:disabled),
 [data-admin-shell="true"] a[class*="rounded-"] {
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 180ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
 
 [data-admin-shell="true"] button:not(:disabled):active {
@@ -1276,25 +1275,78 @@ html[data-admin-theme-pref="dark"] .admin-skeleton-shimmer {
   font-weight: var(--admin-weight-button);
 }
 
-/* Khmer Admin Typography (keep EN & KH font sizes identical to prevent layout jumps) */
+/* Khmer Admin Typography (optically matched to Manrope EN across every Admin page) */
 html[lang="km"] [data-admin-shell="true"] {
   font-family: var(--font-khmer);
-  font-size: var(--admin-text-body);
-  line-height: var(--admin-leading-body);
+  font-size: var(--kh-body);
+  line-height: var(--kh-leading-body);
 }
 
 html[lang="km"] [data-admin-shell="true"] * {
   letter-spacing: 0 !important;
 }
 
+html[lang="km"] [data-admin-shell="true"] h1 {
+  font-size: var(--kh-h1);
+  line-height: var(--kh-leading-heading);
+  font-weight: 700;
+}
+
+html[lang="km"] [data-admin-shell="true"] h2 {
+  font-size: var(--kh-h2);
+  line-height: var(--kh-leading-heading);
+  font-weight: 600;
+}
+
+html[lang="km"] [data-admin-shell="true"] h3 {
+  font-size: var(--kh-h3);
+  line-height: var(--kh-leading-subheading);
+  font-weight: 600;
+}
+
+html[lang="km"] [data-admin-shell="true"] h4 {
+  font-size: var(--kh-h4);
+  line-height: var(--kh-leading-subheading);
+  font-weight: 600;
+}
+
 html[lang="km"] [data-admin-shell="true"] table th {
+  font-size: var(--kh-table-header);
+  line-height: var(--kh-leading-ui);
   text-transform: none;
+}
+
+html[lang="km"] [data-admin-shell="true"] table td {
+  font-size: var(--kh-table-content);
+  line-height: var(--kh-leading-body);
+}
+
+html[lang="km"] [data-admin-shell="true"] label {
+  font-size: var(--kh-label);
+  line-height: var(--kh-leading-ui);
+}
+
+html[lang="km"] [data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]),
+html[lang="km"] [data-admin-shell="true"] select,
+html[lang="km"] [data-admin-shell="true"] textarea,
+html[lang="km"] [data-admin-shell="true"] .admin-input {
+  font-size: var(--kh-input);
+  line-height: var(--kh-leading-ui);
+}
+
+html[lang="km"] [data-admin-shell="true"] .text-xs,
+html[lang="km"] [data-admin-shell="true"] .text-\[12px\] {
+  font-size: var(--kh-helper) !important;
+  line-height: var(--kh-leading-ui) !important;
 }
 
 html[lang="km"] [data-admin-shell="true"] .btn-primary,
 html[lang="km"] [data-admin-shell="true"] .btn-secondary {
   min-height: 2.25rem;
   height: auto;
+  font-size: var(--kh-button);
+  line-height: var(--kh-leading-ui);
+  font-weight: 600;
 }
 
 [data-admin-shell="true"] .btn-primary:active,
@@ -1456,12 +1508,13 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 [data-admin-theme="dark"] .admin-panel {
   background-color: #121733 !important;
   border-color: #252d5c !important;
-  box-shadow: 0 8px 24px -12px rgba(4, 5, 14, 0.72) !important;
-  transition: border-color 160ms ease-out;
+  box-shadow: none !important;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
 }
 
 [data-admin-theme="dark"] .admin-panel:hover {
-  border-color: rgba(176, 38, 255, 0.5) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
 }
 
 [data-admin-theme="dark"] .admin-input,
@@ -1557,14 +1610,14 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 [data-admin-theme="dark"] .btn-secondary {
   background: #0d1126 !important;
   background-image: none !important;
-  border-color: rgba(176, 38, 255, 0.34) !important;
+  border-color: #252d5c !important;
   color: #f5f3ff !important;
   box-shadow: none !important;
 }
 
 [data-admin-theme="dark"] .btn-secondary:hover {
-  background: #192044 !important;
-  border-color: #b026ff !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
   color: #ffffff !important;
   box-shadow: none !important;
 }
@@ -1617,11 +1670,12 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
   background-color: #ffffff !important;
   border-color: #ddd6f3 !important;
   color: #080b1a !important;
-  box-shadow: 0 2px 8px rgba(8, 11, 26, 0.05) !important;
+  box-shadow: none !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .admin-panel:hover {
-  border-color: rgba(176, 38, 255, 0.55) !important;
+  border-color: rgba(8, 11, 26, 0.18) !important;
+  box-shadow: none !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#080B1A\],
@@ -1697,15 +1751,15 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 
 /* Restore crisp Light Mode secondary buttons (Export, Refresh) against html.dark */
 [data-admin-shell="true"][data-admin-theme="light"] .btn-secondary {
-  background: linear-gradient(180deg, #ffffff 0%, #f5f2ff 100%) !important;
+  background: #ffffff !important;
   border-color: #ddd6f3 !important;
   color: #080b1a !important;
-  box-shadow: 0 1px 2px rgba(8, 11, 26, 0.06) !important;
+  box-shadow: none !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .btn-secondary:hover {
-  background: #ece7ff !important;
-  border-color: rgba(176, 38, 255, 0.55) !important;
+  background: rgba(8, 11, 26, 0.03) !important;
+  border-color: rgba(8, 11, 26, 0.18) !important;
   color: #080b1a !important;
 }
 
@@ -1742,17 +1796,17 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 
 .card-hover {
   transition:
-    border-color 160ms ease-out,
-    background-color 160ms ease-out;
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
 }
 
 .card-hover:hover {
-  border-color: rgba(176, 38, 255, 0.5);
+  border-color: rgba(8, 11, 26, 0.18);
   box-shadow: none;
 }
 
 [data-admin-theme="dark"] .card-hover:hover {
-  border-color: rgba(176, 38, 255, 0.5) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
   box-shadow: none !important;
 }
 
@@ -1849,12 +1903,13 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
   background: rgba(115, 115, 115, 0.4);
 }
 
-/* Calm, single-border controls for the Admin Console. */
+/* Calm, single-layer Vercel-style border controls for the Admin Console. */
 [data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]),
 [data-admin-shell="true"] select,
 [data-admin-shell="true"] textarea,
 [data-admin-shell="true"] .admin-input {
   border-width: 1px;
+  box-shadow: none !important;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
@@ -1862,7 +1917,8 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 [data-admin-shell="true"] select:hover,
 [data-admin-shell="true"] textarea:hover,
 [data-admin-shell="true"] .admin-input:hover {
-  border-color: rgba(176, 38, 255, 0.5);
+  border-color: rgba(8, 11, 26, 0.2);
+  box-shadow: none !important;
 }
 
 [data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]):focus,
@@ -1870,23 +1926,37 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 [data-admin-shell="true"] textarea:focus,
 [data-admin-shell="true"] .admin-input:focus {
   outline: none;
-  border-color: #b026ff;
-  box-shadow: 0 0 0 2px rgba(176, 38, 255, 0.22) !important;
+  border-color: rgba(8, 11, 26, 0.35);
+  box-shadow: none !important;
 }
 
 [data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):hover,
 [data-admin-theme="dark"] select:hover,
 [data-admin-theme="dark"] textarea:hover,
 [data-admin-theme="dark"] .admin-input:hover {
-  border-color: rgba(176, 38, 255, 0.5) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
 }
 
 [data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):focus,
 [data-admin-theme="dark"] select:focus,
 [data-admin-theme="dark"] textarea:focus,
 [data-admin-theme="dark"] .admin-input:focus {
-  border-color: #b026ff !important;
-  box-shadow: 0 0 0 2px rgba(176, 38, 255, 0.24) !important;
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] [class*="hover:border-[#B026FF]"]:hover,
+[data-admin-theme="dark"] [class*="hover:border-[#b026ff]"]:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] [class*="hover:border-[#B026FF]"]:hover,
+[data-admin-shell="true"][data-admin-theme="light"] [class*="hover:border-[#b026ff]"]:hover {
+  border-color: rgba(8, 11, 26, 0.2) !important;
+  box-shadow: none !important;
 }
 
 /* ============================================================================

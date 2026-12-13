@@ -58,16 +58,27 @@
 :global(html[lang="km"]) .sidebarGroupBtn {
   font-size: var(--kh-sidebar);
   line-height: var(--kh-leading-ui);
+  font-weight: 500;
+}
+
+:global(html[lang="km"]) .sidebarGroupBtnActive {
+  font-weight: 600;
 }
 
 :global(html[lang="km"]) .sidebarItemLink {
   font-size: var(--kh-submenu);
   line-height: var(--kh-leading-ui);
+  font-weight: 400;
+}
+
+:global(html[lang="km"]) .sidebarItemLinkActive {
+  font-weight: 500;
 }
 
 :global(html[lang="km"]) .sidebarCountBadge {
   font-size: var(--kh-micro);
-  line-height: var(--kh-leading-ui);
+  line-height: 1rem;
+  font-weight: 500;
 }
 
 :global(html[lang="km"]) .breadcrumbNav {

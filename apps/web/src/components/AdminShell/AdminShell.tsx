@@ -530,11 +530,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, [activeNavItem, admin, isSuperAdmin]);
 
   const accountName = String(admin?.display_name || admin?.email || "Admin").trim();
-  const accountInitials = accountName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part: string) => part.charAt(0).toUpperCase())
-    .join("");
 
   if (redirectingHost) {
     return <div className="min-h-screen bg-[#080B1A]" />;
@@ -887,12 +882,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
+              title={isKm ? "ស្វែងរកក្នុង Admin (⌘K)" : "Search Admin (⌘K)"}
               aria-label={isKm ? "ស្វែងរកក្នុង Admin" : "Search Admin"}
-              className="inline-flex h-8.5 w-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#252D5C] bg-[#192044] px-2.5 text-xs text-[#B8B3D1] transition-colors hover:border-[#B026FF]/40 hover:text-[#F5F3FF] xl:w-[190px] xl:justify-start"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#171717]"
             >
               <Search className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden max-w-[140px] flex-1 truncate text-left xl:inline">{isKm ? "ស្វែងរកក្នុង Admin..." : "Search Admin..."}</span>
-              <kbd className="hidden shrink-0 items-center rounded-md border border-[#252D5C] bg-[#192044] px-1.5 py-0.5 text-[10px] font-medium text-[#B8B3D1] xl:inline-flex">⌘K</kbd>
             </button>
 
             <div className="relative">
@@ -1006,13 +1000,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                 aria-expanded={accountMenuOpen}
                 aria-label={isKm ? "បើកម៉ឺនុយគណនីអ្នកគ្រប់គ្រង" : "Open administrator account menu"}
                 title={accountName}
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-[#252D5C] bg-[#121733] pl-1 pr-2.5 text-xs font-semibold text-[#F5F3FF] transition-all hover:border-[#B026FF]/60 hover:bg-[#192044] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#171717] cursor-pointer"
               >
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#B026FF] to-[#EC168C] text-[11px] font-bold text-white">
-                  {accountInitials || "A"}
-                </span>
-                <span className="hidden sm:inline max-w-[120px] truncate">{accountName}</span>
-                <ChevronDown className={`h-3.5 w-3.5 text-[#9498B8] transition-transform ${accountMenuOpen ? "rotate-180" : ""}`} />
+                <User className="h-3.5 w-3.5 shrink-0" />
               </button>
               {accountMenuOpen && (
                 <div role="menu" className="popover-enter absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[#252D5C] bg-[#121733] p-1.5 shadow-2xl">
