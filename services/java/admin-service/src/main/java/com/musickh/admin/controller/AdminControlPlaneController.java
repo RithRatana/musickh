@@ -598,8 +598,9 @@ public class AdminControlPlaneController {
 
     @GetMapping("/feature-flags")
     public Map<String, Object> featureFlags() {
-        Map<String, Object> cfg = getControlPlaneConfig();
-        return Map.of("flags", ((Map<?, ?>) cfg.get("config")).getOrDefault("feature_flags", Map.of()), "items", List.of());
+        Map<String, Object> cfg = castMap((Map<?, ?>) getControlPlaneConfig().get("config"));
+        Object flags = cfg.getOrDefault("feature_flags", Map.of());
+        return Map.of("flags", flags, "items", List.of());
     }
 
     // -------------------------------------------------------------------------
