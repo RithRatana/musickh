@@ -253,7 +253,7 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
             )
 
         sep_adapter = (
-            DemucsRemoteAdapter(worker_url, worker_secret)
+            BSRoFormerRemoteAdapter(worker_url, worker_secret)
             if use_remote
             else MockSeparationAdapter()
         )
@@ -275,14 +275,21 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
             if full_remix:
                 job.progress = 35
                 db.commit()
-                sep_res = sep_adapter.separate(local_src, "demucs_htdemucs", "2stems", tmp)
+                sep_res = sep_adapter.separate(local_src, "bs_roformer", "2stems", tmp)
                 vocal_input = sep_res.vocals_path
                 inst_path = sep_res.instrumental_path
+
+            vocal_qual = analyze_audio_quality(vocal_input, is_reference=False)
+            conditioned_vocal = prepare_vocal_for_conversion(
+                vocal_input,
+                tmp / "conditioned_rvc_vocal.wav",
+                snr_db=vocal_qual.snr_db,
+            )
 
             job.progress = 65
             db.commit()
             res = adapter.convert(
-                source_path=vocal_input,
+                source_path=conditioned_vocal,
                 model_path=voice_model.model_path,
                 index_path=voice_model.index_path,
                 pitch_shift=job.pitch_shift,
@@ -292,10 +299,16 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
                 output_dir=tmp,
                 reference_path=ref_local,
             )
+            enhanced_wav = enhance_converted_vocal(res.output_path, tmp / "enhanced_rvc_vocal.wav")
             if full_remix and inst_path and inst_path.exists():
+                final_wav = tmp / f"full_remix_{res.output_path.stem}.wav"
                 final_mix = tmp / f"full_remix_{res.output_path.stem}.mp3"
-                mix_vocals_and_instrumental(res.output_path, inst_path, final_mix)
+                mix_and_master_song(enhanced_wav, inst_path, final_wav, final_mix, bitrate="320k")
                 res.output_path = final_mix
+                res.mime_type = "audio/mpeg"
+            else:
+                res.output_path = enhanced_wav
+                res.mime_type = "audio/wav"
             storage_key = f"generated/{job.user_id}/rvc/{job.id}/{res.output_path.name}"
             storage.put_file(storage_key, res.output_path, res.mime_type)
             gen_file = GeneratedFile(

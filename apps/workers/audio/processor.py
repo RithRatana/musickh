@@ -613,24 +613,25 @@ def mix_and_master_song(
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
         inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
-        # Vocals sit commandingly at -13.5 LUFS; instrumental sits cleanly in the -17.0 LUFS pocket (-3.5 dB under lead vocal)
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-13.5, true_peak_ceiling_db=-1.2)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-17.0, true_peak_ceiling_db=-1.5)
+        # Vocals sit commandingly at -13.0 LUFS; instrumental sits cleanly in the -16.5 LUFS pocket (-3.5 dB under lead vocal)
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-13.0, true_peak_ceiling_db=-1.0)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-16.5, true_peak_ceiling_db=-1.4)
 
         premix_wav = tmp / "premix.wav"
-        # 2. Surgical vocal/instrumental pocket + subtle studio room glue (no double-harsh EQ)
+        # 2. Suno-grade vocal/instrumental pocket + lush studio plate depth + punchy master bus glue
         filter_complex = (
             f"[0:a]highpass=f=75,"
-            f"aecho=0.88:0.86:26|44:0.08|0.05,"
+            f"aecho=0.88:0.84:24|48|78:0.10|0.07|0.04,"
             f"volume={vocal_gain:.2f}[v];"
-            f"[1:a]highpass=f=30,"
-            f"equalizer=f=280:t=q:w=1.4:g=-1.3,"
-            f"equalizer=f=2900:t=q:w=1.3:g=-2.2,"
-            f"extrastereo=m=1.08,"
+            f"[1:a]highpass=f=28,"
+            f"equalizer=f=80:t=q:w=1.1:g=1.2,"
+            f"equalizer=f=280:t=q:w=1.4:g=-1.5,"
+            f"equalizer=f=2900:t=q:w=1.3:g=-2.4,"
+            f"extrastereo=m=1.10,"
             f"volume={instrumental_gain:.2f}[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            "acompressor=threshold=-11dB:ratio=1.8:attack=20:release=180:makeup=1.0,"
-            "alimiter=limit=0.92:attack=2:release=45:level=disabled[out]"
+            "acompressor=threshold=-11dB:ratio=1.9:attack=18:release=160:makeup=1.2,"
+            "alimiter=limit=0.93:attack=2:release=40:level=disabled[out]"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -760,17 +761,19 @@ def enhance_converted_vocal(
     output_wav: Path,
     output_mp3: Path | None = None,
 ) -> Path:
-    """Suno-grade post-conversion vocal chain: strong belting high notes, chest warmth, clarity & LUFS leveling across ALL models."""
+    """Suno-grade post-conversion vocal chain: strong belting/screaming high notes, chest warmth, de-ess & LUFS leveling across ALL models."""
     with safe_temp_workspace("kh_voc_enh_") as tmp:
         shaped_wav = tmp / "voc_shaped.wav"
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,highpass=f=75,"
-            "equalizer=f=220:t=q:w=1.2:g=1.2,"
-            "equalizer=f=3000:t=q:w=1.3:g=1.6,"
-            "equalizer=f=6800:t=q:w=1.8:g=-1.4,"
-            "treble=g=1.2:f=11000,"
-            "acompressor=threshold=-16dB:ratio=2.4:attack=12:release=140:makeup=2.0,"
-            "alimiter=limit=0.92:attack=2:release=45:level=disabled"
+            "equalizer=f=190:t=q:w=1.2:g=1.4,"
+            "equalizer=f=360:t=q:w=1.5:g=-1.2,"
+            "equalizer=f=3200:t=q:w=1.3:g=1.8,"
+            "equalizer=f=6800:t=q:w=1.8:g=-1.8,"
+            "treble=g=1.5:f=11500,"
+            "acompressor=threshold=-18dB:ratio=2.2:attack=15:release=150:makeup=1.8,"
+            "acompressor=threshold=-10dB:ratio=3.5:attack=4:release=60:makeup=1.0,"
+            "alimiter=limit=0.93:attack=2:release=40:level=disabled"
         )
         cmd = [
             "ffmpeg", "-y", "-i", str(converted_path), "-vn",
@@ -780,11 +783,11 @@ def enhance_converted_vocal(
         if proc.returncode != 0 or not shaped_wav.exists():
             normalize_audio_to_wav(converted_path, shaped_wav, sample_rate=44100, channels=2)
 
-        # Level-normalize every model's converted vocal to -14.0 LUFS so belting notes stay full & commanding across ALL models
-        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-14.0, true_peak_ceiling_db=-1.2)
+        # Level-normalize every model's converted vocal to -13.2 LUFS so belting & high notes stay powerful across ALL models
+        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-13.2, true_peak_ceiling_db=-1.0)
 
     if output_mp3 is not None:
-        transcode_to_mp3(output_wav, output_mp3, bitrate="256k")
+        transcode_to_mp3(output_wav, output_mp3, bitrate="320k")
         return output_mp3
     return output_wav
 
