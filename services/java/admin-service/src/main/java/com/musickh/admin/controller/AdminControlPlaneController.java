@@ -281,34 +281,39 @@ public class AdminControlPlaneController {
         String dbVersion = "PostgreSQL";
         String dbName = "musickh_admin";
         long tableCount = 0;
-        String migrationVersion = "V15";
+        String migrationVersion = "unknown";
         Map<String, Long> rowCounts = new LinkedHashMap<>();
 
         try {
-            Map<String, Object> row = jdbc.queryForMap(
+            Map<String, Object> baseRow = jdbc.queryForMap(
                     "SELECT current_database() AS db_name, version() AS db_version, "
-                            + "(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public') AS tbl_cnt, "
-                            + "(SELECT version FROM flyway_schema_history WHERE success = TRUE ORDER BY installed_rank DESC LIMIT 1) AS fw_ver, "
-                            + "(SELECT COUNT(*) FROM admin_accounts) AS c_accounts, "
-                            + "(SELECT COUNT(*) FROM admin_sessions) AS c_sessions, "
-                            + "(SELECT COUNT(*) FROM admin_ai_models) AS c_models, "
-                            + "(SELECT COUNT(*) FROM admin_audit_events) AS c_audits, "
-                            + "(SELECT COUNT(*) FROM admin_navigation_groups) AS c_nav_groups, "
-                            + "(SELECT COUNT(*) FROM admin_navigation_items) AS c_nav_items");
-            dbName = String.valueOf(row.getOrDefault("db_name", "musickh_admin"));
-            dbVersion = String.valueOf(row.getOrDefault("db_version", "PostgreSQL"));
-            tableCount = row.get("tbl_cnt") instanceof Number n ? n.longValue() : 0L;
-            Object fwVer = row.get("fw_ver");
-            if (fwVer != null && !String.valueOf(fwVer).isBlank()) {
-                migrationVersion = "V" + fwVer;
-            }
-            rowCounts.put("admin_accounts", row.get("c_accounts") instanceof Number n ? n.longValue() : 0L);
-            rowCounts.put("admin_sessions", row.get("c_sessions") instanceof Number n ? n.longValue() : 0L);
-            rowCounts.put("admin_ai_models", row.get("c_models") instanceof Number n ? n.longValue() : 0L);
-            rowCounts.put("admin_audit_events", row.get("c_audits") instanceof Number n ? n.longValue() : 0L);
-            rowCounts.put("admin_navigation_groups", row.get("c_nav_groups") instanceof Number n ? n.longValue() : 0L);
-            rowCounts.put("admin_navigation_items", row.get("c_nav_items") instanceof Number n ? n.longValue() : 0L);
+                            + "(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public') AS tbl_cnt");
+            dbName = String.valueOf(baseRow.getOrDefault("db_name", "musickh_admin"));
+            dbVersion = String.valueOf(baseRow.getOrDefault("db_version", "PostgreSQL"));
+            tableCount = baseRow.get("tbl_cnt") instanceof Number n ? n.longValue() : 0L;
             connected = true;
+
+            try {
+                String fwVer = jdbc.queryForObject(
+                        "SELECT version FROM flyway_schema_history WHERE success = TRUE ORDER BY installed_rank DESC LIMIT 1",
+                        String.class);
+                if (fwVer != null && !fwVer.isBlank()) {
+                    migrationVersion = "V" + fwVer;
+                }
+            } catch (Exception ignored) {
+                migrationVersion = "none";
+            }
+
+            for (String table : List.of(
+                    "admin_accounts",
+                    "admin_sessions",
+                    "admin_ai_models",
+                    "admin_audit_events",
+                    "admin_navigation_groups",
+                    "admin_navigation_items")) {
+                long cnt = queryCount("SELECT COUNT(*) FROM " + table);
+                rowCounts.put(table, cnt);
+            }
         } catch (Exception ignored) {
             connected = false;
         }
@@ -326,8 +331,10 @@ public class AdminControlPlaneController {
         body.put("tables_count", tableCount);
         body.put("row_counts", rowCounts);
         body.put("checked_at", Instant.now().toString());
-        dbHealthCache = body;
-        dbHealthExpiresAtMs = now + 30_000L;
+        if (connected) {
+            dbHealthCache = body;
+            dbHealthExpiresAtMs = now + 30_000L;
+        }
         return body;
     }
 
