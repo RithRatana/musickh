@@ -6,7 +6,7 @@ pydub==0.25.1
 pyloudnorm==0.1.1
 scipy==1.14.1
 sqlalchemy==2.0.36
-psycopg[binary]==3.2.3
+psycopg[binary]==3.3.10
 boto3==1.35.76
 pydantic==2.10.3
 pydantic-settings==2.6.1
