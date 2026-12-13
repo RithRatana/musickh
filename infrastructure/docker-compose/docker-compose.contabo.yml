@@ -30,7 +30,7 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     env_file:
-      - ../../.env.production
+      - ${CUSTOMER_ENV_FILE:-../../.env}
     environment:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: ""
@@ -54,7 +54,7 @@ services:
       dockerfile: apps/workers/Dockerfile
     restart: unless-stopped
     env_file:
-      - ../../.env.production
+      - ${CUSTOMER_ENV_FILE:-../../.env}
     environment:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: ""
