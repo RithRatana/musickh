@@ -138,6 +138,10 @@
   transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
 }
 
+.localeBtn:active {
+  transform: none;
+}
+
 @media (min-width: 768px) {
   .localeBtn {
     display: inline-flex;
@@ -176,13 +180,14 @@
   }
 }
 
-/* Clean ghost Login link (no extra heavy box) */
+/* Clean ghost Login button (fixed width prevents locale button horizontal shift) */
 .loginBtn {
   display: none;
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 0.75rem;
+  width: 88px;
+  padding: 0 0.5rem;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
@@ -191,6 +196,7 @@
   font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
   transition: color 0.12s ease, background-color 0.12s ease;
 }
 
@@ -219,7 +225,8 @@
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 1rem;
+  width: 118px;
+  padding: 0 0.75rem;
   border-radius: 8px;
   border: 1px solid rgba(196, 181, 253, 0.18);
   background: linear-gradient(135deg, #7c3aed 0%, #9333ea 55%, #a855f7 100%);
@@ -228,6 +235,7 @@
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
   transition: filter 0.12s ease, border-color 0.12s ease;
 }
 
