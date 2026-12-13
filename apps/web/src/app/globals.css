@@ -1636,17 +1636,20 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
   background-color: #ffffff !important;
 }
 
-[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#FAFAFA\] {
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#FAFAFA\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#F5F5F5\] {
   background-color: #f5f2ff !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#252D5C\],
 [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#E5E7EB\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#D4D4D8\],
 [data-admin-shell="true"][data-admin-theme="light"] .border-white\/10 {
   border-color: #ddd6f3 !important;
 }
 
-[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#252D5C\] > :not([hidden]) ~ :not([hidden]) {
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#252D5C\] > :not([hidden]) ~ :not([hidden]),
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#E5E7EB\] > :not([hidden]) ~ :not([hidden]) {
   border-color: #ddd6f3 !important;
 }
 
@@ -1659,20 +1662,67 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
   color: #080b1a !important;
 }
 
+/* Override html.dark .text-[#525252] and muted dark-surface text utilities inside Admin Light Mode */
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#525252\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D4D4D8\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#B8B3D1\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-zinc-300,
 [data-admin-shell="true"][data-admin-theme="light"] .text-zinc-400 {
   color: #3b355c !important;
 }
 
-[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#737373\] {
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#737373\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#71717A\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#A1A1AA\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#9498B8\] {
   color: #564f7a !important;
 }
 
+/* High-contrast purple/magenta accents on light lavender surfaces (tabs, active pills, badges) */
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D896FF\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#C084FC\] {
+  color: #7c3aed !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#FF8CE8\] {
+  color: #be185d !important;
+}
+
+/* Preserve bg-clip-text gradient headings like "Console" instead of turning them solid white */
 [data-admin-shell="true"][data-admin-theme="light"] .btn-primary,
 [data-admin-shell="true"][data-admin-theme="light"] .btn-primary *,
-[data-admin-shell="true"][data-admin-theme="light"] [class*="bg-gradient-to-"] {
+[data-admin-shell="true"][data-admin-theme="light"] [class*="bg-gradient-to-"]:not(.bg-clip-text):not(.text-transparent) {
   color: #ffffff !important;
+}
+
+/* Restore crisp Light Mode secondary buttons (Export, Refresh) against html.dark */
+[data-admin-shell="true"][data-admin-theme="light"] .btn-secondary {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f2ff 100%) !important;
+  border-color: #ddd6f3 !important;
+  color: #080b1a !important;
+  box-shadow: 0 1px 2px rgba(8, 11, 26, 0.06) !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .btn-secondary:hover {
+  background: #ece7ff !important;
+  border-color: rgba(176, 38, 255, 0.55) !important;
+  color: #080b1a !important;
+}
+
+/* Restore Light Mode hover states & kbd badges against html.dark */
+[data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#F5F5F5\]:hover,
+[data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #f1eeff !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .hover\:text-\[\#171717\]:hover {
+  color: #080b1a !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] kbd {
+  background-color: #f5f2ff !important;
+  border-color: #ddd6f3 !important;
+  color: #564f7a !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .admin-input,
