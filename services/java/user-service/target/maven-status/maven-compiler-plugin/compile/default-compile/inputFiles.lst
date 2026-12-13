@@ -1,0 +1,15 @@
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/UserServiceApplication.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/config/CorrelationIdFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/controller/ServiceStatusController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/controller/UserProfileController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/dto/ServiceStatusResponse.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/entity/DomainAuditRecord.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/entity/UserProfileEntity.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/exception/GlobalExceptionHandler.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/messaging/DomainEventEnvelope.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/repository/DomainAuditRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/repository/UserProfileRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/security/InternalServiceAuthFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/security/SecurityConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/service/DomainCoreService.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/user-service/src/main/java/com/musickh/user/service/UserProfileBusinessService.java

@@ -1,0 +1,17 @@
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/ApiGatewayApplication.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/config/CorrelationIdFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/config/GatewayProperties.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/config/RestClientConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/controller/LegacyProxyController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/controller/ServiceStatusController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/dto/ServiceStatusResponse.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/entity/RouteTarget.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/exception/GlobalExceptionHandler.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/messaging/DomainEventEnvelope.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/repository/RouteRegistry.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/security/GatewayAuthAndCsrfFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/security/GatewayRateLimitFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/security/GatewaySessionVerifier.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/security/SecurityConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/service/DomainCoreService.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/api-gateway/src/main/java/com/musickh/gateway/service/RedisRateLimiterService.java

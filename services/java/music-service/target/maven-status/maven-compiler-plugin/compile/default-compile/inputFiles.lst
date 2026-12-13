@@ -1,0 +1,15 @@
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/MusicServiceApplication.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/config/CorrelationIdFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/controller/MusicLibraryController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/controller/ServiceStatusController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/dto/ServiceStatusResponse.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/entity/DomainAuditRecord.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/entity/SongEntity.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/exception/GlobalExceptionHandler.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/messaging/DomainEventEnvelope.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/repository/DomainAuditRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/repository/SongRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/security/InternalServiceAuthFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/security/SecurityConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/service/DomainCoreService.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/music-service/src/main/java/com/musickh/music/service/MusicLibraryService.java

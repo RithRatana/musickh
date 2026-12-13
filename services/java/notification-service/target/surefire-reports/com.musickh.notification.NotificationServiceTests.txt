@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.musickh.notification.NotificationServiceTests
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.063 s -- in com.musickh.notification.NotificationServiceTests

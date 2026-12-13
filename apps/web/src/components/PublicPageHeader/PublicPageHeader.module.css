@@ -1,0 +1,102 @@
+/* ==========================================================================
+   MusicKH AI — Standardized Public Page Header
+   Unified editorial hierarchy across every public page
+   ========================================================================== */
+
+.header {
+  position: relative;
+  padding: 1.5rem 0 2.5rem;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .header {
+    padding: 2.25rem 0 3.25rem;
+  }
+}
+
+.inner {
+  margin: 0 auto;
+  max-width: 48rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgba(8, 11, 26, 0.06);
+}
+
+.eyebrowIcon {
+  color: var(--accent-primary-hover);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:global(html:not(.dark)) .eyebrowIcon {
+  color: var(--accent-primary-deep);
+}
+
+.title {
+  margin-top: 1.125rem;
+  font-size: clamp(2rem, 4.2vw, 3.125rem);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+:global(html[lang="km"]) .title {
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin-top: 0.9rem;
+  max-width: 40rem;
+  font-size: clamp(0.9375rem, 1.4vw, 1.0625rem);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+:global(html[lang="km"]) .subtitle {
+  line-height: 1.8;
+}
+
+.controls {
+  margin-top: 1.5rem;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.divider {
+  margin: 2.25rem auto 0;
+  width: 100%;
+  max-width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--border-subtle) 18%,
+    var(--border-subtle) 82%,
+    transparent 100%
+  );
+}

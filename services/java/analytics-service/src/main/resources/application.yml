@@ -1,0 +1,35 @@
+server:
+  port: ${PORT:8090}
+
+spring:
+  application:
+    name: analytics-service
+  datasource:
+    url: ${JAVA_DATABASE_JDBC_URL:${DATABASE_URL}}
+    username: ${JAVA_DATABASE_USERNAME:${DATABASE_USERNAME}}
+    password: ${JAVA_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
+    hikari:
+      read-only: true
+      maximum-pool-size: ${DB_POOL_MAX:4}
+      minimum-idle: 1
+      connection-timeout: 5000
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: false
+
+musickh:
+  security:
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized

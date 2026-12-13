@@ -1,0 +1,15 @@
+com/musickh/admin/entity/DomainAuditRecord.class
+com/musickh/admin/repository/DomainAuditRepository.class
+com/musickh/admin/repository/AuditLogRepository.class
+com/musickh/admin/entity/AuditLogEntity.class
+com/musickh/admin/security/SecurityConfig.class
+com/musickh/admin/AdminServiceApplication.class
+com/musickh/admin/messaging/DomainEventEnvelope.class
+com/musickh/admin/exception/GlobalExceptionHandler.class
+com/musickh/admin/controller/AdminGovernanceController.class
+com/musickh/admin/service/DomainCoreService.class
+com/musickh/admin/service/AdminRbacGovernanceService.class
+com/musickh/admin/dto/ServiceStatusResponse.class
+com/musickh/admin/controller/ServiceStatusController.class
+com/musickh/admin/config/CorrelationIdFilter.class
+com/musickh/admin/security/InternalServiceAuthFilter.class

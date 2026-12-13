@@ -1,0 +1,302 @@
+/* ==========================================================================
+   MusicKH AI — Refined Midnight Purple Design System Tokens
+   Brand Palette + Enterprise Semantic Status Colors:
+     - Midnight Navy:     #080B1A / #0D1126 / #121733
+     - Royal Violet:      #8B5CF6 -> #A855F7
+     - Accent Magenta:    #EC4899
+     - Semantic Status:   Emerald #10B981 · Amber #F59E0B · Rose #F43F5E
+   ========================================================================== */
+
+:root {
+  /* Core Brand Palette & Derived Shades */
+  --neon-midnight-navy: #080B1A;
+  --neon-surface: #0D1126;
+  --neon-workspace: #0B0F21;
+  --neon-panel: #121733;
+  --neon-elevated: #192044;
+  --neon-border: #252D5C;
+
+  --neon-purple: #9333EA;
+  --neon-purple-hover: #A855F7;
+  --neon-purple-deep: #7C3AED;
+  --neon-purple-light: #C4B5FD;
+
+  --neon-magenta: #EC4899;
+  --neon-magenta-hover: #F472B6;
+  --neon-magenta-deep: #DB2777;
+  --neon-magenta-light: #F9A8D4;
+
+  --neon-text-light: #F5F3FF;
+  --neon-text-secondary-light: #B8B3D1;
+
+  /* Semantic Status Colors (Light Mode) */
+  --status-success: #10B981;
+  --status-success-text: #047857;
+  --status-success-bg: rgba(16, 185, 129, 0.12);
+  --status-success-border: rgba(16, 185, 129, 0.35);
+
+  --status-warning: #F59E0B;
+  --status-warning-text: #B45309;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-warning-border: rgba(245, 158, 11, 0.35);
+
+  --status-error: #F43F5E;
+  --status-error-text: #BE123C;
+  --status-error-bg: rgba(244, 63, 94, 0.12);
+  --status-error-border: rgba(244, 63, 94, 0.35);
+
+  --status-info: #8B5CF6;
+  --status-info-text: #6D28D9;
+  --status-info-bg: rgba(139, 92, 246, 0.12);
+  --status-info-border: rgba(139, 92, 246, 0.35);
+
+  /* Light Mode Tokens (Preserved for Light Theme Toggle) */
+  --bg-canvas: #F8F7FF;
+  --bg-secondary: #F1EEFF;
+  --bg-tint: rgba(139, 92, 246, 0.08);
+  --bg-panel: #FFFFFF;
+  --bg-elevated: #F5F2FF;
+  --bg-hover: #ECE7FF;
+  --border-subtle: #DDD6F3;
+  --border-strong: #C6BBE9;
+  --border-accent: rgba(139, 92, 246, 0.34);
+  --text-primary: #080B1A;
+  --text-secondary: #3B355C;
+  --text-muted: #564F7A;
+  --text-subtle: #78719C;
+  --accent-primary: #8B5CF6;
+  --accent-primary-deep: #7C3AED;
+  --accent-primary-hover: #A855F7;
+  --accent-secondary: #EC4899;
+  --accent-brand: #8B5CF6;
+  --surface-highlight: rgba(139, 92, 246, 0.1);
+  --panel-shadow: 0 2px 10px rgba(8, 11, 26, 0.06), 0 8px 24px -8px rgba(139, 92, 246, 0.08);
+  --neon-glow: 0 6px 20px -6px rgba(139, 92, 246, 0.4);
+
+  /* Enterprise Admin Typography Scale (Mobile-first, Desktop >= 768px) */
+  --admin-text-page-title: 1.5rem;
+  --admin-leading-page-title: 2rem;
+  --admin-weight-page-title: 700;
+
+  --admin-text-section-title: 1.25rem;
+  --admin-leading-section-title: 1.75rem;
+  --admin-weight-section-title: 600;
+
+  --admin-text-card-title: 1rem;
+  --admin-leading-card-title: 1.5rem;
+  --admin-weight-card-title: 600;
+
+  --admin-text-subheading: 0.875rem;
+  --admin-leading-subheading: 1.375rem;
+  --admin-weight-subheading: 600;
+
+  --admin-text-body: 0.875rem;
+  --admin-leading-body: 1.5rem;
+  --admin-weight-body: 400;
+
+  --admin-text-sidebar: 0.875rem;
+  --admin-leading-sidebar: 1.375rem;
+  --admin-weight-sidebar: 500;
+  --admin-weight-sidebar-active: 600;
+
+  --admin-text-table-header: 0.75rem;
+  --admin-leading-table-header: 1.125rem;
+  --admin-weight-table-header: 600;
+
+  --admin-text-table-cell: 0.8125rem;
+  --admin-leading-table-cell: 1.25rem;
+  --admin-weight-table-cell: 400;
+
+  --admin-text-label: 0.8125rem;
+  --admin-leading-label: 1.25rem;
+
+  --admin-text-input: 0.875rem;
+  --admin-leading-input: 1.375rem;
+
+  --admin-text-button: 0.875rem;
+  --admin-leading-button: 1.25rem;
+  --admin-weight-button: 600;
+
+  --admin-text-helper: 0.75rem;
+  --admin-leading-helper: 1.125rem;
+  --admin-weight-helper: 400;
+
+  --admin-text-badge: 0.75rem;
+  --admin-leading-badge: 1rem;
+
+  /* Khmer Typography Master Tokens (Mobile < 768px -> Tablet >= 768px -> Desktop >= 1024px) */
+  --font-khmer: "KH Kantumruy Pro", var(--font-kantumruy-pro), "Noto Sans Khmer", sans-serif;
+
+  /* Khmer Headings */
+  --kh-display: 32px;
+  --kh-h1: 26px;
+  --kh-h2: 22px;
+  --kh-h3: 20px;
+  --kh-h4: 18px;
+  --kh-h5: 16px;
+  --kh-h6: 15px;
+
+  /* Khmer Body */
+  --kh-body-lg: 16px;
+  --kh-body: 15px;
+  --kh-body-sm: 14px;
+  --kh-caption: 13px;
+  --kh-helper: 12px;
+  --kh-micro: 11px;
+
+  /* Khmer Navigation */
+  --kh-sidebar: 15px;
+  --kh-submenu: 14px;
+  --kh-sidebar-section: 13px;
+  --kh-top-nav: 15px;
+  --kh-breadcrumb: 13px;
+  --kh-dropdown: 14px;
+  --kh-tab: 14px;
+
+  /* Khmer Forms */
+  --kh-label: 14px;
+  --kh-input: 16px;
+  --kh-placeholder: 14px;
+  --kh-select: 15px;
+  --kh-textarea: 15px;
+  --kh-error: 12px;
+  --kh-description: 13px;
+
+  /* Khmer Tables */
+  --kh-table-heading: 14px;
+  --kh-table-header: 13px;
+  --kh-table-content: 13px;
+  --kh-table-desc: 12px;
+  --kh-pagination: 13px;
+  --kh-empty: 14px;
+
+  /* Khmer Buttons, Badges, Status & Modals */
+  --kh-button: 14px;
+  --kh-button-secondary: 14px;
+  --kh-button-sm: 12px;
+  --kh-badge: 12px;
+  --kh-notification: 13px;
+  --kh-tooltip: 12px;
+  --kh-modal-title: 20px;
+  --kh-modal-body: 14px;
+
+  /* Khmer Line Heights */
+  --kh-leading-display: 1.5;
+  --kh-leading-heading: 1.55;
+  --kh-leading-subheading: 1.6;
+  --kh-leading-body: 1.8;
+  --kh-leading-ui: 1.7;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --admin-text-page-title: 1.75rem;
+    --admin-leading-page-title: 2.25rem;
+    --admin-text-section-title: 1.375rem;
+    --admin-leading-section-title: 1.875rem;
+    --admin-text-table-header: 0.8125rem;
+    --admin-text-table-cell: 0.875rem;
+
+    /* Khmer Tablet Scale (>= 768px) */
+    --kh-display: 36px;
+    --kh-h1: 28px;
+    --kh-h2: 24px;
+    --kh-h3: 21px;
+    --kh-h4: 19px;
+    --kh-h5: 17px;
+    --kh-h6: 16px;
+    --kh-body-lg: 17px;
+    --kh-body: 16px;
+    --kh-body-sm: 15px;
+    --kh-caption: 14px;
+    --kh-helper: 13px;
+    --kh-micro: 12px;
+    --kh-sidebar: 16px;
+    --kh-submenu: 15px;
+    --kh-sidebar-section: 14px;
+    --kh-top-nav: 15px;
+    --kh-breadcrumb: 14px;
+    --kh-dropdown: 15px;
+    --kh-tab: 15px;
+    --kh-label: 15px;
+    --kh-textarea: 16px;
+    --kh-error: 13px;
+    --kh-description: 14px;
+    --kh-table-heading: 15px;
+    --kh-table-header: 14px;
+    --kh-table-content: 14px;
+    --kh-table-desc: 13px;
+    --kh-pagination: 14px;
+    --kh-empty: 15px;
+    --kh-button: 15px;
+    --kh-button-sm: 13px;
+    --kh-badge: 13px;
+    --kh-notification: 14px;
+    --kh-tooltip: 13px;
+    --kh-modal-title: 21px;
+    --kh-modal-body: 15px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    /* Khmer Desktop Scale (>= 1024px) */
+    --kh-display: 40px;
+    --kh-h1: 30px;
+    --kh-h2: 26px;
+    --kh-h3: 22px;
+    --kh-body-lg: 18px;
+    --kh-top-nav: 16px;
+    --kh-table-heading: 16px;
+    --kh-table-content: 15px;
+    --kh-empty: 16px;
+    --kh-modal-title: 22px;
+  }
+}
+
+/* Dark Midnight Navy Mode (Default across Public, Studio, and Admin) */
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #080B1A;
+  --bg-secondary: #0D1126;
+  --bg-tint: rgba(139, 92, 246, 0.14);
+  --bg-panel: #121733;
+  --bg-elevated: #192044;
+  --bg-hover: #1E2752;
+  --border-subtle: #252D5C;
+  --border-strong: #374385;
+  --border-accent: rgba(139, 92, 246, 0.38);
+  --text-primary: #F5F3FF;
+  --text-secondary: #B8B3D1;
+  --text-muted: #9D97BC;
+  --text-subtle: #7D779E;
+  --accent-primary: #9333EA;
+  --accent-primary-deep: #7C3AED;
+  --accent-primary-hover: #A855F7;
+  --accent-secondary: #EC4899;
+  --accent-brand: #9333EA;
+  --surface-highlight: rgba(139, 92, 246, 0.14);
+  --panel-shadow: 0 10px 30px -12px rgba(4, 5, 14, 0.72);
+  --neon-glow: 0 6px 22px -6px rgba(139, 92, 246, 0.45);
+
+  /* Semantic Status Colors (Dark Mode) */
+  --status-success: #10B981;
+  --status-success-text: #34D399;
+  --status-success-bg: rgba(16, 185, 129, 0.14);
+  --status-success-border: rgba(16, 185, 129, 0.38);
+
+  --status-warning: #F59E0B;
+  --status-warning-text: #FBBF24;
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-warning-border: rgba(245, 158, 11, 0.38);
+
+  --status-error: #F43F5E;
+  --status-error-text: #FB7185;
+  --status-error-bg: rgba(244, 63, 94, 0.14);
+  --status-error-border: rgba(244, 63, 94, 0.4);
+
+  --status-info: #8B5CF6;
+  --status-info-text: #C4B5FD;
+  --status-info-bg: rgba(139, 92, 246, 0.15);
+  --status-info-border: rgba(139, 92, 246, 0.4);
+}

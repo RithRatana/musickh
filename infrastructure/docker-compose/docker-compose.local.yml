@@ -1,0 +1,47 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    volumes:
+      - ../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-musickh}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-musickh_dev}
+    volumes:
+      - ../message-broker/rabbitmq-definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ../message-broker/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+
+  api-gateway:
+    build: { context: ../../services/java, dockerfile: api-gateway/Dockerfile }
+    ports: ["8080:8080"]
+    environment:
+      PORT: 8080
+
+  py-ai-orchestrator:
+    build: { context: ../../services/python/ai-orchestrator }
+    ports: ["8100:8100"]
+
+  py-music-generation:
+    build: { context: ../../services/python/music-generation }
+    ports: ["8101:8101"]
+
+  py-vocal-separation:
+    build: { context: ../../services/python/vocal-separation }
+    ports: ["8102:8102"]
+
+  py-voice-conversion:
+    build: { context: ../../services/python/voice-conversion }
+    ports: ["8103:8103"]
+
+  py-audio-enhancement:
+    build: { context: ../../services/python/audio-enhancement }
+    ports: ["8104:8104"]
+
+  py-audio-processing:
+    build: { context: ../../services/python/audio-processing }
+    ports: ["8105:8105"]

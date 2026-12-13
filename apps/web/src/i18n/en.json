@@ -1,0 +1,689 @@
+{
+  "brand": "MusicKH AI",
+  "tagline": "AI Music Creation & Khmer Voice Studio",
+  "language": {
+    "en": "English",
+    "km": "Khmer",
+    "codeEn": "EN",
+    "codeKm": "KH",
+    "switchLabel": "Switch language (EN / KH)"
+  },
+  "nav": {
+    "home": "Home",
+    "studio": "Studio",
+    "create": "Create",
+    "voiceAudio": "Voice & Audio",
+    "resources": "Resources",
+    "createMusic": "Create Music",
+    "discover": "Discover",
+    "login": "Log In",
+    "register": "Get Started",
+    "aiMusic": "AI Music",
+    "voiceStudio": "Voice Studio",
+    "audioTools": "Audio Tools",
+    "explore": "Explore",
+    "features": "Features",
+    "help": "Help",
+    "search": "Search",
+    "dashboard": "Studio",
+    "rvc": "Voice Clone",
+    "separation": "Vocal Separator",
+    "batch": "Batch Studio",
+    "library": "My Music Library",
+    "projects": "Music Projects",
+    "history": "History",
+    "queue": "Queue & Jobs",
+    "profile": "Profile & Credits",
+    "settings": "Settings",
+    "admin": "Admin Console",
+    "logout": "Log Out"
+  },
+  "navDropdown": {
+    "create": {
+      "aiMusicGenerator": {
+        "label": "AI Music Generator"
+      },
+      "lyricsGenerator": {
+        "label": "Lyrics Generator"
+      },
+      "instrumentalGenerator": {
+        "label": "Instrumental Generator"
+      },
+      "songExtension": {
+        "label": "Song Extension"
+      },
+      "musicRemix": {
+        "label": "Music Remix"
+      },
+      "musicCoverGenerator": {
+        "label": "Music Cover Generator"
+      }
+    },
+    "voiceAudio": {
+      "voiceCloning": {
+        "label": "Voice Cloning (TTS)"
+      },
+      "voiceConversion": {
+        "label": "Voice Conversion (RVC)"
+      },
+      "textToSpeech": {
+        "label": "Text to Speech"
+      },
+      "voiceLibrary": {
+        "label": "Voice Library"
+      },
+      "vocalSeparation": {
+        "label": "Vocal Separation"
+      },
+      "stemSeparation": {
+        "label": "Stem Separation"
+      },
+      "audioEnhancer": {
+        "label": "Audio Enhancer"
+      },
+      "audioConverter": {
+        "label": "Audio Converter"
+      },
+      "audioTrimmer": {
+        "label": "Audio Trimmer"
+      }
+    },
+    "discover": {
+      "exploreMusic": {
+        "label": "Explore Music"
+      },
+      "trending": {
+        "label": "Trending Creations"
+      },
+      "featured": {
+        "label": "Featured Music"
+      },
+      "community": {
+        "label": "Community"
+      }
+    },
+    "resources": {
+      "help": {
+        "label": "Help Center"
+      },
+      "tutorials": {
+        "label": "Tutorials & Guides"
+      },
+      "faq": {
+        "label": "FAQ"
+      },
+      "documentation": {
+        "label": "Documentation"
+      }
+    },
+    "createMusic": {
+      "aiMusicGenerator": {
+        "label": "AI Music Generator"
+      },
+      "lyricsGenerator": {
+        "label": "Lyrics Generator"
+      },
+      "instrumentalGenerator": {
+        "label": "Instrumental Generator"
+      },
+      "songExtension": {
+        "label": "Song Extension"
+      },
+      "musicRemix": {
+        "label": "Music Remix"
+      },
+      "musicCoverGenerator": {
+        "label": "Music Cover Generator"
+      }
+    },
+    "voiceStudio": {
+      "voiceCloning": {
+        "label": "Voice Cloning (TTS)"
+      },
+      "voiceConversion": {
+        "label": "Voice Conversion (RVC)"
+      },
+      "textToSpeech": {
+        "label": "Text to Speech"
+      },
+      "voiceLibrary": {
+        "label": "Voice Library"
+      }
+    },
+    "audioTools": {
+      "vocalSeparation": {
+        "label": "Vocal Separation"
+      },
+      "stemSeparation": {
+        "label": "Stem Separation"
+      },
+      "audioEnhancer": {
+        "label": "Audio Enhancer"
+      },
+      "audioConverter": {
+        "label": "Audio Converter"
+      },
+      "audioTrimmer": {
+        "label": "Audio Trimmer"
+      }
+    }
+  },
+  "landing": {
+    "heroTitleLead": "Create Music.",
+    "heroTitleAccent": "Unleash Your Creativity.",
+    "heroTitle": "Start Creating Your Music Without Limits",
+    "heroSubtitle": "Explore AI tools for music creation, voice editing, and audio processing. Enter the Studio to start creating your own music.",
+    "startCreating": "Create Music",
+    "learnMore": "Explore Music",
+    "featuresTitle": "Production-Grade Audio Modules",
+    "f1Title": "AI Music Synthesis (ACE-Step)",
+    "f1Desc": "Supports Khmer lyrics with [Verse] [Chorus] tags, Instrumental-only mode, BPM, and project organization.",
+    "f2Title": "Authorized RVC / SVC Voice Conversion",
+    "f2Desc": "Convert singing vocals using authorized, consented studio voice models.",
+    "f3Title": "Demucs Vocal Separation",
+    "f3Desc": "Extract clean vocals and instrumentals with FFmpeg-validated audio pipelines."
+  },
+  "create": {
+    "title": "AI Music Generator",
+    "subtitle": "Write Khmer or English lyrics or describe instrumentation to synthesize an original track.",
+    "simpleMode": "Simple (Prompt)",
+    "customMode": "Custom (Lyrics + Style)",
+    "instrumentalOnly": "Instrumental Only (No Vocals)",
+    "lyricsLabel": "Song Lyrics",
+    "styleLabel": "Style / Genre",
+    "generateBtn": "Generate Track"
+  },
+  "dashboard": {
+    "quickCreate": "Quick Compose",
+    "myTracks": "Studio Masters",
+    "activeQueue": "Active Render Queue",
+    "viewAll": "Full Library",
+    "searchPlaceholder": "Filter tracks by title or genre..."
+  },
+  "library": {
+    "title": "My Music Library",
+    "subtitle": "Audition, organize, favorite, and export your studio-rendered tracks and stems.",
+    "searchPlaceholder": "Search tracks, genres, or engines...",
+    "all": "All Tracks",
+    "favorites": "Favorites"
+  },
+  "batch": {
+    "title": "Batch Studio",
+    "subtitle": "Submit multiple AI music generation prompts together to the GPU Queue.",
+    "addTrack": "Add Track",
+    "trackNumber": "Track",
+    "promptPlaceholder": "Describe track arrangement, instruments & style...",
+    "genre": "Genre",
+    "durationSeconds": "Duration (seconds)",
+    "submitting": "Submitting Batch...",
+    "submitAll": "Submit Batch",
+    "tracksUnit": "tracks",
+    "queuedToast": "Batch queued successfully",
+    "failedToast": "Batch submission failed",
+    "removeAria": "Remove batch item"
+  },
+  "separation": {
+    "title": "Vocal Separator",
+    "subtitle": "Separate any song into clean Vocals and Instrumental stems automatically.",
+    "uploadLabel": "Upload audio track (WAV / MP3 / FLAC)",
+    "uploadHint": "FFmpeg-validated stereo stem extraction",
+    "engineLabel": "Separation Engine",
+    "stemsModeLabel": "Stems Mode",
+    "twoStems": "2 Stems (Vocals + Instrumental)",
+    "fourStems": "4 Stems (Vocals, Drums, Bass, Other)",
+    "submitting": "Submitting...",
+    "submitBtn": "Separate Audio (6 Credits)",
+    "queueTitle": "Separation Queue",
+    "emptyQueue": "No vocal separation jobs yet.",
+    "chooseFileError": "Please choose an audio file to separate.",
+    "queuedToast": "Separation job queued (6 credits)",
+    "failedToast": "Separation failed",
+    "downloadFailedToast": "Download failed",
+    "vocals": "Vocals",
+    "instrumental": "Instrumental"
+  },
+  "history": {
+    "title": "Job History",
+    "subtitle": "Track job status, credit usage, and cancel queued tasks.",
+    "loading": "Loading job history...",
+    "empty": "No job history yet.",
+    "colJob": "Job",
+    "colEngine": "Engine",
+    "colStatus": "Status",
+    "colCredits": "Credits",
+    "colCreated": "Created",
+    "colAction": "Action",
+    "cancelledToast": "Job cancelled & credits refunded",
+    "cancelFailedToast": "Could not cancel job"
+  },
+  "profile": {
+    "title": "Profile, Credits & Notifications",
+    "userInfo": "User Information",
+    "photo": "Profile Photo",
+    "changePhoto": "Change photo",
+    "uploadingPhoto": "Uploading photo...",
+    "photoUpdatedToast": "Profile photo updated",
+    "email": "Email",
+    "displayName": "Display Name",
+    "bio": "Bio",
+    "saveBtn": "Save Profile",
+    "updatedToast": "Profile updated",
+    "updateFailedToast": "Update failed",
+    "creditLedger": "Credit Ledger",
+    "availableBalance": "Available Balance",
+    "notifications": "Notifications",
+    "noNotifications": "No notifications yet."
+  },
+  "projects": {
+    "title": "Music Projects",
+    "subtitle": "Organize your AI songs, covers, and audio stems into albums or production folders.",
+    "createTitle": "New Project",
+    "namePlaceholder": "Project name (e.g., Khmer New Year Album)",
+    "descPlaceholder": "Optional description...",
+    "createBtn": "Create Project",
+    "empty": "No music projects yet. Create your first project above.",
+    "createdToast": "Project created",
+    "deletedToast": "Project deleted",
+    "open": "Open Project"
+  },
+  "convertAudio": {
+    "title": "Audio Format Converter",
+    "subtitle": "Convert audio files between MP3, WAV, FLAC, and OGG with FFmpeg.",
+    "uploadLabel": "Choose audio file (WAV / MP3 / FLAC / OGG / M4A)",
+    "targetFormat": "Output Format",
+    "converting": "Converting...",
+    "convertBtn": "Convert Audio (Free)",
+    "downloadResult": "Download Converted Audio",
+    "chooseFileError": "Please choose an audio file first.",
+    "successToast": "Audio converted successfully",
+    "failedToast": "Audio conversion failed"
+  },
+  "player": {
+    "studioMaster": "MusicKH AI Studio Master",
+    "play": "Play",
+    "pause": "Pause",
+    "rewind10": "Rewind 10 seconds",
+    "forward10": "Forward 10 seconds",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "previous": "Previous track",
+    "next": "Next track",
+    "shuffle": "Shuffle",
+    "repeat": "Repeat",
+    "audioUnavailable": "Audio unavailable",
+    "downloadTrack": "Download track",
+    "closePlayer": "Close player",
+    "favorite": "Toggle favorite",
+    "deleteTrack": "Delete track"
+  },
+  "contact": {
+    "badge": "MusicKH AI Support",
+    "heroTitle": "How Can We Help You?",
+    "heroDescription": "Have a question or need help using MusicKH AI? Our support team is here to help you with questions, technical issues, and feedback.",
+    "cardsTitle": "Choose a Support Topic",
+    "cardAction": "Select topic",
+    "cardGeneralTitle": "General Support",
+    "cardGeneralDesc": "For account questions, getting started, and general platform assistance.",
+    "cardTechnicalTitle": "Technical Support",
+    "cardTechnicalDesc": "For AI generation, voice conversion, audio tools, and technical issues.",
+    "cardFeedbackTitle": "Feedback & Suggestions",
+    "cardFeedbackDesc": "Share ideas and feature suggestions to help improve MusicKH AI.",
+    "cardBusinessTitle": "Business Inquiries",
+    "cardBusinessDesc": "For partnerships, studio collaborations, and business opportunities.",
+    "formTitle": "Send Us a Message",
+    "formSubtitle": "Fill out the form below and our team will review your request carefully.",
+    "fullNameLabel": "Full Name",
+    "fullNamePlaceholder": "Enter your full name",
+    "emailLabel": "Email Address",
+    "emailPlaceholder": "you@example.com",
+    "subjectLabel": "Subject",
+    "subjectPlaceholder": "Brief summary of your question or issue",
+    "inquiryTypeLabel": "Inquiry Type",
+    "messageLabel": "Message",
+    "messagePlaceholder": "Describe your question, technical issue, or Job ID in detail...",
+    "privacyPrefix": "I agree to the",
+    "privacyLink": "Privacy Policy",
+    "privacySuffix": "and consent to MusicKH AI reviewing my support request.",
+    "submitBtn": "Submit Message",
+    "submittingBtn": "Sending Message...",
+    "inquiryGeneral": "General Support",
+    "inquiryTechnical": "Technical Support",
+    "inquiryAccount": "Account & Login",
+    "inquiryAiMusic": "AI Music Generation",
+    "inquiryVoice": "Voice Conversion",
+    "inquiryBilling": "Billing & Payments",
+    "inquiryFeedback": "Feedback & Suggestions",
+    "inquiryBusiness": "Business Inquiries",
+    "inquiryOther": "Other",
+    "errFullName": "Please enter your full name (at least 2 characters).",
+    "errEmail": "Please enter a valid email address.",
+    "errSubject": "Please enter a subject (at least 3 characters).",
+    "errMessage": "Please enter a message (at least 10 characters).",
+    "errConsent": "Please accept the Privacy Policy before submitting.",
+    "errSubmit": "Unable to send your message right now. Your form details have been preserved—please try again.",
+    "successTitle": "Support Request Recorded",
+    "successBody": "Your message has been saved to our support queue with reference ID:",
+    "successResetBtn": "Send Another Message",
+    "faqEyebrow": "Quick Answers",
+    "faqTitle": "Frequently Asked Questions",
+    "faqAllLink": "View All FAQ",
+    "faqDocsLink": "Read Documentation",
+    "faq1Q": "How do I create music with AI?",
+    "faq1A": "Open the AI Music Generator, describe your musical style or enter Khmer/English lyrics with [Verse] and [Chorus] tags, and submit your render job.",
+    "faq1Link": "Open AI Music Guide",
+    "faq2Q": "How do I convert a singing voice?",
+    "faq2A": "Go to Song Voice Converter, upload your full song, choose an authorized studio voice model (or optional 30–45s consented reference), confirm rights, and start conversion.",
+    "faq2Link": "Open Voice Conversion Guide",
+    "faq3Q": "Why is my AI job still processing?",
+    "faq3A": "Full-song generation, Demucs stem separation, and voice conversion run asynchronously on GPU workers. Check live stage progress in your Studio Queue & Jobs view.",
+    "faq3Link": "Read Queue Documentation",
+    "faq4Q": "Where can I find my generated music?",
+    "faq4A": "All completed masters, separated stems, and converted vocals are saved privately in My Music Library with interactive waveform playback and signed downloads.",
+    "faq4Link": "Open My Music Library",
+    "faq5Q": "How can I report a technical issue?",
+    "faq5A": "Select Technical Support in the form above and include your account email, tool name, and Job ID so our engineers can diagnose the issue quickly.",
+    "faq5Link": "View Copyright & Reporting Policy"
+  },
+  "settings": {
+    "title": "Studio Settings",
+    "appearanceLanguage": "Appearance & Language",
+    "language": "Language",
+    "theme": "Theme",
+    "systemStudio": "Use system setting",
+    "darkStudio": "Dark Studio (Default)",
+    "lightStudio": "Light Studio",
+    "audioSettings": "Audio Settings",
+    "volume": "Player volume",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "audioNote": "These controls apply to the existing Studio audio player.",
+    "securityPassword": "Security — Change Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password (at least 8 characters)",
+    "savePassword": "Save new password",
+    "savedToast": "Settings saved successfully",
+    "passwordChangedToast": "Password changed successfully",
+    "passwordFailedToast": "Failed to update password",
+    "sessionsTitle": "Active Sessions",
+    "sessionsEmpty": "No other active sessions.",
+    "revokeSession": "Revoke",
+    "currentSession": "Current session",
+    "sessionRevokedToast": "Session revoked"
+  },
+  "legal": {
+    "privacyTitle": "Privacy Policy",
+    "termsTitle": "Terms of Service",
+    "privacyAccount": "1. Account & Authentication Data",
+    "privacyIntro": "MusicKH AI respects your privacy and protects your account information, uploaded audio files, and generated tracks.",
+    "privacyAccountBody": "We store your email address, display name, hashed password credentials, language and theme preferences, and studio credit ledger needed to operate your account securely.",
+    "privacyUploads": "2. Audio Uploads & Private Storage",
+    "privacyUploadsBody": "Uploaded source audio, voice reference samples, and generated masters are stored in private object storage and delivered exclusively via time-limited signed URLs.",
+    "privacySecurity": "3. Security & Audit Logs",
+    "privacySecurityBody": "We use CSRF protection, role-based access controls, rate limiting, and operational audit logs to safeguard studio assets. You may delete songs from your library at any time.",
+    "termsVoice": "1. Authorized Voice Use Only",
+    "termsIntro": "By using MusicKH AI, you agree to use our AI music generation, voice conversion, and audio processing tools responsibly and lawfully.",
+    "termsVoiceBody": "You may only use voice models and reference voice recordings that you are explicitly authorized to use. Unauthorized impersonation or cloning without artist consent is strictly prohibited.",
+    "termsCredits": "2. Studio Credits & Refunds",
+    "termsCreditsBody": "AI generation, voice conversion, and stem separation jobs deduct studio credits upon submission. Jobs that fail or are cancelled prior to completion automatically refund their credit cost to your account.",
+    "termsContent": "3. Content Responsibility",
+    "termsContentBody": "You retain responsibility for ensuring you hold all necessary permissions for audio files uploaded to the platform and for complying with applicable copyright laws."
+  },
+  "common": {
+    "loading": "Loading studio data...",
+    "credits": "Credits",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "download": "Download",
+    "play": "Play",
+    "pause": "Pause",
+    "save": "Save Changes",
+    "noData": "No items yet.",
+    "queued": "Queued",
+    "processing": "Processing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "backHome": "Back to Home",
+    "genre": "Genre",
+    "bpm": "BPM",
+    "bitrate": "Bitrate",
+    "sampleRate": "Sample Rate",
+    "noSongs": "No songs in library",
+    "viewAll": "View all",
+    "dismiss": "Dismiss notification",
+    "togglePassword": "Toggle password",
+    "copy": "Copy",
+    "start": "Start (s)",
+    "end": "End (s, 0 = full)",
+    "fadeIn": "Fade In (s)",
+    "fadeOut": "Fade Out (s)",
+    "pitchShift": "Pitch Shift",
+    "tempo": "Tempo",
+    "echoDelay": "Echo / Delay",
+    "bassEq": "Bass EQ",
+    "trebleEq": "Treble EQ",
+    "studioReverb": "Studio Reverb",
+    "dynamicCompressor": "Dynamic Compressor",
+    "volumeGain": "Volume Gain",
+    "exportFormat": "Export Format",
+    "pitchExtraction": "Pitch Extraction (F0)",
+    "conversionQuality": "Conversion Quality",
+    "reason": "Reason",
+    "details": "Details",
+    "unauthorizedVoice": "Unauthorized voice / impersonation",
+    "copyrightInfringement": "Copyright infringement",
+    "otherPolicyViolation": "Other policy violation",
+    "owner": "Owner",
+    "type": "Type",
+    "license": "License",
+    "noAuditEvents": "No audit events yet.",
+    "noJobs": "No jobs recorded yet.",
+    "securityAuditLogs": "Security Audit Logs",
+    "control": "Control",
+    "staffUser": "Staff (User)",
+    "adminRole": "Admin"
+  },
+  "adminLogin": {
+    "brand": "MusicKH AI",
+    "portal": "Administration Portal",
+    "signInHeading": "Administrator Sign In",
+    "subtitle": "Enter your credentials to access the control plane",
+    "badge": "PROTECTED ADMIN ENVIRONMENT",
+    "controlPlaneEyebrow": "Enterprise-Level Management System",
+    "controlPlaneHeadline": "Enterprise Security, Intelligence & Governance Center",
+    "controlPlaneDesc": "Uses dedicated PostgreSQL and Redis databases with strict RBAC access control, host-specific session management, and mandatory MFA (TOTP) authentication to ensure enterprise-grade security and data protection.",
+    "featureIsolation": "Host-Isolated Sessions & Strict CSRF",
+    "featureMfa": "Mandatory TOTP MFA & Recovery Codes",
+    "featureAudit": "Immutable Security Audit Trail",
+    "emailLabel": "Admin Email",
+    "emailPlaceholder": "admin@musickh.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter administrator password",
+    "rememberSession": "Keep session active longer (30 days instead of 8 hours)",
+    "signInBtn": "Sign In Securely",
+    "signingIn": "Verifying credentials...",
+    "forgotPassword": "Forgot Admin Password?",
+    "mfaTitle": "Two-Factor Authentication Required",
+    "mfaDesc": "Enter the 6-digit TOTP code from your authenticator app, or use a one-time recovery code.",
+    "mfaCodeLabel": "Authenticator Code (6 digits)",
+    "mfaRecoveryToggle": "Use a one-time recovery code instead",
+    "mfaTotpToggle": "Use authenticator app code instead",
+    "mfaRecoveryLabel": "One-Time Recovery Code",
+    "mfaVerifyBtn": "Verify & Complete Sign In",
+    "mfaEnrollTitle": "Configure Mandatory MFA (TOTP)",
+    "mfaEnrollDesc": "Add this account to your authenticator app using the setup URI or manual secret key below.",
+    "mfaEnrollOpenUri": "Open Authenticator App Setup",
+    "mfaEnrollPrivateNote": "Keep this secret key confidential. It is required to generate 6-digit TOTP codes.",
+    "mfaEnrollCodeLabel": "6-Digit Verification Code",
+    "mfaEnrollVerifyBtn": "Verify & Complete MFA Setup",
+    "mfaEnrollVerifying": "Verifying TOTP...",
+    "recoveryCodesTitle": "Save One-Time Recovery Codes",
+    "recoveryCodesDesc": "Each recovery code can be used once if you lose access to your authenticator device. Store them securely offline.",
+    "recoveryCodesContinue": "Continue to Admin Console",
+    "backToLogin": "Back to Admin Sign In",
+    "recoveryTitle": "Administrator Account Recovery",
+    "recoveryDesc": "Submit your administrator email to initiate a time-limited out-of-band password reset.",
+    "recoverySubmit": "Request Recovery Link",
+    "recoverySubmitting": "Submitting request...",
+    "noticeEnv": "Protected Admin Environment",
+    "noticeAuth": "Authorized personnel only",
+    "noticeSession": "Host-isolated sessions",
+    "noticeMonitor": "All auth events audited",
+    "errorGeneric": "Authentication failed. Verify your credentials and try again.",
+    "successToast": "Administrator session verified"
+  },
+  "footer": {
+    "brandName": "MusicKH AI",
+    "description": "AI-powered music creation,\nvoice tools and audio processing platform.",
+    "supportLabel": "Support",
+    "sections": {
+      "create": "Create",
+      "voiceAudio": "Voice & Audio",
+      "discover": "Discover",
+      "resources": "Resources",
+      "accountLegal": "Account & Legal",
+      "account": "Account",
+      "legal": "Legal"
+    },
+    "links": {
+      "pricing": "Pricing & Plans",
+      "login": "Log In",
+      "openStudio": "Open Studio",
+      "privacyPolicy": "Privacy Policy",
+      "termsOfService": "Terms of Service",
+      "copyrightPolicy": "Copyright Policy"
+    },
+    "language": "Language",
+    "backToTop": "Back to top",
+    "rightsReserved": "All rights reserved."
+  },
+  "studioNav": {
+    "badge": "STUDIO",
+    "sections": {
+      "main": "MAIN",
+      "musicCreation": "MUSIC CREATION",
+      "voiceProduction": "VOICE PRODUCTION",
+      "audioWorkshop": "AUDIO WORKSHOP",
+      "yourMusic": "YOUR MUSIC",
+      "account": "ACCOUNT"
+    },
+    "items": {
+      "dashboard": "Home / Dashboard",
+      "createNew": "Create New",
+      "aiMusicGenerator": "AI Music Generator",
+      "lyricsGenerator": "Lyrics Generator",
+      "instrumentalGenerator": "Instrumental Generator",
+      "songExtension": "Song Extension",
+      "musicRemix": "Music Remix",
+      "musicCoverGenerator": "Music Cover Generator",
+      "batchStudio": "Batch Studio",
+      "voiceCloning": "Voice Cloning (TTS)",
+      "voiceConversion": "Voice Conversion (RVC)",
+      "textToSpeech": "Text to Speech",
+      "voiceLibrary": "Voice Library",
+      "vocalSeparation": "Vocal Separation",
+      "stemSeparation": "Stem Separation",
+      "audioEnhancer": "Audio Enhancer",
+      "audioConverter": "Audio Converter",
+      "audioTrimmer": "Audio Trimmer",
+      "myProjects": "My Projects",
+      "myMusicLibrary": "My Music Library",
+      "recentActivity": "Recent Activity",
+      "jobQueue": "Job Queue",
+      "favorites": "Favorites",
+      "creditsUsage": "Credits & Usage",
+      "mySubscription": "My Subscription",
+      "settings": "Settings",
+      "helpSupport": "Help & Support",
+      "userProfile": "User Profile"
+    },
+    "status": {
+      "soon": "Soon"
+    },
+    "topbar": {
+      "collapseSidebar": "Collapse sidebar",
+      "expandSidebar": "Expand sidebar",
+      "searchPlaceholder": "Search Studio tools, projects, library...",
+      "searchTrigger": "Search Studio...",
+      "noSearchResults": "No operational Studio tools matched your search.",
+      "notifications": "Notifications",
+      "accountMenu": "Account menu",
+      "publicWebsite": "Public Website"
+    },
+    "approved": {
+      "groups": {
+        "main": "Home",
+        "aiStudio": "AI Studio",
+        "audioTools": "Audio Tools",
+        "myLibrary": "My Library",
+        "account": "Account",
+        "preferences": "Preferences",
+        "settings": "Settings"
+      },
+      "items": {
+        "home": "Home",
+        "aiMusicGenerator": "AI Music Generator",
+        "aiLyricsGenerator": "Lyrics Studio",
+        "aiVoiceStudio": "Voice Conversion",
+        "aiCoverGenerator": "Cover Art Studio",
+        "aiAudioTools": "Vocal Separator",
+        "audioEnhancer": "Audio Enhancer",
+        "audioConverter": "Audio Converter",
+        "batchStudio": "Batch Studio",
+        "mySongs": "My Songs",
+        "projects": "Projects",
+        "favorites": "Favorites",
+        "recentlyPlayed": "Recently Played",
+        "history": "History",
+        "playlists": "Playlists",
+        "trash": "Trash",
+        "personalInformation": "Personal Information",
+        "security": "Security",
+        "subscription": "Subscription",
+        "credits": "Credits & Usage",
+        "queue": "Job Queue",
+        "language": "Language",
+        "appearance": "Appearance",
+        "notifications": "Notifications",
+        "audioSettings": "Audio Settings",
+        "generalSettings": "General Settings",
+        "preferences": "Preferences",
+        "settings": "Settings",
+        "help": "Help & Support"
+      },
+      "descriptions": {
+        "home": "Studio home",
+        "aiMusicGenerator": "Generate original music",
+        "aiLyricsGenerator": "Create and prepare lyrics",
+        "aiVoiceStudio": "Authorized voice workflows",
+        "aiCoverGenerator": "Create authorized cover artwork or conversions",
+        "aiAudioTools": "Separate vocals and instrumental stems",
+        "audioEnhancer": "Clean, denoise, and master audio quality",
+        "audioConverter": "Convert audio between MP3, WAV, FLAC, and OGG",
+        "batchStudio": "Submit multiple AI music jobs together",
+        "mySongs": "Your songs",
+        "projects": "Organize your work",
+        "favorites": "Favorite songs",
+        "recentlyPlayed": "Recent activity",
+        "history": "Track past render jobs and credit usage",
+        "playlists": "Curate playlists",
+        "trash": "Restore or permanently delete removed songs",
+        "personalInformation": "Manage your name, profile photo, and email",
+        "security": "Change your password and manage active sessions",
+        "subscription": "Review your workspace plan and status",
+        "credits": "Track credit balance and usage ledger",
+        "queue": "Monitor active AI generation jobs",
+        "language": "Switch between Khmer and English",
+        "appearance": "Choose Light, Dark, or System theme",
+        "notifications": "View notifications supported by the existing notification system",
+        "audioSettings": "Manage supported audio playback controls",
+        "generalSettings": "Manage general application preferences",
+        "preferences": "Language, appearance, audio, and general preferences",
+        "settings": "Studio preferences",
+        "help": "Support and documentation"
+      }
+    }
+  }
+}

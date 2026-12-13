@@ -1,0 +1,35 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
+      timeout: 1500ms
+
+musickh:
+  gateway:
+    legacy-api-base-url: ${LEGACY_API_BASE_URL:http://127.0.0.1:8000}
+    connect-timeout-ms: ${GATEWAY_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${GATEWAY_READ_TIMEOUT_MS:30000}
+    allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://studio.localhost:3000,http://admin.localhost:3000,http://127.0.0.1:3000}
+    rate-limit-enabled: ${GATEWAY_RATE_LIMIT_ENABLED:true}
+    auth-limit-per-min: ${GATEWAY_AUTH_LIMIT:30}
+    session-check-limit-per-min: ${GATEWAY_SESSION_CHECK_LIMIT:300}
+    admin-read-limit-per-min: ${GATEWAY_ADMIN_READ_LIMIT:600}
+    general-limit-per-min: ${GATEWAY_GENERAL_LIMIT:120}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
