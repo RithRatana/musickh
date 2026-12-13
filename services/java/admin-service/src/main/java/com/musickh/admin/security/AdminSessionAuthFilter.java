@@ -59,13 +59,10 @@ public class AdminSessionAuthFilter extends OncePerRequestFilter {
         var account = sessionAccount.account();
         String requestIp = ipResolver.resolveClientIp(request);
         String requestUa = request.getHeader("User-Agent");
-        boolean ipDrift = session.getIpAddress() != null && !session.getIpAddress().isBlank()
-                && requestIp != null && !requestIp.isBlank()
-                && !session.getIpAddress().equals(requestIp);
         boolean uaDrift = session.getUserAgent() != null && !session.getUserAgent().isBlank()
                 && requestUa != null && !requestUa.isBlank()
                 && !session.getUserAgent().equals(requestUa.substring(0, Math.min(512, requestUa.length())));
-        if (ipDrift || uaDrift) {
+        if (uaDrift) {
             session.setRevokedAt(Instant.now());
             sessions.save(session);
             audit.recordAudit(account.getId(), "admin.auth.suspicious_session_reuse",

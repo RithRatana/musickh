@@ -109,7 +109,8 @@ const ADMIN_LEGACY_USER_REDIRECTS: Record<string, string> = {
 
 async function verifySessionWithApi(
   cookieHeader: string,
-  requireAdmin: boolean
+  requireAdmin: boolean,
+  userAgent?: string | null
 ): Promise<boolean> {
   const configuredInternal = process.env.API_INTERNAL_URL || "";
   const configuredPublic = process.env.NEXT_PUBLIC_API_URL || "";
@@ -147,9 +148,13 @@ async function verifySessionWithApi(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4_000);
   try {
+    const forwardHeaders: Record<string, string> = { Cookie: cookieHeader };
+    if (userAgent) {
+      forwardHeaders["User-Agent"] = userAgent;
+    }
     const res = await fetch(`${apiBase}${endpoint}`, {
       method: "GET",
-      headers: { Cookie: cookieHeader },
+      headers: forwardHeaders,
       cache: "no-store",
       signal: controller.signal,
     });
@@ -352,7 +357,7 @@ export async function middleware(request: NextRequest) {
       return buildLoginRedirect(false);
     }
 
-    const valid = await verifySessionWithApi(`kh_session=${khSession}`, false);
+    const valid = await verifySessionWithApi(`kh_session=${khSession}`, false, request.headers.get("user-agent"));
     if (!valid) {
       return buildLoginRedirect(true);
     }
@@ -414,7 +419,7 @@ export async function middleware(request: NextRequest) {
       return applyNoStoreHeaders(NextResponse.redirect(url));
     }
 
-    const isAdminValid = await verifySessionWithApi(cookieHeader, true);
+    const isAdminValid = await verifySessionWithApi(cookieHeader, true, request.headers.get("user-agent"));
     if (!isAdminValid) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
