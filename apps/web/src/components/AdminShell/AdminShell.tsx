@@ -271,23 +271,20 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         cachedAdminProfile = profile;
         cachedAdminCheckedAt = Date.now();
         setAdmin(profile);
-        if (isAdminJavaApiEnabled()) {
-          if (!cachedDbNavGroups) {
-            adminApiFetch<{ groups?: JavaNavGroupDto[] }>("/admin/navigation/me")
-              .then((navRes) => {
-                if (Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
-                  const merged = mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, navRes.groups);
-                  cachedDbNavGroups = merged;
-                  setDbNavGroups(merged);
-                }
-              })
-              .catch(() => {});
-          }
-        } else {
-          apiFetch<{ alerts: any[] }>("/admin/notifications")
-            .then((n) => setAlerts(n.alerts || []))
+        if (isAdminJavaApiEnabled() && !cachedDbNavGroups) {
+          adminApiFetch<{ groups?: JavaNavGroupDto[] }>("/admin/navigation/me")
+            .then((navRes) => {
+              if (Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
+                const merged = mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, navRes.groups);
+                cachedDbNavGroups = merged;
+                setDbNavGroups(merged);
+              }
+            })
             .catch(() => {});
         }
+        apiFetch<{ alerts: any[] }>("/admin/notifications")
+          .then((n) => setAlerts(n.alerts || []))
+          .catch(() => {});
       })
       .catch(() => {
         cachedAdminProfile = null;
@@ -422,6 +419,27 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       .filter((section) => section.groups.length > 0);
   }, [filteredGroups, visibleDomains]);
 
+  const menuMatches = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const results: Array<{ id: string; label: string; groupLabel: string; href: string }> = [];
+    for (const grp of visibleGroups) {
+      const grpLabel = getAdminGroupLabel(grp.id, grp.label, isKm, grp.labelKm);
+      for (const item of grp.items) {
+        const itemLabel = getAdminItemLabel(item.id, item.label, isKm, item.labelKm);
+        if (
+          item.label.toLowerCase().includes(q) ||
+          itemLabel.toLowerCase().includes(q) ||
+          grp.label.toLowerCase().includes(q) ||
+          grpLabel.toLowerCase().includes(q)
+        ) {
+          results.push({ id: `${grp.id}:${item.id}`, label: itemLabel, groupLabel: grpLabel, href: item.href });
+        }
+      }
+    }
+    return results.slice(0, 8);
+  }, [isKm, searchTerm, visibleGroups]);
+
   const ownerRestrictedRoute = useMemo(() => {
     if (!admin || isSuperAdmin) return false;
     if (activeNavItem?.superAdminOnly) return true;
@@ -514,8 +532,18 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         aria-label="Admin Console Navigation"
         className={`flex-1 min-h-0 overflow-y-auto studio-scroll py-2 space-y-0.5 ${collapsed ? "px-0" : "px-1"}`}
       >
-        {groupedByDomain.map(({ domain, groups }) => (
-          <div key={domain.id} className="space-y-0.5">
+        {groupedByDomain.map(({ domain, groups }, domainIdx) => (
+          <div key={domain.id} className={`space-y-0.5 ${domainIdx > 0 && !collapsed ? "pt-2.5 mt-2 border-t border-[#252D5C]/60" : ""}`}>
+            {!collapsed && (
+              <div className="px-2.5 pt-0.5 pb-1 flex items-center justify-between gap-2">
+                <span className={`text-[10px] font-bold uppercase tracking-[0.14em] truncate ${darkMode ? "text-[#7E82A8]" : "text-[#737373]"}`}>
+                  {isKm ? domain.labelKm : domain.label}
+                </span>
+                <span className={`text-[10px] font-semibold tabular-nums ${darkMode ? "text-[#5F648A]" : "text-[#A3A3A3]"}`}>
+                  {groups.length}
+                </span>
+              </div>
+            )}
             {groups.map((grp) => {
               const GroupIcon = GROUP_ICONS[grp.icon] || Cpu;
               const hasActiveChild = activeNavItem?.groupId === grp.id;
@@ -1011,35 +1039,55 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="max-h-80 overflow-y-auto p-2 text-sm">
-              {!searchResults ? (
+              {searchTerm.trim().length < 2 ? (
                 <p className="px-3 py-8 text-center text-xs text-[#B8B3D1]">
                   {isKm
-                    ? "វាយយ៉ាងតិច ២ តួអក្សរ ដើម្បីស្វែងរកទូទាំងវេទិកា។"
-                    : "Type at least 2 characters to search across the platform."}
+                    ? "វាយយ៉ាងតិច ២ តួអក្សរ ដើម្បីស្វែងរកម៉ឺនុយ និងទិន្នន័យទូទាំងប្រព័ន្ធ។"
+                    : "Type at least 2 characters to search menus and control plane records."}
                 </p>
-              ) : !(["users", "jobs", "voice_models", "files", "audit_logs"] as const).some((key) => (searchResults[key] || []).length > 0) ? (
+              ) : menuMatches.length === 0 && (!searchResults || !(["users", "jobs", "voice_models", "files", "audit_logs"] as const).some((key) => (searchResults[key] || []).length > 0)) ? (
                 <p className="px-3 py-8 text-center text-xs text-[#B8B3D1]">{isKm ? "រកមិនឃើញលទ្ធផលទេ។ សូមសាកល្បងពាក្យផ្សេង។" : "No results found. Try another search."}</p>
               ) : (
-                (["users", "jobs", "voice_models", "files", "audit_logs"] as const).map((groupKey) => {
-                  const list = searchResults[groupKey] || [];
-                  if (!list.length) return null;
-                  return (
-                    <div key={groupKey} className="space-y-0.5">
-                      <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">{groupKey.replaceAll("_", " ")}</div>
-                      {list.map((item: any) => (
+                <>
+                  {menuMatches.length > 0 && (
+                    <div className="space-y-0.5">
+                      <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+                        {isKm ? "ម៉ឺនុយរហ័ស" : "Quick Navigation"}
+                      </div>
+                      {menuMatches.map((m) => (
                         <Link
-                          key={item.id}
-                          href="/admin/user-management/all"
+                          key={m.id}
+                          href={m.href}
                           onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }}
-                          className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#192044]" : "text-[#080B1A] hover:bg-[#EFE8D8]"}`}
+                          className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#252D5C]/60" : "text-[#080B1A] hover:bg-[#EFE8D8]"}`}
                         >
-                          <span className="min-w-0 truncate text-xs font-semibold">{item.label}</span>
-                          <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{groupKey.replaceAll("_", " ")}</span>
+                          <span className="min-w-0 truncate text-xs font-semibold">{m.label}</span>
+                          <span className="shrink-0 max-w-[160px] truncate text-[10px] font-medium text-[#71717A]">{m.groupLabel}</span>
                         </Link>
                       ))}
                     </div>
-                  );
-                })
+                  )}
+                  {searchResults && (["users", "jobs", "voice_models", "files", "audit_logs"] as const).map((groupKey) => {
+                    const list = searchResults[groupKey] || [];
+                    if (!list.length) return null;
+                    return (
+                      <div key={groupKey} className="space-y-0.5">
+                        <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">{groupKey.replaceAll("_", " ")}</div>
+                        {list.map((item: any) => (
+                          <Link
+                            key={item.id}
+                            href={item.href || "/dashboard"}
+                            onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }}
+                            className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#252D5C]/60" : "text-[#080B1A] hover:bg-[#EFE8D8]"}`}
+                          >
+                            <span className="min-w-0 truncate text-xs font-semibold">{item.label}</span>
+                            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{groupKey.replaceAll("_", " ")}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </>
               )}
             </div>
           </div>

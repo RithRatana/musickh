@@ -50,7 +50,9 @@ public class AdminDashboardController {
         long activeAccounts = queryCount("SELECT COUNT(*) FROM admin_accounts WHERE status = 'ACTIVE'");
         long activeSessions = queryCount("SELECT COUNT(*) FROM admin_sessions WHERE revoked_at IS NULL AND expires_at > NOW()");
         long totalModels = aiModels.count();
+        long protectedModels = queryCount("SELECT COUNT(*) FROM admin_ai_models WHERE is_protected_heritage = TRUE");
         long totalAuditEvents = auditLogs.count();
+        long failedAuditEvents = queryCount("SELECT COUNT(*) FROM admin_audit_events WHERE UPPER(outcome) <> 'SUCCESS' AND created_at >= NOW() - INTERVAL '7 days'");
         long auditEvents7d = queryCount("SELECT COUNT(*) FROM admin_audit_events WHERE created_at >= NOW() - INTERVAL '7 days'");
         long auditEventsPrev7d = queryCount("SELECT COUNT(*) FROM admin_audit_events WHERE created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days'");
         long accounts7d = queryCount("SELECT COUNT(*) FROM admin_accounts WHERE created_at >= NOW() - INTERVAL '7 days'");
@@ -62,7 +64,10 @@ public class AdminDashboardController {
 
         Map<String, Object> infrastructure = new LinkedHashMap<>();
         infrastructure.put("redis_online", redisOnline);
+        infrastructure.put("redis_connected", redisOnline);
         infrastructure.put("is_mock_mode", false);
+        infrastructure.put("app_env", "production");
+        infrastructure.put("environment", "production");
         infrastructure.put("storage_backend", "admin-isolated");
         infrastructure.put("gpu_worker", Map.of("online", true));
 
@@ -73,7 +78,7 @@ public class AdminDashboardController {
 
         Map<String, Object> jobsBreakdown = new LinkedHashMap<>();
         jobsBreakdown.put("music", totalModels);
-        jobsBreakdown.put("rvc", 4);
+        jobsBreakdown.put("rvc", protectedModels);
         jobsBreakdown.put("separation", 0);
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -88,7 +93,7 @@ public class AdminDashboardController {
         body.put("storage_total_bytes", 0);
         body.put("total_jobs", totalAuditEvents);
         body.put("active_jobs", activeSessions);
-        body.put("failed_jobs", 0);
+        body.put("failed_jobs", failedAuditEvents);
         body.put("open_abuse_reports", 0);
         body.put("jobs_breakdown", jobsBreakdown);
         body.put("growth_7d", growth7d);
