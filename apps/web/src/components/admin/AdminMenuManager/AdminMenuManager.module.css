@@ -48,13 +48,13 @@
 }
 
 .tabBtn {
-  border-radius: 0.625rem;
+  border-radius: 0.375rem;
   border: 1px solid var(--border-subtle);
   background-color: transparent;
-  padding: 0.45rem 0.85rem;
-  font-size: var(--admin-text-button);
-  line-height: var(--admin-leading-button);
-  font-weight: var(--admin-weight-button);
+  padding: 0.3125rem 0.6875rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
   color: var(--text-secondary);
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
@@ -100,15 +100,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  min-height: 2rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.5rem;
-  background-color: rgba(176, 38, 255, 0.14);
-  border: 1px solid rgba(176, 38, 255, 0.35);
-  color: #D896FF;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.375rem;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   font-size: var(--admin-text-badge);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -157,7 +157,7 @@
 .itemRoute {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--admin-text-helper);
-  color: #D896FF;
+  color: var(--text-secondary);
 }
 
 .formGrid {

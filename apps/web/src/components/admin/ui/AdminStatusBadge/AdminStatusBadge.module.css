@@ -15,33 +15,33 @@
 }
 
 .success {
-  border-color: rgba(176, 38, 255, 0.45);
-  background-color: rgba(176, 38, 255, 0.16);
-  color: #D896FF;
+  border-color: rgba(16, 185, 129, 0.3);
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #34D399;
 }
 
 .warn {
-  border-color: rgba(255, 43, 214, 0.42);
-  background-color: rgba(255, 43, 214, 0.14);
-  color: #FF8CE8;
+  border-color: rgba(245, 158, 11, 0.3);
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #FBBF24;
 }
 
 .error {
-  border-color: rgba(255, 43, 214, 0.58);
-  background-color: rgba(255, 43, 214, 0.22);
-  color: #FF8CE8;
+  border-color: rgba(244, 63, 94, 0.35);
+  background-color: rgba(244, 63, 94, 0.14);
+  color: #FB7185;
 }
 
 .info {
-  border-color: rgba(176, 38, 255, 0.38);
-  background-color: rgba(18, 23, 51, 0.72);
-  color: #F5F3FF;
+  border-color: #27272A;
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #EDEDED;
 }
 
 .accent {
-  border-color: rgba(176, 38, 255, 0.48);
-  background-color: rgba(176, 38, 255, 0.18);
-  color: #D896FF;
+  border-color: rgba(59, 130, 246, 0.35);
+  background-color: rgba(59, 130, 246, 0.12);
+  color: #60A5FA;
 }
 
 .neutral {

@@ -143,33 +143,33 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className={`${styles.page} selection:bg-[#B026FF]/25`}>
+    <div className={`${styles.page} selection:bg-[#27272A] selection:text-[#EDEDED]`}>
       <div aria-hidden="true" className={styles.ambientGlow} />
 
-      {/* Minimal Top Bar */}
+      {/* Minimal Vercel Top Bar */}
       <header className={styles.topBar}>
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/logo.png?v=3"
-            alt="MusicKH AI"
-            className="h-8 w-auto object-contain mix-blend-screen"
-          />
-          <span className="h-4 w-px bg-white/15" />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B026FF]/35 bg-[#B026FF]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#D896FF]">
-            <ShieldCheck className="h-3 w-3" />
-            <span>Admin</span>
-          </span>
-        </div>
+        <div className={styles.topBarInner}>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo.png?v=3"
+              alt="MusicKH AI"
+              className="h-7 w-auto object-contain mix-blend-screen"
+            />
+            <span className="h-4 w-px bg-[#27272A]" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#27272A] bg-[#09090B] px-2 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
+              <ShieldCheck className="h-3 w-3 text-[#EDEDED]" />
+              <span>Admin</span>
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setLocale(isKm ? "en" : "km")}
-          className={styles.langBtn}
-          aria-label={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
-          title={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
-        >
-          {isKm ? (
-            <>
+          <button
+            type="button"
+            onClick={() => setLocale(isKm ? "en" : "km")}
+            className={`${styles.langBtn} active:!transform-none`}
+            aria-label={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
+            title={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
+          >
+            {isKm ? (
               <svg className="h-3.5 w-5 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
                 <rect width="24" height="16" fill="#032EA1" />
                 <rect y="4" width="24" height="8" fill="#E00025" />
@@ -178,10 +178,7 @@ export default function AdminLoginPage() {
                   d="M7.6 10.8H16.4V10.0H15.6V9.1H14.5V7.4L13.9 6.3L13.3 7.4V8.8H12.8V6.5L12 5.1L11.2 6.5V8.8H10.7V7.4L10.1 6.3L9.5 7.4V9.1H8.4V10.0H7.6Z"
                 />
               </svg>
-              <span>KH</span>
-            </>
-          ) : (
-            <>
+            ) : (
               <svg className="h-3.5 w-5 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
                 <rect width="24" height="16" fill="#012169" />
                 <path d="M0 0L24 16M24 0L0 16" stroke="#FFFFFF" strokeWidth="3.2" />
@@ -189,20 +186,19 @@ export default function AdminLoginPage() {
                 <path d="M12 0V16M0 8H24" stroke="#FFFFFF" strokeWidth="5" />
                 <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="3" />
               </svg>
-              <span>EN</span>
-            </>
-          )}
-        </button>
+            )}
+          </button>
+        </div>
       </header>
 
-      {/* Centered Modern Auth Card */}
+      {/* Centered Vercel Auth Card */}
       <main className={styles.centerMain}>
         <div className={styles.card}>
           <div className="mb-6 text-center space-y-1.5">
-            <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            <h1 className="text-xl font-semibold tracking-tight text-[#EDEDED] sm:text-2xl">
               {t("adminLogin.signInHeading")}
             </h1>
-            <p className="text-xs leading-relaxed text-[#9498B8]">
+            <p className="text-xs leading-relaxed text-[#A1A1AA]">
               {t("adminLogin.subtitle")}
             </p>
           </div>
@@ -210,9 +206,9 @@ export default function AdminLoginPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-[#FF2BD6]/40 bg-[#FF2BD6]/10 px-3.5 py-2.5 text-xs leading-5 text-[#FF8CE8] flex items-center gap-2"
+              className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs leading-5 text-rose-300 flex items-center gap-2"
             >
-              <AlertCircle className="h-4 w-4 text-[#FF8CE8] shrink-0" />
+              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -221,7 +217,7 @@ export default function AdminLoginPage() {
           {view === "login" && (
             <form key="login" onSubmit={submitAdminLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#D4D6EB] mb-1.5">
+                <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
                   {t("adminLogin.emailLabel")}
                 </label>
                 <input
@@ -237,7 +233,7 @@ export default function AdminLoginPage() {
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="text-xs font-medium text-[#D4D6EB]">
+                  <label className="text-xs font-medium text-[#D4D4D8]">
                     {t("adminLogin.passwordLabel")}
                   </label>
                   <button
@@ -265,7 +261,7 @@ export default function AdminLoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7E82A0] hover:text-white transition cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A] hover:text-[#EDEDED] transition cursor-pointer"
                     aria-label={t("common.togglePassword")}
                   >
                     {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -273,12 +269,12 @@ export default function AdminLoginPage() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#9498B8] cursor-pointer pt-0.5">
+              <label className="flex items-center gap-2.5 text-xs text-[#A1A1AA] cursor-pointer pt-0.5">
                 <input
                   type="checkbox"
                   checked={rememberSession}
                   onChange={(e) => setRememberSession(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#B026FF]"
+                  className="h-3.5 w-3.5 rounded accent-[#EDEDED]"
                 />
                 <span>{t("adminLogin.rememberSession")}</span>
               </label>
@@ -293,17 +289,17 @@ export default function AdminLoginPage() {
           {/* VIEW 2: TOTP MFA / Recovery Code Challenge */}
           {view === "mfa" && (
             <form key="mfa" onSubmit={submitAdminLogin} className="space-y-4">
-              <div className="rounded-xl border border-white/10 bg-[#080B1A] p-3.5 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                  <KeyRound className="h-4 w-4 text-[#C084FC]" />
+              <div className="rounded-lg border border-[#27272A] bg-[#000000] p-3.5 space-y-1">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#EDEDED]">
+                  <KeyRound className="h-4 w-4 text-[#A1A1AA]" />
                   <span>{t("adminLogin.mfaTitle")}</span>
                 </div>
-                <p className="text-xs text-[#9498B8] leading-relaxed">{t("adminLogin.mfaDesc")}</p>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">{t("adminLogin.mfaDesc")}</p>
               </div>
 
               {!useRecoveryCode ? (
                 <div>
-                  <label className="block text-xs font-medium text-[#D4D6EB] mb-1.5">
+                  <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
                     {t("adminLogin.mfaCodeLabel")}
                   </label>
                   <input
@@ -319,7 +315,7 @@ export default function AdminLoginPage() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-medium text-[#D4D6EB] mb-1.5">
+                  <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
                     {t("adminLogin.mfaRecoveryLabel")}
                   </label>
                   <input
@@ -351,7 +347,7 @@ export default function AdminLoginPage() {
                     setView("login");
                     setErrorMsg(null);
                   }}
-                  className="text-[#9498B8] hover:text-white inline-flex items-center gap-1 cursor-pointer transition"
+                  className="text-[#A1A1AA] hover:text-[#EDEDED] inline-flex items-center gap-1 cursor-pointer transition"
                 >
                   <ArrowLeft className="h-3 w-3" /> {t("adminLogin.backToLogin")}
                 </button>
@@ -363,20 +359,20 @@ export default function AdminLoginPage() {
           {view === "mfa-enrollment" && (
             <form key="mfa-enrollment" onSubmit={submitMfaEnrollment} className="space-y-4">
               <div className="space-y-2">
-                <h2 className="text-sm font-bold text-white">{t("adminLogin.mfaEnrollTitle")}</h2>
-                <p className="text-xs leading-relaxed text-[#9498B8]">{t("adminLogin.mfaEnrollDesc")}</p>
+                <h2 className="text-sm font-semibold text-[#EDEDED]">{t("adminLogin.mfaEnrollTitle")}</h2>
+                <p className="text-xs leading-relaxed text-[#A1A1AA]">{t("adminLogin.mfaEnrollDesc")}</p>
                 {mfaEnrollmentUri && (
-                  <a className="inline-block text-xs text-[#C084FC] underline" href={mfaEnrollmentUri}>
+                  <a className="inline-block text-xs text-[#EDEDED] underline" href={mfaEnrollmentUri}>
                     {t("adminLogin.mfaEnrollOpenUri")}
                   </a>
                 )}
-                <code className="block break-all rounded-xl border border-white/10 bg-[#080B1A] p-3 font-mono text-sm text-white">
+                <code className="block break-all rounded-lg border border-[#27272A] bg-[#000000] p-3 font-mono text-sm text-[#EDEDED]">
                   {mfaEnrollmentSecret}
                 </code>
-                <p className="text-xs text-[#9498B8]">{t("adminLogin.mfaEnrollPrivateNote")}</p>
+                <p className="text-xs text-[#A1A1AA]">{t("adminLogin.mfaEnrollPrivateNote")}</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#D4D6EB] mb-1.5" htmlFor="initial-mfa-code">
+                <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5" htmlFor="initial-mfa-code">
                   {t("adminLogin.mfaEnrollCodeLabel")}
                 </label>
                 <input
@@ -403,12 +399,12 @@ export default function AdminLoginPage() {
           {view === "recovery-codes" && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-sm font-bold text-white">{t("adminLogin.recoveryCodesTitle")}</h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#9498B8]">
+                <h2 className="text-sm font-semibold text-[#EDEDED]">{t("adminLogin.recoveryCodesTitle")}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
                   {t("adminLogin.recoveryCodesDesc")}
                 </p>
               </div>
-              <ul className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#080B1A] p-3 font-mono text-sm text-white">
+              <ul className="grid grid-cols-2 gap-2 rounded-lg border border-[#27272A] bg-[#000000] p-3 font-mono text-sm text-[#EDEDED]">
                 {recoveryCodes.map((code) => (
                   <li key={code}>{code}</li>
                 ))}
@@ -430,19 +426,19 @@ export default function AdminLoginPage() {
           {view === "recovery" && (
             <form key="recovery" onSubmit={submitRecoveryRequest} className="space-y-4">
               <div className="space-y-1">
-                <h2 className="text-sm font-bold text-white">{t("adminLogin.recoveryTitle")}</h2>
-                <p className="text-xs text-[#9498B8] leading-relaxed">{t("adminLogin.recoveryDesc")}</p>
+                <h2 className="text-sm font-semibold text-[#EDEDED]">{t("adminLogin.recoveryTitle")}</h2>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">{t("adminLogin.recoveryDesc")}</p>
               </div>
 
               {recoverySentMsg && (
-                <div className="rounded-xl border border-[#B026FF]/40 bg-[#B026FF]/12 px-3.5 py-2.5 text-xs text-[#D896FF] flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300 flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-400" />
                   <span>{recoverySentMsg}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-[#D4D6EB] mb-1.5">
+                <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
                   {t("adminLogin.emailLabel")}
                 </label>
                 <input
@@ -466,7 +462,7 @@ export default function AdminLoginPage() {
                   setErrorMsg(null);
                   setRecoverySentMsg(null);
                 }}
-                className="w-full text-center text-xs text-[#9498B8] hover:text-white inline-flex items-center justify-center gap-1 pt-1 cursor-pointer transition"
+                className="w-full text-center text-xs text-[#A1A1AA] hover:text-[#EDEDED] inline-flex items-center justify-center gap-1 pt-1 cursor-pointer transition"
               >
                 <ArrowLeft className="h-3 w-3" /> {t("adminLogin.backToLogin")}
               </button>

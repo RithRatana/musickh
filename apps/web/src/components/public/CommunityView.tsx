@@ -108,10 +108,10 @@ export function CommunityView() {
             <span>{isKm ? "ចូលរួមក្នុង Studio" : "Join in Studio"}</span>
           </Link>
           <Link
-            href={localizeHref("/explore")}
+            href={localizeHref("/features")}
             className="btn-secondary inline-flex h-10 items-center gap-2 rounded-[9px] px-5 text-sm font-semibold"
           >
-            <span>{isKm ? "ស្វែងរកស្ទីលតន្ត្រី" : "Explore Styles"}</span>
+            <span>{isKm ? "មើលមុខងារពិសេស" : "View Features"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

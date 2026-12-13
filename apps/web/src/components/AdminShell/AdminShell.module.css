@@ -1,27 +1,27 @@
 .shellDark {
-  background-color: #080B1A;
-  color: #F5F3FF;
+  background-color: #000000;
+  color: #EDEDED;
 }
 
 .shellLight {
-  background-color: #F8F7FF;
-  color: #080B1A;
+  background-color: #FAFAFA;
+  color: #171717;
 }
 
 .sidebarDark {
-  border-color: #252D5C;
-  background-color: #0D1126;
+  border-color: #1F1F23;
+  background-color: #09090B;
 }
 
 .sidebarLight {
-  border-color: #DDD6F3;
+  border-color: #E5E7EB;
   background-color: #FFFFFF;
 }
 
 .brandBadge {
-  background: linear-gradient(135deg, #B026FF 0%, #FF2BD6 100%);
-  color: #FFFFFF;
-  box-shadow: 0 4px 16px rgba(176, 38, 255, 0.4);
+  background: #EDEDED;
+  color: #0A0A0A;
+  box-shadow: none;
 }
 
 .sidebarGroupBtn {

@@ -12,7 +12,6 @@ import {
   Menu,
   Mic2,
   Moon,
-  Music2,
   Search,
   Sliders,
   Sparkles,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useI18n } from "@/i18n/I18nProvider";
+import { AuthModal, type AuthModalMode } from "@/components/auth/AuthModal/AuthModal";
 import styles from "./LandingNavbar.module.css";
 
 interface DropdownItem {
@@ -61,7 +61,6 @@ interface DirectNavLink {
 
 const DIRECT_NAV_LINKS: DirectNavLink[] = [
   { id: "features", labelKm: "មុខងារពិសេស", labelEn: "Features", href: "/features" },
-  { id: "explore", labelKm: "ស្វែងរកតន្ត្រី", labelEn: "Explore", href: "/explore" },
   { id: "how-it-works", labelKm: "របៀបប្រើប្រាស់", labelEn: "How It Works", href: "/how-it-works" },
   { id: "support", labelKm: "ជំនួយ និងការគាំទ្រ", labelEn: "Support", href: "/support" },
 ];
@@ -191,6 +190,7 @@ export function LandingNavbar() {
   const [mobileExpanded, setMobileExpanded] = useState<DropdownNavGroup["id"] | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>(null);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -278,17 +278,6 @@ export function LandingNavbar() {
         descEn: "MusicKH AI Homepage",
         href: "/",
         icon: Sparkles,
-        groupEn: "Page",
-        groupKm: "ទំព័រ",
-      },
-      {
-        id: "page-explore",
-        labelKm: "ស្វែងរកតន្ត្រី",
-        labelEn: "Explore",
-        descKm: "ស្វែងរកស្ទីលភ្លេងខ្មែរ និងគំរូស្ទូឌីយោ",
-        descEn: "Discover Khmer AI music & studio demos",
-        href: "/explore",
-        icon: Music2,
         groupEn: "Page",
         groupKm: "ទំព័រ",
       },
@@ -524,7 +513,7 @@ export function LandingNavbar() {
               onClick={handleToggleLocale}
               title={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
               aria-label={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
-              className={styles.localeBtn}
+              className={`${styles.localeBtn} active:!transform-none`}
             >
               {isKm ? (
                 <svg className="h-3.5 w-5 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">
@@ -544,18 +533,31 @@ export function LandingNavbar() {
                   <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="3" />
                 </svg>
               )}
-              <span>{isKm ? "KH" : "EN"}</span>
             </button>
 
             <span className={styles.divider} aria-hidden="true" />
 
-            <Link href={localizeHref("/login")} className={styles.loginBtn}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenDropdown(null);
+                setAuthModalMode("login");
+              }}
+              className={styles.loginBtn}
+            >
               {t("nav.login")}
-            </Link>
+            </button>
 
-            <Link href={localizeHref("/register")} className={styles.ctaBtn}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenDropdown(null);
+                setAuthModalMode("register");
+              }}
+              className={styles.ctaBtn}
+            >
               {t("nav.register")}
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -696,22 +698,28 @@ export function LandingNavbar() {
                   </div>
 
                   <div className="pt-2.5 flex flex-col sm:flex-row gap-2 border-t border-[#E5E7EB]">
-                    <Link
-                      href={localizeHref("/login")}
+                    <button
+                      type="button"
                       tabIndex={mobileOpen ? 0 : -1}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={() => {
+                        setMobileOpen(false);
+                        setAuthModalMode("login");
+                      }}
                       className="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-[8px] btn-secondary text-sm font-medium"
                     >
                       {t("nav.login")}
-                    </Link>
-                    <Link
-                      href={localizeHref("/register")}
+                    </button>
+                    <button
+                      type="button"
                       tabIndex={mobileOpen ? 0 : -1}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={() => {
+                        setMobileOpen(false);
+                        setAuthModalMode("register");
+                      }}
                       className="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-[8px] btn-primary text-sm font-semibold"
                     >
                       {t("nav.register")}
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -797,6 +805,12 @@ export function LandingNavbar() {
           </div>
         </div>
       )}
+
+      <AuthModal
+        mode={authModalMode}
+        onClose={() => setAuthModalMode(null)}
+        onSwitchMode={(nextMode) => setAuthModalMode(nextMode)}
+      />
     </>
   );
 }

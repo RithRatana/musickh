@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(4, 6, 16, 0.8);
+  background-color: rgba(0, 0, 0, 0.75);
   padding: 1rem;
   backdrop-filter: blur(4px);
 }
@@ -16,10 +16,10 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 0.75rem;
-  border: 1px solid rgba(176, 38, 255, 0.38);
-  background-color: #121733;
-  color: #F5F3FF;
-  box-shadow: 0 24px 60px -16px rgba(176, 38, 255, 0.25);
+  border: 1px solid #27272A;
+  background-color: #0A0A0A;
+  color: #EDEDED;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.85);
 }
 
 .header {
@@ -28,25 +28,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid #1F1F23;
   padding: 1rem 1.5rem;
-  background-color: #0D1126;
+  background-color: #09090B;
 }
 
 .eyebrow {
   font-size: var(--admin-text-badge);
   line-height: var(--admin-leading-badge);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #FF2BD6;
+  letter-spacing: 0.06em;
+  color: #A1A1AA;
 }
 
 .title {
   font-size: var(--admin-text-section-title);
   line-height: var(--admin-leading-section-title);
   font-weight: var(--admin-weight-section-title);
-  color: #F5F3FF;
+  color: #EDEDED;
   margin-top: 0.125rem;
   overflow-wrap: anywhere;
 }
@@ -55,7 +55,7 @@
   font-size: var(--admin-text-body);
   line-height: var(--admin-leading-body);
   font-weight: var(--admin-weight-body);
-  color: #B8B3D1;
+  color: #A1A1AA;
   margin-top: 0.125rem;
 }
 
@@ -66,17 +66,17 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(176, 38, 255, 0.32);
-  background-color: rgba(8, 11, 26, 0.65);
-  color: #B8B3D1;
+  border-radius: 0.375rem;
+  border: 1px solid #27272A;
+  background-color: #0A0A0A;
+  color: #A1A1AA;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .closeBtn:hover {
-  background-color: rgba(176, 38, 255, 0.18);
-  border-color: #B026FF;
-  color: #F5F3FF;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: #3F3F46;
+  color: #EDEDED;
 }
 
 .body {
@@ -93,8 +93,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  border-top: 1px solid var(--border-subtle);
-  background-color: #080B1A;
+  border-top: 1px solid #1F1F23;
+  background-color: #09090B;
   padding: 0.875rem 1.5rem;
 }
 

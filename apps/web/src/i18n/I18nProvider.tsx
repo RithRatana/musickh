@@ -91,7 +91,7 @@ export function I18nProvider({
         if (typeof document !== "undefined") {
           document.documentElement.classList.remove("locale-no-anim");
         }
-      }, 50);
+      }, 180);
     },
     [locale]
   );

@@ -38,7 +38,7 @@ export default function NotFound() {
             {isKm ? "ត្រឡប់ទៅទំព័រដើម" : "Back to Home"}
           </Link>
           <Link
-            href="/explore"
+            href="/ai-studio"
             className="btn-secondary inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium"
           >
             <ArrowLeft className="h-4 w-4" />

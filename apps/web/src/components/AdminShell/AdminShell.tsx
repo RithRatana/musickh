@@ -532,7 +532,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const accountName = String(admin?.display_name || admin?.email || "Admin").trim();
 
   if (redirectingHost) {
-    return <div className="min-h-screen bg-[#080B1A]" />;
+    return <div className="min-h-screen bg-black" />;
   }
 
   const renderSidebar = (onNavigate?: () => void) => (
@@ -546,25 +546,23 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           <Link
             href="/dashboard"
             onClick={onNavigate}
-            className="group flex min-w-0 items-center gap-2.5 py-0.5 rounded-xl focus:outline-none"
+            className="group flex min-w-0 items-center gap-2.5 py-0.5 rounded-lg focus:outline-none"
           >
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#B026FF] via-[#D946EF] to-[#FF2BD6] text-white shadow-[0_4px_16px_rgba(236,22,140,0.32)] ring-1 ring-white/15 transition-all duration-200 group-hover:scale-[1.04] group-hover:shadow-[0_6px_22px_rgba(236,22,140,0.45)]">
-              <ShieldCheck className="h-[18px] w-[18px] drop-shadow-xs" />
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B026FF] opacity-65" />
-                <span
-                  className={`relative inline-flex h-2.5 w-2.5 rounded-full bg-[#B026FF] ring-2 ${
-                    darkMode ? "ring-[#080B1A]" : "ring-white"
-                  }`}
-                />
-              </span>
+            <span
+              className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                darkMode
+                  ? "border-white/15 bg-[#EDEDED] text-[#0A0A0A]"
+                  : "border-[#E5E7EB] bg-[#171717] text-white"
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex flex-col">
-              <div className="flex items-center gap-1.5 text-[15px] leading-tight tracking-tight">
-                <span className={`font-extrabold ${darkMode ? "text-white" : "text-[#171717]"}`}>
+              <div className="flex items-center gap-1.5 text-[14px] leading-tight tracking-tight">
+                <span className={`font-semibold ${darkMode ? "text-[#EDEDED]" : "text-[#171717]"}`}>
                   Admin
                 </span>
-                <span className="bg-gradient-to-r from-[#B026FF] via-[#D896FF] to-[#FF2BD6] bg-clip-text font-extrabold text-transparent">
+                <span className={`font-medium ${darkMode ? "text-[#A1A1AA]" : "text-[#525252]"}`}>
                   Console
                 </span>
               </div>
@@ -610,7 +608,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         className={`flex-1 min-h-0 overflow-y-auto studio-scroll py-2 space-y-0.5 ${collapsed ? "px-0" : "px-1"}`}
       >
         {groupedByDomain.map(({ domain, groups }, domainIdx) => (
-          <div key={domain.id} className={`space-y-0.5 ${domainIdx > 0 && !collapsed ? "pt-2.5 mt-2 border-t border-[#252D5C]/60" : ""}`}>
+          <div key={domain.id} className={`space-y-0.5 ${domainIdx > 0 && !collapsed ? (darkMode ? "pt-2.5 mt-2 border-t border-[#1F1F23]" : "pt-2.5 mt-2 border-t border-[#E5E7EB]") : ""}`}>
             {!collapsed && (
               <div className="px-2.5 pt-0.5 pb-1 flex items-center justify-between gap-2">
                 <span className={`text-[10px] font-bold uppercase tracking-[0.14em] truncate ${darkMode ? "text-[#7E82A8]" : "text-[#737373]"}`}>
@@ -657,25 +655,23 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     className={`${styles.sidebarGroupBtn} w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-colors duration-150 active:!transform-none ${
                       hasActiveChild
                         ? darkMode
-                          ? `${styles.sidebarGroupBtnActive} bg-[#192044] text-[#D896FF]`
-                          : `${styles.sidebarGroupBtnActive} bg-[#B026FF]/15 text-[#8A12D6]`
+                          ? `${styles.sidebarGroupBtnActive} bg-white/[0.08] text-white`
+                          : `${styles.sidebarGroupBtnActive} bg-black/[0.06] text-[#171717]`
                         : darkMode
-                          ? "text-[#D4D4D8] hover:text-white hover:bg-[#16161E]"
+                          ? "text-[#A1A1AA] hover:text-[#EDEDED] hover:bg-white/[0.04]"
                           : "text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5]"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <GroupIcon
                         className={`h-4 w-4 shrink-0 transition-colors ${
-                          hasActiveChild
-                            ? "text-[#B026FF]"
-                            : isOpen
-                              ? darkMode
-                                ? "text-[#D896FF]"
-                                : "text-[#B026FF]"
-                              : darkMode
-                                ? "text-[#71717A]"
-                                : "text-[#737373]"
+                          hasActiveChild || isOpen
+                            ? darkMode
+                              ? "text-[#EDEDED]"
+                              : "text-[#171717]"
+                            : darkMode
+                              ? "text-[#71717A]"
+                              : "text-[#737373]"
                         }`}
                       />
                       <span className="truncate">{getAdminGroupLabel(grp.id, grp.label, isKm, grp.labelKm)}</span>
@@ -685,10 +681,10 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                         className={`${styles.sidebarCountBadge} inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 tabular-nums ${
                           hasActiveChild || isOpen
                             ? darkMode
-                              ? "bg-[#B026FF]/15 text-[#D896FF]"
-                              : "bg-[#B026FF]/10 text-[#B026FF]"
+                              ? "bg-white/[0.1] text-[#EDEDED]"
+                              : "bg-black/[0.08] text-[#171717]"
                             : darkMode
-                              ? "bg-[#192044] text-[#71717A]"
+                              ? "bg-white/[0.05] text-[#71717A]"
                               : "bg-[#F4F4F5] text-[#71717A]"
                         }`}
                       >
@@ -696,7 +692,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                       </span>
                       <ChevronDown
                         className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                          isOpen ? "rotate-180 text-[#B026FF]" : "text-[#71717A]"
+                          isOpen
+                            ? darkMode
+                              ? "rotate-180 text-[#EDEDED]"
+                              : "rotate-180 text-[#171717]"
+                            : "text-[#71717A]"
                         }`}
                       />
                     </span>
@@ -710,7 +710,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     <div>
                       <div
                         className={`ml-4 pl-3 pr-0.5 border-l py-1.5 space-y-1 ${
-                          darkMode ? "border-[#252D5C]" : "border-[#E5E7EB]"
+                          darkMode ? "border-[#1F1F23]" : "border-[#E5E7EB]"
                         }`}
                       >
                         {grp.items.map((item) => {
@@ -730,20 +730,22 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                               className={`${styles.sidebarItemLink} group/item flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-150 active:!transform-none ${
                                 isActive
                                   ? darkMode
-                                    ? `${styles.sidebarItemLinkActive} bg-[#B026FF]/12 text-[#D896FF]`
-                                    : `${styles.sidebarItemLinkActive} bg-[#B026FF]/15 text-[#8A12D6]`
+                                    ? `${styles.sidebarItemLinkActive} bg-white/[0.08] text-white`
+                                    : `${styles.sidebarItemLinkActive} bg-black/[0.06] text-[#171717]`
                                   : darkMode
-                                    ? "text-[#B8B3D1] hover:text-white hover:bg-[#16161E]"
+                                    ? "text-[#A1A1AA] hover:text-[#EDEDED] hover:bg-white/[0.04]"
                                     : "text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5]"
                               }`}
                             >
                               <ItemIcon
                                 className={`h-3.5 w-3.5 shrink-0 transition-colors duration-150 ${
                                   isActive
-                                    ? "text-[#B026FF]"
+                                    ? darkMode
+                                      ? "text-white"
+                                      : "text-[#171717]"
                                     : darkMode
-                                      ? "text-[#71717A] group-hover/item:text-[#D896FF]"
-                                      : "text-[#737373] group-hover/item:text-[#B026FF]"
+                                      ? "text-[#71717A] group-hover/item:text-[#EDEDED]"
+                                      : "text-[#737373] group-hover/item:text-[#171717]"
                                 }`}
                               />
                               <span className="truncate">
@@ -828,7 +830,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className={`drawer-enter w-72 border-r p-4 flex flex-col shadow-xl ${
-              darkMode ? "bg-[#080B1A] border-[#252D5C]" : "bg-white border-[#E5E7EB]"
+              darkMode ? "bg-[#09090B] border-[#1F1F23]" : "bg-white border-[#E5E7EB]"
             }`}
           >
             <div className="flex items-center justify-end mb-1">
@@ -859,7 +861,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               <Menu className="h-4 w-4" />
             </button>
             <nav aria-label="Breadcrumb" className={`${styles.breadcrumbNav} flex items-center gap-1.5 text-[#737373] truncate`}>
-              <ShieldCheck className="h-4 w-4 text-[#B026FF] shrink-0" />
+              <ShieldCheck className={`h-4 w-4 shrink-0 ${darkMode ? "text-[#A1A1AA]" : "text-[#525252]"}`} />
               <Link href="/dashboard" className="hidden sm:inline hover:text-[#171717]">
                 {isKm ? "អ្នកគ្រប់គ្រង" : "Admin"}
               </Link>
@@ -951,7 +953,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setLocale(isKm ? "en" : "km")}
               title={isKm ? "Switch to English" : "ប្តូរទៅភាសាខ្មែរ"}
-              className="inline-flex h-8 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F3FF] transition"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F3FF] transition-colors active:!transform-none"
               aria-label={isKm ? "Switch to English" : "ប្តូរទៅភាសាខ្មែរ"}
             >
               {isKm ? (
@@ -1005,8 +1007,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                 <User className="h-3.5 w-3.5 shrink-0" />
               </button>
               {accountMenuOpen && (
-                <div role="menu" className="popover-enter absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[#252D5C] bg-[#121733] p-1.5 shadow-2xl">
-                  <div className="mb-1 border-b border-[#252D5C] px-2.5 py-2">
+                <div role="menu" className={`popover-enter absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border p-1.5 shadow-2xl ${darkMode ? "border-[#27272A] bg-[#0A0A0A]" : "border-[#E5E7EB] bg-white"}`}>
+                  <div className={`mb-1 border-b px-2.5 py-2 ${darkMode ? "border-[#222226]" : "border-[#E5E7EB]"}`}>
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs font-semibold text-[#F5F3FF]">{accountName}</p>
                       <span className="rounded-md bg-[#B026FF]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#D896FF] shrink-0">
@@ -1149,9 +1151,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             if (event.target === event.currentTarget) setSearchOpen(false);
           }}
         >
-          <div role="dialog" aria-modal="true" aria-label={isKm ? "ស្វែងរកក្នុង Admin" : "Search Admin"} className={`modal-panel w-full max-w-lg overflow-hidden rounded-xl border shadow-2xl ${darkMode ? "border-[#252D5C] bg-[#192044] text-zinc-100" : "border-[#E5E7EB] bg-white text-[#171717]"}`}>
-            <div className={`flex items-center gap-2.5 border-b px-4 py-3 ${darkMode ? "border-[#252D5C]" : "border-[#E5E7EB]"}`}>
-              <Search className="h-4 w-4 shrink-0 text-[#D896FF]" />
+          <div role="dialog" aria-modal="true" aria-label={isKm ? "ស្វែងរកក្នុង Admin" : "Search Admin"} className={`modal-panel w-full max-w-lg overflow-hidden rounded-xl border shadow-2xl ${darkMode ? "border-[#27272A] bg-[#0A0A0A] text-[#EDEDED]" : "border-[#E5E7EB] bg-white text-[#171717]"}`}>
+            <div className={`flex items-center gap-2.5 border-b px-4 py-3 ${darkMode ? "border-[#222226]" : "border-[#E5E7EB]"}`}>
+              <Search className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
               <input
                 type="text"
                 autoFocus
@@ -1162,9 +1164,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     ? "ស្វែងរកអ្នកប្រើប្រាស់ ការងារ ម៉ូដែលសំឡេង ឯកសារ កំណត់ហេតុសវនកម្ម..."
                     : "Search users, jobs, voice models, files, audit logs..."
                 }
-                className={`!border-0 !bg-transparent flex-1 text-sm !outline-none !ring-0 placeholder:text-[#71717A] focus:!border-0 focus:!outline-none focus:!ring-0 ${darkMode ? "text-[#F5F3FF]" : "text-[#171717]"}`}
+                className={`!border-0 !bg-transparent flex-1 text-sm !outline-none !ring-0 placeholder:text-[#71717A] focus:!border-0 focus:!outline-none focus:!ring-0 ${darkMode ? "text-[#EDEDED]" : "text-[#171717]"}`}
               />
-              <button type="button" onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }} aria-label={isKm ? "បិទការស្វែងរក" : "Close search"} className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${darkMode ? "text-[#B8B3D1] hover:bg-[#192044]" : "text-[#737373] hover:bg-[#F5F5F5]"}`}>
+              <button type="button" onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }} aria-label={isKm ? "បិទការស្វែងរក" : "Close search"} className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${darkMode ? "text-[#A1A1AA] hover:bg-white/[0.06]" : "text-[#737373] hover:bg-[#F5F5F5]"}`}>
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1231,8 +1233,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div data-admin-theme="dark" className="min-h-screen bg-[#080B1A] text-zinc-100 flex">
-          <aside className="hidden lg:flex w-72 flex-col border-r border-[#252D5C] bg-[#080B1A] p-3 gap-3 shrink-0">
+        <div data-admin-theme="dark" className="min-h-screen bg-black text-zinc-100 flex">
+          <aside className="hidden lg:flex w-72 flex-col border-r border-[#1F1F23] bg-[#09090B] p-3 gap-3 shrink-0">
             <div className="h-9 w-36 rounded-lg skeleton-shimmer" />
             <div className="h-9 w-full rounded-lg skeleton-shimmer" />
             <div className="space-y-2 pt-2">
@@ -1242,7 +1244,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
           </aside>
           <div className="flex-1 flex flex-col min-w-0">
-            <div className="h-14 border-b border-[#252D5C] bg-[#080B1A] px-6 flex items-center justify-between">
+            <div className="h-14 border-b border-[#1F1F23] bg-[#09090B] px-6 flex items-center justify-between">
               <div className="h-4 w-44 rounded skeleton-shimmer" />
               <div className="h-8 w-36 rounded-lg skeleton-shimmer" />
             </div>

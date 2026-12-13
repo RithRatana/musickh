@@ -91,7 +91,6 @@ export function AuthShell({
               <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="3" />
             </svg>
           )}
-          <span>{isKm ? "ខ្មែរ" : "EN"}</span>
         </button>
 
         <div className={styles.header}>

@@ -30,9 +30,9 @@ export function HomepageHero({ isKm, title, subtitle, studioHref }: HomepageHero
               <Sparkles className="h-4 w-4" />
               <span>{isKm ? "ចាប់ផ្ដើមបង្កើត" : "Start Creating"}</span>
             </Link>
-            <Link href="/explore" className={styles.secondaryCta}>
+            <Link href="/ai-studio" className={styles.secondaryCta}>
               <Music2 className="h-4 w-4" />
-              <span>{isKm ? "ស្វែងរកតន្ត្រី" : "Explore Music"}</span>
+              <span>{isKm ? "មើលស្ទូឌីយោ AI" : "Explore Studio"}</span>
             </Link>
           </div>
         </div>

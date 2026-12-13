@@ -268,7 +268,6 @@ export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
   const HeroIcon = meta.icon;
 
   const navTabs = [
-    { id: "explore", href: "/explore", km: "ស្វែងរកទាំងអស់", en: "Explore", icon: Compass },
     { id: "trending", href: "/discover/trending", km: "កំពុងពេញនិយម", en: "Trending", icon: Flame },
     { id: "featured", href: "/discover/featured", km: "ស្នាដៃពិសេស", en: "Featured", icon: Star },
     { id: "community", href: "/community", km: "សហគមន៍", en: "Community", icon: Users },

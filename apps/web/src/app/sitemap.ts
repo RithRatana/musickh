@@ -9,7 +9,6 @@ const PUBLIC_PATHS: Array<{
   { path: "/", changeFrequency: "weekly", priority: 1.0 },
   { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
   { path: "/features", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/explore", changeFrequency: "weekly", priority: 0.9 },
   { path: "/how-it-works", changeFrequency: "weekly", priority: 0.9 },
   { path: "/ai-studio", changeFrequency: "weekly", priority: 0.9 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },

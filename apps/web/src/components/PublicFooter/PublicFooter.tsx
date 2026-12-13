@@ -34,7 +34,6 @@ const STUDIO_LINKS: FooterLinkItem[] = [
 const PLATFORM_LINKS: FooterLinkItem[] = [
   { id: "ai-studio", labelKm: "ស្ទូឌីយោទាំងអស់", labelEn: "AI Studio Overview", href: "/ai-studio" },
   { id: "features", labelKm: "មុខងារពិសេស", labelEn: "Features", href: "/features" },
-  { id: "explore", labelKm: "ស្វែងរកស្ទីលតន្ត្រី", labelEn: "Explore Music", href: "/explore" },
   { id: "how-it-works", labelKm: "របៀបប្រើប្រាស់", labelEn: "How It Works", href: "/how-it-works" },
 ];
 

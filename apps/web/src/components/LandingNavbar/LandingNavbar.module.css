@@ -121,22 +121,18 @@
   background-color: rgba(124, 58, 237, 0.07);
 }
 
-/* Fixed-width language switcher (zero width jump between KH and EN) */
+/* Fixed-width flag-only language switcher (zero width jump between KH and EN) */
 .localeBtn {
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
   height: 34px;
-  width: 62px;
+  width: 34px;
+  padding: 0;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
   transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;

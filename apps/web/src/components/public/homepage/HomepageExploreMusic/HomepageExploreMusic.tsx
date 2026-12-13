@@ -24,7 +24,7 @@ const EXPLORE_STYLES: ExploreStyleCard[] = [
     descKm: "រួមបញ្ចូលរនាតឯក ស្គរខ្មែរ និងសំឡេងបាសសម័យថ្មីសម្រាប់បទចម្រៀងប្រពៃណី។",
     descEn: "Blend traditional Roneat Ek and Khmer percussion with warm modern studio arrangements.",
     bpm: "105 BPM",
-    href: "/explore",
+    href: "/ai-music-generator",
     icon: Music2,
   },
   {
@@ -34,7 +34,7 @@ const EXPLORE_STYLES: ExploreStyleCard[] = [
     descKm: "ចង្វាក់កន្ទ្រឹមរស់រវើករួមជាមួយសំឡេងស៊ីនអេឡិចត្រូនិកទំនើប។",
     descEn: "High-energy Kantrum rhythm fused with crisp analog synth and club basslines.",
     bpm: "124 BPM",
-    href: "/explore",
+    href: "/ai-music-generator",
     icon: Sparkles,
   },
   {
@@ -44,7 +44,7 @@ const EXPLORE_STYLES: ExploreStyleCard[] = [
     descKm: "សាច់ភ្លេងព្យាណូ និងហ្គីតាអាគូស្ទិកស្រទន់សម្រាប់បទចម្រៀងមនោសញ្ចេតនា។",
     descEn: "Intimate acoustic guitar and piano progressions crafted for modern Khmer ballads.",
     bpm: "92 BPM",
-    href: "/explore",
+    href: "/ai-music-generator",
     icon: Disc3,
   },
 ];
@@ -81,7 +81,7 @@ export function HomepageExploreMusic({ isKm }: { isKm: boolean }) {
               </div>
               <div className={styles.cardFooter}>
                 <Link href={item.href} className={styles.exploreLink}>
-                  <span>{isKm ? "ស្វែងរកក្នុង Explore" : "Open in Explore"}</span>
+                  <span>{isKm ? "បង្កើតក្នុង Studio" : "Create in Studio"}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>

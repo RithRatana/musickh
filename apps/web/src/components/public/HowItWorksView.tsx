@@ -176,10 +176,10 @@ export function HowItWorksView() {
             <span>{isKm ? "ចាប់ផ្ដើមឥតគិតថ្លៃ" : "Start Creating Free"}</span>
           </Link>
           <Link
-            href={localizeHref("/explore")}
+            href={localizeHref("/features")}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:border-[#A855F7]/50 transition"
           >
-            <span>{isKm ? "ស្តាប់គំរូស្ទីលភ្លេង" : "Audition Music Styles"}</span>
+            <span>{isKm ? "មើលមុខងារទាំងអស់" : "View Features"}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

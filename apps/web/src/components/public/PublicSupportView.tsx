@@ -202,9 +202,9 @@ export function PublicSupportView() {
       <section id="support-form" className="scroll-mt-28 grid lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-7 studio-panel rounded-xl p-6 space-y-4"
+          className="lg:col-span-7 studio-panel rounded-xl p-6 sm:p-7 space-y-5"
         >
-          <div className="space-y-1">
+          <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
             <h2 className="text-base font-bold text-[var(--text-primary)]">
               {isKm ? "ផ្ញើសំណើជំនួយផ្ទាល់" : "Send a Support Request"}
             </h2>
@@ -247,7 +247,7 @@ export function PublicSupportView() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={isKm ? "ឈ្មោះពេញរបស់អ្នក" : "Enter your name"}
-                className="w-full h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#A855F7] focus:outline-none"
+                className="w-full h-10 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] hover:border-[#A855F7]/35 focus:border-[#A855F7]/75 focus:outline-none transition-colors"
               />
             </div>
 
@@ -262,30 +262,36 @@ export function PublicSupportView() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#A855F7] focus:outline-none"
+                className="w-full h-10 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] hover:border-[#A855F7]/35 focus:border-[#A855F7]/75 focus:outline-none transition-colors"
               />
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
+          <div className="grid sm:grid-cols-12 gap-4">
+            <div className="sm:col-span-5 space-y-1.5">
               <label htmlFor="pub-sup-cat" className="block text-xs font-medium text-[var(--text-secondary)]">
                 {isKm ? "ប្រភេទបញ្ហា" : "Category"}
               </label>
-              <select
-                id="pub-sup-cat"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] focus:border-[#A855F7] focus:outline-none"
-              >
-                <option value="technical">{isKm ? "បច្ចេកទេស និងស្ទូឌីយោ" : "Technical & Studio"}</option>
-                <option value="credits">{isKm ? "គណនី និងក្រេឌីត" : "Account & Credits"}</option>
-                <option value="voice_rights">{isKm ? "សិទ្ធិសំឡេង & សិទ្ធិអ្នកនិពន្ធ" : "Voice Rights & Copyright"}</option>
-                <option value="general">{isKm ? "សំណួរទូទៅ" : "General Inquiry"}</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="pub-sup-cat"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full h-10 appearance-none rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] pl-3.5 pr-9 text-xs text-[var(--text-primary)] hover:border-[#A855F7]/35 focus:border-[#A855F7]/75 focus:outline-none transition-colors cursor-pointer"
+                >
+                  <option value="technical">{isKm ? "បច្ចេកទេស និងស្ទូឌីយោ" : "Technical & Studio"}</option>
+                  <option value="credits">{isKm ? "គណនី និងក្រេឌីត" : "Account & Credits"}</option>
+                  <option value="voice_rights">{isKm ? "សិទ្ធិសំឡេង & សិទ្ធិអ្នកនិពន្ធ" : "Voice Rights & Copyright"}</option>
+                  <option value="general">{isKm ? "សំណួរទូទៅ" : "General Inquiry"}</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
-            <div className="sm:col-span-2 space-y-1.5">
+            <div className="sm:col-span-7 space-y-1.5">
               <label htmlFor="pub-sup-subject" className="block text-xs font-medium text-[var(--text-secondary)]">
                 {isKm ? "ប្រធានបទ *" : "Subject *"}
               </label>
@@ -297,7 +303,7 @@ export function PublicSupportView() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={isKm ? "សង្ខេបបញ្ហា ឬសំណួររបស់អ្នក" : "Brief summary of your question"}
-                className="w-full h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#A855F7] focus:outline-none"
+                className="w-full h-10 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] hover:border-[#A855F7]/35 focus:border-[#A855F7]/75 focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -318,11 +324,11 @@ export function PublicSupportView() {
                   ? "រៀបរាប់ព័ត៌មានលម្អិត ឬលេខ Job ID ដើម្បីឱ្យក្រុមការងារជួយដោះស្រាយបានលឿន..."
                   : "Describe your issue or include a Job ID so we can help you faster..."
               }
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#A855F7] focus:outline-none resize-none"
+              className="w-full min-h-[132px] rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] hover:border-[#A855F7]/35 focus:border-[#A855F7]/75 focus:outline-none transition-colors resize-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
             <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <Clock className="h-3.5 w-3.5 text-[#A855F7]" />
               <span>{isKm ? "ឆ្លើយតបក្នុងរយៈពេល ២៤ ម៉ោង" : "Typical reply within 24 hours"}</span>
@@ -330,7 +336,7 @@ export function PublicSupportView() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-10 items-center gap-2 rounded-lg btn-primary px-5 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-[9px] btn-primary px-5 text-xs font-semibold disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               <span>

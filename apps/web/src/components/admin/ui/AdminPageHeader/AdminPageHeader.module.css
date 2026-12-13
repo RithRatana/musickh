@@ -4,18 +4,18 @@
   gap: 0.5rem;
   font-size: var(--admin-text-badge);
   line-height: var(--admin-leading-badge);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #FF2BD6;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
 }
 
 .pulseDot {
   height: 0.375rem;
   width: 0.375rem;
   border-radius: 9999px;
-  background-color: #B026FF;
-  box-shadow: 0 0 8px rgba(176, 38, 255, 0.85);
+  background-color: #10B981;
+  box-shadow: none;
 }
 
 .title {
@@ -39,10 +39,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 0.5rem;
+  border-radius: 0.375rem;
   border: 1px solid var(--border-subtle);
-  background-color: rgba(18, 23, 51, 0.65);
-  padding: 0.375rem 0.625rem;
+  background-color: rgba(255, 255, 255, 0.03);
+  padding: 0.25rem 0.625rem;
   font-size: var(--admin-text-helper);
   line-height: var(--admin-leading-helper);
   font-weight: var(--admin-weight-helper);
@@ -51,13 +51,13 @@
 
 .subTab {
   flex-shrink: 0;
-  border-radius: 0.5rem;
+  border-radius: 0.375rem;
   border: 1px solid var(--border-subtle);
   background-color: transparent;
-  padding: 0.375rem 0.75rem;
-  font-size: var(--admin-text-button);
-  line-height: var(--admin-leading-button);
-  font-weight: var(--admin-weight-button);
+  padding: 0.3125rem 0.6875rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
   color: var(--text-secondary);
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }

@@ -746,12 +746,11 @@ function AdminContent() {
       {/* Executive Command Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B026FF]">
+          <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#A1A1AA]">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B026FF] opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B026FF]" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-            MUSICKH AI • Enterprise-Level Management System
+            {isKm ? "MUSICKH AI • ប្រព័ន្ធគ្រប់គ្រងកម្រិតសហគ្រាស" : "MUSICKH AI • Enterprise-Level Management System"}
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717] mt-1">
             {isKm ? currentHeading.km : currentHeading.en}

@@ -31,7 +31,7 @@
 .icon {
   height: 1rem;
   width: 1rem;
-  color: #B026FF;
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
