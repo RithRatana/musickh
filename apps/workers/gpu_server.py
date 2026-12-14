@@ -426,7 +426,12 @@ async def infer_rvc(
                            "--overwrite"]
                 if index:
                     command.extend(["--index", str(index)])
-                await asyncio.to_thread(_run, command)
+                await asyncio.to_thread(
+                    _run,
+                    command,
+                    RVC_ROOT,
+                    {"PYTHONPATH": f"{RVC_ROOT}:{os.environ.get('PYTHONPATH', '')}"},
+                )
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
                 _loaded_rvc.add(model.name)
