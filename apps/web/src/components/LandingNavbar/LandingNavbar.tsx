@@ -432,7 +432,7 @@ export function LandingNavbar() {
             <Link
               href={localizeHref("/")}
               onClick={() => setOpenDropdown(null)}
-              className="flex items-center shrink-0"
+              className="flex items-center shrink-0 translate-y-[3px]"
               aria-label="MusicKH AI"
             >
               <Image
