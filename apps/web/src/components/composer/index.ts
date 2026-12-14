@@ -3,7 +3,6 @@ export { LyricsEditor } from "./LyricsEditor";
 export { StyleSelector, MoodSelector, VocalSelector, InstrumentSelector } from "./StyleControls";
 export {
   AdvancedSettings,
-  CreditCostDisplay,
   GenerateButton,
   GenerationResultCard,
   type MusicJobItem,

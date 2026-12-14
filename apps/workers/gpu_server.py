@@ -344,8 +344,16 @@ def _run(command: list[str], cwd: Path | None = None, extra_env: dict[str, str] 
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(504, "GPU inference timed out.") from exc
     except subprocess.CalledProcessError as exc:
+        stderr_text = (exc.stderr or "").strip()
+        stdout_text = (exc.stdout or "").strip()
+        if stderr_text:
+            print(f"[gpu_server] command failed ({exc.returncode}): {' '.join(command)}\n{stderr_text}", file=sys.stderr, flush=True)
+        elif stdout_text:
+            print(f"[gpu_server] command failed ({exc.returncode}): {' '.join(command)}\n{stdout_text}", file=sys.stderr, flush=True)
         digest = hashlib.sha256((exc.stderr or "").encode()).hexdigest()[:12]
-        raise HTTPException(502, f"GPU inference runtime failed (diagnostic {digest}).") from exc
+        last_line = next((line.strip() for line in reversed(stderr_text.splitlines()) if line.strip()), "")
+        detail_suffix = f": {last_line[:180]}" if last_line else ""
+        raise HTTPException(502, f"GPU inference runtime failed (diagnostic {digest}){detail_suffix}") from exc
 
 
 @app.get("/health")

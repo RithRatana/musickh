@@ -7,8 +7,7 @@ import {
   ArrowUpRight,
   AudioWaveform,
   Bell,
-  Coins,
-  CreditCard,
+  Clock,
   Disc3,
   FileText,
   FolderKanban,
@@ -62,7 +61,6 @@ export default function DashboardPage() {
   const [projects, setProjects] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [profile, setProfile] = useState<any | null>(null);
-  const [plans, setPlans] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [toolAvailability, setToolAvailability] = useState<Record<string, string>>({
@@ -109,13 +107,12 @@ export default function DashboardPage() {
 
   const loadStudio = async () => {
     try {
-      const [sRes, jRes, projectRes, notificationRes, profileRes, plansRes] = await Promise.all([
+      const [sRes, jRes, projectRes, notificationRes, profileRes] = await Promise.all([
         apiFetch<{ items: any[] }>("/library/songs"),
         apiFetch<{ items: any[] }>("/jobs/history?limit=8"),
         apiFetch<any>("/projects"),
         apiFetch<{ items: any[] }>("/users/notifications"),
         apiFetch<any>("/users/profile"),
-        apiFetch<any>("/studio/plans"),
       ]);
       const runtime = await fetchStudioRuntimeConfig();
       if (runtime?.config?.tools) {
@@ -141,7 +138,6 @@ export default function DashboardPage() {
       setProjects(Array.isArray(projectRes) ? projectRes : projectRes?.items || []);
       setNotifications(notificationRes.items || []);
       setProfile(profileRes);
-      setPlans(plansRes);
     } catch {
       // handled by AppShell
     } finally {
@@ -341,14 +337,12 @@ export default function DashboardPage() {
 
           {/* Compact Live Workspace Stats */}
           <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <Link href="/credits" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
+            <Link href="/library" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-[#9D97BC]">{t("common.credits")}</span>
-                <Coins className="h-3.5 w-3.5 text-[#F472B6]" />
+                <span className="text-[11px] text-[#9D97BC]">{isKm ? "បទចម្រៀងរបស់ខ្ញុំ" : "My Songs"}</span>
+                <Disc3 className="h-3.5 w-3.5 text-[#F472B6]" />
               </div>
-              <div className="mt-1.5 text-lg font-bold text-[#F5F3FF] tabular-nums">
-                {profile?.credits?.balance ?? "—"}
-              </div>
+              <div className="mt-1.5 text-lg font-bold text-[#F5F3FF] tabular-nums">{songs.length}</div>
             </Link>
             <Link href="/projects" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
               <div className="flex items-center justify-between">
@@ -357,14 +351,12 @@ export default function DashboardPage() {
               </div>
               <div className="mt-1.5 text-lg font-bold text-[#F5F3FF] tabular-nums">{projects.length}</div>
             </Link>
-            <Link href="/subscription" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
+            <Link href="/queue" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-[#9D97BC]">{isKm ? "គម្រោងបច្ចុប្បន្ន" : "Current Plan"}</span>
-                <CreditCard className="h-3.5 w-3.5 text-[#D8B4FE]" />
+                <span className="text-[11px] text-[#9D97BC]">{isKm ? "ជួររង់ចាំ" : "Active Queue"}</span>
+                <Clock className="h-3.5 w-3.5 text-[#D8B4FE]" />
               </div>
-              <div className="mt-1.5 text-sm font-bold text-[#F5F3FF] truncate">
-                {plans?.active_subscription?.plan_name || (isKm ? "ឥតគិតថ្លៃ" : "Free")}
-              </div>
+              <div className="mt-1.5 text-lg font-bold text-[#F5F3FF] tabular-nums">{activeJobs.length}</div>
             </Link>
             <Link href="/profile" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
               <div className="flex items-center justify-between">

@@ -49,7 +49,7 @@ export default function QueueAndJobsPage() {
   const cancelJob = async (job: QueueJobItem) => {
     try {
       await apiFetch(`/jobs/${job.job_type}/${job.id}/cancel`, { method: "POST" });
-      pushToast(isKm ? "បានបោះបង់ការងារ និងសងក្រេឌីតវិញ" : "Job cancelled and credits refunded.", "info");
+      pushToast(isKm ? "បានបោះបង់ការងារ" : "Job cancelled.", "info");
       loadJobs();
     } catch (err: unknown) {
       pushToast(err instanceof Error ? err.message : "Cancel failed", "error");
@@ -129,7 +129,7 @@ export default function QueueAndJobsPage() {
                 <div className="min-w-0">
                   <div className="font-bold text-sm truncate">{j.title}</div>
                   <div className="text-xs text-[var(--text-muted)] tabular-nums mt-0.5">
-                    {j.job_type.toUpperCase()} • {j.engine} • {j.credits_cost} credits •{" "}
+                    {j.job_type.toUpperCase()} • {j.engine} •{" "}
                     {new Date(j.created_at).toLocaleString()}
                   </div>
                 </div>

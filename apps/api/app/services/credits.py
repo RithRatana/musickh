@@ -21,7 +21,16 @@ def debit_credits(
         raise ValueError("Debit amount must be positive.")
     credit = db.scalar(select(Credit).where(Credit.user_id == user_id).with_for_update())
     if credit is None:
+        if tx_type != "admin_adjust":
+            credit = Credit(user_id=user_id, balance=0, lifetime_earned=0, lifetime_spent=0)
+            db.add(credit)
+            db.flush()
+            return credit
         raise ValueError("Credit account not found.")
+    # Personal-use Studio mode: do not block or deduct user credits on job runs;
+    # keep admin_adjust deductions active for Admin Console management.
+    if tx_type != "admin_adjust":
+        return credit
     if credit.balance < amount:
         raise ValueError("Insufficient credits.")
     credit.balance -= amount
@@ -56,6 +65,15 @@ def refund_or_grant_credits(
         db.add(credit)
         db.flush()
     if tx_type == "job_refund" and reference_id:
+        existing_debit = db.scalar(
+            select(CreditTransaction).where(
+                CreditTransaction.user_id == user_id,
+                CreditTransaction.tx_type == "job_debit",
+                CreditTransaction.reference_id == reference_id,
+            )
+        )
+        if existing_debit is None:
+            return credit
         existing_refund = db.scalar(
             select(CreditTransaction).where(
                 CreditTransaction.tx_type == tx_type,

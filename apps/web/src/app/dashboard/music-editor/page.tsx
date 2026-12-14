@@ -128,7 +128,7 @@ export default function AudioEditorPage() {
           : "Trim & cut, merge audio, mix vocals and instrumentals, adjust volume, apply fade in/out, and add audio effects via FFmpeg."
       }
       icon={<Scissors className="h-5 w-5" />}
-      badgeText="FFmpeg Live • 0 Credits"
+      badgeText="FFmpeg Live"
     >
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form onSubmit={handleProcess} className="lg:col-span-7 studio-panel rounded-xl p-6 space-y-5">

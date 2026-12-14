@@ -83,7 +83,7 @@ export default function AudioEnhancementPage() {
               <span>{isKm ? "កែលម្អគុណភាពសំឡេង" : "Audio Enhancer"}</span>
             </h1>
             <span className="rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 text-[11px] font-medium text-[#6EE7B7]">
-              FFmpeg DSP · 0 Credits
+              FFmpeg DSP
             </span>
           </div>
 

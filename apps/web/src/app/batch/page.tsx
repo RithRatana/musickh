@@ -161,7 +161,7 @@ export default function BatchProcessingPage() {
         pushToast(
           isKm
             ? `បានបញ្ជូន ${res.succeeded} បទ • បរាជ័យ ${res.failed} បទ`
-            : `Queued ${res.succeeded} tracks (${res.failed} failed validation/credits).`,
+            : `Queued ${res.succeeded} tracks (${res.failed} failed validation).`,
           "info"
         );
       } else {

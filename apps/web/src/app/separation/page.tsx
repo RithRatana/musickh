@@ -133,7 +133,7 @@ export default function SeparationPage() {
   const cancelJob = async (jobId: string) => {
     try {
       await apiFetch(`/jobs/separation/${jobId}/cancel`, { method: "POST" });
-      pushToast(isKm ? "បានបោះបង់ការងារ និងបង្វិលក្រេឌីតវិញ" : "Job cancelled and credits refunded.", "info");
+      pushToast(isKm ? "បានបោះបង់ការងារ" : "Job cancelled.", "info");
       loadJobs();
     } catch (err: any) {
       pushToast(err.message || "Cancel failed", "error");

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, Coins, FolderKanban, Loader2, RotateCcw, Sliders, Sparkles, XCircle } from "lucide-react";
+import { ChevronDown, FolderKanban, Loader2, RotateCcw, Sliders, Sparkles, XCircle } from "lucide-react";
 import { StudioAiProviderSelector } from "@/components/StudioAiProviderSelector";
 import { StudioSelect } from "@/components/StudioSelect";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -159,37 +159,14 @@ export function AdvancedSettings({
   );
 }
 
-export function CreditCostDisplay({
-  estimatedCost,
-  isKm,
-}: {
-  estimatedCost: number;
-  isKm: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between text-xs px-1">
-      <span className="text-[#A1A1AA]">
-        {isKm ? "តម្លៃក្រេឌីតប៉ាន់ស្មាន" : "Estimated generation cost"}
-      </span>
-      <span className="inline-flex items-center gap-1.5 font-bold tabular-nums text-[#FAFAFA]">
-        <Coins className="h-3.5 w-3.5 text-[#B026FF]" />
-        <span>
-          {estimatedCost} {isKm ? "ក្រេឌីត" : "credits"}
-        </span>
-      </span>
-    </div>
-  );
-}
-
 export function GenerateButton({
   submitting,
   disabled,
-  estimatedCost,
   isKm,
 }: {
   submitting: boolean;
   disabled: boolean;
-  estimatedCost: number;
+  estimatedCost?: number;
   isKm: boolean;
 }) {
   return (
@@ -207,7 +184,7 @@ export function GenerateButton({
         <>
           <Sparkles className="h-4 w-4" />
           <span>
-            {isKm ? `បង្កើតតន្ត្រី (${estimatedCost} ក្រេឌីត)` : `Create Music (${estimatedCost} credits)`}
+            {isKm ? "បង្កើតតន្ត្រី" : "Create Music"}
           </span>
         </>
       )}
@@ -255,9 +232,6 @@ export function GenerationResultCard({
             </p>
           )}
         </div>
-        <span className="text-[11px] font-semibold tabular-nums text-[#A1A1AA] shrink-0">
-          {job.credits_cost ?? 0} {isKm ? "ក្រេឌីត" : "cr"}
-        </span>
       </div>
 
       {canCancel && (

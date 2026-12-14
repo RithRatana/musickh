@@ -66,7 +66,7 @@ export default function HistoryPage() {
                   <th className="px-5 py-3.5">{t("history.colJob")}</th>
                   <th className="px-5 py-3.5">{t("history.colEngine")}</th>
                   <th className="px-5 py-3.5">{t("history.colStatus")}</th>
-                  <th className="px-5 py-3.5">{t("history.colCredits")}</th>
+
                   <th className="px-5 py-3.5">{t("history.colCreated")}</th>
                   <th className="px-5 py-3.5 text-right">{t("history.colAction")}</th>
                 </tr>
@@ -85,9 +85,7 @@ export default function HistoryPage() {
                     <td className="px-5 py-3.5">
                       <StatusBadge status={j.status} progress={j.progress} />
                     </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#B026FF] tabular-nums">
-                      {j.credits_cost}
-                    </td>
+
                     <td className="px-5 py-3.5 text-xs text-[#737373] tabular-nums">
                       {new Date(j.created_at).toLocaleString()}
                     </td>

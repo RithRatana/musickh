@@ -15,7 +15,6 @@ import {
 } from "@/lib/studio-runtime-config";
 import {
   AdvancedSettings,
-  CreditCostDisplay,
   GenerateButton,
   GenerationResultCard,
   InstrumentSelector,
@@ -208,7 +207,7 @@ export default function CreateMusicPage() {
   const cancelJob = async (jobId: string) => {
     try {
       await apiFetch(`/jobs/music/${jobId}/cancel`, { method: "POST" });
-      pushToast(isKm ? "បានបោះបង់ការងារ និងបង្វិលក្រេឌីតវិញ" : "Job cancelled and credits refunded.", "info");
+      pushToast(isKm ? "បានបោះបង់ការងារ" : "Job cancelled.", "info");
       loadContext();
     } catch (err) {
       pushToast(err instanceof Error ? err.message : "Cancel failed", "error");
@@ -290,8 +289,8 @@ export default function CreateMusicPage() {
       });
       pushToast(
         isKm
-          ? `បានបញ្ជូនទៅផលិត (${res.credits_cost} ក្រេឌីត)`
-          : `Queued music generation (${res.credits_cost} credits)`,
+          ? "បានបញ្ជូនទៅផលិត"
+          : "Queued music generation",
         "success"
       );
       setRightTab("queue");
@@ -445,7 +444,7 @@ export default function CreateMusicPage() {
                   : "I confirm this prompt and lyrics describe an original work and do not imitate a living artist or copyrighted recording."}
               </span>
             </label>
-            <CreditCostDisplay estimatedCost={estimatedCost} isKm={isKm} />
+
             <GenerateButton
               submitting={submitting}
               disabled={!canSubmit || !copyrightConsent || Boolean(toolBlockedReason)}

@@ -73,8 +73,6 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     items: [
       { id: "personal-information", backendKey: "profile", labelKey: "studioNav.approved.items.personalInformation", descriptionKey: "studioNav.approved.descriptions.personalInformation", icon: "UserRound", href: "/profile" },
       { id: "security", backendKey: "security", labelKey: "studioNav.approved.items.security", descriptionKey: "studioNav.approved.descriptions.security", icon: "ShieldCheck", href: "/settings" },
-      { id: "subscription", backendKey: "subscription", labelKey: "studioNav.approved.items.subscription", descriptionKey: "studioNav.approved.descriptions.subscription", icon: "Crown", href: "/subscription" },
-      { id: "credits", backendKey: "credits_usage", labelKey: "studioNav.approved.items.credits", descriptionKey: "studioNav.approved.descriptions.credits", icon: "Coins", href: "/credits" },
       { id: "queue", backendKey: "job_queue", labelKey: "studioNav.approved.items.queue", descriptionKey: "studioNav.approved.descriptions.queue", icon: "Clock", href: "/queue" },
       { id: "preferences", backendKey: "general_settings", labelKey: "studioNav.approved.items.preferences", descriptionKey: "studioNav.approved.descriptions.preferences", icon: "Sliders", href: "/general" },
       { id: "help", backendKey: "help_support", labelKey: "studioNav.approved.items.help", descriptionKey: "studioNav.approved.descriptions.help", icon: "LifeBuoy", href: "/support" },
@@ -138,8 +136,6 @@ export function buildApprovedStudioNavigation(
     "trash",
     "profile",
     "security",
-    "subscription",
-    "credits_usage",
     "language",
     "appearance",
     "notifications",

@@ -9,8 +9,6 @@ import {
   Bell,
   ChevronRight,
   Clock,
-  Coins,
-  CreditCard,
   ExternalLink,
   Globe,
   LifeBuoy,
@@ -697,19 +695,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             )}
 
-            {/* Credits Balance (read-only sleek status badge) */}
-            <div
-              title={`${user.credits_balance.toLocaleString()} ${t("common.credits")}`}
-              className="inline-flex h-8.5 items-center justify-center gap-2 rounded-lg border border-[#252D5C] bg-[#16161F] px-3 text-xs whitespace-nowrap shrink-0 tabular-nums select-none cursor-default"
-            >
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-[#B026FF]/25 to-[#FF2BD6]/25 text-[#FF2BD6]">
-                <Coins className="h-3.5 w-3.5 shrink-0" />
-              </span>
-              <span className="font-bold text-[#F5F3FF]">{user.credits_balance.toLocaleString()}</span>
-              <span className="hidden sm:inline text-[11px] font-medium text-[#B8B3D1]">
-                {t("common.credits")}
-              </span>
-            </div>
+
 
             {/* EN / KH Flag Switcher */}
             <button
@@ -833,24 +819,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <UserRound className="h-[18px] w-[18px] text-[#B8B3D1]" strokeWidth={1.9} />
                     <span>{t("studioNav.items.userProfile")}</span>
                   </Link>
-                  <Link
-                    href="/credits"
-                    role="menuitem"
-                    onClick={() => setAvatarMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
-                  >
-                    <Coins className="h-3.5 w-3.5 text-[#B8B3D1]" />
-                    <span className="flex-1">{t("studioNav.items.creditsUsage")}</span>
-                  </Link>
-                  <Link
-                    href="/subscription"
-                    role="menuitem"
-                    onClick={() => setAvatarMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
-                  >
-                    <CreditCard className="h-3.5 w-3.5 text-[#B8B3D1]" />
-                    <span className="flex-1">{t("studioNav.items.mySubscription")}</span>
-                  </Link>
+
                   <Link
                     href="/settings"
                     role="menuitem"

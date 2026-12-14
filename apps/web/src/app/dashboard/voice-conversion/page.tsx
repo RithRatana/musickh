@@ -454,8 +454,8 @@ export default function FullSongVoiceConversionStudioPage() {
       });
       pushToast(
         isKm
-          ? `បានចាប់ផ្ដើមបម្លែងសំឡេង + បង្កើតភ្លេងថ្មី (${res.credits_cost} ក្រេឌីត)`
-          : `Voice conversion & original instrumental queued (${res.credits_cost} credits).`,
+          ? "បានចាប់ផ្ដើមបម្លែងសំឡេង + បង្កើតភ្លេងថ្មី"
+          : "Voice conversion & original instrumental queued.",
         "success",
       );
       void loadJobs();
@@ -470,7 +470,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const handleCancelJob = async (jobId: string) => {
     try {
       await apiFetch(`/song-conversion/jobs/${jobId}/cancel`, { method: "POST" });
-      pushToast(isKm ? "បានបោះបង់ការងារ និងសងក្រេឌីតវិញ" : "Job cancelled and credits refunded.", "info");
+      pushToast(isKm ? "បានបោះបង់ការងារ" : "Job cancelled.", "info");
       void loadJobs();
     } catch (err: unknown) {
       pushToast(err instanceof Error ? err.message : isKm ? "ការបោះបង់បរាជ័យ" : "Cancel failed", "error");
@@ -546,7 +546,6 @@ export default function FullSongVoiceConversionStudioPage() {
     }
   };
 
-  const creditsCost = outputMode === "stems_zip" ? 12 : 8;
 
   const readinessHint = !realInferenceAvailable
     ? isKm
@@ -1008,25 +1007,21 @@ export default function FullSongVoiceConversionStudioPage() {
                           {
                             value: "final_mix",
                             label: isKm ? "បទពេញ Master" : "Full Mastered Song",
-                            badge: "8 cr",
                             icon: <Music2 className="h-3.5 w-3.5" />,
                           },
                           {
                             value: "stems_zip",
                             label: isKm ? "គ្រប់ Stems / ZIP" : "All Stems / ZIP",
-                            badge: "12 cr",
                             icon: <Package className="h-3.5 w-3.5" />,
                           },
                           {
                             value: "converted_vocals",
                             label: isKm ? "តែសំឡេងថ្មី" : "Converted Vocals Only",
-                            badge: "8 cr",
                             icon: <Mic2 className="h-3.5 w-3.5" />,
                           },
                           {
                             value: "generated_instrumental",
                             label: isKm ? "តែភ្លេងថ្មី" : "New Instrumental Only",
-                            badge: "8 cr",
                             icon: <Sparkles className="h-3.5 w-3.5" />,
                           },
                         ]}
@@ -1228,8 +1223,8 @@ export default function FullSongVoiceConversionStudioPage() {
                     ? "កំពុងចាប់ផ្ដើម..."
                     : "Starting..."
                   : isKm
-                  ? `បម្លែងសំឡេង & បង្កើតភ្លេងថ្មី · ${creditsCost} ក្រេឌីត`
-                  : `Convert & Generate Original Track · ${creditsCost} Credits`}
+                  ? "បម្លែងសំឡេង & បង្កើតភ្លេងថ្មី"
+                  : "Convert & Generate Original Track"}
               </span>
             </button>
           </div>
@@ -1297,7 +1292,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       key={job.id}
                       audio={job.audio}
                       title={job.source_filename}
-                      subtitle={`${job.voice_model_name} · ${job.credits_cost} ${t("common.credits")}`}
+                      subtitle={job.voice_model_name}
                       masterLufs={job.mastering_report?.output_lufs}
                       isKm={isKm}
                       actions={
@@ -1345,7 +1340,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       <div className="min-w-0">
                         <div className="font-medium text-xs text-white truncate">{job.source_filename}</div>
                         <div className="text-[10px] text-[#8E88AE] truncate">
-                          {job.voice_model_name} · {job.credits_cost} {t("common.credits")}
+                          {job.voice_model_name}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">

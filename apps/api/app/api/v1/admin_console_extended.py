@@ -1060,6 +1060,17 @@ def verify_customer_user(
     else:
         u.is_verified = True
         u.approval_status = "APPROVED"
+        credit = db.scalar(select(Credit).where(Credit.user_id == u.id))
+        current_balance = credit.balance if credit else 0
+        if current_balance < 100:
+            refund_or_grant_credits(
+                db,
+                u.id,
+                100 - current_balance,
+                "approval_bonus",
+                "Admin approval 100 credits",
+                f"approval:{u.id}",
+            )
     record_audit_log(
         db,
         action="user_mgmt.verification_toggled",
@@ -1193,6 +1204,18 @@ def approve_customer_registration(
         raise HTTPException(status_code=409, detail="Registration decision has already been recorded.")
 
     u = db.scalar(select(User).where(User.id == user_id))
+    if u:
+        credit = db.scalar(select(Credit).where(Credit.user_id == u.id))
+        current_balance = credit.balance if credit else 0
+        if current_balance < 100:
+            refund_or_grant_credits(
+                db,
+                u.id,
+                100 - current_balance,
+                "approval_bonus",
+                "Admin approval 100 credits",
+                f"approval:{u.id}",
+            )
     notified = _try_notify_customer_approval(db, u.email, approved=True) if u else False
     record_audit_log(
         db,
