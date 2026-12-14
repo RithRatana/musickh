@@ -42,11 +42,39 @@ class RVCAdapter(ABC):
 
 
 class RVCRemoteAdapter(RVCAdapter):
+    CHUNK_THRESHOLD_SECONDS = 35.0
+    CHUNK_SECONDS = 30.0
+    CHUNK_OVERLAP_SECONDS = 0.2
+
     def __init__(self, worker_url: str, shared_secret: str) -> None:
         self.worker_url = worker_url.rstrip("/")
         self.shared_secret = shared_secret
 
-    def convert(
+    @staticmethod
+    def _probe_duration(path: Path) -> float:
+        try:
+            proc = subprocess.run(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-show_entries",
+                    "format=duration",
+                    "-of",
+                    "default=noprint_wrappers=1:nokey=1",
+                    str(path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                return float(proc.stdout.strip())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        return 0.0
+
+    def _convert_single(
         self,
         source_path: Path,
         model_path: str,
@@ -56,19 +84,13 @@ class RVCRemoteAdapter(RVCAdapter):
         protect_ratio: float,
         f0_method: str,
         output_dir: Path,
-        reference_path: Optional[Path] = None,
+        output_stem: str = "rvc_output",
     ) -> RVCResult:
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
-        if reference_path is not None and reference_path.exists():
-            raise RuntimeError(
-                "Reference-conditioned conversion is not supported by the real RVC worker; "
-                "use an authorized RVC model instead of Seed-VC/TTS."
-            )
-
         upload_path = source_path
         temp_upload: Path | None = None
         if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 8 * 1024 * 1024:
-            candidate = output_dir / "_rvc_upload.flac"
+            candidate = output_dir / f"_{output_stem}_upload.flac"
             proc = subprocess.run(
                 ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "flac", "-compression_level", "3", str(candidate)],
                 capture_output=True,
@@ -96,17 +118,144 @@ class RVCRemoteAdapter(RVCAdapter):
                     resp.raise_for_status()
                     ctype = resp.headers.get("content-type", "").lower()
                     if "flac" in ctype:
-                        out_path, out_mime = output_dir / "rvc_output.flac", "audio/flac"
+                        out_path, out_mime = output_dir / f"{output_stem}.flac", "audio/flac"
                     elif "mpeg" in ctype:
-                        out_path, out_mime = output_dir / "rvc_output.mp3", "audio/mpeg"
+                        out_path, out_mime = output_dir / f"{output_stem}.mp3", "audio/mpeg"
                     else:
-                        out_path, out_mime = output_dir / "rvc_output.wav", "audio/wav"
+                        out_path, out_mime = output_dir / f"{output_stem}.wav", "audio/wav"
                     out_path.write_bytes(resp.content)
         finally:
             if temp_upload and temp_upload.exists():
                 temp_upload.unlink(missing_ok=True)
 
         return RVCResult(output_path=out_path, mime_type=out_mime, engine_used="rvc-remote-gpu")
+
+    def convert(
+        self,
+        source_path: Path,
+        model_path: str,
+        index_path: str | None,
+        pitch_shift: int,
+        index_rate: float,
+        protect_ratio: float,
+        f0_method: str,
+        output_dir: Path,
+        reference_path: Optional[Path] = None,
+    ) -> RVCResult:
+        if reference_path is not None and reference_path.exists():
+            raise RuntimeError(
+                "Reference-conditioned conversion is not supported by the real RVC worker; "
+                "use an authorized RVC model instead of Seed-VC/TTS."
+            )
+
+        duration = self._probe_duration(source_path)
+        if duration <= self.CHUNK_THRESHOLD_SECONDS:
+            return self._convert_single(
+                source_path,
+                model_path,
+                index_path,
+                pitch_shift,
+                index_rate,
+                protect_ratio,
+                f0_method,
+                output_dir,
+            )
+
+        segments: list[tuple[float, float]] = []
+        pos = 0.0
+        while pos < duration:
+            remaining = duration - pos
+            if remaining <= self.CHUNK_SECONDS + 3.0:
+                segments.append((pos, remaining))
+                break
+            segments.append((pos, self.CHUNK_SECONDS + self.CHUNK_OVERLAP_SECONDS))
+            pos += self.CHUNK_SECONDS
+
+        temp_files: list[Path] = []
+        chunk_outputs: list[Path] = []
+        try:
+            for idx, (start, seg_dur) in enumerate(segments):
+                chunk_in = output_dir / f"_rvc_chunk_in_{idx}.flac"
+                temp_files.append(chunk_in)
+                proc = subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-ss",
+                        f"{start:.3f}",
+                        "-t",
+                        f"{seg_dur:.3f}",
+                        "-i",
+                        str(source_path),
+                        "-vn",
+                        "-acodec",
+                        "flac",
+                        "-compression_level",
+                        "3",
+                        str(chunk_in),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                if proc.returncode != 0 or not chunk_in.is_file():
+                    raise RuntimeError(f"Failed to split RVC audio chunk {idx}: {proc.stderr[-300:]}")
+                res = self._convert_single(
+                    chunk_in,
+                    model_path,
+                    index_path,
+                    pitch_shift,
+                    index_rate,
+                    protect_ratio,
+                    f0_method,
+                    output_dir,
+                    output_stem=f"_rvc_chunk_out_{idx}",
+                )
+                temp_files.append(res.output_path)
+                chunk_outputs.append(res.output_path)
+
+            merged_wav = output_dir / "rvc_output.wav"
+            if len(chunk_outputs) == 1:
+                proc = subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(chunk_outputs[0]), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(merged_wav)],
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
+            else:
+                cmd = ["ffmpeg", "-y"]
+                for cp in chunk_outputs:
+                    cmd.extend(["-i", str(cp)])
+                filter_parts: list[str] = []
+                prev = "[0:a]"
+                for idx in range(1, len(chunk_outputs)):
+                    out_label = "[aout]" if idx == len(chunk_outputs) - 1 else f"[a{idx}]"
+                    filter_parts.append(
+                        f"{prev}[{idx}:a]acrossfade=d={self.CHUNK_OVERLAP_SECONDS:.2f}:c1=tri:c2=tri{out_label}"
+                    )
+                    prev = out_label
+                cmd.extend(
+                    [
+                        "-filter_complex",
+                        ";".join(filter_parts),
+                        "-map",
+                        "[aout]",
+                        "-ar",
+                        "44100",
+                        "-ac",
+                        "2",
+                        "-c:a",
+                        "pcm_s16le",
+                        str(merged_wav),
+                    ]
+                )
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            if proc.returncode != 0 or not merged_wav.is_file():
+                raise RuntimeError(f"Failed to merge RVC audio chunks: {proc.stderr[-300:]}")
+            return RVCResult(output_path=merged_wav, mime_type="audio/wav", engine_used="rvc-remote-gpu")
+        finally:
+            for tf in temp_files:
+                tf.unlink(missing_ok=True)
 
 
 class MockRVCAdapter(RVCAdapter):
