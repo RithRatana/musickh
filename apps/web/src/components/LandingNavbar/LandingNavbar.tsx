@@ -436,11 +436,11 @@ export function LandingNavbar() {
               aria-label="MusicKH AI"
             >
               <Image
-                src="/logo.png?v=3"
+                src="/logo-brand.png"
                 alt="MusicKH AI"
-                width={200}
-                height={100}
-                className="h-9 sm:h-10 w-auto object-contain select-none shrink-0 dark:mix-blend-screen"
+                width={212}
+                height={132}
+                className="h-10 sm:h-11 w-auto object-contain select-none shrink-0 dark:mix-blend-screen"
                 priority
               />
             </Link>

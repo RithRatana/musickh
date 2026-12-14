@@ -176,10 +176,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         <div className={authStyles.header}>
           <div className={authStyles.logoLink}>
             <img
-              src="/logo.png?v=3"
+              src="/logo-brand.png"
               alt="MusicKH AI"
-              width={200}
-              height={100}
+              width={212}
+              height={132}
               className={authStyles.logoImg}
             />
           </div>

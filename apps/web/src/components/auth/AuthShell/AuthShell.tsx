@@ -96,10 +96,10 @@ export function AuthShell({
         <div className={styles.header}>
           <Link href={localizeAuthHref("/", isKm)} className={styles.logoLink}>
             <img
-              src="/logo.png"
+              src="/logo-brand.png"
               alt="MusicKH AI"
-              width={240}
-              height={120}
+              width={212}
+              height={132}
               className={styles.logoImg}
             />
           </Link>

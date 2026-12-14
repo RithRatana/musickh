@@ -179,9 +179,9 @@ export default function AdminLoginPage() {
           <div className="mb-6 text-center space-y-2">
             <div className="inline-flex items-center justify-center gap-2 mb-1">
               <img
-                src="/logo.png?v=3"
+                src="/logo-brand.png"
                 alt="MusicKH AI"
-                className="h-7 w-auto object-contain mix-blend-screen"
+                className="h-9 w-auto object-contain mix-blend-screen"
               />
               <span className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#000000] px-2 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
                 <ShieldCheck className="h-3 w-3 text-[#EDEDED]" />

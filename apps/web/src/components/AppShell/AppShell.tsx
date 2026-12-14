@@ -440,11 +440,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : (
             <>
               <img
-                src="/logo.png?v=3"
+                src="/logo-brand.png"
                 alt={t("brand")}
-                width={240}
-                height={120}
-                className="h-10 w-auto max-w-[148px] object-contain select-none shrink-0 mix-blend-screen group-hover:opacity-90 transition-opacity duration-150 ease-out"
+                width={212}
+                height={132}
+                className="h-10 w-auto max-w-[160px] object-contain select-none shrink-0 mix-blend-screen group-hover:opacity-90 transition-opacity duration-150 ease-out"
               />
               <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider select-none shrink-0 ${styles.studioPill}`}>
                 {t("studioNav.badge")}

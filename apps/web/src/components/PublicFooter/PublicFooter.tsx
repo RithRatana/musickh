@@ -94,11 +94,11 @@ export function PublicFooter() {
           <div className="lg:col-span-4 space-y-4 lg:pr-8">
             <Link href={localizeHref("/")} className={styles.brandLink} aria-label="MusicKH AI">
               <Image
-                src="/logo.png?v=3"
+                src="/logo-brand.png"
                 alt="MusicKH AI"
-                width={180}
-                height={90}
-                className="h-9 w-auto object-contain select-none dark:mix-blend-screen"
+                width={212}
+                height={132}
+                className="h-10 sm:h-11 w-auto object-contain select-none dark:mix-blend-screen"
               />
             </Link>
 
