@@ -13,6 +13,7 @@ import {
   FolderKanban,
   Image as ImageIcon,
   Mic2,
+  Music2,
   Play,
   Search,
   Shuffle,
@@ -195,7 +196,7 @@ export default function DashboardPage() {
       href: "/ai-music-generator",
       label: t("studioNav.approved.items.aiMusicGenerator"),
       description: t("studioNav.approved.descriptions.aiMusicGenerator"),
-      Icon: Sparkles,
+      Icon: Music2,
       accent: "bg-gradient-to-br from-[#9333EA] to-[#EC4899] text-white",
       primary: true,
     },
@@ -250,12 +251,12 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="w-full flex flex-col gap-5">
+      <div className="w-full flex flex-col gap-5 cascade-drop">
         {/* Suno + Google MusicFX / Flow Hero Composer */}
         <section className={styles.heroCanvas}>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#A855F7]/35 bg-[#9333EA]/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D8B4FE]">
+              <div className="inline-flex items-center gap-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D8B4FE]">
                 <Sparkles className="h-3 w-3" />
                 <span>{isKm ? "ស្ទូឌីយោផលិតតន្ត្រី MusicKH AI" : "MusicKH AI Creative Studio"}</span>
               </div>
@@ -315,7 +316,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Google MusicFX / Flow Style Mixer Chips */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 cascade-children">
               <span className="text-[11px] font-medium text-[#9D97BC] mr-1">
                 {isKm ? "លាយរចនាប័ទ្ម (ជ្រើសបានច្រើន)៖" : "Mix styles:"}
               </span>
@@ -336,7 +337,7 @@ export default function DashboardPage() {
           </form>
 
           {/* Compact Live Workspace Stats */}
-          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 cascade-children">
             <Link href="/library" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-[#9D97BC]">{isKm ? "បទចម្រៀងរបស់ខ្ញុំ" : "My Songs"}</span>
@@ -378,7 +379,7 @@ export default function DashboardPage() {
               {isKm ? "● ប្រើប្រាស់បានទាំងអស់" : "● All Tools Ready"}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 cascade-children">
             {studioTools.map(({ key, href, label, description, Icon, accent, primary }) => {
               const status = toolAvailability[key] || "enabled";
               const blocked = status === "disabled" || status === "maintenance";
@@ -514,7 +515,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-3">
+          <div className="p-3 sm:p-3.5 space-y-1.5 cascade-children">
             {activeJobs.length > 0 && (
               <div className="rounded-xl border border-[#A855F7]/35 bg-[#9333EA]/10 p-3.5 space-y-2">
                 <div className="flex items-center justify-between">

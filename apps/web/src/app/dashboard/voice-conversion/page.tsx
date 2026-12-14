@@ -585,7 +585,7 @@ export default function FullSongVoiceConversionStudioPage() {
             </div>
 
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-medium shrink-0 ${
                 realInferenceAvailable
                   ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
                   : "border-pink-500/25 bg-pink-500/10 text-pink-300"

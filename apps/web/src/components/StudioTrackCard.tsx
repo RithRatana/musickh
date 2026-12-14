@@ -228,71 +228,70 @@ export function StudioTrackCard({
 
   return (
     <div
-      className={`rounded-xl border p-3 sm:p-3.5 flex items-center gap-3.5 group transition-colors duration-150 ${
+      className={`rounded-lg border px-2.5 py-2 flex items-center gap-2.5 group transition-all duration-200 ease-out hover:-translate-y-0.5 ${
         isCurrent
           ? "border-[#A855F7]/65 bg-[#151B3B]"
-          : "border-[#252D5C]/80 bg-[#0F142C] hover:border-[#A855F7]/45 hover:bg-[#131936]"
+          : "border-[#252D5C]/70 bg-[#0B0F23]/90 hover:border-[#A855F7]/45 hover:bg-[#131936]"
       }`}
     >
       <button
         type="button"
         disabled={!song.download_url}
         onClick={() => song.download_url && onPlay()}
-        className={`relative h-14 w-14 sm:h-15 sm:w-15 rounded-xl bg-gradient-to-br ${coverGradient} p-1.5 flex items-center justify-center shrink-0 overflow-hidden shadow-sm`}
+        className={`relative h-9 w-9 rounded-lg bg-gradient-to-br ${coverGradient} flex items-center justify-center shrink-0 overflow-hidden shadow-sm transition-transform duration-150 active:scale-95`}
         aria-label={activePlay ? "Pause track" : "Play track"}
       >
         <div
-          className={`h-full w-full rounded-full border border-white/25 bg-black/35 vinyl-grooves flex items-center justify-center ${
+          className={`h-6 w-6 rounded-full border border-white/25 bg-black/35 vinyl-grooves flex items-center justify-center ${
             activePlay ? "vinyl-spin" : ""
           }`}
         >
-          <span className="h-3 w-3 rounded-full bg-gradient-to-br from-[#A855F7] to-[#EC4899] border-2 border-white" />
+          <span className="h-2 w-2 rounded-full bg-gradient-to-br from-[#A855F7] to-[#EC4899] border border-white" />
         </div>
 
         <span
-          className={`absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center transition-opacity duration-150 ${
+          className={`absolute inset-0 bg-black/45 backdrop-blur-[1px] flex items-center justify-center transition-opacity duration-150 ${
             isCurrent ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
         >
-          <span className="h-9 w-9 rounded-full bg-gradient-to-br from-[#9333EA] to-[#EC4899] text-white flex items-center justify-center shadow-md">
+          <span className="h-6 w-6 rounded-md bg-gradient-to-br from-[#9333EA] to-[#EC4899] text-white flex items-center justify-center shadow-sm">
             {!song.download_url ? (
-              <Music2 className="h-4 w-4" />
+              <Music2 className="h-3 w-3" />
             ) : activePlay ? (
-              <Pause className="h-4 w-4 fill-current" />
+              <Pause className="h-3 w-3 fill-current" />
             ) : (
-              <Play className="h-4 w-4 ml-0.5 fill-current" />
+              <Play className="h-3 w-3 ml-0.5 fill-current" />
             )}
           </span>
         </span>
       </button>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-semibold text-sm text-[#F5F3FF] truncate group-hover:text-[#D8B4FE] transition-colors">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-semibold text-xs text-[#F5F3FF] truncate group-hover:text-[#D8B4FE] transition-colors">
             {song.title}
           </span>
           {activePlay && (
-            <span className="inline-flex items-end gap-[2px] h-3.5 shrink-0" aria-hidden="true">
-              <span className="w-[2.5px] h-full rounded-xs bg-[#A855F7] eq-bar" />
-              <span className="w-[2.5px] h-full rounded-xs bg-[#EC4899] eq-bar" style={{ animationDelay: "160ms" }} />
-              <span className="w-[2.5px] h-full rounded-xs bg-[#A855F7] eq-bar" style={{ animationDelay: "320ms" }} />
+            <span className="inline-flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true">
+              <span className="w-[2px] h-full rounded-xs bg-[#A855F7] eq-bar" />
+              <span className="w-[2px] h-full rounded-xs bg-[#EC4899] eq-bar" style={{ animationDelay: "160ms" }} />
+              <span className="w-[2px] h-full rounded-xs bg-[#A855F7] eq-bar" style={{ animationDelay: "320ms" }} />
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-          <span className="rounded-md bg-[#090D1F] border border-[#252D5C] px-2 py-0.5 text-[10px] font-medium text-[#B8B3D1] truncate max-w-[150px]">
-            {song.genre || song.source_type || "Studio Master"}
-          </span>
-          <span className="rounded-md bg-[#090D1F] border border-[#252D5C] px-2 py-0.5 text-[10px] font-semibold text-[#D8B4FE] tabular-nums whitespace-nowrap">
-            {bpmLabel} · {durationLabel}
-          </span>
+        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[#9D97BC] truncate tabular-nums">
+          <span className="truncate">{song.genre || song.source_type || "Studio Master"}</span>
+          <span>·</span>
+          <span className="text-[#D8B4FE] shrink-0">{bpmLabel}</span>
+          <span>·</span>
+          <span className="shrink-0">{durationLabel}</span>
         </div>
       </div>
 
       <div
         onClick={() => song.download_url && onPlay()}
-        className="hidden md:flex items-end gap-[2px] h-8 w-32 shrink-0 cursor-pointer px-1"
+        className="hidden md:flex items-end gap-[2px] h-5 w-20 shrink-0 cursor-pointer px-1"
       >
         {miniPeaks.map((h, i) => (
           <span
@@ -310,19 +309,19 @@ export function StudioTrackCard({
         ))}
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         {onToggleFavorite && (
           <button
             type="button"
             onClick={onToggleFavorite}
-            className={`inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border transition-colors ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition-all duration-150 active:scale-90 ${
               song.is_favorite
                 ? "border-[#EC4899]/50 bg-[#EC4899]/15 text-[#F472B6]"
                 : "border-[#252D5C] bg-[#0B0F23] text-[#9D97BC] hover:text-[#F472B6] hover:border-[#EC4899]/40"
             }`}
             aria-label="Favorite"
           >
-            <Heart className="h-4 w-4" fill={song.is_favorite ? "currentColor" : "none"} />
+            <Heart className="h-3.5 w-3.5" fill={song.is_favorite ? "currentColor" : "none"} />
           </button>
         )}
 
@@ -330,10 +329,10 @@ export function StudioTrackCard({
           <a
             href={resolveFileUrl(song.download_url)}
             download
-            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-[#252D5C] bg-[#0B0F23] text-[#9D97BC] hover:text-[#F5F3FF] hover:border-[#A855F7]/45 transition-colors"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#252D5C] bg-[#0B0F23] text-[#9D97BC] hover:text-[#F5F3FF] hover:border-[#A855F7]/45 transition-all duration-150 active:scale-90"
             aria-label="Download"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-3.5 w-3.5" />
           </a>
         )}
 
@@ -341,10 +340,10 @@ export function StudioTrackCard({
           <button
             type="button"
             onClick={onDelete}
-            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-[#252D5C] bg-[#0B0F23] text-[#FB7185] hover:bg-[#F43F5E]/15 hover:border-[#F43F5E]/45 transition-colors"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#252D5C] bg-[#0B0F23] text-[#FB7185] hover:bg-[#F43F5E]/15 hover:border-[#F43F5E]/45 transition-all duration-150 active:scale-90"
             aria-label="Delete track"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

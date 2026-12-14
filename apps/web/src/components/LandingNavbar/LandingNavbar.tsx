@@ -513,7 +513,7 @@ export function LandingNavbar() {
               onClick={handleToggleLocale}
               title={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
               aria-label={isKm ? "Switch to English" : "ប្ដូរទៅភាសាខ្មែរ"}
-              className={`${styles.localeBtn} active:!transform-none`}
+              className={styles.ghostIconBtn}
             >
               {isKm ? (
                 <svg className="h-3.5 w-5 rounded-[2px] shrink-0" viewBox="0 0 24 16" aria-hidden="true">

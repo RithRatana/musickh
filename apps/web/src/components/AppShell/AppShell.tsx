@@ -684,14 +684,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex h-8.5 w-9 xl:w-[190px] items-center justify-center xl:justify-start gap-2 rounded-lg border border-[#252D5C] bg-[#121733] px-2.5 text-xs text-[#B8B3D1] hover:border-[#B026FF]/40 hover:text-[#F5F3FF] transition-colors shrink-0"
+                className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-[#252D5C] bg-[#121733] text-[#B8B3D1] hover:border-[#B026FF]/40 hover:text-[#F5F3FF] hover:bg-[#192044] transition-colors shrink-0"
                 aria-label={t("studioNav.topbar.searchTrigger")}
+                title={`${t("studioNav.topbar.searchTrigger")} (⌘K)`}
               >
                 <Search className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden xl:inline max-w-[140px] truncate">{t("studioNav.topbar.searchTrigger")}</span>
-                <kbd className="hidden xl:inline-flex items-center rounded-md border border-[#252D5C] bg-[#192044] px-1.5 py-0.5 text-[10px] font-medium text-[#B8B3D1]">
-                  ⌘K
-                </kbd>
               </button>
             )}
 
@@ -740,7 +737,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {unreadCount > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#B026FF] text-[10px] font-bold text-white flex items-center justify-center tabular-nums">{unreadCount}</span>}
               </button>
               {notificationsOpen && (
-                <div role="menu" className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#252D5C] bg-[#121733] p-2 shadow-2xl z-50">
+                <div role="menu" className="popover-enter absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#252D5C] bg-[#121733] p-2 shadow-2xl z-50">
                   <div className="flex items-center justify-between gap-2 px-2.5 py-2 border-b border-[#252D5C] mb-1">
                     <span className="text-xs font-semibold text-[#F5F3FF]">{t("studioNav.topbar.notifications")}</span>
                     <div className="flex items-center gap-2.5">
@@ -804,7 +801,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {avatarMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-xl border border-[#252D5C] bg-[#121733] p-1.5 shadow-2xl z-50"
+                  className="popover-enter absolute right-0 mt-2 w-56 rounded-xl border border-[#252D5C] bg-[#121733] p-1.5 shadow-2xl z-50"
                 >
                   <div className="px-2.5 py-2 border-b border-[#252D5C] mb-1">
                     <div className="text-xs font-semibold text-[#F5F3FF] truncate">{user.display_name}</div>
@@ -878,7 +875,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         <main
-          className={`flex-1 min-h-0 w-full ${
+          key={pathname}
+          className={`page-enter flex-1 min-h-0 w-full ${
             isSplitPaneWorkspace
               ? `flex flex-col overflow-y-auto lg:overflow-hidden p-3 sm:p-4 lg:p-4 ${
                   currentTrack ? "pb-24 lg:pb-20" : "pb-8 lg:pb-4"
@@ -947,14 +945,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Studio Quick Search Modal */}
       {searchOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 backdrop-blur-xs p-4 pt-16 sm:pt-24"
+          className="modal-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/65 backdrop-blur-xs p-4 pt-16 sm:pt-24"
           onClick={() => setSearchOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={t("studioNav.topbar.searchTrigger")}
-            className="w-full max-w-lg rounded-xl border border-[#252D5C] bg-[#121733] shadow-2xl overflow-hidden"
+            className="modal-panel w-full max-w-lg rounded-xl border border-[#252D5C] bg-[#121733] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2.5 border-b border-[#252D5C] px-4 py-3">
