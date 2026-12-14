@@ -313,25 +313,25 @@ export function StudioAccordion({
 
   return (
     <div
-      className={`rounded-xl border transition-colors ${
+      className={`rounded-lg border transition-colors ${
         open
           ? "border-[#A855F7]/40 bg-[#121733]"
-          : "border-[#252D5C] bg-[#121733]/90 hover:border-[#A855F7]/30"
+          : "border-white/[0.08] bg-[#080B18]/75 hover:border-[#A855F7]/35"
       }`}
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-[#192044]/50 transition"
+        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left rounded-lg hover:bg-[#192044]/40 transition"
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon && <span className="text-[#C084FC] shrink-0">{icon}</span>}
-          <span className="text-xs font-bold text-[#F5F3FF] truncate">{title}</span>
+          <span className="text-xs font-semibold text-[#F5F3FF] truncate">{title}</span>
         </span>
         <span className="flex items-center gap-2 shrink-0">
           {summary && (
-            <span className="rounded-full bg-[#9333EA]/15 border border-[#A855F7]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#D8B4FE] max-w-[160px] truncate">
+            <span className="rounded-md bg-[#9333EA]/15 border border-[#A855F7]/30 px-2 py-0.5 text-[11px] font-medium text-[#D8B4FE] max-w-[160px] truncate">
               {summary}
             </span>
           )}
@@ -343,7 +343,7 @@ export function StudioAccordion({
         </span>
       </button>
       {open && (
-        <div className="px-4 pb-4 pt-1 border-t border-[#252D5C]/80">
+        <div className="px-3.5 pb-3.5 pt-1 border-t border-white/[0.06]">
           {children}
         </div>
       )}

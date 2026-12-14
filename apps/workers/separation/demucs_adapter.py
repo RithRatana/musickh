@@ -50,33 +50,51 @@ class DemucsRemoteAdapter(SeparationAdapter):
         output_dir: Path,
     ) -> SeparationResult:
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
-        with open(source_path, "rb") as f:
-            files = {"audio": (source_path.name, f, "application/octet-stream")}
-            data = {"engine_name": engine_name, "stems_mode": stems_mode}
-            with httpx.Client(timeout=600.0) as client:
-                resp = client.post(f"{self.worker_url}/infer/separate", data=data, files=files, headers=headers)
-                resp.raise_for_status()
-                with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
-                    # Guard against Zip Slip path traversal
-                    for member in zf.namelist():
-                        target = (output_dir / member).resolve()
-                        output_root = output_dir.resolve()
-                        if target != output_root and output_root not in target.parents:
-                            raise ValueError(f"Unsafe archive member path: {member}")
-                    zf.extractall(output_dir)
+        upload_path = source_path
+        temp_upload: Path | None = None
+        if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 8 * 1024 * 1024:
+            candidate = output_dir / "_sep_upload.mp3"
+            proc = subprocess.run(
+                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "libmp3lame", "-b:a", "320k", str(candidate)],
+                capture_output=True,
+                timeout=60,
+            )
+            if proc.returncode == 0 and candidate.is_file():
+                upload_path = candidate
+                temp_upload = candidate
 
-        vocals = next((output_dir / name for name in ("vocals.wav", "vocals.mp3") if (output_dir / name).is_file()), None)
-        inst = next((output_dir / name for name in ("instrumental.wav", "instrumental.mp3") if (output_dir / name).is_file()), None)
+        try:
+            with open(upload_path, "rb") as f:
+                files = {"audio": (upload_path.name, f, "application/octet-stream")}
+                data = {"engine_name": engine_name, "stems_mode": stems_mode, "output_format": "mp3"}
+                timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
+                with httpx.Client(timeout=timeout) as client:
+                    resp = client.post(f"{self.worker_url}/infer/separate", data=data, files=files, headers=headers)
+                    resp.raise_for_status()
+                    with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+                        # Guard against Zip Slip path traversal
+                        for member in zf.namelist():
+                            target = (output_dir / member).resolve()
+                            output_root = output_dir.resolve()
+                            if target != output_root and output_root not in target.parents:
+                                raise ValueError(f"Unsafe archive member path: {member}")
+                        zf.extractall(output_dir)
+        finally:
+            if temp_upload and temp_upload.exists():
+                temp_upload.unlink(missing_ok=True)
+
+        vocals = next((output_dir / name for name in ("vocals.mp3", "vocals.flac", "vocals.wav") if (output_dir / name).is_file()), None)
+        inst = next((output_dir / name for name in ("instrumental.mp3", "instrumental.flac", "instrumental.wav") if (output_dir / name).is_file()), None)
         if not vocals or not inst:
             raise RuntimeError("Remote Demucs worker returned incomplete stems.")
         extra: dict[str, Path] = {}
         for stem_name in ("drums", "bass", "other"):
-            for ext in ("wav", "mp3"):
+            for ext in ("mp3", "flac", "wav"):
                 candidate = output_dir / f"{stem_name}.{ext}"
                 if candidate.exists():
                     extra[stem_name] = candidate
                     break
-        mime = "audio/wav" if vocals.suffix.lower() == ".wav" else "audio/mpeg"
+        mime = "audio/wav" if vocals.suffix.lower() == ".wav" else ("audio/flac" if vocals.suffix.lower() == ".flac" else "audio/mpeg")
         return SeparationResult(
             vocals_path=vocals,
             instrumental_path=inst,

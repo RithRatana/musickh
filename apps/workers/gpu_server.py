@@ -362,6 +362,23 @@ def ready() -> dict:
     return status
 
 
+def _ensure_wav(src: Path, dst: Path) -> Path:
+    if src.suffix.lower() == ".wav":
+        return src
+    _run(["ffmpeg", "-y", "-i", str(src), "-vn", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(dst)])
+    return dst
+
+
+def _encode_audio(src_wav: Path, dst: Path, fmt: str) -> Path:
+    if fmt == "mp3":
+        _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "libmp3lame", "-b:a", "320k", str(dst)])
+        return dst
+    if fmt == "flac":
+        _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "flac", "-compression_level", "3", str(dst)])
+        return dst
+    return src_wav
+
+
 @app.post("/infer/rvc")
 async def infer_rvc(
     audio: UploadFile = File(...),
@@ -371,6 +388,7 @@ async def infer_rvc(
     index_rate: float = Form(default=0.80),
     protect_ratio: float = Form(default=0.25),
     f0_method: str = Form(default="rmvpe"),
+    output_format: str = Form(default="wav"),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     _auth(x_worker_secret)
@@ -382,6 +400,9 @@ async def infer_rvc(
         raise HTTPException(503, "Required RVC model files are missing.")
     if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5:
         raise HTTPException(400, "RVC parameters are outside the allowed range.")
+    fmt = output_format.strip().lower()
+    if fmt not in ("wav", "mp3", "flac"):
+        fmt = "wav"
     global _active_jobs
     async with _slots:
         _active_jobs += 1
@@ -389,9 +410,15 @@ async def infer_rvc(
         try:
             with tempfile.TemporaryDirectory(prefix="musickh-rvc-") as tmp:
                 root = Path(tmp)
+                ext = Path(audio.filename or "input.wav").suffix.lower() or ".wav"
+                raw_source = root / f"raw_input{ext}"
                 source, output = root / "input.wav", root / "output.wav"
-                await _save(audio, source)
-                _validate_audio_duration(source)
+                await _save(audio, raw_source)
+                _validate_audio_duration(raw_source)
+                if ext != ".wav":
+                    await asyncio.to_thread(_ensure_wav, raw_source, source)
+                else:
+                    source = raw_source
                 command = [sys.executable, str(RVC_CLI), "--model", str(model),
                            "--input", str(source), "--output", str(output),
                            "--pitch", str(pitch_shift), "--f0-method", f0_method,
@@ -403,11 +430,16 @@ async def infer_rvc(
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
                 _loaded_rvc.add(model.name)
+                final_out = output
+                media_type = "audio/wav"
+                if fmt in ("mp3", "flac"):
+                    final_out = await asyncio.to_thread(_encode_audio, output, root / f"output.{fmt}", fmt)
+                    media_type = "audio/mpeg" if fmt == "mp3" else "audio/flac"
                 dur = round(time.monotonic() - t0, 3)
                 gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
                 return Response(
-                    output.read_bytes(),
-                    media_type="audio/wav",
+                    final_out.read_bytes(),
+                    media_type=media_type,
                     headers={"X-Inference-Duration-Sec": str(dur), "X-GPU-Name": gpu_name},
                 )
         finally:
@@ -501,12 +533,16 @@ async def infer_separate(
     audio: UploadFile = File(...),
     engine_name: str = Form(default="demucs_htdemucs"),
     stems_mode: str = Form(default="2stems"),
+    output_format: str = Form(default="wav"),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     _auth(x_worker_secret)
     status = _status()
     if stems_mode != "2stems":
         raise HTTPException(400, "Only 2stems vocal/instrumental separation is supported.")
+    fmt = output_format.strip().lower()
+    if fmt not in ("wav", "mp3", "flac"):
+        fmt = "wav"
 
     use_roformer = engine_name == "bs_roformer"
     if use_roformer:
@@ -526,10 +562,16 @@ async def infer_separate(
         try:
             with tempfile.TemporaryDirectory(prefix="musickh-sep-") as tmp:
                 root = Path(tmp)
+                ext = Path(audio.filename or "input.wav").suffix.lower() or ".wav"
+                raw_source = root / f"raw_input{ext}"
                 source, out_dir = root / "input.wav", root / "out"
                 out_dir.mkdir(parents=True, exist_ok=True)
-                await _save(audio, source)
-                _validate_audio_duration(source)
+                await _save(audio, raw_source)
+                _validate_audio_duration(raw_source)
+                if ext != ".wav":
+                    await asyncio.to_thread(_ensure_wav, raw_source, source)
+                else:
+                    source = raw_source
                 if use_roformer:
                     command = [
                         BS_ROFORMER_PYTHON, "-c",
@@ -555,10 +597,18 @@ async def infer_separate(
                 if vocals is None or instrumental is None:
                     raise HTTPException(502, "Separation runtime returned incomplete stems.")
                 _loaded_demucs.add("bs_roformer" if use_roformer else DEMUCS_NAME)
+                v_out, i_out = vocals, instrumental
+                zip_comp = zipfile.ZIP_DEFLATED
+                if fmt in ("mp3", "flac"):
+                    v_out, i_out = await asyncio.gather(
+                        asyncio.to_thread(_encode_audio, vocals, root / f"vocals.{fmt}", fmt),
+                        asyncio.to_thread(_encode_audio, instrumental, root / f"instrumental.{fmt}", fmt),
+                    )
+                    zip_comp = zipfile.ZIP_STORED
                 archive = root / "stems.zip"
-                with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
-                    zf.write(vocals, "vocals.wav")
-                    zf.write(instrumental, "instrumental.wav")
+                with zipfile.ZipFile(archive, "w", zip_comp) as zf:
+                    zf.write(v_out, f"vocals.{fmt}")
+                    zf.write(i_out, f"instrumental.{fmt}")
                 dur = round(time.monotonic() - t0_sep, 3)
                 gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
                 return Response(

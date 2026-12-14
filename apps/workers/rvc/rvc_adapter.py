@@ -65,23 +65,48 @@ class RVCRemoteAdapter(RVCAdapter):
                 "use an authorized RVC model instead of Seed-VC/TTS."
             )
 
-        with open(source_path, "rb") as f:
-            files = {"audio": (source_path.name, f, "application/octet-stream")}
-            data = {
-                "model_path": model_path,
-                "index_path": index_path or "",
-                "pitch_shift": str(pitch_shift),
-                "index_rate": str(index_rate),
-                "protect_ratio": str(protect_ratio),
-                "f0_method": f0_method,
-            }
-            with httpx.Client(timeout=600.0) as client:
-                resp = client.post(f"{self.worker_url}/infer/rvc", data=data, files=files, headers=headers)
-                resp.raise_for_status()
-                wav_out = output_dir / "rvc_output.wav"
-                wav_out.write_bytes(resp.content)
+        upload_path = source_path
+        temp_upload: Path | None = None
+        if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 8 * 1024 * 1024:
+            candidate = output_dir / "_rvc_upload.flac"
+            proc = subprocess.run(
+                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "flac", "-compression_level", "3", str(candidate)],
+                capture_output=True,
+                timeout=60,
+            )
+            if proc.returncode == 0 and candidate.is_file():
+                upload_path = candidate
+                temp_upload = candidate
 
-        return RVCResult(output_path=wav_out, mime_type="audio/wav", engine_used="rvc-remote-gpu")
+        try:
+            with open(upload_path, "rb") as f:
+                files = {"audio": (upload_path.name, f, "application/octet-stream")}
+                data = {
+                    "model_path": model_path,
+                    "index_path": index_path or "",
+                    "pitch_shift": str(pitch_shift),
+                    "index_rate": str(index_rate),
+                    "protect_ratio": str(protect_ratio),
+                    "f0_method": f0_method,
+                    "output_format": "flac",
+                }
+                timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
+                with httpx.Client(timeout=timeout) as client:
+                    resp = client.post(f"{self.worker_url}/infer/rvc", data=data, files=files, headers=headers)
+                    resp.raise_for_status()
+                    ctype = resp.headers.get("content-type", "").lower()
+                    if "flac" in ctype:
+                        out_path, out_mime = output_dir / "rvc_output.flac", "audio/flac"
+                    elif "mpeg" in ctype:
+                        out_path, out_mime = output_dir / "rvc_output.mp3", "audio/mpeg"
+                    else:
+                        out_path, out_mime = output_dir / "rvc_output.wav", "audio/wav"
+                    out_path.write_bytes(resp.content)
+        finally:
+            if temp_upload and temp_upload.exists():
+                temp_upload.unlink(missing_ok=True)
+
+        return RVCResult(output_path=out_path, mime_type=out_mime, engine_used="rvc-remote-gpu")
 
 
 class MockRVCAdapter(RVCAdapter):

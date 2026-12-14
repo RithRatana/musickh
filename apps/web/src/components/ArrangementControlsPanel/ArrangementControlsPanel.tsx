@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Music2, Sliders, Sparkles, Wand2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Music2, Sliders, Sparkles, Wand2 } from "lucide-react";
 import { StudioAccordion, StudioSelect } from "@/components/StudioSelect";
 import styles from "./ArrangementControlsPanel.module.css";
 
@@ -117,6 +117,27 @@ export function ArrangementControlsPanel({
 
   const isAuto = arrangementMode === "auto";
   const drumLabel = DRUM_OPTIONS.find((d) => d.value === arrangement.drums_style)?.label || "Modern Kit";
+  const [instOpen, setInstOpen] = useState(false);
+  const instRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!instOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (instRef.current && !instRef.current.contains(e.target as Node)) {
+        setInstOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [instOpen]);
+
+  const instrumentSummary = instruments.length
+    ? instruments.length <= 2
+      ? instruments.join(", ")
+      : `${instruments.slice(0, 2).join(", ")} +${instruments.length - 2}`
+    : isKm
+    ? "ជ្រើសរើសឧបករណ៍"
+    : "Select instruments...";
 
   return (
     <section className={styles.panel}>
@@ -244,24 +265,47 @@ export function ArrangementControlsPanel({
             </div>
           </div>
 
-          {/* Compact Instruments */}
-          <div>
+          {/* Clean Multi-Select Dropdown for Instruments */}
+          <div ref={instRef} className="relative">
             <label className={styles.fieldLabel}>{isKm ? "ឧបករណ៍ភ្លេង" : "Instruments"}</label>
-            <div className={styles.chipGroup}>
-              {INSTRUMENT_OPTIONS.map((inst) => {
-                const active = instruments.includes(inst);
-                return (
-                  <button
-                    key={inst}
-                    type="button"
-                    onClick={() => onToggleInstrument(inst)}
-                    className={`${styles.chip} ${active ? styles.chipActive : ""}`}
-                  >
-                    {inst}
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setInstOpen((v) => !v)}
+              className="flex w-full items-center justify-between gap-2 h-8 rounded-lg border border-[#A855F7]/25 bg-[#090D1F] px-3 text-xs font-medium text-[#F5F3FF] hover:border-[#A855F7]/55 hover:bg-[#111735] transition"
+            >
+              <span className="truncate text-left">{instrumentSummary}</span>
+              <span className="flex items-center gap-1.5 shrink-0">
+                {instruments.length > 0 && (
+                  <span className="rounded-md bg-[#9333EA]/20 border border-[#A855F7]/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#E9D5FF]">
+                    {instruments.length}
+                  </span>
+                )}
+                <ChevronDown className={`h-3.5 w-3.5 text-[#9D97BC] transition-transform ${instOpen ? "rotate-180 text-[#EC4899]" : ""}`} />
+              </span>
+            </button>
+
+            {instOpen && (
+              <div className="absolute left-0 right-0 mt-1.5 z-50 rounded-lg border border-[#A855F7]/35 bg-[#0D1228] p-1.5 shadow-2xl grid grid-cols-2 gap-1">
+                {INSTRUMENT_OPTIONS.map((inst) => {
+                  const active = instruments.includes(inst);
+                  return (
+                    <button
+                      key={inst}
+                      type="button"
+                      onClick={() => onToggleInstrument(inst)}
+                      className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[11px] font-medium transition ${
+                        active
+                          ? "bg-[#9333EA]/25 text-white border border-[#A855F7]/40"
+                          : "text-[#CBD5E1] hover:bg-white/[0.06] hover:text-white border border-transparent"
+                      }`}
+                    >
+                      <span className="truncate">{inst}</span>
+                      {active && <Check className="h-3 w-3 shrink-0 text-[#EC4899]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Fine-Grained Arrangement Details tucked cleanly into Accordion */}

@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT_DIR))
 sys.path.insert(0, str(ROOT_DIR / "apps" / "api"))
 
 from app.core.config import get_settings
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 from app.models.all_models import (
     AudioStem,
     ConversionJob,
@@ -55,6 +55,7 @@ from apps.workers.audio.processor import (
     prepare_vocal_for_conversion,
     probe_audio,
     safe_temp_workspace,
+    transcode_to_mp3,
 )
 from apps.workers.music.ace_step_adapter import (
     ACEStepRemoteAdapter,
@@ -73,6 +74,23 @@ from apps.workers.soulx.soulx_adapter import SoulXRemoteAdapter
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _new_worker_db():
+    engine.dispose()
+    return SessionLocal()
+
+
+def _safe_rollback(db):
+    try:
+        db.rollback()
+        return db
+    except Exception:
+        try:
+            db.close()
+        except Exception:
+            pass
+        return _new_worker_db()
 
 def _claim_job(db, model, job_id: str, progress: int = 10):
     """Atomically transition queued -> processing; duplicate RQ deliveries do no work."""
@@ -99,7 +117,7 @@ def _voice_conversion_engine(voice_model: VoiceModel) -> str:
 def run_music_generation_job(job_id: str, payload: dict) -> dict:
     settings = get_settings()
     queue = JobQueueService()
-    db = SessionLocal()
+    db = _new_worker_db()
     storage = get_storage_adapter(settings, db=db)
     try:
         if queue.is_cancelled(job_id):
@@ -199,7 +217,7 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
             db.commit()
             return {"status": "completed", "song_id": str(song.id)}
     except Exception as exc:
-        db.rollback()
+        db = _safe_rollback(db)
         job = db.get(GenerationJob, uuid.UUID(job_id))
         if job and job.status not in ("completed", "cancelled"):
             job.status = "failed"
@@ -216,7 +234,7 @@ def run_music_generation_job(job_id: str, payload: dict) -> dict:
 def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
     settings = get_settings()
     queue = JobQueueService()
-    db = SessionLocal()
+    db = _new_worker_db()
     storage = get_storage_adapter(settings, db=db)
     try:
         if queue.is_cancelled(job_id):
@@ -252,11 +270,13 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
                 else MockRVCAdapter()
             )
 
+        bs_roformer_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("bs_roformer_ready", False))
         sep_adapter = (
-            BSRoFormerRemoteAdapter(worker_url, worker_secret)
+            (BSRoFormerRemoteAdapter(worker_url, worker_secret) if bs_roformer_ready else DemucsRemoteAdapter(worker_url, worker_secret))
             if use_remote
             else MockSeparationAdapter()
         )
+        sep_engine = "bs_roformer" if (use_remote and bs_roformer_ready) else "demucs_htdemucs"
         ref_id = payload.get("reference_file_id")
         full_remix = payload.get("full_song_remix", True)
 
@@ -275,7 +295,7 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
             if full_remix:
                 job.progress = 35
                 db.commit()
-                sep_res = sep_adapter.separate(local_src, "bs_roformer", "2stems", tmp)
+                sep_res = sep_adapter.separate(local_src, sep_engine, "2stems", tmp)
                 vocal_input = sep_res.vocals_path
                 inst_path = sep_res.instrumental_path
 
@@ -340,7 +360,7 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
             db.commit()
             return {"status": "completed", "output_file_id": str(gen_file.id)}
     except Exception as exc:
-        db.rollback()
+        db = _safe_rollback(db)
         job = db.get(ConversionJob, uuid.UUID(job_id))
         if job and job.status not in ("completed", "cancelled"):
             job.status = "failed"
@@ -357,7 +377,7 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
 def run_separation_job(job_id: str, payload: dict) -> dict:
     settings = get_settings()
     queue = JobQueueService()
-    db = SessionLocal()
+    db = _new_worker_db()
     storage = get_storage_adapter(settings, db=db)
     try:
         if queue.is_cancelled(job_id):
@@ -423,7 +443,7 @@ def run_separation_job(job_id: str, payload: dict) -> dict:
             db.commit()
             return {"status": "completed"}
     except Exception as exc:
-        db.rollback()
+        db = _safe_rollback(db)
         job = db.get(SeparationJob, uuid.UUID(job_id))
         if job and job.status not in ("completed", "cancelled"):
             job.status = "failed"
@@ -455,7 +475,7 @@ def _record_stage(db, job: ConversionJob, stage: str, progress: int, message: st
 def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
     """9-stage Full-Song Singing Voice Conversion pipeline with real stage events, stems & ZIP export."""
     settings = get_settings()
-    db = SessionLocal()
+    db = _new_worker_db()
     queue = JobQueueService()
     storage = get_storage_adapter(settings, db=db)
     try:
@@ -488,7 +508,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             rvc_adapter = SoulXRemoteAdapter(worker_url, worker_secret)
         else:
             rvc_adapter = RVCRemoteAdapter(worker_url, worker_secret)
-        sep_adapter = BSRoFormerRemoteAdapter(worker_url, worker_secret)
+        bs_roformer_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("bs_roformer_ready", False))
+        sep_adapter = BSRoFormerRemoteAdapter(worker_url, worker_secret) if bs_roformer_ready else DemucsRemoteAdapter(worker_url, worker_secret)
+        sep_engine = "bs_roformer" if bs_roformer_ready else "demucs_htdemucs"
         music_adapter = ACEStepRemoteAdapter(worker_url, worker_secret)
         job_settings = dict(job.settings_json or {})
         recreation_mode = str(job_settings.get("recreation_mode") or "original_composition")
@@ -501,9 +523,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 2: Vocal & Instrumental Separation (BS-RoFormer with Demucs fallback)
-            _record_stage(db, job, "separating_vocals", 24, "Separating vocals and instrumental stems (BS-RoFormer / Demucs).")
-            sep_res = sep_adapter.separate(normalized_wav, "bs_roformer", "2stems", tmp)
+            # Stage 2: Vocal & Instrumental Separation (BS-RoFormer if ready, else Demucs directly)
+            _record_stage(db, job, "separating_vocals", 24, f"Separating vocals and instrumental stems ({sep_engine}).")
+            sep_res = sep_adapter.separate(normalized_wav, sep_engine, "2stems", tmp)
 
             def _store_stem(role: str, path: Path, mime: str) -> GeneratedFile:
                 key = f"generated/{job.user_id}/song_conversion/{job.id}/{uuid.uuid4().hex[:8]}_{role}_{path.name}"
@@ -596,10 +618,10 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_res.output_path,
                 tmp / "enhanced_converted_vocals.wav",
             )
-            enhanced_vocal_mp3 = enhance_converted_vocal(
-                conv_res.output_path,
-                tmp / "enhanced_converted_vocals_preview.wav",
+            enhanced_vocal_mp3 = transcode_to_mp3(
+                enhanced_vocal_wav,
                 tmp / "enhanced_converted_vocals.mp3",
+                bitrate="320k",
             )
             conv_res.output_path = enhanced_vocal_wav
             vocal_quality_report = evaluate_vocal_quality(sep_res.vocals_path, enhanced_vocal_wav)
@@ -630,7 +652,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             generated_inst_gf: GeneratedFile | None = None
             inst_engine_used = "original_instrumental"
             effective_genre = str(job_settings.get("genre") or "auto")
-            if recreation_mode in ("authorized_melody_recreation", "original_composition"):
+            ace_step_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("ace_step_ready", False))
+            if recreation_mode in ("authorized_melody_recreation", "original_composition") and ace_step_ready:
                 _record_stage(
                     db,
                     job,
@@ -797,7 +820,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 "engine_used": conv_res.engine_used,
             }
     except Exception as exc:
-        db.rollback()
+        db = _safe_rollback(db)
         job = db.get(ConversionJob, uuid.UUID(job_id))
         if job and job.status not in ("completed", "cancelled"):
             job.status = "failed"

@@ -314,14 +314,41 @@ export default function FullSongVoiceConversionStudioPage() {
     void Promise.all([loadModels(), loadJobs()]);
   }, [loadModels, loadJobs]);
 
+  const [smoothProgressByJob, setSmoothProgressByJob] = useState<Record<string, number>>({});
+
   useEffect(() => {
     if (!hasActiveJobs) return;
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       void loadJobs(false, true);
-    }, 5000);
+    }, 2500);
     return () => clearInterval(timer);
   }, [hasActiveJobs, loadJobs]);
+
+  useEffect(() => {
+    if (!hasActiveJobs) return;
+    const ticker = setInterval(() => {
+      setSmoothProgressByJob((prev) => {
+        const next: Record<string, number> = { ...prev };
+        for (const j of jobs) {
+          if (j.status !== "queued" && j.status !== "processing") continue;
+          const base = Math.max(1, j.progress || 1);
+          const cap = j.stage === "queued" ? 11
+            : j.stage === "analyzing_audio" ? 23
+            : j.stage === "separating_vocals" ? 37
+            : j.stage === "extracting_features" ? 53
+            : j.stage === "converting_voice" ? 69
+            : j.stage === "generating_instrumental" ? 83
+            : j.stage === "mixing_audio" ? 93
+            : 99;
+          const cur = Math.max(base, prev[j.id] ?? base);
+          next[j.id] = cur < cap ? cur + 1 : cur;
+        }
+        return next;
+      });
+    }, 900);
+    return () => clearInterval(ticker);
+  }, [hasActiveJobs, jobs]);
 
   const handleUploadAudio = async (file: File, role: "song" | "reference") => {
     const lowerName = file.name.toLowerCase();
@@ -1305,6 +1332,10 @@ export default function FullSongVoiceConversionStudioPage() {
                   );
                 }
 
+                const displayProgress = isRunning
+                  ? Math.max(job.progress || 1, smoothProgressByJob[job.id] ?? (job.progress || 1))
+                  : job.progress;
+
                 return (
                   <div
                     key={job.id}
@@ -1318,7 +1349,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <StatusBadge status={job.status} progress={job.progress} />
+                        <StatusBadge status={job.status} progress={displayProgress} />
                         {isRunning ? (
                           <button
                             type="button"
@@ -1357,12 +1388,12 @@ export default function FullSongVoiceConversionStudioPage() {
                           <span className="font-medium text-purple-300">
                             {currentStage ? (isKm ? currentStage.labelKm : currentStage.labelEn) : job.stage}
                           </span>
-                          <span className="tabular-nums text-slate-400">{job.progress}%</span>
+                          <span className="tabular-nums font-semibold text-purple-200">{displayProgress}%</span>
                         </div>
-                        <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300"
-                            style={{ width: `${Math.max(6, job.progress)}%` }}
+                            className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500"
+                            style={{ width: `${Math.max(1, displayProgress)}%` }}
                           />
                         </div>
                       </div>
