@@ -180,7 +180,7 @@ class RunPodPodAdapter(GPUProviderAdapter):
                 details={"error": "GPU worker URL not configured"},
             )
         try:
-            with httpx.Client(timeout=5.0) as client:
+            with httpx.Client(timeout=12.0) as client:
                 base_url = worker_url.rstrip("/")
                 health_resp = client.get(f"{base_url}/health")
                 ready_resp = client.get(f"{base_url}/ready")
@@ -225,13 +225,19 @@ class RunPodPodAdapter(GPUProviderAdapter):
                 worker_url=worker_url,
                 daily_spend_usd=self._daily_spend_usd,
                 daily_spend_limit_usd=self.settings.GPU_DAILY_SPEND_LIMIT_USD,
-                details={"error": type(exc).__name__},
+                details={"error": type(exc).__name__, "detail": str(exc)},
             )
         return GPUWorkerStatus(provider=self._provider_name, online=False)
 
     def ensure_worker_ready(self) -> GPUWorkerStatus:
         self.check_spending_limit()
         status = self.health_check()
+        if not status.online and self._effective_url():
+            for _ in range(2):
+                time.sleep(2)
+                status = self.health_check()
+                if status.online:
+                    break
         if status.online:
             if status.active_jobs >= self.settings.GPU_MAX_CONCURRENT_JOBS:
                 raise RuntimeError("GPU worker is at maximum concurrent job capacity.")
@@ -262,6 +268,10 @@ class RunPodPodAdapter(GPUProviderAdapter):
             raise TimeoutError("Vast.ai GPU worker failed to become ready before startup timeout.")
 
         if not self._effective_api_key() or not self._effective_template_id():
+            if self._effective_url():
+                raise RuntimeError(
+                    f"GPU worker ({status.worker_url}) is offline or not ready: {status.details}"
+                )
             raise RuntimeError("RunPod API key or Pod template ID is not configured.")
 
         # Provision on-demand Pod via RunPod GraphQL API
