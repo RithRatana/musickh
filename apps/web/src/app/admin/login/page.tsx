@@ -146,22 +146,9 @@ export default function AdminLoginPage() {
     <div className={`${styles.page} selection:bg-[#27272A] selection:text-[#EDEDED]`}>
       <div aria-hidden="true" className={styles.ambientGlow} />
 
-      {/* Minimal Vercel Top Bar */}
-      <header className={styles.topBar}>
-        <div className={styles.topBarInner}>
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/logo.png?v=3"
-              alt="MusicKH AI"
-              className="h-7 w-auto object-contain mix-blend-screen"
-            />
-            <span className="h-4 w-px bg-[#27272A]" />
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#27272A] bg-[#09090B] px-2 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
-              <ShieldCheck className="h-3 w-3 text-[#EDEDED]" />
-              <span>Admin</span>
-            </span>
-          </div>
-
+      {/* Centered Vercel Auth Card */}
+      <main className={styles.centerMain}>
+        <div className={styles.card}>
           <button
             type="button"
             onClick={() => setLocale(isKm ? "en" : "km")}
@@ -188,13 +175,19 @@ export default function AdminLoginPage() {
               </svg>
             )}
           </button>
-        </div>
-      </header>
 
-      {/* Centered Vercel Auth Card */}
-      <main className={styles.centerMain}>
-        <div className={styles.card}>
-          <div className="mb-6 text-center space-y-1.5">
+          <div className="mb-6 text-center space-y-2">
+            <div className="inline-flex items-center justify-center gap-2 mb-1">
+              <img
+                src="/logo.png?v=3"
+                alt="MusicKH AI"
+                className="h-7 w-auto object-contain mix-blend-screen"
+              />
+              <span className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#000000] px-2 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
+                <ShieldCheck className="h-3 w-3 text-[#EDEDED]" />
+                <span>Admin</span>
+              </span>
+            </div>
             <h1 className="text-xl font-semibold tracking-tight text-[#EDEDED] sm:text-2xl">
               {t("adminLogin.signInHeading")}
             </h1>
