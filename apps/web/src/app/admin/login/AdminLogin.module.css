@@ -14,7 +14,7 @@
   position: fixed;
   inset: 0;
   background-image:
-    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 50% 0%, rgba(255, 255, 255, 0.055), transparent 70%),
     linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
   background-size: auto, 48px 48px, 48px 48px;
@@ -34,59 +34,73 @@
 .card {
   position: relative;
   width: 100%;
-  max-width: 400px;
-  border-radius: 0.75rem;
-  border: 1px solid #27272A;
-  background-color: #0A0A0A;
-  padding: 2rem 1.75rem 1.75rem;
-  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.85);
+  max-width: 420px;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #0E0E11 0%, #09090B 100%);
+  padding: 2.25rem 2rem 2rem;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 28px 64px -16px rgba(0, 0, 0, 0.92);
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 1.75rem 1.35rem 1.5rem;
+  }
 }
 
 .input {
   width: 100%;
-  height: 2.5rem;
+  height: 2.625rem;
   border-radius: 0.5rem;
-  border: 1px solid #27272A;
-  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: #050507;
   padding: 0 0.875rem;
   font-size: 0.875rem;
-  color: #EDEDED;
+  color: #FAFAFA;
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .input::placeholder {
-  color: #71717A;
+  color: #6B6B76;
 }
 
 .input:hover:not(:focus) {
-  border-color: #3F3F46;
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .input:focus {
-  border-color: #52525B;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.45);
+  background-color: #000000;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
 }
 
 .primaryBtn {
   width: 100%;
-  height: 2.5rem;
+  height: 2.625rem;
   border-radius: 0.5rem;
-  background-color: #EDEDED;
-  border: 1px solid #EDEDED;
-  color: #0A0A0A;
+  background-color: #FAFAFA;
+  border: 1px solid #FAFAFA;
+  color: #09090B;
   font-size: 0.875rem;
   font-weight: 600;
+  letter-spacing: -0.005em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   cursor: pointer;
-  transition: background-color 150ms ease, opacity 150ms ease;
+  transition: background-color 150ms ease, opacity 150ms ease, transform 120ms ease;
 }
 
 .primaryBtn:hover:not(:disabled) {
   background-color: #FFFFFF;
+}
+
+.primaryBtn:active:not(:disabled) {
+  transform: scale(0.992);
 }
 
 .primaryBtn:disabled {
@@ -104,16 +118,16 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.5rem;
-  border: 1px solid #27272A;
-  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.03);
   padding: 0;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .langBtn:hover {
-  border-color: #3F3F46;
-  background-color: #141417;
+  border-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.07);
 }
 
 .langBtn:active {
@@ -123,7 +137,7 @@
 .textBtn {
   background: transparent;
   border: none;
-  color: #A1A1AA;
+  color: #8E8E98;
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
@@ -131,7 +145,7 @@
 }
 
 .textBtn:hover {
-  color: #EDEDED;
+  color: #FAFAFA;
 }
 
 .securityStrip {
@@ -142,5 +156,5 @@
   justify-content: center;
   gap: 0.5rem 0.75rem;
   font-size: 0.72rem;
-  color: #71717A;
+  color: #6B6B76;
 }

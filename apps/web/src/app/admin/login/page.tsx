@@ -176,22 +176,22 @@ export default function AdminLoginPage() {
             )}
           </button>
 
-          <div className="mb-6 text-center space-y-2">
-            <div className="inline-flex items-center justify-center gap-2 mb-1">
+          <div className="mb-7 text-center">
+            <div className="flex flex-col items-center gap-2.5 mb-4">
               <img
                 src="/logo-brand.png"
                 alt="MusicKH AI"
-                className="h-9 w-auto object-contain mix-blend-screen"
+                className="h-11 w-auto object-contain select-none"
               />
-              <span className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#000000] px-2 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
-                <ShieldCheck className="h-3 w-3 text-[#EDEDED]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#A1A1AA]">
+                <ShieldCheck className="h-3 w-3 text-[#FAFAFA]" />
                 <span>Admin</span>
               </span>
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#EDEDED] sm:text-2xl">
+            <h1 className="text-[1.35rem] font-semibold tracking-tight text-[#FAFAFA]">
               {t("adminLogin.signInHeading")}
             </h1>
-            <p className="text-xs leading-relaxed text-[#A1A1AA]">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#8E8E98]">
               {t("adminLogin.subtitle")}
             </p>
           </div>
