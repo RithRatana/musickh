@@ -75,6 +75,7 @@ ACE_STEP_V15_RUNNER = Path(os.getenv("ACE_STEP_V15_RUNNER", "/opt/kh-gpu-worker/
 ACE_STEP_V15_OFFLOAD_TO_CPU = os.getenv("ACE_STEP_V15_OFFLOAD_TO_CPU", "false").strip().lower() == "true"
 ACE_STEP_V15_DAEMON_URL = os.getenv("ACE_STEP_V15_DAEMON_URL", "http://127.0.0.1:8101").strip().rstrip("/")
 _slots = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
+_acestep_slots = asyncio.Semaphore(1)
 _active_jobs = 0
 _loaded_rvc: set[str] = set()
 _loaded_demucs: set[str] = set()
@@ -577,7 +578,7 @@ def _ensure_wav(src: Path, dst: Path) -> Path:
 
 def _encode_audio(src_wav: Path, dst: Path, fmt: str) -> Path:
     if fmt == "mp3":
-        _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "libmp3lame", "-b:a", "320k", str(dst)])
+        _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "libmp3lame", "-b:a", "192k", str(dst)])
         return dst
     if fmt == "flac":
         _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "flac", "-compression_level", "3", str(dst)])
@@ -1058,7 +1059,7 @@ async def infer_music_cover(
         fmt = "mp3"
 
     global _active_jobs
-    async with _slots:
+    async with _acestep_slots:
         _active_jobs += 1
         t0 = time.monotonic()
         try:
