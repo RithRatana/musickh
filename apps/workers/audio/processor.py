@@ -622,7 +622,7 @@ def mix_and_master_song(
 
         # Vocals sit cleanly in front (-11.8 LUFS) over clean studio instrumental (-14.5 LUFS)
         voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.5, true_peak_ceiling_db=-1.5)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.2)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-12.0, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
@@ -630,7 +630,7 @@ def mix_and_master_song(
         elif reverb_key == "lush_hall":
             reverb_filter = "aecho=0.88:0.88:28|56:0.14|0.09,"
         else:
-            reverb_filter = "acompressor=threshold=-16dB:ratio=2.2:attack=8:release=110:knee=4:makeup=1.0,equalizer=f=320:t=q:w=1.3:g=-1.4,equalizer=f=3400:t=q:w=1.2:g=-1.2,highshelf=f=9000:g=1.2,aecho=0.90:0.88:42|78:0.06|0.035,"
+            reverb_filter = "acompressor=threshold=-16dB:ratio=2.2:attack=8:release=110:knee=4:makeup=1.0,equalizer=f=280:t=q:w=1.2:g=-2.4,equalizer=f=650:t=q:w=1.4:g=-1.6,equalizer=f=3400:t=q:w=1.2:g=-1.2,highshelf=f=8500:g=1.8,aecho=0.92:0.90:36|64:0.035|0.02,"
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
@@ -642,16 +642,17 @@ def mix_and_master_song(
         premix_wav = tmp / "premix.wav"
         # 2. Clean, transparent mix (NO stacked bass/treble boosts that cause rumble or hiss) + 1-3 kHz vocal pocket
         filter_complex = (
-            f"[0:a]highpass=f=80,"
+            f"[0:a]highpass=f=110,"
             f"{reverb_filter}"
             f"volume={eff_vocal_gain:.2f}[v];"
-            f"[1:a]highpass=f=32,lowpass=f=18000,"
-            f"equalizer=f=320:t=q:w=1.4:g=-1.0,"
+            f"[1:a]highpass=f=40,lowpass=f=18500,"
+            f"equalizer=f=240:t=q:w=1.2:g=-2.0,"
             f"equalizer=f=1600:t=q:w=1.2:g=-1.4,"
             f"equalizer=f=2800:t=q:w=1.3:g=-1.2,"
+            f"highshelf=f=9000:g=1.0,"
             f"volume={instrumental_gain:.2f}[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            "acompressor=threshold=-16dB:ratio=2.0:attack=18:release=140:makeup=1.0,"
+            "acompressor=threshold=-16dB:ratio=1.9:attack=18:release=140:makeup=1.0,"
             "alimiter=limit=0.94:attack=4:release=60:level=disabled[out]"
         )
         cmd = [
