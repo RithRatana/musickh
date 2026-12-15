@@ -1485,7 +1485,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     <BeforeAfterAudioCompare
                       key={job.id}
                       audio={job.audio}
-                      title={job.source_filename}
+                      title={job.source_filename.replace(/\.(mp3|wav|flac)$/i, "")}
                       subtitle={job.voice_model_name}
                       masterLufs={job.mastering_report?.output_lufs}
                       isKm={isKm}

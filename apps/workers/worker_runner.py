@@ -812,8 +812,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             )
             mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
             final_mix_gf = _store_stem("final_mix", mixed_mp3, "audio/mpeg")
+            final_mix_wav_gf = _store_stem("final_mix_wav", mixed_wav, "audio/wav") if mixed_wav.is_file() else final_mix_gf
             job.output_file_id = final_mix_gf.id
-            job_settings["final_mix_wav_file_id"] = str(final_mix_gf.id)
+            job_settings["final_mix_wav_file_id"] = str(final_mix_wav_gf.id)
             job_settings["melody_analysis"] = melody_summary
             job_settings["mastering_report"] = {
                 "engine_used": master_report.engine_used,
