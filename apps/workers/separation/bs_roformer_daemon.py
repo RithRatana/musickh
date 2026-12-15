@@ -36,11 +36,23 @@ def _startup_load() -> None:
     try:
         from audio_separator.separator import Separator
 
-        sep = Separator(
-            model_file_dir=MODEL_DIR,
-            output_format="WAV",
-            use_autocast=True,
-        )
+        overlap = int(os.getenv("BS_ROFORMER_OVERLAP", "4"))
+        sep_kwargs = {
+            "model_file_dir": MODEL_DIR,
+            "output_format": "WAV",
+            "use_autocast": True,
+            "sample_rate": 44100,
+            "normalization_threshold": 0.95,
+            "mdxc_params": {"segment_size": 256, "overlap": overlap, "batch_size": 1},
+        }
+        try:
+            sep = Separator(**sep_kwargs)
+        except TypeError:
+            sep = Separator(
+                model_file_dir=MODEL_DIR,
+                output_format="WAV",
+                use_autocast=True,
+            )
         sep.load_model(MODEL_NAME)
         _SEPARATOR = sep
         _READY = True

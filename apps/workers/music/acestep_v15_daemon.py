@@ -139,6 +139,10 @@ def generate(req: GenerateRequest) -> dict[str, Any]:
         gen_kwargs["keyscale"] = str(req.keyscale)
     if req.timesignature:
         gen_kwargs["timesignature"] = str(req.timesignature)
+    if req.bpm:
+        gen_kwargs["bpm"] = int(round(float(req.bpm)))
+    if req.keyscale:
+        gen_kwargs["keyscale"] = str(req.keyscale)
     if req.seed is not None:
         gen_kwargs["seed"] = int(req.seed)
 
@@ -191,6 +195,8 @@ class CoverRequest(BaseModel):
     lyrics: str = "[inst]"
     instrumental: bool = True
     src_audio: str
+    bpm: Optional[float] = None
+    keyscale: Optional[str] = None
     audio_cover_strength: float = 0.55
     cover_noise_strength: float = 0.15
     inference_steps: int = 12
@@ -220,7 +226,7 @@ def cover(req: CoverRequest) -> dict[str, Any]:
         "caption": req.caption,
         "lyrics": req.lyrics or "[inst]",
         "instrumental": bool(req.instrumental),
-        "audio_cover_strength": max(0.35, min(float(req.audio_cover_strength), 0.96)),
+        "audio_cover_strength": max(0.25, min(float(req.audio_cover_strength), 0.96)),
         "cover_noise_strength": max(0.0, min(float(req.cover_noise_strength), 0.30)),
         "thinking": False,
         "inference_steps": max(6, min(int(req.inference_steps or 8), 40)),

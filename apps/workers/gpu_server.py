@@ -138,8 +138,10 @@ def _run_demucs_hot(source_path: Path, out_dir: Path) -> tuple[Path, Path]:
         device = "cuda" if torch.cuda.is_available() else "cpu"
         ref = wav_t.mean(0)
         wav_norm = (wav_t - ref.mean()) / (ref.std() + 1e-8)
+        demucs_shifts = max(0, int(os.getenv("DEMUCS_SHIFTS", "1")))
+        demucs_overlap = max(0.1, min(0.75, float(os.getenv("DEMUCS_OVERLAP", "0.35"))))
         with torch.no_grad():
-            sources = apply_model(model, wav_norm.to(device), shifts=0, split=True, overlap=0.25, progress=False, device=device)
+            sources = apply_model(model, wav_norm.to(device), shifts=demucs_shifts, split=True, overlap=demucs_overlap, progress=False, device=device)
         sources = sources * (ref.std() + 1e-8) + ref.mean()
         sources_np = sources[0].detach().cpu().numpy()  # (n_sources, channels, samples)
         if torch.cuda.is_available():
@@ -167,6 +169,8 @@ def _run_rvc_hot(
     index_rate: float,
     rms_mix_rate: float,
     protect_ratio: float,
+    autotune_strength: str = "0.0",
+    autotune_key: str = "",
 ) -> None:
     """Run RVC v2 in-process with persistent GPU VC + HuBERT + RMVPE (~3s/chunk instead of 18s)."""
     global _HOT_RVC_VC, _HOT_RVC_MODEL_NAME
@@ -179,6 +183,8 @@ def _run_rvc_hot(
             if str(RVC_ROOT) not in sys.path:
                 sys.path.insert(0, str(RVC_ROOT))
             os.environ["RVC_CUDA_GRAPH"] = "0"
+            os.environ["RVC_AUTOTUNE_STRENGTH"] = autotune_strength
+            os.environ["RVC_AUTOTUNE_KEY"] = autotune_key
             os.environ["weight_root"] = str(RVC_MODELS)
             os.environ["rmvpe_root"] = str(RVC_RMVPE_FILE.parent)
             os.environ["index_root"] = str(RVC_MODELS)
@@ -579,7 +585,7 @@ def _ensure_wav(src: Path, dst: Path) -> Path:
 
 def _encode_audio(src_wav: Path, dst: Path, fmt: str) -> Path:
     if fmt == "mp3":
-        _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "libmp3lame", "-b:a", "192k", str(dst)])
+        _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "libmp3lame", "-b:a", "320k", str(dst)])
         return dst
     if fmt == "flac":
         _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "flac", "-compression_level", "3", str(dst)])
@@ -611,7 +617,7 @@ async def infer_rvc(
         raise HTTPException(503, "Required RVC model files are missing.")
     if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5 or not 0 <= rms_mix_rate <= 1:
         raise HTTPException(400, "RVC parameters are outside the allowed range.")
-    fmt = output_format.strip().lower()
+    fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
         fmt = "wav"
     global _active_jobs
@@ -631,25 +637,23 @@ async def infer_rvc(
                 else:
                     source = raw_source
                 at_mode = (autotune_mode or "auto").strip().lower()
-                at_strength = {"off": "0.0", "auto": "0.50", "natural": "0.50", "strong": "0.88"}.get(at_mode, "0.50")
-                os.environ["RVC_AUTOTUNE_STRENGTH"] = at_strength
-                os.environ["RVC_AUTOTUNE_KEY"] = (autotune_key or "").strip()
-                try:
-                    await asyncio.to_thread(
-                        _run_rvc_hot,
-                        model,
-                        index,
-                        source,
-                        output,
-                        pitch_shift,
-                        f0_method,
-                        index_rate,
-                        rms_mix_rate,
-                        protect_ratio,
-                    )
-                finally:
-                    os.environ["RVC_AUTOTUNE_STRENGTH"] = "0.0"
-                    os.environ["RVC_AUTOTUNE_KEY"] = ""
+                at_strength = {"off": "0.0", "auto": "0.15", "natural": "0.25", "strong": "0.75"}.get(at_mode, "0.15")
+                at_key = (autotune_key or "").strip()
+                eff_f0 = (f0_method or "rmvpe").strip() or "rmvpe"
+                await asyncio.to_thread(
+                    _run_rvc_hot,
+                    model,
+                    index,
+                    source,
+                    output,
+                    pitch_shift,
+                    eff_f0,
+                    index_rate,
+                    rms_mix_rate,
+                    protect_ratio,
+                    at_strength,
+                    at_key,
+                )
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
                 _loaded_rvc.add(model.name)
@@ -763,7 +767,7 @@ async def infer_separate(
     status = _status()
     if stems_mode != "2stems":
         raise HTTPException(400, "Only 2stems vocal/instrumental separation is supported.")
-    fmt = output_format.strip().lower()
+    fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
         fmt = "wav"
 
@@ -1066,6 +1070,8 @@ async def infer_music_cover(
     infer_step: int = Form(default=22),
     guidance_scale: float = Form(default=10.0),
     seed: int = Form(default=42),
+    bpm: Optional[float] = Form(default=None),
+    key_scale: str = Form(default=""),
     output_format: str = Form(default="mp3"),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
@@ -1083,7 +1089,7 @@ async def infer_music_cover(
     strength = max(0.25, min(float(ref_audio_strength), 0.85))
     steps = max(12, min(int(infer_step), 80))
     guidance = max(5.0, min(float(guidance_scale), 20.0))
-    fmt = output_format.strip().lower()
+    fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
         fmt = "mp3"
 
@@ -1135,6 +1141,8 @@ async def infer_music_cover(
                                 "lyrics": "[inst]",
                                 "instrumental": True,
                                 "src_audio": str(seg_in),
+                                "bpm": float(bpm) if isinstance(bpm, (int, float)) and bpm > 0 else None,
+                                "keyscale": key_scale.strip() if isinstance(key_scale, str) else "",
                                 "audio_cover_strength": v15_cover_strength,
                                 "cover_noise_strength": 0.0,
                                 "inference_steps": v15_steps,

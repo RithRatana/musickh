@@ -52,8 +52,10 @@ from apps.workers.audio.processor import (
     mix_and_normalize_song,
     normalize_audio_to_wav,
     package_stems_zip,
+    prepare_instrumental_for_cover,
     prepare_vocal_for_conversion,
     probe_audio,
+    resolve_vocal_processing_profile,
     safe_temp_workspace,
     transcode_to_mp3,
 )
@@ -313,11 +315,12 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
                 model_path=voice_model.model_path,
                 index_path=voice_model.index_path,
                 pitch_shift=job.pitch_shift,
-                index_rate=job.index_rate,
-                protect_ratio=job.protect_ratio,
-                f0_method=job.f0_method,
+                index_rate=min(float(job.index_rate), 0.50),
+                protect_ratio=min(0.50, max(float(job.protect_ratio), 0.38)),
+                f0_method=job.f0_method or "rmvpe",
                 output_dir=tmp,
                 reference_path=ref_local,
+                rms_mix_rate=0.40,
             )
             enhanced_wav = enhance_converted_vocal(res.output_path, tmp / "enhanced_rvc_vocal.wav")
             if full_remix and inst_path and inst_path.exists():
@@ -564,7 +567,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
 
             # Stage 3: Extract Vocal & Melody Features (Pitch, Note Events, Tempo, Key)
             _record_stage(db, job, "extracting_features", 38, "Analyzing vocal pitch contour, tempo, and reference features.")
-            melody_report = extract_melody_and_tempo(sep_res.vocals_path)
+            melody_report = extract_melody_and_tempo(sep_res.vocals_path, instrumental_path=sep_res.instrumental_path)
             melody_summary = {
                 "estimated_bpm": melody_report.estimated_bpm,
                 "estimated_key": melody_report.estimated_key,
@@ -598,15 +601,6 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 tmp / "conditioned_vocals.wav",
                 snr_db=vocal_src_quality.snr_db,
             )
-            conv_kwargs: dict = {}
-            if isinstance(rvc_adapter, SoulXRemoteAdapter):
-                conv_kwargs["n_steps"] = 48 if job_settings.get("conversion_quality", "high") == "high" else 32
-                conv_kwargs["auto_shift"] = job.pitch_shift == 0
-            else:
-                conv_kwargs["rms_mix_rate"] = float(job_settings.get("rms_mix_rate", 0.20))
-                conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "auto")
-                conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
-
             generated_inst_path: Path | None = None
             generated_inst_gf: GeneratedFile | None = None
             inst_engine_used = "original_instrumental"
@@ -621,17 +615,38 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             resolved_arr: dict | None = None
             inst_res = None
 
+
+
+            vocal_profile = resolve_vocal_processing_profile(
+                pitch_range_hz=melody_report.pitch_range_hz,
+                snr_db=vocal_src_quality.snr_db,
+                voice_model_meta={"name": voice_model.name, "capabilities_json": voice_model.capabilities_json},
+                genre=effective_genre,
+                pitch_shift=job.pitch_shift,
+                requested_index_rate=float(job.index_rate),
+                requested_protect_ratio=float(job.protect_ratio),
+                requested_rms_mix_rate=float(job_settings["rms_mix_rate"]) if "rms_mix_rate" in job_settings else None,
+                requested_reverb=str(job_settings.get("vocal_reverb") or "auto"),
+            )
+
+            conv_kwargs: dict = {}
+            if isinstance(rvc_adapter, SoulXRemoteAdapter):
+                conv_kwargs["n_steps"] = 48 if job_settings.get("conversion_quality", "high") == "high" else 32
+                conv_kwargs["auto_shift"] = job.pitch_shift == 0
+            else:
+                conv_kwargs["rms_mix_rate"] = float(vocal_profile["rvc_rms_mix_rate"])
+                conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "auto")
+                conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
+
             def _run_rvc_task():
-                # Keep index_rate <= 0.25 to avoid 1960s archive tape grain/metallic rasp while keeping authentic singer timbre
-                clean_index_rate = min(float(job.index_rate), 0.70)
                 return rvc_adapter.convert(
                     source_path=conditioned_vocal_wav,
                     model_path=voice_model.model_path,
                     index_path=voice_model.index_path,
                     pitch_shift=job.pitch_shift,
-                    index_rate=clean_index_rate,
-                    protect_ratio=max(float(job.protect_ratio), 0.35)
-                    f0_method=job.f0_method,
+                    index_rate=float(vocal_profile["rvc_index_rate"]),
+                    protect_ratio=float(vocal_profile["rvc_protect_ratio"]),
+                    f0_method=job.f0_method or "rmvpe",
                     output_dir=tmp,
                     reference_path=ref_local,
                     **conv_kwargs,
@@ -678,22 +693,31 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
 
                 ace_infer_step = 40 if conv_quality == "high" else 28
                 arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
-                if arr_mode == "auto":
-                    cover_ref_strength = 0.45
+                # ~30% original melody/rhythm/structure conditioning + ~70% fresh AI studio arrangement
+                if job_settings.get("cover_ref_strength") is not None:
+                    cover_ref_strength = max(0.25, min(0.85, float(job_settings["cover_ref_strength"])))
+                elif arr_mode == "auto":
+                    cover_ref_strength = 0.32
                 elif recreation_mode == "original_composition":
-                    cover_ref_strength = 0.50
+                    cover_ref_strength = 0.32
                 else:
-                    cover_ref_strength = 0.62
+                    cover_ref_strength = 0.38
 
                 if isinstance(music_adapter, ACEStepRemoteAdapter) and sep_res.instrumental_path.is_file():
+                    conditioned_inst = prepare_instrumental_for_cover(
+                        sep_res.instrumental_path,
+                        tmp / "conditioned_inst_for_cover.wav",
+                    )
                     return music_adapter.generate_cover(
-                        reference_audio_path=sep_res.instrumental_path,
+                        reference_audio_path=conditioned_inst,
                         prompt=inst_prompt,
                         duration_seconds=meta.duration_seconds,
                         output_dir=tmp,
                         ref_audio_strength=cover_ref_strength,
                         infer_step=ace_infer_step,
                         guidance_scale=7.5,
+                        bpm=target_bpm,
+                        key_scale=str(melody_summary.get("estimated_key") or ""),
                     )
                 return music_adapter.generate(
                     prompt=inst_prompt,
@@ -749,7 +773,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             def _prep_vocal():
                 ewav = tmp / "enhanced_converted_vocals.wav"
                 emp3 = tmp / "enhanced_converted_vocals.mp3"
-                enhance_converted_vocal(conv_res.output_path, ewav, emp3)
+                enhance_converted_vocal(conv_res.output_path, ewav, emp3, profile=vocal_profile)
                 return ewav, emp3
 
             def _prep_inst():
@@ -807,7 +831,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 mixed_mp3,
                 genre=effective_genre,
                 reference_master_path=ref_master_path,
-                reverb_preset=str(job_settings.get("vocal_reverb") or "studio"),
+                reverb_preset=str(vocal_profile["reverb_preset"]),
                 mix_balance=str(job_settings.get("vocal_mix_balance") or "balanced"),
             )
             mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
@@ -816,6 +840,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             job.output_file_id = final_mix_gf.id
             job_settings["final_mix_wav_file_id"] = str(final_mix_wav_gf.id)
             job_settings["melody_analysis"] = melody_summary
+            job_settings["vocal_processing_profile"] = vocal_profile
             job_settings["mastering_report"] = {
                 "engine_used": master_report.engine_used,
                 "input_lufs": master_report.input_lufs,
@@ -836,7 +861,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 "instrumental_engine": inst_engine_used,
                 "mastering_engine": master_report.engine_used,
                 "recreation_mode": recreation_mode,
-                "original_instrumental_conditioned": False,
+                "original_instrumental_conditioned": bool(run_inst_gen and instrumental_mode != "ai_original"),
             }
             job.settings_json = job_settings
             db.commit()
@@ -847,8 +872,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             zip_entries = {
                 "final_mixed_song.mp3": mixed_mp3,
                 "converted_vocals.mp3": enhanced_vocal_mp3,
-                "original_vocals.mp3": sep_res.vocals_path,
-                "original_instrumental.mp3": sep_res.instrumental_path,
+                f"original_vocals{sep_res.vocals_path.suffix or '.mp3'}": sep_res.vocals_path,
+                f"original_instrumental{sep_res.instrumental_path.suffix or '.mp3'}": sep_res.instrumental_path,
             }
             if generated_inst_path is not None:
                 zip_entries["generated_instrumental.mp3"] = inst_upload_path

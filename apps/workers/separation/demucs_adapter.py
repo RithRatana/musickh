@@ -52,10 +52,10 @@ class DemucsRemoteAdapter(SeparationAdapter):
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
         upload_path = source_path
         temp_upload: Path | None = None
-        if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 8 * 1024 * 1024:
-            candidate = output_dir / "_sep_upload.mp3"
+        if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 12 * 1024 * 1024:
+            candidate = output_dir / "_sep_upload.flac"
             proc = subprocess.run(
-                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "libmp3lame", "-b:a", "320k", str(candidate)],
+                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "flac", "-compression_level", "2", str(candidate)],
                 capture_output=True,
                 timeout=60,
             )
@@ -66,7 +66,7 @@ class DemucsRemoteAdapter(SeparationAdapter):
         try:
             with open(upload_path, "rb") as f:
                 files = {"audio": (upload_path.name, f, "application/octet-stream")}
-                data = {"engine_name": engine_name, "stems_mode": stems_mode, "output_format": "mp3"}
+                data = {"engine_name": engine_name, "stems_mode": stems_mode, "output_format": "flac"}
                 timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
                 with httpx.Client(timeout=timeout) as client:
                     resp = client.post(f"{self.worker_url}/infer/separate", data=data, files=files, headers=headers)

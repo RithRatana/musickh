@@ -90,6 +90,8 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         infer_step: int = 27,
         guidance_scale: float = 12.0,
         seed: int = 42,
+        bpm: float | None = None,
+        key_scale: str = "",
     ) -> MusicGenResult:
         """Suno-style Audio2Audio cover re-synthesis conditioned on Song A's instrumental.
 
@@ -108,10 +110,10 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         def _call_chunk(chunk_in: Path, seg_dur: float, out_wav: Path) -> str:
             upload_path = chunk_in
             temp_mp3: Path | None = None
-            if chunk_in.suffix.lower() in (".wav", ".flac") and chunk_in.stat().st_size > 2 * 1024 * 1024:
-                candidate = output_dir / f"_{chunk_in.stem}_up.mp3"
+            if chunk_in.suffix.lower() == ".wav" and chunk_in.stat().st_size > 12 * 1024 * 1024:
+                candidate = output_dir / f"_{chunk_in.stem}_up.flac"
                 proc = subprocess.run(
-                    ["ffmpeg", "-y", "-i", str(chunk_in), "-vn", "-acodec", "libmp3lame", "-b:a", "256k", str(candidate)],
+                    ["ffmpeg", "-y", "-i", str(chunk_in), "-vn", "-acodec", "flac", "-compression_level", "2", str(candidate)],
                     capture_output=True,
                     timeout=60,
                 )
@@ -120,7 +122,8 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
                     temp_mp3 = candidate
             try:
                 with upload_path.open("rb") as fh:
-                    mime = "audio/mpeg" if upload_path.suffix.lower() == ".mp3" else "audio/wav"
+                    ext_up = upload_path.suffix.lower()
+                    mime = "audio/flac" if ext_up == ".flac" else ("audio/mpeg" if ext_up == ".mp3" else "audio/wav")
                     files = {"audio": (upload_path.name, fh, mime)}
                     data = {
                         "prompt": prompt,
@@ -129,7 +132,9 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
                         "infer_step": str(infer_step),
                         "guidance_scale": str(guidance_scale),
                         "seed": str(seed),
-                        "output_format": "mp3",
+                        "bpm": str(round(float(bpm), 1)) if bpm else "",
+                        "key_scale": str(key_scale or ""),
+                        "output_format": "flac",
                     }
                     timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
                     with httpx.Client(timeout=timeout) as client:
@@ -141,15 +146,16 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
                         )
                         resp.raise_for_status()
                         ctype = resp.headers.get("content-type", "").lower()
-                        if "mpeg" in ctype or "mp3" in ctype:
-                            tmp_mp3 = out_wav.with_suffix(".mp3")
-                            tmp_mp3.write_bytes(resp.content)
+                        if "mpeg" in ctype or "mp3" in ctype or "flac" in ctype:
+                            dl_ext = ".flac" if "flac" in ctype else ".mp3"
+                            tmp_dl = out_wav.with_suffix(dl_ext)
+                            tmp_dl.write_bytes(resp.content)
                             subprocess.run(
-                                ["ffmpeg", "-y", "-i", str(tmp_mp3), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(out_wav)],
+                                ["ffmpeg", "-y", "-i", str(tmp_dl), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out_wav)],
                                 check=True,
                                 capture_output=True,
                             )
-                            tmp_mp3.unlink(missing_ok=True)
+                            tmp_dl.unlink(missing_ok=True)
                         else:
                             out_wav.write_bytes(resp.content)
                         return resp.headers.get("X-Music-Engine", "ace-step-1.0-audio2audio-cover")
@@ -174,13 +180,13 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             chunk_outs: list[Path] = []
             engine = "ace-step-1.0-audio2audio-cover"
             for idx, (start, seg_dur) in enumerate(segments):
-                c_in = output_dir / f"_a2a_in_{idx}.mp3"
+                c_in = output_dir / f"_a2a_in_{idx}.flac"
                 c_out = output_dir / f"_a2a_out_{idx}.wav"
                 subprocess.run(
                     [
                         "ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}",
-                        "-i", str(reference_audio_path), "-vn", "-acodec", "libmp3lame",
-                        "-b:a", "256k", str(c_in),
+                        "-i", str(reference_audio_path), "-vn", "-ar", "48000", "-ac", "2",
+                        "-acodec", "flac", "-compression_level", "2", str(c_in),
                     ],
                     check=True,
                     capture_output=True,
@@ -198,7 +204,7 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
                 prev = "[0:a]"
                 for i in range(1, len(chunk_outs)):
                     out_lbl = "[aout]" if i == len(chunk_outs) - 1 else f"[m{i}]"
-                    fc_parts.append(f"{prev}[{i}:a]acrossfade=d={overlap:.2f}:c1=tri:c2=tri{out_lbl}")
+                    fc_parts.append(f"{prev}[{i}:a]acrossfade=d={overlap:.2f}:c1=qsin:c2=qsin{out_lbl}")
                     prev = out_lbl
                 cmd.extend(["-filter_complex", ";".join(fc_parts), "-map", "[aout]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(final_wav)])
                 subprocess.run(cmd, check=True, capture_output=True)
@@ -253,34 +259,59 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             "infer_step": int(settings_json.get("infer_step", 12)),
             "guidance_scale": float(settings_json.get("guidance_scale", 7.0)),
             "seed": settings_json.get("seed"),
-            "output_format": "mp3",
+            "output_format": "flac",
         }
         with httpx.Client(timeout=600.0) as client:
             resp = client.post(f"{self.worker_url}/infer/music", json=payload, headers=headers)
             resp.raise_for_status()
             out_file = output_dir / "ace_step_output.wav"
             ctype = resp.headers.get("content-type", "").lower()
-            if "mpeg" in ctype or "mp3" in ctype:
-                tmp_mp3 = output_dir / "_ace_step_dl.mp3"
-                tmp_mp3.write_bytes(resp.content)
+            if "mpeg" in ctype or "mp3" in ctype or "flac" in ctype:
+                dl_ext = ".flac" if "flac" in ctype else ".mp3"
+                tmp_dl = output_dir / f"_ace_step_dl{dl_ext}"
+                tmp_dl.write_bytes(resp.content)
                 subprocess.run(
-                    ["ffmpeg", "-y", "-i", str(tmp_mp3), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out_file)],
+                    ["ffmpeg", "-y", "-i", str(tmp_dl), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out_file)],
                     check=True,
                     capture_output=True,
                 )
-                tmp_mp3.unlink(missing_ok=True)
+                tmp_dl.unlink(missing_ok=True)
             else:
                 out_file.write_bytes(resp.content)
             engine_header = resp.headers.get("X-Music-Engine", "ace-step-1.5-remote-gpu")
 
-        # If target song exceeds ACE-Step's 240s single-pass cap (e.g. 338s / 5:38), seamlessly crossfade-extend to exact length
+        # If target song exceeds ACE-Step's 240s single-pass cap, generate a fresh continuation section
+        # with the same BPM/key (never self-looping identical bars) and crossfade to exact target length.
         if float(duration_seconds) > float(req_dur) + 1.0:
+            rem_dur = max(10, min(int(round(float(duration_seconds) - float(req_dur) + 4.0)), 240))
+            ext_payload = dict(payload)
+            ext_payload["duration_seconds"] = rem_dur
+            ext_payload["lyrics"] = "[bridge]\n\n[chorus]\n\n[outro]"
+            if ext_payload.get("seed") is not None:
+                ext_payload["seed"] = int(ext_payload["seed"]) + 1
+            seg2_wav = output_dir / "ace_step_seg2.wav"
+            with httpx.Client(timeout=600.0) as client:
+                resp2 = client.post(f"{self.worker_url}/infer/music", json=ext_payload, headers=headers)
+                resp2.raise_for_status()
+                ctype2 = resp2.headers.get("content-type", "").lower()
+                if "mpeg" in ctype2 or "mp3" in ctype2 or "flac" in ctype2:
+                    dl_ext2 = ".flac" if "flac" in ctype2 else ".mp3"
+                    tmp_dl2 = output_dir / f"_ace_step_dl2{dl_ext2}"
+                    tmp_dl2.write_bytes(resp2.content)
+                    subprocess.run(
+                        ["ffmpeg", "-y", "-i", str(tmp_dl2), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(seg2_wav)],
+                        check=True,
+                        capture_output=True,
+                    )
+                    tmp_dl2.unlink(missing_ok=True)
+                else:
+                    seg2_wav.write_bytes(resp2.content)
             ext_wav = output_dir / "ace_step_extended.wav"
             xfade = 4.0
             subprocess.run(
                 [
-                    "ffmpeg", "-y", "-i", str(out_file), "-i", str(out_file),
-                    "-filter_complex", f"[0:a][1:a]acrossfade=d={xfade:.1f}:c1=tri:c2=tri[out]",
+                    "ffmpeg", "-y", "-i", str(out_file), "-i", str(seg2_wav),
+                    "-filter_complex", f"[0:a][1:a]acrossfade=d={xfade:.1f}:c1=qsin:c2=qsin[out]",
                     "-map", "[out]", "-t", f"{float(duration_seconds):.2f}",
                     "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(ext_wav),
                 ],
@@ -439,9 +470,17 @@ def build_instrumental_prompt(
     if key_hint:
         tags.append(f"key of {key_hint}")
     if recreation_mode == "authorized_melody_recreation":
-        tags.extend(["reharmonized chord progression", "fresh chord voicings", "new studio backing track"])
+        tags.extend([
+            "follow original melody and chord structure",
+            "fresh modern studio arrangement",
+            "reharmonized chord voicings",
+            "tight rhythm section",
+        ])
     else:
-        tags.append("original arrangement")
+        tags.extend([
+            "follow original melody and rhythm groove",
+            "fresh modern studio backing track",
+        ])
     return ", ".join(t for t in tags if t)
 
 

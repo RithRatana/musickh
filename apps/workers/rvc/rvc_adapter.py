@@ -47,7 +47,7 @@ class RVCAdapter(ABC):
 class RVCRemoteAdapter(RVCAdapter):
     CHUNK_THRESHOLD_SECONDS = 95.0
     CHUNK_SECONDS = 90.0
-    CHUNK_OVERLAP_SECONDS = 0.2
+    CHUNK_OVERLAP_SECONDS = 0.5
 
     def __init__(self, worker_url: str, shared_secret: str) -> None:
         self.worker_url = worker_url.rstrip("/")
@@ -95,10 +95,10 @@ class RVCRemoteAdapter(RVCAdapter):
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
         upload_path = source_path
         temp_upload: Path | None = None
-        if source_path.suffix.lower() in (".wav", ".flac") and source_path.stat().st_size > 2 * 1024 * 1024:
-            candidate = output_dir / f"_{output_stem}_upload.mp3"
+        if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 12 * 1024 * 1024:
+            candidate = output_dir / f"_{output_stem}_upload.flac"
             proc = subprocess.run(
-                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "libmp3lame", "-b:a", "256k", str(candidate)],
+                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "flac", "-compression_level", "2", str(candidate)],
                 capture_output=True,
                 timeout=60,
             )
@@ -119,7 +119,7 @@ class RVCRemoteAdapter(RVCAdapter):
                     "f0_method": f0_method,
                     "autotune_mode": autotune_mode,
                     "autotune_key": autotune_key,
-                    "output_format": "mp3",
+                    "output_format": "flac",
                 }
                 timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
                 with httpx.Client(timeout=timeout) as client:
@@ -190,7 +190,7 @@ class RVCRemoteAdapter(RVCAdapter):
         chunk_outputs: list[Path] = []
         try:
             for idx, (start, seg_dur) in enumerate(segments):
-                chunk_in = output_dir / f"_rvc_chunk_in_{idx}.mp3"
+                chunk_in = output_dir / f"_rvc_chunk_in_{idx}.flac"
                 temp_files.append(chunk_in)
                 proc = subprocess.run(
                     [
@@ -203,10 +203,14 @@ class RVCRemoteAdapter(RVCAdapter):
                         "-i",
                         str(source_path),
                         "-vn",
+                        "-ar",
+                        "44100",
+                        "-ac",
+                        "2",
                         "-acodec",
-                        "libmp3lame",
-                        "-b:a",
-                        "256k",
+                        "flac",
+                        "-compression_level",
+                        "2",
                         str(chunk_in),
                     ],
                     capture_output=True,
@@ -249,7 +253,7 @@ class RVCRemoteAdapter(RVCAdapter):
                 for idx in range(1, len(chunk_outputs)):
                     out_label = "[aout]" if idx == len(chunk_outputs) - 1 else f"[a{idx}]"
                     filter_parts.append(
-                        f"{prev}[{idx}:a]acrossfade=d={self.CHUNK_OVERLAP_SECONDS:.2f}:c1=tri:c2=tri{out_label}"
+                        f"{prev}[{idx}:a]acrossfade=d={self.CHUNK_OVERLAP_SECONDS:.2f}:c1=qsin:c2=qsin{out_label}"
                     )
                     prev = out_label
                 cmd.extend(
