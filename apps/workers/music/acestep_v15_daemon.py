@@ -224,7 +224,7 @@ def cover(req: CoverRequest) -> dict[str, Any]:
         "cover_noise_strength": max(0.0, min(float(req.cover_noise_strength), 0.30)),
         "thinking": False,
         "inference_steps": max(6, min(int(req.inference_steps or 8), 40)),
-        "shift": 3.0 if "turbo" in _CONFIG_NAME.lower() else 1.0,
+        "shift": 3.0 if "turbo" in CONFIG_PATH.lower() else 1.0,
         "guidance_scale": float(req.guidance_scale or 7.0),
     }
     if req.seed is not None:
