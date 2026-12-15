@@ -167,8 +167,8 @@ def mix_and_normalize_song(
 
 
 def package_stems_zip(files_map: Dict[str, Path], zip_path: Path) -> Path:
-    """Bundle stems and final mix into a clean downloadable ZIP archive."""
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    """Bundle stems and final mix into a clean downloadable ZIP archive (ZIP_STORED for instant packaging of MP3s)."""
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
         for arc_name, file_path in files_map.items():
             if file_path and file_path.exists():
                 zf.write(file_path, arcname=arc_name)
@@ -623,10 +623,12 @@ def mix_and_master_song(
         inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.2, true_peak_ceiling_db=-1.2)
 
         premix_wav = tmp / "premix.wav"
-        # 2. Suno-grade vocal-to-music glue: parallel band-limited studio plate reverb on vocal + gentle 2kHz pocket + shared bus glue
+        # 2. Suno-grade vocal-to-music glue: lush audible stereo studio vocal hall/plate reverb + gentle 2kHz pocket + bus glue
         filter_complex = (
             f"[0:a]highpass=f=80,volume={vocal_gain:.2f},asplit=2[vdry][vwet];"
-            f"[vwet]highpass=f=280,lowpass=f=4800,aecho=0.80:0.86:32|64|112:0.22|0.14|0.08,volume=0.18[vrev];"
+            f"[vwet]highpass=f=300,lowpass=f=5500,"
+            f"aecho=0.80:0.88:48|96|165|255|360:0.46|0.36|0.26|0.18|0.12,"
+            f"extrastereo=m=1.35,volume=0.38[vrev];"
             f"[vdry][vrev]amix=inputs=2:duration=first:normalize=0[v];"
             f"[1:a]highpass=f=34,lowpass=f=16500,"
             f"equalizer=f=320:t=q:w=1.4:g=-1.0,"
@@ -843,17 +845,16 @@ def enhance_converted_vocal(
         shaped_wav = tmp / "voc_shaped.wav"
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,"
-            "highpass=f=75,lowpass=f=16000,"
-            # Natural warm vocal body without muddiness
-            "equalizer=f=190:t=q:w=1.2:g=1.5,"
-            "equalizer=f=420:t=q:w=1.4:g=-1.5,"
-            # Smooth natural presence (not harsh or shouty)
-            "equalizer=f=2200:t=q:w=1.3:g=1.4,"
-            # Gentle anti-rasp & de-esser on RVC HiFi-GAN upper mids
-            "equalizer=f=4200:t=q:w=2.0:g=-2.0,"
-            "equalizer=f=6800:t=q:w=2.0:g=-1.8,"
-            # Subtle silky air
-            "treble=g=0.8:f=10500,"
+            "highpass=f=90,lowpass=f=14500,"
+            # Clean, non-muddy warmth (NO boomy 'ង៉ល់ៗ' mud)
+            "equalizer=f=200:t=q:w=1.3:g=0.8,"
+            "equalizer=f=380:t=q:w=1.3:g=-2.4,"
+            # Crystal-clear vocal articulation & intelligibility ('ច្បាស់')
+            "equalizer=f=2400:t=q:w=1.2:g=2.0,"
+            # Strong anti-rasp & de-harshing on RVC HiFi-GAN metallic buzz ('បំបាត់សំឡេងរ៉ែ')
+            "equalizer=f=3600:t=q:w=1.8:g=-2.8,"
+            "equalizer=f=5500:t=q:w=1.8:g=-2.5,"
+            "equalizer=f=7500:t=q:w=2.0:g=-1.8,"
             # Single smooth studio optical compressor (preserves natural Khmer vibrato & expressive dynamics)
             "acompressor=threshold=-16dB:ratio=2.2:attack=14:release=130:makeup=1.5,"
             "alimiter=limit=0.92:attack=4:release=60:level=disabled"

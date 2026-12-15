@@ -19,8 +19,8 @@ _connect_args = (
 
 engine = create_engine(
     _db_url,
-    pool_pre_ping=True,
-    pool_recycle=240,
+    pool_pre_ping=False,
+    pool_recycle=180,
     pool_size=10,
     max_overflow=20,
     connect_args=_connect_args,
