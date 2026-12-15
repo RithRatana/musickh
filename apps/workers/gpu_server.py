@@ -1128,8 +1128,8 @@ async def infer_music_cover(
                             import urllib.request
                             v15_steps = 8 if "turbo" in ACE_STEP_V15_CONFIG.lower() else min(steps, 32)
                             # Keep cover_noise_strength=0.0 (pure noise start) so Demucs/RoFormer artifacts NEVER cause metallic rasp,
-                            # while audio_cover_strength (~0.48) synthesizes a fresh, punchy Suno-style studio backing locked to key & rhythm!
-                            v15_cover_strength = max(0.42, min(float(strength), 0.85))
+                            # while audio_cover_strength (~0.28-0.35) synthesizes a 70-80% fresh modern studio arrangement!
+                            v15_cover_strength = max(0.25, min(float(strength), 0.85))
                             body = json.dumps({
                                 "caption": clean_prompt,
                                 "lyrics": "[inst]",
