@@ -630,7 +630,7 @@ def mix_and_master_song(
         elif reverb_key == "lush_hall":
             reverb_filter = "aecho=0.88:0.88:28|56:0.14|0.09,"
         else:
-            reverb_filter = "acompressor=threshold=-16dB:ratio=2.2:attack=8:release=110:knee=4:makeup=1.0,equalizer=f=280:t=q:w=1.2:g=-2.4,equalizer=f=650:t=q:w=1.4:g=-1.6,equalizer=f=3400:t=q:w=1.2:g=-1.2,highshelf=f=8500:g=1.8,aecho=0.92:0.90:36|64:0.035|0.02,"
+            reverb_filter = "acompressor=threshold=-16dB:ratio=2.2:attack=8:release=110:knee=4:makeup=1.0,equalizer=f=280:t=q:w=1.2:g=-2.0,equalizer=f=650:t=q:w=1.4:g=-1.4,equalizer=f=3400:t=q:w=1.2:g=-1.0,equalizer=f=4500:t=q:w=1.2:g=1.4,equalizer=f=6500:t=q:w=1.6:g=-1.3,highshelf=f=10000:g=1.6,aecho=0.92:0.90:28|55|95:0.04|0.028|0.016,"
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
@@ -642,7 +642,7 @@ def mix_and_master_song(
         premix_wav = tmp / "premix.wav"
         # 2. Clean, transparent mix (NO stacked bass/treble boosts that cause rumble or hiss) + 1-3 kHz vocal pocket
         filter_complex = (
-            f"[0:a]highpass=f=110,"
+            f"[0:a]highpass=f=90,"
             f"{reverb_filter}"
             f"volume={eff_vocal_gain:.2f}[v];"
             f"[1:a]highpass=f=40,lowpass=f=18500,"
