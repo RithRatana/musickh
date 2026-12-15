@@ -689,18 +689,37 @@ def mix_and_master_song(
     genre: str | None = None,
     bitrate: str = "320k",
     reference_master_path: Path | None = None,
+    reverb_preset: str = "auto",
+    mix_balance: str = "auto",
 ) -> MasteringReport:
-    """Ultra-fast Suno-grade Auto-Mix & Auto-Master (~5s on 155s song): true stereo plate reverb, sidechain pocket, bus glue & fast RMS mastering."""
+    """Ultra-fast Suno-grade Auto-Mix & Auto-Master: true stereo plate reverb, sidechain pocket, bus glue & fast RMS mastering."""
     chosen_target = target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS
+    rev_key = (reverb_preset or "auto").strip().lower()
+    if rev_key == "auto":
+        g_low = (genre or "").lower()
+        rev_key = "lush_hall" if any(k in g_low for k in ("ballad", "slow", "emotional", "acoustic", "bolero")) else "studio"
+    bal_key = (mix_balance or "auto").strip().lower()
+    if bal_key == "auto":
+        bal_key = "balanced"
+    voc_target_rms, inst_target_rms = {
+        "blend": (-13.8, -13.8),
+        "balanced": (-13.0, -14.2),
+        "lead": (-12.0, -14.5),
+    }.get(bal_key, (-13.0, -14.2))
     with safe_temp_workspace("kh_master_") as tmp:
         # 1. Decode vocal to 44.1kHz stereo WAV and apply TRUE stereo studio plate convolution reverb (~1.5s)
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
-        voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.25, pre_delay_ms=20.0, wet_mix=0.22)
+        if rev_key == "off":
+            voc_reverb = voc_raw
+        elif rev_key == "lush_hall":
+            voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.85, pre_delay_ms=26.0, wet_mix=0.35)
+        else:
+            voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.25, pre_delay_ms=20.0, wet_mix=0.22)
         inst_wav = instrumental_path if instrumental_path.suffix.lower() == ".wav" else normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
-        # Instant <0.05s RMS gain matching (vocal -13.0 dB RMS glued inside punchy instrumental -14.2 dB RMS)
-        v_gain_db = _fast_rms_gain_db(voc_reverb, -13.0) + (20.0 * math.log10(max(vocal_gain, 0.05)))
-        i_gain_db = _fast_rms_gain_db(inst_wav, -14.2) + (20.0 * math.log10(max(instrumental_gain, 0.05)))
+        # Instant <0.05s RMS gain matching according to user's chosen Mix Balance
+        v_gain_db = _fast_rms_gain_db(voc_reverb, voc_target_rms) + (20.0 * math.log10(max(vocal_gain, 0.05)))
+        i_gain_db = _fast_rms_gain_db(inst_wav, inst_target_rms) + (20.0 * math.log10(max(instrumental_gain, 0.05)))
 
         # 2. Single-pass FFmpeg (ZERO slow 192kHz loudnorm!): sidechain vocal pocket + bus glue + limiter -> WAV + MP3 simultaneously (~3s!)
         filter_complex = (

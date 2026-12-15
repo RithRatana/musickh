@@ -805,6 +805,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 mixed_mp3,
                 genre=effective_genre,
                 reference_master_path=ref_master_path,
+                reverb_preset=str(job_settings.get("vocal_reverb") or "studio"),
+                mix_balance=str(job_settings.get("vocal_mix_balance") or "balanced"),
             )
             mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
             final_mix_gf = _store_stem("final_mix", mixed_mp3, "audio/mpeg")

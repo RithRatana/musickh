@@ -164,6 +164,8 @@ export default function FullSongVoiceConversionStudioPage() {
 
   // Settings (Suno-tuned defaults for strong belting high notes across ALL models)
   const [instrumentalMode, setInstrumentalMode] = useState<"original" | "ai_original">("original");
+  const [vocalReverb, setVocalReverb] = useState<"auto" | "off" | "studio" | "lush_hall">("auto");
+  const [vocalMixBalance, setVocalMixBalance] = useState<"auto" | "blend" | "balanced" | "lead">("auto");
   const [stylePrompt, setStylePrompt] = useState("");
   const [aiBpm, setAiBpm] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -336,16 +338,18 @@ export default function FullSongVoiceConversionStudioPage() {
         for (const j of jobs) {
           if (j.status !== "queued" && j.status !== "processing") continue;
           const base = Math.max(1, j.progress || 1);
-          const cap = j.stage === "queued" ? 11
-            : j.stage === "analyzing_audio" ? 23
-            : j.stage === "separating_vocals" ? 37
-            : j.stage === "extracting_features" ? 53
-            : j.stage === "converting_voice" ? 69
-            : j.stage === "generating_instrumental" ? 83
-            : j.stage === "mixing_audio" ? 93
-            : 99;
-          const cur = Math.max(base, prev[j.id] ?? base);
-          next[j.id] = cur < cap ? cur + 1 : cur;
+          const cap = j.stage === "queued" ? 10
+            : j.stage === "analyzing_audio" ? 20
+            : (j.stage === "separating_vocals" || j.stage === "separating_stems") ? 36
+            : j.stage === "extracting_features" ? 50
+            : j.stage === "converting_voice" ? 68
+            : j.stage === "generating_instrumental" ? 82
+            : j.stage === "mixing_audio" ? 92
+            : j.stage === "finalizing" ? 98
+            : Math.min(95, base + 6);
+          const maxAllowed = Math.min(cap, base + 6);
+          const cur = Math.min(maxAllowed, Math.max(base, prev[j.id] ?? base));
+          next[j.id] = cur < maxAllowed ? cur + 1 : cur;
         }
         return next;
       });
@@ -436,6 +440,8 @@ export default function FullSongVoiceConversionStudioPage() {
           recreation_mode: instrumentalMode === "ai_original" ? "original_composition" : effectiveRecreationMode,
           instrumental_mode: instrumentalMode,
           style_prompt: instrumentalMode === "ai_original" && stylePrompt.trim() ? stylePrompt.trim() : undefined,
+          vocal_reverb: vocalReverb,
+          vocal_mix_balance: vocalMixBalance,
           arrangement_mode: instrumentalMode === "ai_original" ? "auto" : arrangementMode,
           output_mode: outputMode,
           visibility,
@@ -1275,6 +1281,85 @@ export default function FullSongVoiceConversionStudioPage() {
                       </div>
                     </StudioAccordion>
                   )}
+
+                  {/* Vocal Reverb & Mix Balance (Studio Polish) */}
+                  <div className="rounded-xl border border-white/[0.06] bg-[#090D1F]/80 p-3 space-y-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-white">
+                          {isKm ? "Reverb សំឡេងច្រៀង (Studio Plate)" : "Vocal Reverb (Studio Plate)"}
+                        </span>
+                        <span className="text-[10px] text-[#A855F7]">
+                          {vocalReverb === "auto"
+                            ? (isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto")
+                            : vocalReverb === "off"
+                              ? (isKm ? "ស្ងួត (Off)" : "Dry / Off")
+                              : vocalReverb === "lush_hall"
+                                ? (isKm ? "ធំទូលាយ (Lush Hall)" : "Lush Hall")
+                                : (isKm ? "ស្ទូឌីយោ (Studio)" : "Studio")}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {([
+                          { id: "auto", label: "Auto" },
+                          { id: "off", label: isKm ? "Off" : "Off" },
+                          { id: "studio", label: "Studio" },
+                          { id: "lush_hall", label: "Hall" },
+                        ] as const).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setVocalReverb(opt.id)}
+                            className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                              vocalReverb === opt.id
+                                ? "border-[#EC4899]/70 bg-[#9333EA]/25 text-white"
+                                : "border-[#252D5C] bg-[#0B0F21] text-[#9D97BC] hover:text-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-white">
+                          {isKm ? "កម្រិតសំឡេងចូលភ្លេង (Vocal Mix)" : "Vocal Mix Balance"}
+                        </span>
+                        <span className="text-[10px] text-[#9D97BC]">
+                          {vocalMixBalance === "auto"
+                            ? (isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto")
+                            : vocalMixBalance === "blend"
+                              ? (isKm ? "ចូលសាច់ភ្លេង" : "Blend Inside")
+                              : vocalMixBalance === "lead"
+                                ? (isKm ? "លេចមុខ (+1.5dB)" : "Lead Front")
+                                : (isKm ? "ស្មើស្ទូឌីយោ" : "Balanced")}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {([
+                          { id: "auto", label: "Auto" },
+                          { id: "blend", label: "Blend" },
+                          { id: "balanced", label: "Balanced" },
+                          { id: "lead", label: "Lead" },
+                        ] as const).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setVocalMixBalance(opt.id)}
+                            className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                              vocalMixBalance === opt.id
+                                ? "border-[#EC4899]/70 bg-[#9333EA]/25 text-white"
+                                : "border-[#252D5C] bg-[#0B0F21] text-[#9D97BC] hover:text-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </section>

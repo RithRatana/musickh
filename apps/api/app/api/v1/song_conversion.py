@@ -129,6 +129,8 @@ class FullSongConversionCreateRequest(BaseModel):
         pattern="^(original|ai_original)$",
     )
     style_prompt: Optional[str] = Field(default=None, max_length=600)
+    vocal_reverb: str = Field(default="auto", pattern="^(auto|off|studio|lush_hall)$")
+    vocal_mix_balance: str = Field(default="auto", pattern="^(auto|blend|balanced|lead)$")
     arrangement_mode: str = Field(default="auto", pattern="^(auto|custom)$")
     output_mode: str = Field(
         default="final_mix",
@@ -518,6 +520,8 @@ def create_full_song_conversion_job(
         "recreation_mode": body.recreation_mode,
         "instrumental_mode": body.instrumental_mode,
         "style_prompt": (body.style_prompt or "").strip() or None,
+        "vocal_reverb": body.vocal_reverb,
+        "vocal_mix_balance": body.vocal_mix_balance,
         "arrangement_mode": body.arrangement_mode,
         "genre": body.genre,
         "mood": body.mood,
