@@ -630,7 +630,7 @@ def mix_and_master_song(
         elif reverb_key == "lush_hall":
             reverb_filter = "aecho=0.88:0.88:28|56:0.14|0.09,"
         else:
-            reverb_filter = "aecho=0.88:0.86:16|34:0.07|0.04,"
+            reverb_filter = "equalizer=f=320:t=q:w=1.3:g=-1.4,highshelf=f=9000:g=1.2,aecho=0.90:0.88:42|78:0.06|0.035,"
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
@@ -645,7 +645,7 @@ def mix_and_master_song(
             f"[0:a]highpass=f=80,"
             f"{reverb_filter}"
             f"volume={eff_vocal_gain:.2f}[v];"
-            f"[1:a]highpass=f=36,lowpass=f=15000,"
+            f"[1:a]highpass=f=32,lowpass=f=18000,"
             f"equalizer=f=320:t=q:w=1.4:g=-1.6,"
             f"equalizer=f=1600:t=q:w=1.2:g=-2.2,"
             f"equalizer=f=2800:t=q:w=1.3:g=-2.0,"

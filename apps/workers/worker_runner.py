@@ -676,7 +676,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         output_dir=tmp,
                     )
 
-                ace_infer_step = 42 if conv_quality == "high" else 30
+                ace_infer_step = 55 if conv_quality == "high" else 36
                 arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
                 if arr_mode == "auto":
                     cover_ref_strength = 0.45

@@ -432,6 +432,9 @@ def build_instrumental_prompt(
         bass,
         "warm commercial studio master",
         "crystal clear stereo mix",
+        "ultra clean lossless studio recording",
+        "zero background noise",
+        "crisp high frequencies",
     ]
     if key_hint:
         tags.append(f"key of {key_hint}")
