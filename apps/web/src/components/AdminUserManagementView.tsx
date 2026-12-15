@@ -200,11 +200,11 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center shrink-0">
               <Users className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
                 {isKm ? "ការគ្រប់គ្រងគណនីអ្នកប្រើប្រាស់" : "Customer User Management"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -223,9 +223,9 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                 type="button"
                 onClick={exportCustomersCsv}
                 disabled={filteredUsers.length === 0}
-                className="inline-flex h-8 items-center gap-1 rounded-md border border-[#252D5C] bg-[#121733] px-2.5 text-[11px] font-semibold text-[#D4D4D8] transition hover:border-[#B026FF]/45 hover:text-white disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] px-2.5 text-[11px] font-semibold text-[#D4D4D8] transition hover:border-[var(--vc-border-hover)] hover:text-white disabled:opacity-40"
               >
-                <Download className="h-3 w-3 text-[#B026FF]" />
+                <Download className="h-3 w-3 text-[var(--vc-muted)]" />
                 <span>{isKm ? "ទាញយក CSV" : "Export CSV"}</span>
               </button>
             )}
@@ -246,46 +246,46 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "អ្នកប្រើសរុប" : "Total Customers"}</span>
-              <Users className="h-4 w-4 text-[#B026FF]" />
+              <Users className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">{overviewMetrics?.total_users ?? users.length}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "គណនីសកម្ម" : "Active"}</span>
-              <UserCheck className="h-4 w-4 text-[#D896FF]" />
+              <UserCheck className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
-            <div className="text-2xl font-extrabold text-[#D896FF] mt-1.5 tabular-nums">{activeCount}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">{activeCount}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "បានផ្អាក" : "Suspended"}</span>
-              <ShieldBan className="h-4 w-4 text-[#FF8CE8]" />
+              <ShieldBan className="h-4 w-4 text-rose-500" />
             </div>
-            <div className="text-2xl font-extrabold text-[#FF8CE8] mt-1.5 tabular-nums">{suspendedCount}</div>
+            <div className="text-2xl font-extrabold text-rose-500 mt-1.5 tabular-nums">{suspendedCount}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ក្រេឌីតសរុប" : "Total Credits"}</span>
-              <Coins className="h-4 w-4 text-[#B026FF]" />
+              <Coins className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
-            <div className="text-2xl font-extrabold text-[#B026FF] mt-1.5 tabular-nums">
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">
               {totalCredits.toLocaleString()}
             </div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "បានផ្ទៀងផ្ទាត់" : "Verified"}</span>
-              <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
-            <div className="text-2xl font-extrabold text-[#B026FF] mt-1.5 tabular-nums">{overviewMetrics?.verified_users ?? users.filter((u) => u.is_verified).length}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">{overviewMetrics?.verified_users ?? users.filter((u) => u.is_verified).length}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? `គណនីអតិថិជនថ្មី · ${signupDays} ថ្ងៃ` : `New customer accounts · ${signupDays}d`}</span>
-              <UserPlus className="h-4 w-4 text-[#B026FF]" />
+              <UserPlus className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
-            <div className="text-2xl font-extrabold text-[#B026FF] mt-1.5 tabular-nums">{overviewMetrics?.new_users_period ?? 0}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">{overviewMetrics?.new_users_period ?? 0}</div>
           </div>
         </div>
 
@@ -312,13 +312,13 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
               />
             </div>
             {overviewMetrics?.signup_trend?.length ? (
-              <div className="flex h-28 items-end gap-1 border-b border-[#252D5C] pb-1">
+              <div className="flex h-28 items-end gap-1 border-b border-[var(--vc-border)] pb-1">
                 {overviewMetrics.signup_trend.map((point: any) => {
                   const max = Math.max(1, ...overviewMetrics.signup_trend.map((item: any) => Number(item.count) || 0));
                   const count = Number(point.count) || 0;
                   const height = count ? Math.max(8, (count / max) * 100) : 3;
                   return <div key={point.date} title={`${point.date}: ${count}`} className="group relative flex h-full min-w-0 flex-1 items-end">
-                    <span className={`w-full rounded-t-sm transition-colors ${count ? "bg-gradient-to-t from-[#B026FF]/60 to-[#B026FF] group-hover:from-[#D896FF] group-hover:to-[#D896FF]" : "bg-[#252D5C]"}`} style={{ height: `${height}%` }} />
+                    <span className={`w-full rounded-t-sm transition-colors ${count ? "bg-gradient-to-t from-[#888888]/60 to-[#888888] group-hover:from-[#888888] group-hover:to-[#888888]" : "bg-[#262626]"}`} style={{ height: `${height}%` }} />
                   </div>;
                 })}
               </div>
@@ -336,7 +336,7 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                 <h2 className="font-bold text-sm text-[#171717]">
                   {isKm ? "អ្នកប្រើប្រាស់ថ្មីៗ" : "Recent Customers"}
                 </h2>
-                <Link href="/admin/user-management/all" className="text-xs font-semibold text-[#B026FF] hover:underline">
+                <Link href="/admin/user-management/all" className="text-xs font-semibold text-[var(--vc-muted)] hover:underline">
                   {isKm ? "គ្រប់គ្រងទាំងអស់ →" : "Manage all →"}
                 </Link>
               </div>
@@ -357,12 +357,12 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                         {u.created_at && <div className="mt-0.5 text-[10px] text-[#71717A]">{isKm ? "បង្កើត" : "Joined"} · {new Date(u.created_at).toLocaleDateString(isKm ? "km-KH" : "en-US")}</div>}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-semibold text-[#B026FF] tabular-nums">
+                        <span className="font-semibold text-[var(--vc-muted)] tabular-nums">
                           {Number(u.credits_balance ?? u.credits ?? 0).toLocaleString()} {isKm ? "ក្រេឌីត" : "cr"}
                         </span>
                         <span
                           className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                            u.is_active ? "bg-[#B026FF]/15 text-[#D896FF]" : "bg-[#FF2BD6]/15 text-[#FF8CE8]"
+                            u.is_active ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]" : "bg-[var(--vc-subcard)] text-rose-500"
                           }`}
                         >
                           {u.is_active ? (isKm ? "សកម្ម" : "Active") : isKm ? "ផ្អាក" : "Suspended"}
@@ -386,10 +386,10 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                 <Link
                   key={href}
                   href={href}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/45 transition"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
                 >
                   <span className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-[#B026FF]" />
+                    <Icon className="h-4 w-4 text-[var(--vc-muted)]" />
                     <span>{label}</span>
                   </span>
                   <span className="text-[#737373]">→</span>
@@ -412,11 +412,11 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                     { id: "suspended" as const, km: "ផ្អាក", en: "Suspended" },
                   ] as const
                 ).map((tab) => (
-                  <button key={tab.id} type="button" onClick={() => setStatusFilter(tab.id)} className={`rounded-lg border px-2.5 py-1 transition ${statusFilter === tab.id ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"}`}>
+                  <button key={tab.id} type="button" onClick={() => setStatusFilter(tab.id)} className={`rounded-lg border px-2.5 py-1 transition ${statusFilter === tab.id ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"}`}>
                     {isKm ? tab.km : tab.en}
                   </button>
                 ))}
-                <span className="mx-0.5 h-5 border-l border-[#252D5C]" />
+                <span className="mx-0.5 h-5 border-l border-[var(--vc-border)]" />
                 {(
                   [
                     { id: "all" as const, km: "ផ្ទៀងផ្ទាត់ទាំងអស់", en: "Any verification" },
@@ -424,7 +424,7 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                     { id: "unverified" as const, km: "មិនទាន់ផ្ទៀងផ្ទាត់", en: "Unverified" },
                   ] as const
                 ).map((tab) => (
-                  <button key={tab.id} type="button" onClick={() => setVerificationFilter(tab.id)} className={`rounded-lg border px-2.5 py-1 transition ${verificationFilter === tab.id ? "border-[#B026FF]/40 bg-[#B026FF]/10 text-[#B026FF]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"}`}>
+                  <button key={tab.id} type="button" onClick={() => setVerificationFilter(tab.id)} className={`rounded-lg border px-2.5 py-1 transition ${verificationFilter === tab.id ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"}`}>
                     {isKm ? tab.km : tab.en}
                   </button>
                 ))}
@@ -465,7 +465,7 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                       const balance = Number(u.credits_balance ?? u.credits ?? 0);
                       const actionClass = "inline-flex h-6 w-7 items-center justify-center rounded-md border transition hover:bg-white/5";
                       return (
-                        <tr key={u.id} className="border-t border-[#252D5C] text-[#D4D4D8]">
+                        <tr key={u.id} className="border-t border-[var(--vc-border)] text-[#D4D4D8]">
                           <td className="px-3 py-1.5">
                             <div className="truncate font-semibold text-white" title={u.display_name || u.email}>{u.display_name || u.email}</div>
                             <div className="truncate text-[9px] text-[#A1A1AA]" title={u.email}>{u.email}</div>
@@ -473,24 +473,24 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                           <td className="px-3 py-1.5 text-[#A1A1AA]">{new Date(u.created_at).toLocaleDateString(isKm ? "km-KH" : "en-US")}</td>
                           <td className="px-3 py-1.5 text-[#A1A1AA]">{u.last_login_at ? new Date(u.last_login_at).toLocaleString(isKm ? "km-KH" : "en-US", { dateStyle: "short", timeStyle: "short" }) : "—"}</td>
                           <td className="px-3 py-1.5">
-                            <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${u.is_active ? "bg-[#B026FF]/10 text-[#D896FF]" : "bg-[#FF2BD6]/10 text-[#FF8CE8]"}`}>
+                            <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${u.is_active ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]" : "bg-[var(--vc-subcard)] text-rose-500"}`}>
                               {u.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានផ្អាក" : "Suspended")}
                             </span>
                           </td>
                           <td className="px-3 py-1.5">
                             {u.approval_status === "PENDING_APPROVAL" ? (
-                              <span className="rounded-md bg-[#FF2BD6]/15 px-1.5 py-0.5 text-[9px] font-semibold text-[#FF8CE8]">
+                              <span className="rounded-md bg-[var(--vc-subcard)] px-1.5 py-0.5 text-[9px] font-semibold text-rose-500">
                                 {isKm ? "រង់ចាំអនុម័ត" : "Pending Approval"}
                               </span>
                             ) : u.is_verified ? (
-                              <span className="rounded-md bg-[#B026FF]/15 px-1.5 py-0.5 text-[9px] font-semibold text-[#D896FF]">
+                              <span className="rounded-md bg-[var(--vc-subcard)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--vc-muted)]">
                                 {isKm ? "បានអនុម័ត" : "Approved"}
                               </span>
                             ) : (
                               <span className="text-[#A1A1AA]">{isKm ? "មិនទាន់ផ្ទៀងផ្ទាត់" : "Pending"}</span>
                             )}
                           </td>
-                          <td className="px-3 py-1.5 text-right font-semibold tabular-nums text-[#B026FF]">{balance.toLocaleString()}</td>
+                          <td className="px-3 py-1.5 text-right font-semibold tabular-nums text-[var(--vc-muted)]">{balance.toLocaleString()}</td>
                           <td className="px-3 py-1.5">
                             <div className="flex justify-end gap-1">
                               <button
@@ -498,14 +498,14 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                                 title={u.approval_status === "PENDING_APPROVAL" ? (isKm ? "អនុម័តគណនី (Approve)" : "Approve user") : u.is_verified ? (isKm ? "ដកការអនុម័ត" : "Revoke approval") : (isKm ? "អនុម័តគណនី" : "Approve user")}
                                 aria-label={u.approval_status === "PENDING_APPROVAL" ? "Approve customer" : "Toggle customer approval"}
                                 onClick={() => void handleToggleVerify(u)}
-                                className={`${u.approval_status === "PENDING_APPROVAL" ? "inline-flex h-6 items-center gap-1 rounded-md border border-[#B026FF]/35 bg-[#B026FF]/15 px-2 text-[9px] font-bold text-[#D896FF] hover:bg-[#B026FF]/25 transition" : `${actionClass} border-[#B026FF]/35 text-[#D896FF]`}`}
+                                className={`${u.approval_status === "PENDING_APPROVAL" ? "inline-flex h-6 items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 text-[9px] font-bold text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)] transition" : `${actionClass} border-[var(--vc-border)] text-[var(--vc-muted)]`}`}
                               >
                                 <CheckCircle2 className="h-3 w-3" />
                                 {u.approval_status === "PENDING_APPROVAL" && <span>{isKm ? "អនុម័ត" : "Approve"}</span>}
                               </button>
-                              <button type="button" title={isKm ? "កែប្រែក្រេឌីត" : "Adjust credits"} aria-label="Adjust customer credits" onClick={() => { setCreditTarget(u); setCreditDelta(100); setCreditReason(""); }} className={`${actionClass} border-[#B026FF]/25 text-[#B026FF]`}><Coins className="h-3 w-3" /></button>
+                              <button type="button" title={isKm ? "កែប្រែក្រេឌីត" : "Adjust credits"} aria-label="Adjust customer credits" onClick={() => { setCreditTarget(u); setCreditDelta(100); setCreditReason(""); }} className={`${actionClass} border-[var(--vc-border)] text-[var(--vc-muted)]`}><Coins className="h-3 w-3" /></button>
                               <button type="button" title={isKm ? "ដកសិទ្ធិសម័យចូល" : "Revoke sessions"} aria-label="Revoke customer sessions" onClick={() => void handleRevokeSessions(u)} className={`${actionClass} border-[#E5E7EB] text-[#A1A1AA]`}><LogOut className="h-3 w-3" /></button>
-                              <button type="button" title={u.is_active ? (isKm ? "ផ្អាកគណនី" : "Suspend") : (isKm ? "បើកគណនីឡើងវិញ" : "Reactivate")} aria-label={u.is_active ? "Suspend customer" : "Reactivate customer"} onClick={() => void handleToggleActive(u)} className={`${actionClass} ${u.is_active ? "border-[#FF2BD6]/35 text-[#FF8CE8]" : "border-[#B026FF]/35 text-[#D896FF]"}`}>{u.is_active ? <ShieldBan className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}</button>
+                              <button type="button" title={u.is_active ? (isKm ? "ផ្អាកគណនី" : "Suspend") : (isKm ? "បើកគណនីឡើងវិញ" : "Reactivate")} aria-label={u.is_active ? "Suspend customer" : "Reactivate customer"} onClick={() => void handleToggleActive(u)} className={`${actionClass} ${u.is_active ? "border-[var(--vc-border)] text-rose-500" : "border-[var(--vc-border)] text-[var(--vc-muted)]"}`}>{u.is_active ? <ShieldBan className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}</button>
                             </div>
                           </td>
                         </tr>
@@ -545,7 +545,7 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
                     </div>
                     <span
                       className={`font-bold tabular-nums shrink-0 ${
-                        Number(tx.amount) >= 0 ? "text-[#D896FF]" : "text-[#FF8CE8]"
+                        Number(tx.amount) >= 0 ? "text-[var(--vc-muted)]" : "text-rose-500"
                       }`}
                     >
                       {Number(tx.amount) >= 0 ? `+${tx.amount}` : tx.amount}
@@ -571,7 +571,7 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
           >
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                <Coins className="h-4 w-4 text-[#B026FF]" />
+                <Coins className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>{isKm ? "បន្ថែម ឬកាត់ក្រេឌីត" : "Adjust User Credits"}</span>
               </h3>
               <button type="button" onClick={() => setCreditTarget(null)} className="text-[#737373] hover:text-[#171717]">

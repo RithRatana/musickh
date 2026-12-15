@@ -84,10 +84,11 @@ def _customer_has_login():
 
 
 def _customer_is_visible_in_user_mgmt():
-    """Include customers who signed up and either logged in or are awaiting/denied approval."""
+    """Include all registered customers (pending, approved, rejected, or logged in)."""
     return or_(
+        _customer_has_signup(),
         _customer_has_login(),
-        User.approval_status.in_(("PENDING", "PENDING_APPROVAL", "REJECTED")),
+        User.approval_status.in_(("PENDING", "PENDING_APPROVAL", "APPROVED", "REJECTED")),
     )
 
 
@@ -1932,4 +1933,174 @@ def get_ai_registry_extras(
         "tools": [{"id": str(t.id), "slug": t.slug, "name": t.name, "description": t.description, "enabled": t.enabled, "requires_approval": t.requires_approval} for t in tools],
         "workflows": [{"id": str(w.id), "slug": w.slug, "name": w.name, "version": w.version, "enabled": w.enabled, "is_template": w.is_template} for w in workflows],
         "knowledge": [{"id": str(k.id), "slug": k.slug, "title": k.title, "category": k.category, "access_scope": k.access_scope, "version": k.version} for k in knowledge],
+    }
+
+
+@user_mgmt_router.get("/integrations-vault")
+def bridge_list_integrations_vault(
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    items = [get_integration_safe_view(db, provider) for provider in DEFAULT_UI_PROVIDERS]
+    return {"items": items, "custom_items": list_custom_services(db)}
+
+
+@user_mgmt_router.put("/integrations-vault/{provider}")
+def bridge_save_integration_vault(
+    provider: str,
+    payload: SaveIntegrationVaultRequest,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    if provider not in VAULT_PROVIDERS:
+        raise HTTPException(status_code=404, detail="Unsupported integration provider.")
+    result = save_integration_vault(
+        db,
+        provider,
+        enabled=payload.enabled,
+        public_fields=payload.public,
+        secret_fields=payload.secrets,
+        actor_email=admin.email,
+    )
+    db.commit()
+    try:
+        get_settings.cache_clear()
+    except Exception:
+        pass
+    return result
+
+
+@user_mgmt_router.delete("/integrations-vault/{provider}")
+def bridge_delete_integration_vault(
+    provider: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    if provider not in VAULT_PROVIDERS:
+        raise HTTPException(status_code=404, detail="Unsupported integration provider.")
+    result = clear_integration_vault(db, provider)
+    db.commit()
+    try:
+        get_settings.cache_clear()
+    except Exception:
+        pass
+    return result
+
+
+@user_mgmt_router.post("/integrations-vault/test-gpu")
+def bridge_test_gpu_worker(
+    payload: Optional[Dict[str, Any]] = None,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    import time
+    import httpx
+
+    runtime = resolve_integration_runtime(db, "runpod_gpu")
+    runtime_vals = runtime.get("values") if isinstance(runtime.get("values"), dict) else {}
+    raw_url = str((payload or {}).get("worker_url") or runtime_vals.get("worker_url") or "").strip().rstrip("/")
+    shared_secret = str((payload or {}).get("shared_secret") or runtime_vals.get("shared_secret") or "").strip()
+    if not raw_url.startswith(("http://", "https://")):
+        return {
+            "healthy": False,
+            "ready": False,
+            "worker_url": raw_url,
+            "health_status": None,
+            "ready_status": None,
+            "latency_ms": None,
+            "cuda_available": None,
+            "gpu_name": None,
+            "models_loaded": None,
+            "detail": "GPU Worker URL is not configured or must start with http(s)://",
+        }
+
+    health_status: Optional[int] = None
+    ready_status: Optional[int] = None
+    healthy = False
+    ready = False
+    cuda_available: Optional[bool] = None
+    gpu_name: Optional[str] = None
+    vram_gb: Optional[float] = None
+    models_loaded: Any = None
+    errors: List[str] = []
+    headers: Dict[str, str] = {"X-Worker-Secret": shared_secret} if shared_secret else {}
+    t0 = time.perf_counter()
+
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _probe(path: str):
+            with httpx.Client(timeout=4.0, follow_redirects=True, headers=headers) as client:
+                return client.get(f"{raw_url}{path}")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_health = pool.submit(_probe, "/health")
+            f_ready = pool.submit(_probe, "/ready")
+            try:
+                h_resp = f_health.result()
+                health_status = h_resp.status_code
+                healthy = 200 <= h_resp.status_code < 300
+                if healthy:
+                    try:
+                        h_json = h_resp.json()
+                        if isinstance(h_json, dict):
+                            if "cuda_available" in h_json:
+                                cuda_available = bool(h_json.get("cuda_available"))
+                            if h_json.get("gpu_name"):
+                                gpu_name = str(h_json.get("gpu_name"))
+                            if "models_loaded" in h_json:
+                                models_loaded = h_json.get("models_loaded")
+                    except Exception:
+                        pass
+                else:
+                    errors.append(f"/health returned HTTP {h_resp.status_code}")
+            except Exception as exc:
+                errors.append(f"/health failed: {exc}")
+
+            try:
+                r_resp = f_ready.result()
+                ready_status = r_resp.status_code
+                ready = 200 <= r_resp.status_code < 300
+                if ready:
+                    try:
+                        r_json = r_resp.json()
+                        if isinstance(r_json, dict):
+                            checks = r_json.get("checks") if isinstance(r_json.get("checks"), dict) else {}
+                            if "ready" in r_json:
+                                ready = bool(r_json.get("ready"))
+                            if "cuda_available" in checks:
+                                cuda_available = bool(checks.get("cuda_available"))
+                            elif "cuda_available" in r_json:
+                                cuda_available = bool(r_json.get("cuda_available"))
+                            if checks.get("gpu_name"):
+                                gpu_name = str(checks.get("gpu_name"))
+                            elif r_json.get("gpu_name"):
+                                gpu_name = str(r_json.get("gpu_name"))
+                            if checks.get("vram_total_mb"):
+                                vram_gb = round(float(checks["vram_total_mb"]) / 1024.0, 1)
+                            if "models_loaded" in r_json:
+                                models_loaded = r_json.get("models_loaded")
+                    except Exception:
+                        pass
+                else:
+                    errors.append(f"/ready returned HTTP {r_resp.status_code}")
+            except Exception as exc:
+                errors.append(f"/ready failed: {exc}")
+    except Exception as exc:
+        errors.append(str(exc))
+
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+
+    return {
+        "healthy": healthy,
+        "ready": ready,
+        "worker_url": raw_url,
+        "health_status": health_status,
+        "ready_status": ready_status,
+        "latency_ms": latency_ms,
+        "cuda_available": cuda_available,
+        "gpu_name": gpu_name,
+        "vram_gb": vram_gb,
+        "models_loaded": models_loaded,
+        "detail": "GPU Worker /health and /ready checks passed." if (healthy and ready) else ("; ".join(errors) or "GPU Worker check failed."),
     }

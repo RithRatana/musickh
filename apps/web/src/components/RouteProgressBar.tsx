@@ -10,7 +10,9 @@ import { usePathname, useSearchParams } from "next/navigation";
  * - Automatically respects prefers-reduced-motion via CSS.
  */
 export function RouteProgressBar() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
+  const normalizedPathname =
+    pathname === "/kh" ? "/" : pathname.replace(/^\/kh(?=\/)/, "") || "/";
   const searchParams = useSearchParams();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -41,7 +43,7 @@ export function RouteProgressBar() {
       clearTimeout(t3);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [pathname, searchParams]);
+  }, [normalizedPathname, searchParams]);
 
   return (
     <div

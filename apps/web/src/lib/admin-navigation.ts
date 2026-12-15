@@ -101,345 +101,177 @@ export interface JavaNavGroupDto {
 }
 
 /**
- * Canonical 30-Group Enterprise Admin Main Menu.
- * Matches V9__admin_navigation_menu_30_groups.sql and routes strictly to verified pages.
+ * Canonical 15-Group Enterprise Admin Main Menu.
+ * Consolidates redundant pages into clean tabbed workspaces while preserving legacy routes.
  */
 export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
   {
     id: "executive-dashboard",
-    label: "Executive Dashboard",
+    label: "Dashboard & Telemetry",
+    labelKm: "ផ្ទាំងគ្រប់គ្រង និង Telemetry",
     icon: "executive-dashboard",
     domain: "admin-console",
     items: [
-      { id: "overview", label: "Overview", href: "/dashboard", description: "Real-time platform telemetry, users, songs, jobs, and runtime health." },
-      { id: "system-statistics", label: "System Statistics", href: "/dashboard/system-statistics", description: "Database health, system resources, and platform KPIs." },
-      { id: "user-activity", label: "User Activity", href: "/dashboard/user-activity", description: "Customer activity metrics, logins, and usage sessions." },
-      { id: "ai-service-status", label: "AI Service Status", href: "/dashboard/ai-service-status", description: "Live status of AI providers, inference engines, and models." },
-      { id: "server-status", label: "Server Status", href: "/dashboard/server-status", description: "Runtime health of backend services, workers, and infrastructure." },
-      { id: "recent-activities", label: "Recent Activities", href: "/dashboard/recent-activities", description: "Recent administrative actions and operational audit events." },
+      { id: "overview", label: "Overview", labelKm: "ទិដ្ឋភាពទូទៅ", href: "/dashboard", description: "Live KPIs, active jobs, API/DB/GPU status." },
+      { id: "system-statistics", label: "System & Server Status", labelKm: "ស្ថានភាពប្រព័ន្ធ និង Server", href: "/dashboard/system-statistics", description: "Tabs: System Stats | Server Status | AI Service Status." },
+      { id: "recent-activities", label: "Recent Activities", labelKm: "សកម្មភាពថ្មីៗ", href: "/dashboard/recent-activities", description: "Live admin and system events." },
     ],
   },
   {
     id: "user-management",
-    label: "User & Customer Management",
+    label: "Users & Customers",
+    labelKm: "អ្នកប្រើប្រាស់ និងអតិថិជន",
     icon: "user-management",
     domain: "admin-console",
     items: [
-      { id: "user-list", label: "User List", href: "/users", description: "Complete directory of Studio customer accounts, approval status, and credits." },
-      { id: "pending-approvals", label: "Pending Approvals", href: "/users/pending-approvals", description: "Review, approve, or reject new customer registrations." },
-      { id: "user-profiles", label: "User Profiles", href: "/users/profiles", description: "Inspect detailed customer profile metadata and usage." },
-      { id: "account-management", label: "Account Management", href: "/users/accounts", description: "Manage customer account lifecycle, suspension, and status." },
-      { id: "verified-accounts", label: "Verified Accounts", href: "/users/verified", description: "Customer accounts that have been verified and approved." },
-      { id: "suspended-accounts", label: "Suspended Accounts", href: "/users/suspended", description: "Suspended or rejected customer accounts requiring review." },
-      { id: "user-activity-history", label: "User Activity History", href: "/users/activity", description: "Audit trail of customer authentication and operational activity." },
-      { id: "devices-sessions", label: "Devices & Sessions", href: "/users/sessions", description: "Inspect and revoke active customer device sessions." },
+      { id: "all-users", label: "User Directory", labelKm: "បញ្ជីអ្នកប្រើប្រាស់", href: "/users", description: "Tabs: All Users | Pending Approvals | Verified | Suspended." },
+      { id: "user-profiles", label: "User Profiles & Accounts", labelKm: "ប្រវត្តិរូប និងគណនី", href: "/users/profiles", description: "Inspect profile, credit balance, and account lifecycle." },
+      { id: "user-sessions", label: "Devices & Sessions", labelKm: "ឧបករណ៍ និងសម័យចូលប្រើ", href: "/users/sessions", description: "Active sessions and force revoke." },
     ],
   },
   {
     id: "admin-rbac",
-    label: "Admin & RBAC Management",
+    label: "Admin & RBAC",
+    labelKm: "គ្រប់គ្រង Admin និង RBAC",
     icon: "admin-rbac",
     domain: "admin-console",
     items: [
-      { id: "admin-list", label: "Admin List", href: "/admin-management", description: "Directory of internal Admin Console operators and MFA posture." },
-      { id: "create-admin", label: "Create Admin", href: "/admin-management/create", description: "Create or invite internal Admin accounts with mandatory MFA." },
-      { id: "role-management", label: "Role Management", href: "/admin-management/roles", description: "Manage Admin RBAC roles and privilege boundaries." },
-      { id: "permission-management", label: "Permission Management", href: "/admin-management/permissions", description: "Inspect and assign granular Admin permissions." },
-      { id: "admin-teams", label: "Admin Teams", href: "/admin-management/teams", description: "Organize Admin operators into operational teams." },
-      { id: "admin-activity-logs", label: "Admin Activity Logs", href: "/admin-management/activity-logs", description: "Immutable Admin governance and RBAC audit logs." },
-      { id: "admin-account-status", label: "Admin Account Status", href: "/admin-management/account-status", description: "Activate, suspend, or disable internal Admin accounts." },
-      { id: "social-login-providers", label: "Social Login Providers", href: "/admin-management/social-login", description: "Enable, disable, and configure Google and Apple login buttons for customers." },
-    ],
-  },
-  {
-    id: "ai-governance",
-    label: "AI Governance & Intelligence",
-    icon: "ai-governance",
-    domain: "studio",
-    items: [
-      { id: "ai-governance-overview", label: "AI Governance Overview", href: "/ai-governance", description: "Live AI intelligence, policy compliance, quality averages, and provider readiness." },
-      { id: "ai-governance-policies", label: "AI Policies & Guardrails", href: "/ai-governance/policies", description: "Manage safety, copyright, heritage protection, and cost guardrail policies." },
-      { id: "ai-governance-evaluations", label: "AI Evaluations", href: "/ai-governance/evaluations", description: "Track Khmer vocal, lyrics alignment, fidelity, and red-team evaluations." },
-      { id: "ai-governance-output-quality", label: "Output Quality Tracking", href: "/ai-governance/output-quality", description: "Audit generated music quality scores, Khmer pronunciation, and flagged artifacts." },
-      { id: "ai-governance-monitoring", label: "AI Monitoring & Usage", href: "/ai-governance/monitoring", description: "Real-time AI provider usage ledger, agent executions, and music engine health." },
-      { id: "ai-governance-model-versions", label: "Model-Version Governance", href: "/ai-governance/model-versions", description: "Govern model release stages while locking protected Khmer heritage singers." },
-    ],
-  },
-  {
-    id: "ai-model-registry",
-    label: "AI Model Registry",
-    icon: "ai-model-registry",
-    domain: "studio",
-    items: [
-      { id: "model-list", label: "Model List", href: "/ai-models", description: "Catalog of registered AI music, vocal, and assistant models." },
-      { id: "register-model", label: "Register Model", href: "/ai-models/register", description: "Register a new AI model into the Admin registry." },
-      { id: "model-versions", label: "Model Versions", href: "/ai-models/versions", description: "Manage model release versions and lifecycle stages." },
-      { id: "model-configuration", label: "Model Configuration", href: "/ai-models/configuration", description: "Configure runtime concurrency, timeouts, and fallback models." },
-      { id: "model-testing", label: "Model Testing", href: "/ai-models/testing", description: "Record and inspect latency, Khmer vocal, and audio quality tests." },
-      { id: "model-performance", label: "Model Performance", href: "/ai-models/performance", description: "Analyze measured model latency, success rates, and evaluation scores." },
-      { id: "model-licensing", label: "Model Licensing", href: "/ai-models/licensing", description: "Track commercial rights, attribution, and heritage protections." },
-    ],
-  },
-  {
-    id: "ai-providers",
-    label: "AI Provider & API Management",
-    icon: "ai-providers",
-    domain: "studio",
-    items: [
-      { id: "ai-providers-overview", label: "AI Providers Overview", href: "/admin/ai-providers", description: "Unified AI provider routing and runtime health." },
-      { id: "assistant-providers", label: "Assistant Providers", href: "/admin/ai-management/providers", description: "Configure assistant LLM providers and fallbacks." },
-      { id: "engine-providers", label: "Engine Providers", href: "/admin/music-engines/providers", description: "Manage music generation provider endpoints." },
-    ],
-  },
-  {
-    id: "music-generation",
-    label: "Music Generation Management",
-    icon: "music-generation",
-    domain: "studio",
-    items: [
-      { id: "music-engine-mgmt", label: "Music Engine Management", href: "/admin/music-engines/management", description: "Control music generation engines and concurrency." },
-      { id: "engine-capabilities", label: "Engine Capabilities", href: "/admin/music-engines/capabilities", description: "Inspect supported generation formats and capabilities." },
-      { id: "engine-configuration", label: "Engine Configuration", href: "/admin/music-engines/configuration", description: "Configure music generation parameters and limits." },
-    ],
-  },
-  {
-    id: "voice-conversion",
-    label: "AI Cover & Voice Conversion",
-    icon: "voice-conversion",
-    domain: "studio",
-    items: [
-      { id: "voice-models", label: "Khmer Voice & Cover Models", href: "/admin/music-ops/voices", description: "Inspect voice conversion models (protected heritage models are read-only)." },
-    ],
-  },
-  {
-    id: "vocal-separation",
-    label: "Vocal Separation Management",
-    icon: "vocal-separation",
-    domain: "studio",
-    items: [
-      { id: "vocal-separation-tool", label: "Vocal Separation Tool", href: "/admin/studio-production/vocal-separation", description: "Manage Studio vocal separation tool visibility and configuration." },
-    ],
-  },
-  {
-    id: "instrumental-generation",
-    label: "Instrumental Generation",
-    icon: "instrumental-generation",
-    domain: "studio",
-    items: [
-      { id: "instrumental-tool", label: "Instrumental Generator", href: "/admin/studio-production/instrumental-generator", description: "Manage Studio instrumental generator tool settings." },
-    ],
-  },
-  {
-    id: "remix-extension",
-    label: "Remix & Song Extension",
-    icon: "remix-extension",
-    domain: "studio",
-    items: [
-      { id: "remix-extension-tool", label: "Remix & Extension Tool", href: "/admin/studio-production/music-remix", description: "Manage Studio music remix and extension tool controls." },
-    ],
-  },
-  {
-    id: "mixing-mastering",
-    label: "AI Mixing & Mastering",
-    icon: "mixing-mastering",
-    domain: "studio",
-    items: [
-      { id: "mixing-mastering-tool", label: "Mixing & Mastering Tool", href: "/admin/studio-production/audio-enhancer", description: "Manage AI audio enhancement and mastering tool settings." },
-    ],
-  },
-  {
-    id: "audio-processing",
-    label: "Audio Processing & Effects",
-    icon: "audio-processing",
-    domain: "studio",
-    items: [
-      { id: "audio-processing-jobs", label: "Audio Processing Pipeline", href: "/admin/music-ops/audio-processing", description: "Monitor audio DSP processing jobs and formats." },
-    ],
-  },
-  {
-    id: "audio-quality",
-    label: "Audio Quality Control",
-    icon: "audio-quality",
-    domain: "studio",
-    items: [
-      { id: "khmer-benchmark", label: "Khmer Benchmark", href: "/admin/music-engines/khmer-benchmark", description: "Evaluate Khmer vocal clarity and phonetic fidelity benchmarks." },
-      { id: "engine-testing", label: "Engine Testing", href: "/admin/music-engines/testing", description: "Run controlled audio quality verification tests." },
-    ],
-  },
-  {
-    id: "music-ops",
-    label: "Music Operations & Job Control",
-    icon: "music-ops",
-    domain: "studio",
-    items: [
-      { id: "music-ops-overview", label: "Music Ops Overview", href: "/admin/music-ops", description: "Overview of music jobs, queues, and worker throughput." },
-      { id: "music-gen-jobs", label: "Music Generation Jobs", href: "/admin/music-ops/jobs", description: "Inspect active and completed music generation jobs." },
-      { id: "generation-queue", label: "Generation Queue", href: "/admin/music-ops/queue", description: "Monitor pending generation queue depth and latency." },
-      { id: "failed-jobs", label: "Failed Jobs", href: "/admin/music-ops/failed-jobs", description: "Diagnose failed music generation and DSP jobs." },
-    ],
-  },
-  {
-    id: "studio-features",
-    label: "Studio & Feature Management",
-    icon: "studio-features",
-    domain: "studio",
-    items: [
-      { id: "admin-menu-management", label: "Admin Menu Management", href: "/admin/studio-management/navigation", description: "Manage 30-group Admin sidebar labels, visibility, ordering, and submenus." },
-      { id: "studio-management-overview", label: "Studio Control Overview", href: "/admin/studio-management", description: "Control Studio navigation, feature rollouts, and presets." },
-      { id: "studio-production-overview", label: "Studio Production Tools", href: "/admin/studio-production", description: "Configure Studio production tool availability." },
-      { id: "feature-flags", label: "Feature Flags", href: "/admin/settings/feature-flags", description: "Toggle platform feature flags safely." },
-    ],
-  },
-  {
-    id: "music-library",
-    label: "Music Library & Digital Assets",
-    icon: "music-library",
-    domain: "studio",
-    items: [
-      { id: "library-management", label: "Library Management", href: "/admin/library-management", description: "Manage catalog tracks, metadata, and media assets." },
-      { id: "music-library", label: "Music Library Catalog", href: "/admin/music-ops/library", description: "Browse and audit generated music tracks." },
-    ],
-  },
-  {
-    id: "copyright-licensing",
-    label: "Copyright & Licensing",
-    icon: "copyright-licensing",
-    domain: "website",
-    items: [
-      { id: "content-moderation", label: "Content Moderation & Copyright", href: "/admin/music-ops/moderation", description: "Review flagged tracks and copyright moderation queue." },
-      { id: "copyright-takedown-review", label: "Copyright Takedown Review", href: "/admin/copyright", description: "Review rights-holder copyright and voice-rights takedown notices." },
-    ],
-  },
-  {
-    id: "credits-usage",
-    label: "Credits & Usage Control",
-    icon: "credits-usage",
-    domain: "website",
-    items: [
-      { id: "credit-management", label: "Credit Management", href: "/admin/credit-management", description: "Manage customer credit balances and usage policies." },
-      { id: "credit-packages", label: "Credit Packages", href: "/admin/subscriptions/credit-packages", description: "Configure credit top-up packages (payments remain disabled)." },
-      { id: "ai-usage-costs", label: "AI Usage & Costs", href: "/admin/ai-management/usage-costs", description: "Track token, GPU, and provider cost attribution." },
-    ],
-  },
-  {
-    id: "plans-subscriptions",
-    label: "Plans & Subscription Management",
-    icon: "plans-subscriptions",
-    domain: "website",
-    items: [
-      { id: "subscriptions-overview", label: "Subscriptions Overview", href: "/admin/subscriptions", description: "Overview of subscription tiers and customer plans." },
-      { id: "plans-pricing", label: "Plans & Pricing", href: "/admin/subscriptions/plans", description: "Configure subscription plans and entitlements." },
-      { id: "subscription-management", label: "Subscription Management", href: "/admin/subscriptions/manage", description: "Inspect active customer subscriptions." },
-      { id: "promotions-coupons", label: "Promotions & Coupons", href: "/admin/subscriptions/promotions", description: "Manage promotional codes and trial rules." },
-    ],
-  },
-  {
-    id: "analytics-bi",
-    label: "Analytics & Business Intelligence",
-    icon: "analytics-bi",
-    domain: "website",
-    items: [
-      { id: "platform-analytics", label: "Platform Analytics", href: "/admin/analytics/platform", description: "Platform-wide user, track, job, and storage metrics." },
-      { id: "user-analytics", label: "User Analytics", href: "/admin/analytics/users", description: "Customer growth, active rate, and verification breakdown." },
-      { id: "music-analytics", label: "Music Analytics", href: "/admin/analytics/music", description: "Track generation volume and style breakdown." },
-      { id: "revenue-analytics", label: "Revenue Analytics", href: "/admin/analytics/revenue", description: "Historical billing and subscription analytics." },
-      { id: "export-reports", label: "Export Reports", href: "/admin/analytics/exports", description: "Export JSON/CSV operational reports." },
-    ],
-  },
-  {
-    id: "support-feedback",
-    label: "Customer Support & Feedback",
-    icon: "support-feedback",
-    domain: "website",
-    items: [
-      { id: "support-tickets", label: "Support Tickets", href: "/admin/support/tickets", description: "Manage customer support tickets and escalations." },
-      { id: "support-user-reports", label: "User Reports", href: "/admin/support/user-reports", description: "Investigate user-submitted issue reports." },
-      { id: "community-management", label: "Community Management", href: "/admin/support/community", description: "Moderate community showcase feedback." },
+      { id: "all-admins", label: "Admin Directory", labelKm: "បញ្ជី Admin", href: "/admin-management", description: "Tabs: Admin List | Create Admin | Account Status." },
+      { id: "admin-roles", label: "Roles & Permissions", labelKm: "តួនាទី និងសិទ្ធិ", href: "/admin-management/roles", description: "Tabs: Roles | Permissions | Admin Teams." },
+      { id: "admin-activity-logs", label: "Admin Activity Logs", labelKm: "កំណត់ត្រាសកម្មភាព Admin", href: "/admin-management/activity-logs", description: "Immutable RBAC audit log." },
     ],
   },
   {
     id: "website-content",
-    label: "Website & Content Management",
+    label: "Website Control",
+    labelKm: "គ្រប់គ្រងវេបសាយ",
     icon: "website-content",
     domain: "website",
     items: [
-      { id: "announcements", label: "Announcements & Notices", href: "/admin/support/announcements", description: "Manage platform announcements and release notices." },
-      { id: "language-localization", label: "Language & Localization", href: "/admin/settings/localization", description: "Manage Khmer and English localization settings." },
+      { id: "general-settings", label: "General & Localization", labelKm: "ការកំណត់ទូទៅ និងភាសា", href: "/admin/settings/general", description: "Tabs: General | Language (KM/EN) | Maintenance Mode." },
+      { id: "social-login-providers", label: "Social Login Providers", labelKm: "ការចូលប្រើតាមបណ្ដាញសង្គម", href: "/admin-management/social-login", description: "Toggle/configure Google, Apple, Facebook, Discord OAuth." },
+      { id: "announcements", label: "Announcements & Notices", labelKm: "សេចក្ដីជូនដំណឹង", href: "/admin/support/announcements", description: "Website and Studio banners." },
     ],
   },
   {
-    id: "developer-api",
-    label: "Developer Platform & API",
-    icon: "developer-api",
+    id: "studio-features",
+    label: "Studio Control",
+    labelKm: "គ្រប់គ្រង Studio",
+    icon: "studio-features",
+    domain: "studio",
+    items: [
+      { id: "studio-management-overview", label: "Studio Overview & Navigation", labelKm: "ទិដ្ឋភាព និងម៉ឺនុយ Studio", href: "/admin/studio-management", description: "Tabs: Overview | Menu Management." },
+      { id: "studio-production-overview", label: "Studio Production Tools", labelKm: "ឧបករណ៍ផលិតកម្ម Studio", href: "/admin/studio-production", description: "Enable/disable Voice Conversion, Vocal Separation, Instrumental, Remix, Enhancer." },
+      { id: "feature-flags", label: "Feature Flags", labelKm: "បើក/បិទមុខងារប្រព័ន្ធ", href: "/admin/settings/feature-flags", description: "Safe feature toggles." },
+    ],
+  },
+  {
+    id: "voice-conversion",
+    label: "Khmer Voices & Models",
+    labelKm: "សំឡេងខ្មែរ និង Models",
+    icon: "voice-conversion",
+    domain: "studio",
+    items: [
+      { id: "voice-models", label: "Khmer Voice Models", labelKm: "ម៉ូដែលសំឡេងខ្មែរ", href: "/admin/music-ops/voices", description: "Protected heritage voices (Keo Sarath, Pen Ran, Sinn Sisamouth, In Yeng)." },
+      { id: "ai-models", label: "AI Model Registry", labelKm: "បញ្ជី AI Models", href: "/ai-models", description: "Tabs: Model List | Register | Versions | Configuration | Testing | Licensing." },
+    ],
+  },
+  {
+    id: "ai-governance",
+    label: "AI Governance & Quality",
+    labelKm: "អភិបាលកិច្ច និងគុណភាព AI",
+    icon: "ai-governance",
+    domain: "studio",
+    items: [
+      { id: "ai-governance", label: "AI Governance", labelKm: "អភិបាលកិច្ច AI", href: "/ai-governance", description: "Tabs: Overview | Policies & Guardrails | Evaluations | Output Quality | Monitoring." },
+      { id: "khmer-benchmark", label: "Khmer Audio Benchmark", labelKm: "ការវាយតម្លៃសំឡេងខ្មែរ", href: "/admin/music-engines/khmer-benchmark", description: "Tabs: Khmer Benchmark | Engine Testing." },
+    ],
+  },
+  {
+    id: "music-ops",
+    label: "Music Operations",
+    labelKm: "ប្រតិបត្តិការតន្ត្រី",
+    icon: "music-ops",
+    domain: "studio",
+    items: [
+      { id: "music-ops-overview", label: "Jobs & Queue", labelKm: "ការងារ និងជួររង់ចាំ", href: "/admin/music-ops/jobs", description: "Tabs: Ops Overview | Active & Completed Jobs | Generation Queue | Failed Jobs." },
+      { id: "audio-processing-jobs", label: "Audio Processing Pipeline", labelKm: "ដំណើរការកែសម្រួលសំឡេង", href: "/admin/music-ops/audio-processing", description: "DSP & separation job status." },
+    ],
+  },
+  {
+    id: "music-library",
+    label: "Music Library & Rights",
+    labelKm: "បណ្ណាល័យ និងសិទ្ធិ",
+    icon: "music-library",
+    domain: "studio",
+    items: [
+      { id: "library-management", label: "Music Library", labelKm: "បណ្ណាល័យតន្ត្រី", href: "/admin/library-management", description: "Tabs: Library Management | Music Catalog." },
+      { id: "copyright-takedown-review", label: "Copyright & Moderation", labelKm: "សិទ្ធិអ្នកនិពន្ធ និងការត្រួតពិនិត្យ", href: "/admin/copyright", description: "Tabs: Copyright Takedown Review | Content Moderation." },
+    ],
+  },
+  {
+    id: "credits-usage",
+    label: "Credits & Usage",
+    labelKm: "ក្រេឌីត និងការប្រើប្រាស់",
+    icon: "credits-usage",
     domain: "website",
     items: [
-      { id: "api-keys-secrets", label: "API Keys & Secrets", href: "/admin/security/secrets", description: "Inspect integration secrets and key rotation status." },
-      { id: "integrations-webhooks", label: "Integrations & Webhooks", href: "/admin/settings/integrations", description: "Configure outbound webhooks and service integrations." },
+      { id: "credit-management", label: "Credit Management", labelKm: "គ្រប់គ្រងក្រេឌីត", href: "/admin/credit-management", description: "Customer credit balances, manual grants, Personal-use Studio mode." },
+      { id: "credit-packages", label: "Credit Packages & AI Costs", labelKm: "កញ្ចប់ក្រេឌីត និងថ្លៃ AI", href: "/admin/subscriptions/credit-packages", description: "Tabs: Credit Packages | AI Usage & Costs." },
     ],
   },
   {
-    id: "infrastructure",
-    label: "Infrastructure & Server Management",
-    icon: "infrastructure",
-    domain: "owner-only",
+    id: "plans-subscriptions",
+    label: "Plans & Billing",
+    labelKm: "គម្រោង និងវិក្កយបត្រ",
+    icon: "plans-subscriptions",
+    domain: "website",
     items: [
-      { id: "infra-overview", label: "Infrastructure Overview", href: "/admin/infrastructure", description: "Overall cluster, API, and service runtime overview." },
-      { id: "cloud-services", label: "Cloud Services", href: "/admin/infrastructure/cloud-services", description: "Monitor external cloud service connectivity." },
-      { id: "system-resources", label: "System Resources", href: "/admin/infrastructure/system-resources", description: "CPU, memory, and process resource telemetry." },
+      { id: "subscriptions-overview", label: "Subscriptions & Plans", labelKm: "គម្រោង និងការជាវ", href: "/admin/subscriptions", description: "Tabs: Overview | Plans & Pricing | Active Subscriptions | Promotions & Coupons." },
+    ],
+  },
+  {
+    id: "analytics-bi",
+    label: "Analytics & Reports",
+    labelKm: "វិភាគ និងរបាយការណ៍",
+    icon: "analytics-bi",
+    domain: "website",
+    items: [
+      { id: "platform-analytics", label: "Platform Analytics", labelKm: "វិភាគប្រព័ន្ធសរុប", href: "/admin/analytics/platform", description: "Tabs: Platform | Users | Music | Revenue | Export Reports (JSON/CSV)." },
+    ],
+  },
+  {
+    id: "support-feedback",
+    label: "Support & Community",
+    labelKm: "ជំនួយ និងសហគមន៍",
+    icon: "support-feedback",
+    domain: "website",
+    items: [
+      { id: "support-tickets", label: "Support Center", labelKm: "មជ្ឈមណ្ឌលជំនួយ", href: "/admin/support/tickets", description: "Tabs: Support Tickets | User Reports | Community Moderation." },
     ],
   },
   {
     id: "gpu-compute",
-    label: "GPU & Compute Management",
+    label: "GPU & AI Infra",
+    labelKm: "GPU និង AI Infra",
     icon: "gpu-compute",
     domain: "owner-only",
     items: [
-      { id: "gpu-workers", label: "GPU Workers", href: "/admin/infrastructure/gpu-workers", description: "Monitor GPU inference workers and concurrency." },
-      { id: "worker-monitoring", label: "Worker Monitoring", href: "/admin/infrastructure/worker-monitoring", description: "Track worker heartbeats and queue saturation." },
-    ],
-  },
-  {
-    id: "database-storage",
-    label: "Database & Storage Management",
-    icon: "database-storage",
-    domain: "owner-only",
-    items: [
-      { id: "database-health", label: "Database Health", href: "/admin/infrastructure/database-health", description: "Monitor Admin and Customer database health status." },
-      { id: "storage-management", label: "Storage Management", href: "/admin/infrastructure/storage", description: "Inspect object storage buckets and media usage." },
-    ],
-  },
-  {
-    id: "security-compliance",
-    label: "Security & Compliance Center",
-    icon: "security-compliance",
-    domain: "admin-console",
-    items: [
-      { id: "security-overview", label: "Security Overview", href: "/admin/security/overview", description: "Zero-trust security posture and session summary." },
-      { id: "admin-sessions", label: "Admin Sessions", href: "/admin/admin-accounts/sessions", description: "Inspect and revoke active Admin sessions." },
-      { id: "login-mfa", label: "Login & MFA Enforcement", href: "/admin/security/login-mfa", description: "Monitor MFA compliance and login attempts." },
-      { id: "admin-audit-logs", label: "Admin Audit Logs", href: "/admin/admin-accounts/audit-logs", description: "Immutable Admin governance and security audit trail." },
-    ],
-  },
-  {
-    id: "monitoring-incidents",
-    label: "Monitoring & Incident Management",
-    icon: "monitoring-incidents",
-    domain: "owner-only",
-    items: [
-      { id: "system-health-checks", label: "System Health Checks", href: "/admin/backups/health-checks", description: "Run and review automated platform health checks." },
-      { id: "engine-health", label: "Engine Health", href: "/admin/music-engines/health", description: "Inspect AI inference engine liveness and latency." },
+      { id: "gpu-workers", label: "GPU Workers & Compute", labelKm: "GPU Workers និង Compute", href: "/admin/infrastructure/gpu-workers", description: "Live GPU worker status, Test /health & /ready, Worker Monitoring." },
+      { id: "ai-providers-overview", label: "AI Providers & Engines", labelKm: "AI Providers និង Engines", href: "/admin/ai-providers", description: "Tabs: AI Providers | Assistant Providers | Music Engines." },
+      { id: "infra-overview", label: "Cluster Infrastructure", labelKm: "ហេដ្ឋារចនាសម្ព័ន្ធ Cluster", href: "/admin/infrastructure", description: "Tabs: Overview | Cloud Services | System Resources | Database Health | Storage." },
     ],
   },
   {
     id: "system-config-dr",
-    label: "System Configuration & Disaster Recovery",
+    label: "Vault, Security & DR",
+    labelKm: "Vault, សុវត្ថិភាព និង DR",
     icon: "system-config-dr",
     domain: "owner-only",
     items: [
-      { id: "settings-overview", label: "Settings Overview", href: "/admin/settings", description: "System configuration and control-plane settings." },
-      { id: "general-settings", label: "General Settings", href: "/admin/settings/general", description: "Platform defaults and operational settings." },
-      { id: "database-backups", label: "Database Backups", href: "/admin/backups/database", description: "Review database backup snapshots and retention." },
-      { id: "recovery-history", label: "Recovery History", href: "/admin/backups/recovery-history", description: "Audit disaster recovery drills and restore history." },
+      { id: "integrations-webhooks", label: "Integrations Vault", labelKm: "Integrations Vault", href: "/admin/settings/integrations", description: "Single source of truth for GPU Worker URL, Cloudflare R2, OAuth, SMTP, Payment." },
+      { id: "security-overview", label: "Security & Compliance", labelKm: "សុវត្ថិភាព និងអនុលោមភាព", href: "/admin/security/overview", description: "Tabs: Security Overview | Login & MFA | API Keys & Secrets | Admin Sessions | Audit Logs." },
+      { id: "system-health-checks", label: "Backups & Recovery", labelKm: "ការបម្រុងទុក និងស្ដារប្រព័ន្ធ", href: "/admin/backups/health-checks", description: "Tabs: System Health Checks | Database Backups | Recovery History." },
     ],
   },
 ];
@@ -456,12 +288,74 @@ export const ALL_ADMIN_NAV_ITEMS: readonly (AdminNavItem & { groupId: string; gr
 
 export function findAdminNavByPath(pathname: string) {
   const clean = pathname.replace(/\/$/, "") || "/dashboard";
-  const normalized =
-    clean === "/admin"
-      ? "/dashboard"
-      : clean === "/admin/dashboard/system-overview"
-        ? "/dashboard/system-statistics"
-        : clean;
+  const aliasMap: Record<string, string> = {
+    "/admin": "/dashboard",
+    "/admin/dashboard": "/dashboard",
+    "/admin/dashboard/system-overview": "/dashboard/system-statistics",
+    "/dashboard/user-activity": "/dashboard/system-statistics",
+    "/dashboard/ai-service-status": "/dashboard/system-statistics",
+    "/dashboard/server-status": "/dashboard/system-statistics",
+    "/users/pending-approvals": "/users",
+    "/users/accounts": "/users/profiles",
+    "/users/verified": "/users",
+    "/users/suspended": "/users",
+    "/users/activity": "/users/profiles",
+    "/admin-management/create": "/admin-management",
+    "/admin-management/permissions": "/admin-management/roles",
+    "/admin-management/teams": "/admin-management/roles",
+    "/admin-management/account-status": "/admin-management",
+    "/admin/settings": "/admin/settings/general",
+    "/admin/settings/language": "/admin/settings/general",
+    "/admin/studio-production/vocal-separation": "/admin/studio-production",
+    "/admin/studio-production/instrumental": "/admin/studio-production",
+    "/admin/studio-production/remix": "/admin/studio-production",
+    "/admin/studio-production/enhancer": "/admin/studio-production",
+    "/ai-models/register": "/ai-models",
+    "/ai-models/versions": "/ai-models",
+    "/ai-models/configuration": "/ai-models",
+    "/ai-models/testing": "/ai-models",
+    "/ai-models/performance": "/ai-models",
+    "/ai-models/licensing": "/ai-models",
+    "/ai-governance/policies-guardrails": "/ai-governance",
+    "/ai-governance/evaluations": "/ai-governance",
+    "/ai-governance/output-quality": "/ai-governance",
+    "/ai-governance/monitoring": "/ai-governance",
+    "/ai-governance/audit-logs": "/ai-governance",
+    "/admin/music-engines": "/admin/ai-providers",
+    "/admin/music-engines/capabilities": "/admin/ai-providers",
+    "/admin/music-engines/configuration": "/admin/ai-providers",
+    "/admin/music-engines/testing": "/admin/music-engines/khmer-benchmark",
+    "/admin/music-engines/health": "/admin/infrastructure/gpu-workers",
+    "/admin/music-ops": "/admin/music-ops/jobs",
+    "/admin/music-ops/queue": "/admin/music-ops/jobs",
+    "/admin/music-ops/failed": "/admin/music-ops/jobs",
+    "/admin/library": "/admin/library-management",
+    "/admin/copyright-review": "/admin/copyright",
+    "/admin/billing/ai-costs": "/admin/subscriptions/credit-packages",
+    "/admin/subscriptions/plans": "/admin/subscriptions",
+    "/admin/subscriptions/manage": "/admin/subscriptions",
+    "/admin/subscriptions/promotions": "/admin/subscriptions",
+    "/admin/analytics/users": "/admin/analytics/platform",
+    "/admin/analytics/music": "/admin/analytics/platform",
+    "/admin/analytics/revenue": "/admin/analytics/platform",
+    "/admin/analytics/exports": "/admin/analytics/platform",
+    "/admin/support/reports": "/admin/support/tickets",
+    "/admin/support/community": "/admin/support/tickets",
+    "/admin/infrastructure/workers": "/admin/infrastructure/gpu-workers",
+    "/admin/ai-providers/assistant": "/admin/ai-providers",
+    "/admin/ai-providers/engines": "/admin/ai-providers",
+    "/admin/infrastructure/cloud": "/admin/infrastructure",
+    "/admin/infrastructure/resources": "/admin/infrastructure",
+    "/admin/infrastructure/database": "/admin/infrastructure",
+    "/admin/infrastructure/storage": "/admin/infrastructure",
+    "/admin/security/mfa": "/admin/security/overview",
+    "/admin/security/api-keys": "/admin/security/overview",
+    "/admin/security/sessions": "/admin/security/overview",
+    "/admin/security/audit-logs": "/admin/security/overview",
+    "/admin/backups/database": "/admin/backups/health-checks",
+    "/admin/backups/recovery-history": "/admin/backups/health-checks",
+  };
+  const normalized = aliasMap[clean] || clean;
   return ALL_ADMIN_NAV_ITEMS.find((item) => item.href === normalized) || null;
 }
 
@@ -638,23 +532,23 @@ export function mergeJavaNavigationGroups(
     }
   }
 
-  return [...apiGroups]
-    .filter((g) => g.isActive)
+  const merged = [...apiGroups]
+    .filter((g) => g.isActive && staticGroupMap.has(g.groupKey))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((g) => {
       const baseGroup = staticGroupMap.get(g.groupKey);
       const labelEn = g.translations?.en?.label || baseGroup?.label || g.groupKey;
-      const labelKm = g.translations?.km?.label || ADMIN_GROUP_KM_LABELS[g.groupKey];
+      const labelKm = g.translations?.km?.label || baseGroup?.labelKm || ADMIN_GROUP_KM_LABELS[g.groupKey];
       const items: AdminNavItem[] = [...(g.items || [])]
-        .filter((i) => i.isActive)
+        .filter((i) => i.isActive && staticItemMap.has(i.itemKey))
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((i) => {
           const baseItem = staticItemMap.get(i.itemKey);
           return {
             id: i.itemKey,
             label: i.translations?.en?.label || baseItem?.label || i.itemKey,
-            labelKm: i.translations?.km?.label || ADMIN_ITEM_KM_LABELS[i.itemKey],
-            href: i.route,
+            labelKm: i.translations?.km?.label || baseItem?.labelKm || ADMIN_ITEM_KM_LABELS[i.itemKey],
+            href: baseItem?.href || i.route,
             description: i.translations?.en?.description || baseItem?.description || "",
             descriptionKm: i.translations?.km?.description || "",
             requiredPermission: i.requiredPermission,
@@ -673,4 +567,5 @@ export function mergeJavaNavigationGroups(
       };
     })
     .filter((g) => g.items.length > 0);
+  return merged.length === staticGroups.length ? merged : [...staticGroups];
 }

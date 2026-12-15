@@ -262,15 +262,15 @@ export function AdminRolesModule({
         </div>
         <div className="admin-panel rounded-xl p-4">
           <div className="text-[11px] text-[#737373]">{isKm ? "តួនាទីប្រព័ន្ធដើម" : "System Roles"}</div>
-          <div className="text-2xl font-extrabold text-[#B026FF] mt-1 tabular-nums">{roles.length - customCount}</div>
+          <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1 tabular-nums">{roles.length - customCount}</div>
         </div>
         <div className="admin-panel rounded-xl p-4">
           <div className="text-[11px] text-[#737373]">{isKm ? "តួនាទីបង្កើត/កែថ្មី" : "Custom / Customized"}</div>
-          <div className="text-2xl font-extrabold text-[#B026FF] mt-1 tabular-nums">{customCount + customizedDefaultCount}</div>
+          <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1 tabular-nums">{customCount + customizedDefaultCount}</div>
         </div>
         <div className="admin-panel rounded-xl p-4">
           <div className="text-[11px] text-[#737373]">{isKm ? "គណនី Admin បានកំណត់" : "Assigned Admins"}</div>
-          <div className="text-2xl font-extrabold text-[#D896FF] mt-1 tabular-nums">{admins.length}</div>
+          <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1 tabular-nums">{admins.length}</div>
         </div>
       </div>
 
@@ -279,7 +279,7 @@ export function AdminRolesModule({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <KeyRound className="h-4 w-4 text-[#B026FF]" />
+              <KeyRound className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "តួនាទី និងសិទ្ធិប្រព័ន្ធ (RBAC Matrix)" : "Enterprise RBAC Roles"} ({roles.length})</span>
             </h2>
             <p className="text-xs text-[#737373] mt-0.5">
@@ -311,7 +311,7 @@ export function AdminRolesModule({
                   if (!isSuper) openEditModal(r);
                 }}
                 className={`group flex h-full min-h-[196px] flex-col justify-between rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 transition-all ${
-                  isSuper ? "cursor-default" : "cursor-pointer hover:border-[#B026FF]/45"
+                  isSuper ? "cursor-default" : "cursor-pointer hover:border-[var(--vc-border-hover)]"
                 }`}
               >
                 <div className="space-y-2.5">
@@ -324,12 +324,12 @@ export function AdminRolesModule({
                     <span
                       className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${
                         isSuper
-                          ? "bg-[#B026FF]/15 border-[#B026FF]/35 text-[#B026FF]"
+                          ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
                           : r.is_customized
-                          ? "bg-[#FF2BD6]/10 border-[#FF2BD6]/35 text-[#FF8CE8]"
+                          ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"
                           : r.is_system
-                          ? "bg-[#B026FF]/12 border-[#B026FF]/20 text-[#B026FF]"
-                          : "bg-[#B026FF]/10 border-[#B026FF]/35 text-[#D896FF]"
+                          ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
+                          : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
                       }`}
                     >
                       {isSuper
@@ -358,7 +358,7 @@ export function AdminRolesModule({
                       </span>
                     ))}
                     {overflowCount > 0 && (
-                      <span className="rounded-md bg-[#B026FF]/10 border border-[#B026FF]/25 px-1.5 py-0.5 text-[10px] font-semibold text-[#B026FF]">
+                      <span className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--vc-muted)]">
                         +{overflowCount}
                       </span>
                     )}
@@ -412,8 +412,8 @@ export function AdminRolesModule({
                 <span
                   className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                     a.is_active
-                      ? "bg-[#B026FF]/10 text-[#D896FF]"
-                      : "bg-[#FF2BD6]/10 text-[#FF8CE8]"
+                      ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                      : "bg-[var(--vc-subcard)] text-rose-500"
                   }`}
                 >
                   {a.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "ផ្អាក" : "Suspended")}
@@ -430,17 +430,17 @@ export function AdminRolesModule({
                   label: r.name,
                   dot:
                     r.slug === "super_admin"
-                      ? "bg-[#B026FF]"
+                      ? "bg-[var(--vc-text)]"
                       : r.slug === "admin"
-                      ? "bg-[#B026FF]"
+                      ? "bg-[var(--vc-text)]"
                       : r.slug === "finance_admin"
-                      ? "bg-[#B026FF]"
+                      ? "bg-[var(--vc-text)]"
                       : r.slug === "ai_ops_admin"
-                      ? "bg-[#B026FF]"
+                      ? "bg-[var(--vc-text)]"
                       : r.slug === "security_admin"
-                      ? "bg-[#FF2BD6]"
+                      ? "bg-[var(--vc-text)]"
                       : r.slug === "support_admin"
-                      ? "bg-[#B026FF]"
+                      ? "bg-[var(--vc-text)]"
                       : "bg-zinc-400",
                 }))}
               />
@@ -472,7 +472,7 @@ export function AdminRolesModule({
                   type="button"
                   onClick={() => void deleteOrResetRole(modalRole)}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3 py-1.5 text-xs font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 py-1.5 text-xs font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] disabled:opacity-50"
                 >
                   {modalRole.is_system ? <RotateCcw className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
                   {modalRole.is_system
@@ -514,7 +514,7 @@ export function AdminRolesModule({
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
               placeholder={isKm ? "ឧ. Music Ops Lead" : "e.g. Music Ops Lead"}
-              className="w-full rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[#B026FF]"
+              className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[var(--vc-border-hover)]"
             />
           </div>
           <div>
@@ -528,7 +528,7 @@ export function AdminRolesModule({
               value={formSlug}
               onChange={(e) => setFormSlug(e.target.value)}
               placeholder="music_ops_lead"
-              className="w-full rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[#B026FF] disabled:opacity-60"
+              className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)] disabled:opacity-60"
             />
           </div>
         </div>
@@ -542,7 +542,7 @@ export function AdminRolesModule({
             value={formDesc}
             onChange={(e) => setFormDesc(e.target.value)}
             placeholder={isKm ? "ពិពណ៌នាអំពីតួនាទី និងការទទួលខុសត្រូវ..." : "Describe this role's responsibilities..."}
-            className="w-full rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[#B026FF]"
+            className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[var(--vc-border-hover)]"
           />
         </div>
 
@@ -557,7 +557,7 @@ export function AdminRolesModule({
               <button
                 type="button"
                 onClick={selectAllFeatures}
-                className="rounded-md border border-[#B026FF]/35 bg-[#B026FF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#D896FF] hover:bg-[#B026FF]/20"
+                className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-[11px] font-semibold text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)]"
               >
                 {isKm ? "ជ្រើសទាំងអស់" : "Select All"}
               </button>
@@ -583,12 +583,12 @@ export function AdminRolesModule({
                 }
               }}
               placeholder={isKm ? "បន្ថែមមុខងារថ្មី (ឧ. voice_licensing)" : "Add custom feature key (e.g. voice_licensing)"}
-              className="flex-1 rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-1.5 text-xs font-mono text-white outline-none focus:border-[#B026FF]"
+              className="flex-1 rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-1.5 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]"
             />
             <button
               type="button"
               onClick={addCustomFeature}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#B026FF]/40 bg-[#B026FF]/15 px-3 py-1.5 text-xs font-semibold text-[#D896FF] hover:bg-[#B026FF]/25"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 py-1.5 text-xs font-semibold text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)]"
             >
               <Plus className="h-3.5 w-3.5" /> {isKm ? "បន្ថែម" : "Add"}
             </button>
@@ -603,8 +603,8 @@ export function AdminRolesModule({
                   key={cat}
                   className={`rounded-xl border p-3 space-y-2 transition-colors ${
                     isEnabled
-                      ? "border-[#B026FF]/45 bg-[#B026FF]/[0.07]"
-                      : "border-[#252D5C] bg-[#0E0E13]"
+                      ? "border-[var(--vc-border)] bg-[var(--vc-text)]/[0.07]"
+                      : "border-[var(--vc-border)] bg-[#0E0E13]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -616,7 +616,7 @@ export function AdminRolesModule({
                       <span
                         className={`inline-flex h-4 w-4 items-center justify-center rounded-md border ${
                           isEnabled
-                            ? "border-[#B026FF] bg-[#B026FF] text-white"
+                            ? "border-[var(--vc-border)] bg-[var(--vc-text)] text-white"
                             : "border-zinc-600"
                         }`}
                       >
@@ -638,8 +638,8 @@ export function AdminRolesModule({
                           onClick={() => toggleAction(cat, act)}
                           className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors ${
                             actOn
-                              ? "bg-[#B026FF]/25 text-[#D896FF] border border-[#B026FF]/45"
-                              : "border border-[#252D5C] bg-[#121733] text-zinc-400 hover:text-white"
+                              ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)] border border-[var(--vc-border)]"
+                              : "border border-[var(--vc-border)] bg-[var(--vc-card)] text-zinc-400 hover:text-white"
                           }`}
                         >
                           {act}
@@ -737,8 +737,8 @@ export function AdminWorkersModule({
               <div
                 className={`h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 ${
                   isPrimaryOnline
-                    ? "bg-[#B026FF]/10 border-[#B026FF]/35 text-[#D896FF]"
-                    : "bg-[#FF2BD6]/10 border-[#FF2BD6]/35 text-[#FF8CE8]"
+                    ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
+                    : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"
                 }`}
               >
                 <Cpu className="h-5 w-5" />
@@ -751,13 +751,13 @@ export function AdminWorkersModule({
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
                       isPrimaryOnline
-                        ? "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]"
-                        : "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]"
+                        ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                        : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500"
                     }`}
                   >
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        isPrimaryOnline ? "bg-[#B026FF] animate-pulse" : "bg-[#FF2BD6]"
+                        isPrimaryOnline ? "bg-[var(--vc-text)] animate-pulse" : "bg-[var(--vc-text)]"
                       }`}
                     />
                     {isPrimaryOnline
@@ -778,7 +778,7 @@ export function AdminWorkersModule({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href="/admin/settings/integrations"
-                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/40 transition"
+                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
               >
                 <span>{isKm ? "កំណត់ Vault GPU" : "Configure Vault"}</span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
@@ -789,7 +789,7 @@ export function AdminWorkersModule({
                 disabled={testing}
                 className="inline-flex h-8.5 items-center gap-1.5 rounded-lg btn-secondary px-3 text-xs font-semibold"
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-[#B026FF] ${testing ? "animate-spin" : ""}`} />
+                <RefreshCw className={`h-3.5 w-3.5 text-[var(--vc-muted)] ${testing ? "animate-spin" : ""}`} />
                 <span>{isKm ? "តេស្តការតភ្ជាប់" : "Test Heartbeat"}</span>
               </button>
             </div>
@@ -800,9 +800,9 @@ export function AdminWorkersModule({
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
                 <span>{isKm ? "ស្ថានភាពតភ្ជាប់" : "Connection Status"}</span>
-                <Activity className={`h-3.5 w-3.5 ${isPrimaryOnline ? "text-[#D896FF]" : "text-[#FF8CE8]"}`} />
+                <Activity className={`h-3.5 w-3.5 ${isPrimaryOnline ? "text-[var(--vc-muted)]" : "text-rose-500"}`} />
               </div>
-              <div className={`text-lg font-extrabold ${isPrimaryOnline ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
+              <div className={`text-lg font-extrabold ${isPrimaryOnline ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
                 {isPrimaryOnline ? (isKm ? "ភ្ជាប់ល្អ" : "Online & Ready") : isKm ? "ដាច់ការតភ្ជាប់" : "Offline"}
               </div>
               <div className="text-[11px] text-[#737373]">
@@ -819,7 +819,7 @@ export function AdminWorkersModule({
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2 min-w-0">
               <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
                 <span>{isKm ? "ម៉ាស៊ីន GPU" : "GPU Hardware"}</span>
-                <Cpu className="h-3.5 w-3.5 text-[#B026FF]" />
+                <Cpu className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               </div>
               <div className="text-base font-extrabold text-[#171717] truncate" title={String(primary.gpu_info || "")}>
                 {primary.gpu_info || "—"}
@@ -832,7 +832,7 @@ export function AdminWorkersModule({
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
                 <span>{isKm ? "ការងារកំពុងរត់" : "Active Concurrency"}</span>
-                <Layers className="h-3.5 w-3.5 text-[#B026FF]" />
+                <Layers className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-lg font-extrabold text-[#171717] tabular-nums">
@@ -845,7 +845,7 @@ export function AdminWorkersModule({
               <div className="space-y-1">
                 <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#B026FF] transition-all"
+                    className="h-full rounded-full bg-[var(--vc-text)] transition-all"
                     style={{ width: `${Math.max(concurrencyPct, activeJobs > 0 ? 8 : 0)}%` }}
                   />
                 </div>
@@ -858,10 +858,10 @@ export function AdminWorkersModule({
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
                 <span>{isKm ? "កម្រិតចំណាយប្រចាំថ្ងៃ" : "Daily Spend Cap"}</span>
-                <DollarSign className="h-3.5 w-3.5 text-[#B026FF]" />
+                <DollarSign className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-lg font-extrabold text-[#B026FF] tabular-nums">
+                <span className="text-lg font-extrabold text-[var(--vc-muted)] tabular-nums">
                   ${dailySpend.toFixed(2)}
                 </span>
                 <span className="text-[11px] font-medium text-[#737373] tabular-nums">
@@ -871,7 +871,7 @@ export function AdminWorkersModule({
               <div className="space-y-1">
                 <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#B026FF] transition-all"
+                    className="h-full rounded-full bg-[var(--vc-text)] transition-all"
                     style={{ width: `${spendPct}%` }}
                   />
                 </div>
@@ -897,7 +897,7 @@ export function AdminWorkersModule({
                   key={eng.label}
                   className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px]"
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${isPrimaryOnline ? "bg-[#B026FF]" : "bg-zinc-400"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${isPrimaryOnline ? "bg-[var(--vc-text)]" : "bg-zinc-400"}`} />
                   <span className="font-semibold text-[#171717]">{eng.label}</span>
                   <span className="text-[#737373]">· {eng.desc}</span>
                 </span>
@@ -912,7 +912,7 @@ export function AdminWorkersModule({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-              <Server className="h-4 w-4 text-[#B026FF]" />
+              <Server className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>
                 {isKm ? "ម៉ាស៊ីន GPU បន្ថែម (Multi-GPU Cluster)" : "Additional Cluster GPU Workers"} ({registered.length})
               </span>
@@ -968,23 +968,23 @@ export function AdminWorkersModule({
                 onChange={setWorkerProvider}
                 ariaLabel="GPU Provider"
                 options={[
-                  { value: "vast_ai", label: "Vast.ai GPU Instance", dot: "bg-[#B026FF]" },
-                  { value: "runpod_pod", label: "RunPod Dedicated Pod", dot: "bg-[#B026FF]" },
-                  { value: "self_hosted", label: "Self-Hosted NVIDIA Server", dot: "bg-[#B026FF]" },
+                  { value: "vast_ai", label: "Vast.ai GPU Instance", dot: "bg-[var(--vc-text)]" },
+                  { value: "runpod_pod", label: "RunPod Dedicated Pod", dot: "bg-[var(--vc-text)]" },
+                  { value: "self_hosted", label: "Self-Hosted NVIDIA Server", dot: "bg-[var(--vc-text)]" },
                 ]}
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Worker ID</label>
-              <input type="text" required autoFocus value={workerId} onChange={(e) => setWorkerId(e.target.value)} placeholder="worker-rtx4090-02" className="w-full rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[#B026FF]" />
+              <input type="text" required autoFocus value={workerId} onChange={(e) => setWorkerId(e.target.value)} placeholder="worker-rtx4090-02" className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">{isKm ? "ឈ្មោះ Worker" : "Worker Name"}</label>
-              <input type="text" required value={workerName} onChange={(e) => setWorkerName(e.target.value)} placeholder="Vast.ai JP RTX 4090 #2" className="w-full rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[#B026FF]" />
+              <input type="text" required value={workerName} onChange={(e) => setWorkerName(e.target.value)} placeholder="Vast.ai JP RTX 4090 #2" className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[var(--vc-border-hover)]" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Host / Endpoint URL</label>
-              <input type="text" required value={hostRef} onChange={(e) => setHostRef(e.target.value)} placeholder="http://175.155.64.164:19910" className="w-full rounded-lg border border-[#252D5C] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[#B026FF]" />
+              <input type="text" required value={hostRef} onChange={(e) => setHostRef(e.target.value)} placeholder="http://175.155.64.164:19910" className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]" />
             </div>
           </div>
         </AdminModal>
@@ -1011,9 +1011,9 @@ export function AdminWorkersModule({
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-[#171717] truncate">{w.name}</div>
-                  <div className="font-mono text-[11px] text-[#B026FF] truncate mt-0.5">{w.host_ref}</div>
+                  <div className="font-mono text-[11px] text-[var(--vc-muted)] truncate mt-0.5">{w.host_ref}</div>
                 </div>
-                <span className="shrink-0 rounded-md bg-[#B026FF]/10 border border-[#B026FF]/35 text-[#D896FF] px-2.5 py-0.5 uppercase font-bold text-[10px]">
+                <span className="shrink-0 rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] px-2.5 py-0.5 uppercase font-bold text-[10px]">
                   {w.status}
                 </span>
               </div>
@@ -1048,10 +1048,10 @@ export function AdminSecurityCenterModule({
   return (
     <div className="space-y-6">
       {alerts.length > 0 && (
-        <section className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-4 space-y-2 text-xs">
-          <div className="font-bold text-[#FF2BD6]">{isKm ? "ការព្រមានសុវត្ថិភាព" : "Active Security Alerts"}</div>
+        <section className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 space-y-2 text-xs">
+          <div className="font-bold text-rose-500">{isKm ? "ការព្រមានសុវត្ថិភាព" : "Active Security Alerts"}</div>
           {alerts.map((a: any, idx: number) => (
-            <div key={idx} className="text-[#FF2BD6]">
+            <div key={idx} className="text-rose-500">
               [{a.severity.toUpperCase()}] {a.message}
             </div>
           ))}
@@ -1060,7 +1060,7 @@ export function AdminSecurityCenterModule({
 
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-          <Shield className="h-4 w-4 text-[#B026FF]" />
+          <Shield className="h-4 w-4 text-[var(--vc-muted)]" />
           <span>{isKm ? "សម័យប្រើប្រាស់សកម្ម (Active Sessions)" : "Active Platform Sessions"} ({sessions.length})</span>
         </h2>
         <div className="divide-y divide-[#E5E7EB] text-xs">
@@ -1068,7 +1068,7 @@ export function AdminSecurityCenterModule({
             <div key={s.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-semibold text-[#171717]">
-                  {s.user_email} <span className="uppercase text-[10px] text-[#B026FF] ml-1">{s.user_role}</span>
+                  {s.user_email} <span className="uppercase text-[10px] text-[var(--vc-muted)] ml-1">{s.user_role}</span>
                 </div>
                 <div className="text-[#737373] truncate">
                   IP: {s.ip_address || "n/a"} • {new Date(s.created_at).toLocaleString()}
@@ -1077,7 +1077,7 @@ export function AdminSecurityCenterModule({
               <button
                 type="button"
                 onClick={() => revokeSession(s.id)}
-                className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 py-1 font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20"
+                className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 font-semibold text-rose-500 hover:bg-[var(--vc-subcard)]"
               >
                 Revoke
               </button>
@@ -1117,7 +1117,7 @@ export function AdminBackupModule({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-            <DatabaseBackup className="h-4 w-4 text-[#B026FF]" />
+            <DatabaseBackup className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? "ការបម្រុងទុក និងស្តារឡើងវិញ" : "Backup & Disaster Recovery"}</span>
           </h2>
           <p className="text-xs text-[#737373] mt-0.5">{data?.database_pitr_provider}</p>
@@ -1147,7 +1147,7 @@ export function AdminBackupModule({
                   SHA-256: {String(s.sha256 || "").slice(0, 20)}... • {s.size_bytes} bytes • {new Date(s.created_at).toLocaleString()}
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#B026FF]/10 border border-[#B026FF]/35 px-2 py-0.5 font-semibold text-[#D896FF]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 font-semibold text-[var(--vc-muted)]">
                 <CheckCircle2 className="h-3 w-3" /> Verified
               </span>
             </div>
@@ -1217,14 +1217,14 @@ export function AdminCommandCenterSection({
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-bold text-sm flex items-center gap-2 text-[#171717]">
-            <Sliders className="h-4 w-4 text-[#B026FF]" />
+            <Sliders className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? "Global Maintenance Mode & Feature Flags" : "Global Maintenance Mode & Feature Flags"}</span>
           </h3>
           <button
             type="button"
             onClick={toggleMaintenance}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-              maintEnabled ? "bg-[#FF2BD6] text-white border-[#FF2BD6]/35" : "bg-white border-[#E5E7EB] text-[#171717]"
+              maintEnabled ? "bg-[var(--vc-text)] text-white border-[var(--vc-border)]" : "bg-white border-[#E5E7EB] text-[#171717]"
             }`}
           >
             {maintEnabled ? "Maintenance: ON" : "Maintenance: OFF"}
@@ -1255,7 +1255,7 @@ export function AdminCommandCenterSection({
           <div className="flex flex-wrap gap-2">
             {(flagsData.flags || []).map((f: any) => (
               <span key={f.key} className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-xs font-mono">
-                {f.key}: <strong className="text-[#B026FF]">{f.enabled ? "ON" : "OFF"}</strong>
+                {f.key}: <strong className="text-[var(--vc-muted)]">{f.enabled ? "ON" : "OFF"}</strong>
               </span>
             ))}
           </div>
@@ -1273,10 +1273,10 @@ export function AdminCommandCenterSection({
                 </div>
                 {a.status === "pending" ? (
                   <div className="flex gap-1.5">
-                    <button type="button" onClick={() => decideApproval(a.id, "approved")} className="rounded-md bg-[#B026FF]/10 border border-[#B026FF]/35 px-2 py-1 font-semibold text-[#D896FF] hover:bg-[#B026FF]/20">
+                    <button type="button" onClick={() => decideApproval(a.id, "approved")} className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-1 font-semibold text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)]">
                       Approve
                     </button>
-                    <button type="button" onClick={() => decideApproval(a.id, "rejected")} className="rounded-md bg-[#FF2BD6]/10 border border-[#FF2BD6]/35 px-2 py-1 font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20">
+                    <button type="button" onClick={() => decideApproval(a.id, "rejected")} className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-1 font-semibold text-rose-500 hover:bg-[var(--vc-subcard)]">
                       <XCircle className="h-3 w-3 inline" /> Reject
                     </button>
                   </div>
@@ -1328,7 +1328,7 @@ export function AdminPersonalSettingsModule({
     return (
       <section className="admin-panel rounded-xl p-6 space-y-3 text-sm">
         <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-          <UserCircle className="h-4 w-4 text-[#B026FF]" />
+          <UserCircle className="h-4 w-4 text-[var(--vc-muted)]" />
           <span>{isKm ? "ប្រវត្តិរូបអ្នកគ្រប់គ្រង" : "Admin Profile"}</span>
         </h2>
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
@@ -1338,7 +1338,7 @@ export function AdminPersonalSettingsModule({
           </div>
           <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3">
             <div className="text-[#737373]">Role</div>
-            <div className="font-semibold text-[#B026FF] uppercase mt-1">{profile?.role}</div>
+            <div className="font-semibold text-[var(--vc-muted)] uppercase mt-1">{profile?.role}</div>
           </div>
         </div>
       </section>
@@ -1349,7 +1349,7 @@ export function AdminPersonalSettingsModule({
     return (
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-          <Lock className="h-4 w-4 text-[#B026FF]" />
+          <Lock className="h-4 w-4 text-[var(--vc-muted)]" />
           <span>{isKm ? "សុវត្ថិភាពផ្ទាល់ខ្លួន និងសម័យសកម្ម" : "Personal Security & Active Sessions"}</span>
         </h2>
         <div className="divide-y divide-[#E5E7EB] text-xs">
@@ -1367,7 +1367,7 @@ export function AdminPersonalSettingsModule({
   return (
     <form onSubmit={savePrefs} className="admin-panel rounded-xl p-6 space-y-4">
       <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-        <Bell className="h-4 w-4 text-[#B026FF]" />
+        <Bell className="h-4 w-4 text-[var(--vc-muted)]" />
         <span>{isKm ? "ការកំណត់ការជូនដំណឹង Admin" : "Admin Notification Preferences"}</span>
       </h2>
       <div className="space-y-2.5 text-xs">
@@ -1379,7 +1379,7 @@ export function AdminPersonalSettingsModule({
         ].map((row) => (
           <label key={row.label} className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 cursor-pointer">
             <span className="font-medium text-[#171717]">{row.label}</span>
-            <input type="checkbox" checked={row.val} onChange={(e) => row.set(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
+            <input type="checkbox" checked={row.val} onChange={(e) => row.set(e.target.checked)} className="accent-[#3B82F6] h-4 w-4" />
           </label>
         ))}
       </div>

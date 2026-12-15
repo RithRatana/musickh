@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
+  UserRound,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -28,7 +29,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/api";
 
-export type StudioSettingsSection = "security" | "language" | "appearance" | "notifications" | "audio" | "general";
+export type StudioSettingsSection = "profile" | "security" | "language" | "appearance" | "notifications" | "audio" | "general";
 
 function parseDeviceInfo(ua: string | undefined, isKm: boolean): { label: string; isMobile: boolean } {
   const raw = (ua || "").trim();
@@ -63,7 +64,12 @@ function formatSessionIp(ip: string | undefined): string {
   return ip;
 }
 
-export function StudioSettingsView({ section }: { section: StudioSettingsSection }) {
+export function StudioSettingsView({ section: initialSection }: { section: StudioSettingsSection }) {
+  const [section, setSection] = useState<StudioSettingsSection>(initialSection);
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
+
   const { theme, setTheme } = useTheme();
   const { locale, setLocale, t } = useI18n();
   const isKm = locale === "km";
@@ -76,6 +82,15 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
   const [savingPassword, setSavingPassword] = useState(false);
   const [sessions, setSessions] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [profile, setProfile] = useState<{ display_name?: string; email?: string; role?: string; credits_balance?: number } | null>(null);
+
+  useEffect(() => {
+    if (section === "profile" && !profile) {
+      apiFetch<any>("/auth/me")
+        .then((res) => setProfile(res))
+        .catch(() => {});
+    }
+  }, [profile, section]);
 
   const savePreferences = async (lang: "en" | "km", th: ThemeMode) => {
     setLocale(lang);
@@ -152,12 +167,44 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
       subtitle: isKm ? "ការកំណត់ទូទៅរបស់ស្ទូឌីយោ" : "General Studio preferences",
       Icon: Settings,
     },
+    profile: {
+      title: isKm ? "ព័ត៌មានផ្ទាល់ខ្លួន" : "Profile",
+      subtitle: isKm ? "មើលព័ត៌មានគណនី និងសមតុល្យក្រេឌីតរបស់អ្នក" : "Inspect your account identity and credit balance",
+      Icon: UserRound,
+    },
   };
 
   const { title: pageTitle, subtitle: pageSubtitle, Icon: HeaderIcon } = headerMeta[section];
 
+  const accountTabs: { key: StudioSettingsSection; labelKm: string; labelEn: string }[] = [
+    { key: "profile", labelKm: "ព័ត៌មានផ្ទាល់ខ្លួន", labelEn: "Profile" },
+    { key: "security", labelKm: "សុវត្ថិភាព", labelEn: "Security" },
+    { key: "general", labelKm: "ការកំណត់ទូទៅ", labelEn: "Preferences" },
+  ];
+
   return (
     <div className="w-full space-y-5">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist">
+        {accountTabs.map((tab) => {
+          const active = section === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSection(tab.key)}
+              className={`shrink-0 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? "border-[#B026FF]/50 bg-[#B026FF]/15 text-[#D896FF]"
+                  : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#B026FF]/30"
+              }`}
+            >
+              {isKm ? tab.labelKm : tab.labelEn}
+            </button>
+          );
+        })}
+      </div>
       {/* Section Header Card */}
       <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs">
         <div className="flex items-center gap-3.5">
@@ -175,6 +222,40 @@ export function StudioSettingsView({ section }: { section: StudioSettingsSection
           </div>
         </div>
       </section>
+
+      {section === "profile" && (
+        <section className="studio-panel rounded-xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+            <div>
+              <h2 className="font-bold text-sm">{isKm ? "ព័ត៌មានគណនី" : "Account Profile"}</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                {isKm ? "គណនីស្ទូឌីយោ MusicKH AI" : "MusicKH AI Studio customer profile"}
+              </p>
+            </div>
+            <Link
+              href="/credits"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold hover:border-[#B026FF]/40"
+            >
+              <span>{isKm ? "ក្រេឌីត & ការប្រើប្រាស់" : "Credits & Usage"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-4 text-xs">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
+              <div className="text-[var(--text-muted)]">{isKm ? "ឈ្មោះបង្ហាញ" : "Display Name"}</div>
+              <div className="mt-1 font-semibold text-[var(--text-primary)]">{profile?.display_name || "—"}</div>
+            </div>
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
+              <div className="text-[var(--text-muted)]">{isKm ? "អ៊ីមែល" : "Email"}</div>
+              <div className="mt-1 font-semibold text-[var(--text-primary)] truncate">{profile?.email || "—"}</div>
+            </div>
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
+              <div className="text-[var(--text-muted)]">{isKm ? "សមតុល្យក្រេឌីត" : "Credits Balance"}</div>
+              <div className="mt-1 font-semibold text-[#D896FF] tabular-nums">{profile?.credits_balance ?? "—"}</div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {section === "language" && (
         <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-xs space-y-4">

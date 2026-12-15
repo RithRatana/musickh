@@ -45,7 +45,6 @@ const CORE_TOOLS_SUMMARY = [
   { key: "ai_music_generator", slug: "music-generator", km: "ការបង្កើតចម្រៀង", en: "AI Music Generator" },
   { key: "lyrics_generator", slug: "lyrics", km: "ការបង្កើតទំនុកច្រៀង", en: "AI Lyrics Generator" },
   { key: "voice_conversion", slug: "voice-conversion", km: "ការបំម្លែងសម្លេង", en: "AI Voice Conversion" },
-  { key: "music_cover_generator", slug: "cover", km: "ការបង្កើតគម្របរូបភាព", en: "AI Cover Generator" },
   { key: "vocal_separation", slug: "stem-separation", km: "ការសម្រួលសម្លេង", en: "Audio Enhancement" },
 ] as const;
 
@@ -145,11 +144,11 @@ export default function AdminStudioControlCenterPage() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center shrink-0">
               <LayoutGrid className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
                 {isKm ? `មជ្ឈមណ្ឌលគ្រប់គ្រងស្ទូឌីយោ · v${cpVersion}` : `Studio Master Control Plane · v${cpVersion}`}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -178,7 +177,7 @@ export default function AdminStudioControlCenterPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ស្ថានភាព Studio" : "Studio Status"}</div>
-            <div className={`text-lg font-extrabold mt-1.5 ${maintenanceMode ? "text-[#FF8CE8]" : "text-[#D896FF]"}`}>
+            <div className={`text-lg font-extrabold mt-1.5 ${maintenanceMode ? "text-rose-500" : "text-[var(--vc-muted)]"}`}>
               {maintenanceMode ? (isKm ? "កំពុងថែទាំ" : "Maintenance") : isKm ? "កំពុងដំណើរការ" : "Live"}
             </div>
           </div>
@@ -190,11 +189,11 @@ export default function AdminStudioControlCenterPage() {
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ទំហំ Upload អតិបរមា" : "Max Upload"}</div>
-            <div className="text-2xl font-extrabold text-[#B026FF] mt-1 tabular-nums">{maxUploadMb} MB</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1 tabular-nums">{maxUploadMb} MB</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "ការងារស្របគ្នាអតិបរមា" : "Max Concurrent Jobs"}</div>
-            <div className="text-2xl font-extrabold text-[#B026FF] mt-1 tabular-nums">
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1 tabular-nums">
               {maxConcurrentJobs} {isKm ? "ការងារ" : "jobs"}
             </div>
           </div>
@@ -208,8 +207,8 @@ export default function AdminStudioControlCenterPage() {
                 <span
                   className={`h-9 w-9 rounded-xl border inline-flex items-center justify-center ${
                     maintenanceMode
-                      ? "bg-[#FF2BD6]/15 border-[#FF2BD6]/35 text-[#FF8CE8]"
-                      : "bg-[#B026FF]/15 border-[#B026FF]/35 text-[#D896FF]"
+                      ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"
+                      : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
                   }`}
                 >
                   <Power className="h-4 w-4" />
@@ -235,8 +234,8 @@ export default function AdminStudioControlCenterPage() {
                 }
                 className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                   maintenanceMode
-                    ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8] hover:bg-[#FF2BD6]/25"
-                    : "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF] hover:bg-[#B026FF]/25"
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500 hover:bg-[var(--vc-subcard)]"
+                    : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)]"
                 }`}
               >
                 {maintenanceMode ? (isKm ? "បិទរបៀបថែទាំ (បើក Studio)" : "Disable Maintenance") : isKm ? "បើករបៀបថែទាំ" : "Enable Maintenance"}
@@ -244,7 +243,7 @@ export default function AdminStudioControlCenterPage() {
             </div>
 
             {maintenanceMode && (
-              <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3.5 py-2.5 text-xs text-[#FF8CE8] flex items-center gap-2">
+              <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3.5 py-2.5 text-xs text-rose-500 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{isKm ? "Studio កំពុងបង្ហាញផ្ទាំងថែទាំដល់អ្នកប្រើប្រាស់ទាំងអស់។" : "Maintenance banner is currently live in Studio."}</span>
               </div>
@@ -308,7 +307,7 @@ export default function AdminStudioControlCenterPage() {
           {/* Studio UI Feature Switches */}
           <section className="lg:col-span-5 admin-panel rounded-xl p-6 space-y-4">
             <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2 pb-3 border-b border-[#E5E7EB]">
-              <Flag className="h-4 w-4 text-[#B026FF]" />
+              <Flag className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "បើក/បិទ មុខងារលើ Studio UI" : "Studio UI Feature Switches"}</span>
             </h2>
             <div className="space-y-2.5">
@@ -336,7 +335,7 @@ export default function AdminStudioControlCenterPage() {
                       onClick={() => toggleFlag(key)}
                       className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                         on
-                          ? "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]"
+                          ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                           : "border-[#E5E7EB] bg-white text-[#737373]"
                       }`}
                     >
@@ -353,7 +352,7 @@ export default function AdminStudioControlCenterPage() {
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
             <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "ម៉ូឌុលគ្រប់គ្រង Studio ទាំងអស់" : "All Studio Control Modules"}</span>
             </h2>
             <span className="text-[11px] text-[#737373]">
@@ -371,13 +370,13 @@ export default function AdminStudioControlCenterPage() {
               <Link
                 key={href}
                 href={href}
-                className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2 hover:border-[#B026FF]/45 transition group"
+                className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2 hover:border-[var(--vc-border-hover)] transition group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
+                  <span className="h-8 w-8 rounded-lg bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center">
                     <Icon className="h-4 w-4" />
                   </span>
-                  <ArrowUpRight className="h-4 w-4 text-[#737373] group-hover:text-[#B026FF] transition" />
+                  <ArrowUpRight className="h-4 w-4 text-[#737373] group-hover:text-[var(--vc-muted)] transition" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[#171717]">{isKm ? km : en}</div>

@@ -59,7 +59,145 @@ export function AdminDedicatedPage({ routePath, pageKey }: AdminPageShellProps) 
   );
 }
 
-function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
+interface ConsolidatedTab {
+  key: string;
+  labelEn: string;
+  labelKm: string;
+}
+
+const CONSOLIDATED_TABS: Record<string, readonly ConsolidatedTab[]> = {
+  "khmer-benchmark": [
+    { key: "khmer-benchmark", labelEn: "Khmer Benchmark", labelKm: "វាយតម្លៃភាសាខ្មែរ" },
+    { key: "engine-testing", labelEn: "Engine Testing", labelKm: "តេស្តម៉ាស៊ីន AI" },
+  ],
+  "engine-testing": [
+    { key: "khmer-benchmark", labelEn: "Khmer Benchmark", labelKm: "វាយតម្លៃភាសាខ្មែរ" },
+    { key: "engine-testing", labelEn: "Engine Testing", labelKm: "តេស្តម៉ាស៊ីន AI" },
+  ],
+  "credit-packages": [
+    { key: "credit-packages", labelEn: "Credit Packages", labelKm: "កញ្ចប់ក្រេឌីត" },
+    { key: "ai-usage-costs", labelEn: "AI Usage & Costs", labelKm: "ការប្រើប្រាស់ និងថ្លៃ AI" },
+  ],
+  "ai-usage-costs": [
+    { key: "credit-packages", labelEn: "Credit Packages", labelKm: "កញ្ចប់ក្រេឌីត" },
+    { key: "ai-usage-costs", labelEn: "AI Usage & Costs", labelKm: "ការប្រើប្រាស់ និងថ្លៃ AI" },
+  ],
+  "platform-analytics": [
+    { key: "platform-analytics", labelEn: "Platform", labelKm: "ប្រព័ន្ធសរុប" },
+    { key: "user-analytics", labelEn: "Users", labelKm: "អ្នកប្រើប្រាស់" },
+    { key: "music-analytics", labelEn: "Music", labelKm: "បទចម្រៀង" },
+    { key: "revenue-analytics", labelEn: "Revenue", labelKm: "ចំណូល" },
+    { key: "export-reports", labelEn: "Export Reports (JSON/CSV)", labelKm: "នាំចេញរបាយការណ៍" },
+  ],
+  "user-analytics": [
+    { key: "platform-analytics", labelEn: "Platform", labelKm: "ប្រព័ន្ធសរុប" },
+    { key: "user-analytics", labelEn: "Users", labelKm: "អ្នកប្រើប្រាស់" },
+    { key: "music-analytics", labelEn: "Music", labelKm: "បទចម្រៀង" },
+    { key: "revenue-analytics", labelEn: "Revenue", labelKm: "ចំណូល" },
+    { key: "export-reports", labelEn: "Export Reports (JSON/CSV)", labelKm: "នាំចេញរបាយការណ៍" },
+  ],
+  "music-analytics": [
+    { key: "platform-analytics", labelEn: "Platform", labelKm: "ប្រព័ន្ធសរុប" },
+    { key: "user-analytics", labelEn: "Users", labelKm: "អ្នកប្រើប្រាស់" },
+    { key: "music-analytics", labelEn: "Music", labelKm: "បទចម្រៀង" },
+    { key: "revenue-analytics", labelEn: "Revenue", labelKm: "ចំណូល" },
+    { key: "export-reports", labelEn: "Export Reports (JSON/CSV)", labelKm: "នាំចេញរបាយការណ៍" },
+  ],
+  "revenue-analytics": [
+    { key: "platform-analytics", labelEn: "Platform", labelKm: "ប្រព័ន្ធសរុប" },
+    { key: "user-analytics", labelEn: "Users", labelKm: "អ្នកប្រើប្រាស់" },
+    { key: "music-analytics", labelEn: "Music", labelKm: "បទចម្រៀង" },
+    { key: "revenue-analytics", labelEn: "Revenue", labelKm: "ចំណូល" },
+    { key: "export-reports", labelEn: "Export Reports (JSON/CSV)", labelKm: "នាំចេញរបាយការណ៍" },
+  ],
+  "export-reports": [
+    { key: "platform-analytics", labelEn: "Platform", labelKm: "ប្រព័ន្ធសរុប" },
+    { key: "user-analytics", labelEn: "Users", labelKm: "អ្នកប្រើប្រាស់" },
+    { key: "music-analytics", labelEn: "Music", labelKm: "បទចម្រៀង" },
+    { key: "revenue-analytics", labelEn: "Revenue", labelKm: "ចំណូល" },
+    { key: "export-reports", labelEn: "Export Reports (JSON/CSV)", labelKm: "នាំចេញរបាយការណ៍" },
+  ],
+  "support-tickets": [
+    { key: "support-tickets", labelEn: "Support Tickets", labelKm: "សំបុត្រជំនួយ" },
+    { key: "support-user-reports", labelEn: "User Reports", labelKm: "របាយការណ៍អ្នកប្រើ" },
+    { key: "community-management", labelEn: "Community Moderation", labelKm: "គ្រប់គ្រងសហគមន៍" },
+  ],
+  "support-user-reports": [
+    { key: "support-tickets", labelEn: "Support Tickets", labelKm: "សំបុត្រជំនួយ" },
+    { key: "support-user-reports", labelEn: "User Reports", labelKm: "របាយការណ៍អ្នកប្រើ" },
+    { key: "community-management", labelEn: "Community Moderation", labelKm: "គ្រប់គ្រងសហគមន៍" },
+  ],
+  "community-management": [
+    { key: "support-tickets", labelEn: "Support Tickets", labelKm: "សំបុត្រជំនួយ" },
+    { key: "support-user-reports", labelEn: "User Reports", labelKm: "របាយការណ៍អ្នកប្រើ" },
+    { key: "community-management", labelEn: "Community Moderation", labelKm: "គ្រប់គ្រងសហគមន៍" },
+  ],
+  "gpu-workers": [
+    { key: "gpu-workers", labelEn: "GPU Workers", labelKm: "GPU Workers" },
+    { key: "worker-monitoring", labelEn: "Worker Monitoring", labelKm: "ត្រួតពិនិត្យ Workers" },
+  ],
+  "worker-monitoring": [
+    { key: "gpu-workers", labelEn: "GPU Workers", labelKm: "GPU Workers" },
+    { key: "worker-monitoring", labelEn: "Worker Monitoring", labelKm: "ត្រួតពិនិត្យ Workers" },
+  ],
+  "security-overview": [
+    { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
+    { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
+  ],
+  "login-mfa": [
+    { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
+    { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
+  ],
+  "api-keys-secrets": [
+    { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
+    { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
+  ],
+  "admin-sessions": [
+    { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
+    { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
+  ],
+  "admin-audit-logs": [
+    { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
+    { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
+  ],
+  "system-health-checks": [
+    { key: "system-health-checks", labelEn: "System Health Checks", labelKm: "ពិនិត្យសុខភាពប្រព័ន្ធ" },
+    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក Database" },
+    { key: "recovery-history", labelEn: "Recovery History", labelKm: "ប្រវត្តិស្ដារប្រព័ន្ធ" },
+  ],
+  "database-backups": [
+    { key: "system-health-checks", labelEn: "System Health Checks", labelKm: "ពិនិត្យសុខភាពប្រព័ន្ធ" },
+    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក Database" },
+    { key: "recovery-history", labelEn: "Recovery History", labelKm: "ប្រវត្តិស្ដារប្រព័ន្ធ" },
+  ],
+  "recovery-history": [
+    { key: "system-health-checks", labelEn: "System Health Checks", labelKm: "ពិនិត្យសុខភាពប្រព័ន្ធ" },
+    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក Database" },
+    { key: "recovery-history", labelEn: "Recovery History", labelKm: "ប្រវត្តិស្ដារប្រព័ន្ធ" },
+  ],
+};
+
+function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPageShellProps) {
+  const [pageKey, setPageKey] = useState(initialPageKey);
+  useEffect(() => {
+    setPageKey(initialPageKey);
+  }, [initialPageKey]);
+
   const nav = findAdminNavByPath(routePath);
   const { pushToast } = useToast();
   const { locale } = useI18n();
@@ -72,6 +210,42 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
   const [tableSearch, setTableSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "warning">("all");
   const [lastUpdated, setLastUpdated] = useState<string>("");
+  const [testingGpu, setTestingGpu] = useState(false);
+
+  const consolidatedTabs = CONSOLIDATED_TABS[pageKey] || CONSOLIDATED_TABS[initialPageKey];
+
+  const handleTestGpuConnection = useCallback(async () => {
+    setTestingGpu(true);
+    try {
+      const res = await apiFetch<{
+        healthy?: boolean;
+        ready?: boolean;
+        worker_url?: string;
+        detail?: string;
+      }>("/admin/extended/integrations-vault/test-gpu", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      if (res.healthy && res.ready) {
+        pushToast(
+          isKm
+            ? `GPU Worker ដំណើរការល្អ (/health & /ready OK): ${res.worker_url || ""}`
+            : `GPU Worker healthy (/health & /ready OK): ${res.worker_url || ""}`,
+          "success"
+        );
+      } else {
+        pushToast(
+          res.detail ||
+            (isKm ? "GPU Worker មិនទាន់រួចរាល់ (/health /ready)" : "GPU Worker not ready (/health /ready)"),
+          "error"
+        );
+      }
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : "Failed to test GPU Worker connection", "error");
+    } finally {
+      setTestingGpu(false);
+    }
+  }, [isKm, pushToast]);
 
   const siblingGroup = useMemo(
     () => (nav ? ADMIN_SIDEBAR_GROUPS.find((g) => g.id === nav.groupId) : undefined),
@@ -407,8 +581,8 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
     <div className="mb-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#B026FF]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B026FF] shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--vc-muted)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--vc-text)] shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
             <span>{nav ? getAdminGroupLabel(nav.groupId, nav.groupLabel, isKm) : "ADMIN CONSOLE"}</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#171717] mt-1">
@@ -424,7 +598,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
         <div className="flex flex-wrap items-center gap-2">
           {lastUpdated && (
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-[#A1A1AA]">
-              <Clock className="h-3 w-3 text-[#D896FF]" />
+              <Clock className="h-3 w-3 text-[var(--vc-muted)]" />
               <span>{isKm ? `ទើបធ្វើបច្ចុប្បន្នភាព ${lastUpdated}` : `Updated ${lastUpdated}`}</span>
             </span>
           )}
@@ -450,6 +624,19 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               {isKm ? "សម្អាតទាំងអស់" : "Clear all"}
             </button>
           )}
+          {(pageKey === "gpu-workers" || pageKey === "worker-monitoring") && (
+            <button
+              type="button"
+              onClick={() => void handleTestGpuConnection()}
+              disabled={testingGpu}
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
+            >
+              <CheckCircle2 className={`h-3.5 w-3.5 ${testingGpu ? "animate-pulse text-amber-400" : "text-emerald-400"}`} />
+              {testingGpu
+                ? isKm ? "កំពុងតេស្ត..." : "Testing..."
+                : isKm ? "តេស្ត (/health & /ready)" : "Test (/health & /ready)"}
+            </button>
+          )}
           <button
             type="button"
             onClick={load}
@@ -462,7 +649,29 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
         </div>
       </div>
 
-      {siblingGroup && siblingGroup.items.length > 1 && (
+      {consolidatedTabs ? (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist">
+          {consolidatedTabs.map((tab) => {
+            const active = tab.key === pageKey;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPageKey(tab.key)}
+                className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                    : "border-[var(--border-subtle)] bg-transparent text-[var(--text-secondary)] hover:border-[var(--vc-border-hover)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {isKm ? tab.labelKm : tab.labelEn}
+              </button>
+            );
+          })}
+        </div>
+      ) : siblingGroup && siblingGroup.items.length > 1 ? (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {siblingGroup.items.map((item) => {
             const active = item.href === routePath;
@@ -472,8 +681,8 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                 href={item.href}
                 className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "border-[#B026FF]/40 bg-[#B026FF]/15 text-[#D896FF]"
-                    : "border-[#E5E7EB] bg-transparent text-[#737373] hover:border-[#B026FF]/30 hover:text-[#171717]"
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                    : "border-[#E5E7EB] bg-transparent text-[#737373] hover:border-[var(--vc-border-hover)] hover:text-[#171717]"
                 }`}
               >
                 {getAdminItemLabel(item.id, item.label, isKm)}
@@ -481,7 +690,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
             );
           })}
         </div>
-      )}
+      ) : null}
     </div>
   );
 
@@ -511,8 +720,8 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
     return (
       <div>
         {header}
-        <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-[#FF8CE8]">
+        <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm text-rose-500">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -642,7 +851,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
             {(data.items || []).map((a: any) => (
               <div key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 text-xs">
                 <div>
-                  <div className="font-bold text-[#171717]">{a.email} <span className="ml-1.5 rounded-md bg-[#B026FF]/12 border border-[#B026FF]/25 px-2 py-0.5 text-[10px] uppercase text-[#B026FF]">{a.rbac_role}</span></div>
+                  <div className="font-bold text-[#171717]">{a.email} <span className="ml-1.5 rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 text-[10px] uppercase text-[var(--vc-muted)]">{a.rbac_role}</span></div>
                   <div className="text-[#737373] mt-0.5">{a.display_name} · MFA: {a.mfa_enabled ? "Enabled" : "Not Enabled"}</div>
                 </div>
                 <button type="button" onClick={() => toggleAdminStatus(a)} className="btn-secondary rounded-lg px-2.5 py-1 text-xs font-semibold">
@@ -686,7 +895,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
         {header}
         <section className="admin-panel rounded-xl p-6 space-y-5">
           {!data.smtp_configured && (
-            <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3.5 py-2.5 text-xs text-[#FF8CE8]">
+            <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3.5 py-2.5 text-xs text-rose-500">
               SMTP Email Delivery: <strong>Not Configured</strong>. Invitations are stored securely in the database & audit log without sending external emails.
             </div>
           )}
@@ -697,11 +906,11 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               onChange={setF2}
               ariaLabel="Invite Role"
               options={[
-                { value: "admin", label: "ADMIN", dot: "bg-[#B026FF]" },
-                { value: "ai_ops_admin", label: "AI Ops Admin", dot: "bg-[#B026FF]" },
-                { value: "finance_admin", label: "Finance Admin", dot: "bg-[#B026FF]" },
-                { value: "support_admin", label: "Support Admin", dot: "bg-[#B026FF]" },
-                { value: "security_admin", label: "Security Admin", dot: "bg-[#FF2BD6]" },
+                { value: "admin", label: "ADMIN", dot: "bg-[var(--vc-text)]" },
+                { value: "ai_ops_admin", label: "AI Ops Admin", dot: "bg-[var(--vc-text)]" },
+                { value: "finance_admin", label: "Finance Admin", dot: "bg-[var(--vc-text)]" },
+                { value: "support_admin", label: "Support Admin", dot: "bg-[var(--vc-text)]" },
+                { value: "security_admin", label: "Security Admin", dot: "bg-[var(--vc-text)]" },
                 { value: "readonly_analyst", label: "Read-only Analyst", dot: "bg-zinc-400" },
               ]}
             />
@@ -718,7 +927,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                     <span className="font-semibold text-[#171717]">{inv.email}</span>
                     <span className="ml-2 text-[#737373] uppercase">{inv.rbac_role}</span>
                   </div>
-                  <button type="button" onClick={() => revokeInvite(inv.id)} className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-1.5 text-[#FF8CE8] hover:bg-[#FF2BD6]/20"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => revokeInvite(inv.id)} className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-1.5 text-rose-500 hover:bg-[var(--vc-subcard)]"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))
             )}
@@ -808,7 +1017,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold text-[#171717]">
                       <span className="truncate">{u.display_name || u.email}</span>
                       <span className="text-[10px] font-medium text-[#737373]">{u.email}</span>
-                      <span className="text-[10px] font-semibold text-[#B026FF]">{Number(u.credits_balance || 0).toLocaleString()} cr</span>
+                      <span className="text-[10px] font-semibold text-[var(--vc-muted)]">{Number(u.credits_balance || 0).toLocaleString()} cr</span>
                     </div>
                     <div className="mt-0.5 text-[10px] text-[#737373]">{u.is_active ? "Active" : "Suspended"} · {u.is_verified ? "Verified" : "Unverified"}</div>
                   </div>
@@ -836,7 +1045,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
         {header}
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-bold text-[#171717]">
-            <Database className="h-4 w-4 text-[#B026FF]" />
+            <Database className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>Live Infrastructure Telemetry</span>
           </div>
           <pre className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 text-xs font-mono overflow-x-auto">
@@ -930,17 +1139,17 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-[11px] text-[#737373]">{isKm ? "បានភ្ជាប់ Key រួច" : "Configured Keys"}</div>
-            <div className="text-2xl font-extrabold text-[#D896FF] mt-1">{configuredKeys}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1">{configuredKeys}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-[11px] text-[#737373]">{isKm ? "មិនទាន់កំណត់" : "Not Configured"}</div>
-            <div className="text-2xl font-extrabold text-[#FF8CE8] mt-1">{missingKeys}</div>
+            <div className="text-2xl font-extrabold text-rose-500 mt-1">{missingKeys}</div>
           </div>
           <div className="admin-panel rounded-xl p-4 flex flex-col justify-between">
             <div className="text-[11px] text-[#737373]">{isKm ? "គ្រប់គ្រង Keys សុវត្ថិភាព" : "Manage Vault"}</div>
             <Link
               href="/admin/settings/integrations"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#B026FF] hover:underline"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--vc-muted)] hover:underline"
             >
               <KeyRound className="h-3.5 w-3.5" />
               {isKm ? "បើក Integrations Vault" : "Open Integrations Vault"}
@@ -954,7 +1163,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               <h2 className="font-bold text-sm text-[#171717]">
                 {isKm ? "API Keys ជំនួយការ AI (Encrypted)" : "AI Assistant Provider Secrets (Encrypted at Rest)"}
               </h2>
-              <Link href="/admin/ai-providers" className="text-[11px] font-semibold text-[#B026FF] hover:underline">
+              <Link href="/admin/ai-providers" className="text-[11px] font-semibold text-[var(--vc-muted)] hover:underline">
                 {isKm ? "គ្រប់គ្រង →" : "Manage →"}
               </Link>
             </div>
@@ -964,7 +1173,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               assistants.map((p: any) => (
                 <div key={p.id} className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs">
                   <span className="font-semibold text-[#171717]">{p.name}</span>
-                  <span className={`font-mono text-[11px] ${p.has_api_key ? "text-[#D896FF]" : "text-[#737373]"}`}>
+                  <span className={`font-mono text-[11px] ${p.has_api_key ? "text-[var(--vc-muted)]" : "text-[#737373]"}`}>
                     {p.has_api_key ? p.key_hint : isKm ? "មិនទាន់កំណត់" : "Not Configured"}
                   </span>
                 </div>
@@ -976,7 +1185,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               <h2 className="font-bold text-sm text-[#171717]">
                 {isKm ? "API Keys ម៉ាស៊ីនផលិតតន្ត្រី (Encrypted)" : "AI Music Engine Secrets (Encrypted at Rest)"}
               </h2>
-              <Link href="/admin/ai-providers/music-ai" className="text-[11px] font-semibold text-[#B026FF] hover:underline">
+              <Link href="/admin/ai-providers/music-ai" className="text-[11px] font-semibold text-[var(--vc-muted)] hover:underline">
                 {isKm ? "គ្រប់គ្រង →" : "Manage →"}
               </Link>
             </div>
@@ -986,7 +1195,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               engines.map((e: any) => (
                 <div key={e.id} className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs">
                   <span className="font-semibold text-[#171717]">{e.name}</span>
-                  <span className={`font-mono text-[11px] ${e.has_api_key || e.engine_kind === "ace_step_local" ? "text-[#D896FF]" : "text-[#737373]"}`}>
+                  <span className={`font-mono text-[11px] ${e.has_api_key || e.engine_kind === "ace_step_local" ? "text-[var(--vc-muted)]" : "text-[#737373]"}`}>
                     {e.engine_kind === "ace_step_local"
                       ? isKm ? "Local Worker Secret" : "Local Worker Secret"
                       : e.has_api_key
@@ -1045,7 +1254,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#171717]">
-              <CheckCircle2 className="h-4 w-4 text-[#D896FF]" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--vc-muted)]" />
               {isKm ? `កំណត់ត្រាសរុប (${allEntries.length})` : `Total Records (${allEntries.length})`}
             </span>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -1084,7 +1293,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
               >
                 <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3.5">
                   <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                    <Plus className="h-4 w-4 text-[#B026FF]" />
+                    <Plus className="h-4 w-4 text-[var(--vc-muted)]" />
                     <span>{isKm ? "បន្ថែមកំណត់ត្រាថ្មី" : "Add New Record"}</span>
                   </h3>
                   <button
@@ -1137,7 +1346,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                     </div>
                     {item.description && <div className="text-[#737373] mt-1">{item.description}</div>}
                   </div>
-                  <span className="rounded-md border border-[#B026FF]/35 bg-[#B026FF]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#D896FF] shrink-0">
+                  <span className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--vc-muted)] shrink-0">
                     {isKm ? "សកម្ម" : "Active"}
                   </span>
                 </div>
@@ -1213,11 +1422,11 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
         </div>
         <div className="admin-panel rounded-xl p-4">
           <div className="text-[11px] text-[#737373]">{isKm ? "ដំណើរការធម្មតា / សកម្ម" : "Active / Healthy"}</div>
-          <div className="text-2xl font-extrabold text-[#D896FF] mt-1">{healthyCount}</div>
+          <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1">{healthyCount}</div>
         </div>
         <div className="admin-panel rounded-xl p-4">
           <div className="text-[11px] text-[#737373]">{isKm ? "ត្រូវយកចិត្តទុកដាក់" : "Needs Attention"}</div>
-          <div className={`text-2xl font-extrabold mt-1 ${warningCount > 0 ? "text-[#FF8CE8]" : "text-[#737373]"}`}>
+          <div className={`text-2xl font-extrabold mt-1 ${warningCount > 0 ? "text-rose-500" : "text-[#737373]"}`}>
             {warningCount}
           </div>
         </div>
@@ -1239,7 +1448,7 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                 onClick={() => setStatusFilter(key)}
                 className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   statusFilter === key
-                    ? "border-[#B026FF]/40 bg-[#B026FF]/15 text-[#D896FF]"
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                     : "border-[#E5E7EB] text-[#737373] hover:text-[#171717]"
                 }`}
               >
@@ -1297,8 +1506,8 @@ function AdminDedicatedPageInner({ routePath, pageKey }: AdminPageShellProps) {
                     <span
                       className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
                         warn
-                          ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/10 text-[#FF8CE8]"
-                          : "border-[#B026FF]/35 bg-[#B026FF]/10 text-[#D896FF]"
+                          ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500"
+                          : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                       }`}
                     >
                       {badge}

@@ -63,12 +63,15 @@ def list_voice_models(user: User = Depends(get_current_user), db: Session = Depe
 @router.get("/songs")
 def list_songs(
     project_id: Optional[uuid.UUID] = None,
+    source_type: Optional[str] = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     stmt = select(Song).where(Song.user_id == user.id, Song.deleted_at.is_(None))
     if project_id:
         stmt = stmt.where(Song.project_id == project_id)
+    if source_type:
+        stmt = stmt.where(Song.source_type == source_type)
     songs = db.scalars(stmt.order_by(desc(Song.created_at))).all()
     storage = get_storage_adapter()
     items = []

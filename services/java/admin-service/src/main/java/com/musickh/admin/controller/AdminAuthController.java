@@ -52,8 +52,31 @@ public class AdminAuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, Object> me(@AuthenticationPrincipal AdminPrincipal principal) {
-        return Map.of("id", principal.adminId(), "email", principal.email(), "display_name", principal.displayName(), "role", principal.role(), "permissions", principal.permissions());
+    public Map<String, Object> me(
+            @AuthenticationPrincipal AdminPrincipal principal,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        String sessionToken = cookie(request, "__Host-kh_admin_session");
+        if (sessionToken == null) sessionToken = cookie(request, "kh_admin_session");
+        String existingCsrf = cookie(request, "kh_admin_csrf");
+        var csrfOpt = auth.ensureCsrfToken(sessionToken, existingCsrf);
+
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("id", principal.adminId());
+        out.put("email", principal.email());
+        out.put("display_name", principal.displayName());
+        out.put("role", principal.role());
+        out.put("permissions", principal.permissions());
+        if (csrfOpt.isPresent()) {
+            var csrf = csrfOpt.get();
+            out.put("csrf_token", csrf.csrfToken());
+            response.setHeader("X-CSRF-Token", csrf.csrfToken());
+            if (csrf.rotated() || existingCsrf == null || existingCsrf.isBlank()) {
+                addCsrfCookie(response, csrf.csrfToken(), csrf.expiresAt(), ipResolver.isHttpsRequest(request));
+            }
+        }
+        return out;
     }
 
     @PostMapping("/recovery/request")

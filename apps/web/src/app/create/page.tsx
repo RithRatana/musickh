@@ -116,11 +116,17 @@ export default function CreateMusicPage() {
       const [pRes, jRes, sRes] = await Promise.all([
         apiFetch<{ items: ProjectOption[] }>("/projects"),
         apiFetch<{ items: Array<MusicJobItem & { job_type?: string }> }>("/jobs/history?limit=15"),
-        apiFetch<{ items: SongItem[] }>("/library/songs"),
+        apiFetch<{ items: SongItem[] }>("/library/songs?source_type=music_gen"),
       ]);
       setProjects(pRes.items || []);
       setJobs((jRes.items || []).filter((j) => j.job_type === "music"));
-      setSongs(sRes.items || []);
+      setSongs(
+        (sRes.items || []).filter(
+          (s) =>
+            (!s.source_type || s.source_type === "music_gen") &&
+            (s.genre || "").toLowerCase() !== "voice conversion"
+        )
+      );
     } catch {
       // handled gracefully
     }

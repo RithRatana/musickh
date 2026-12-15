@@ -131,8 +131,21 @@
 
 @media (prefers-reduced-motion: reduce) {
   .grid > div:first-child > *,
-  .visualCard {
+  .visualCard,
+  .waveBar {
     animation: none;
+  }
+}
+
+@keyframes musicEqualizerBounce {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+    filter: brightness(0.92);
+  }
+  50% {
+    transform: scaleY(1.05);
+    filter: brightness(1.18);
   }
 }
 
@@ -156,6 +169,9 @@
   flex: 1;
   border-radius: 9999px;
   background: linear-gradient(180deg, #ff2bd6 0%, #b026ff 100%);
+  transform-origin: bottom;
+  will-change: transform;
+  animation: musicEqualizerBounce 1.45s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 .pillGrid {

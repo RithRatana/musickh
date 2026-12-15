@@ -294,14 +294,30 @@ function AdminUsersModuleInner({ section }: { section: AdminUsersSection }) {
 
   const userColumns: AdminColumn<CustomerRow>[] = [
     {
-      key: "user",
-      header: isKm ? "អ្នកប្រើប្រាស់" : "Customer",
-      render: (u) => (
-        <div className="min-w-0">
-          <div className="font-semibold text-[var(--text-primary)]">{u.display_name || u.email}</div>
-          <div className="text-[var(--text-secondary)]">{u.email}</div>
-        </div>
-      ),
+      key: "name",
+      header: isKm ? "ឈ្មោះ" : "Name",
+      render: (u) => {
+        const displayName = (u.display_name || u.email.split("@")[0] || "User").trim();
+        const initials = displayName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() || "")
+          .join("");
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="h-7 w-7 rounded-full border border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[11px] font-semibold text-[var(--vc-text)] inline-flex items-center justify-center shrink-0">
+              {initials || "U"}
+            </span>
+            <span className="font-semibold text-[var(--vc-text)] truncate">{displayName}</span>
+          </div>
+        );
+      },
+    },
+    {
+      key: "email",
+      header: isKm ? "អ៊ីមែល" : "Email",
+      render: (u) => <span className="font-mono text-xs text-[var(--vc-muted)]">{u.email}</span>,
     },
     {
       key: "approval",
@@ -490,13 +506,13 @@ function AdminUsersModuleInner({ section }: { section: AdminUsersSection }) {
           <AdminKpiCard
             label={isKm ? "រង់ចាំអនុម័ត" : "Pending Approval"}
             value={pendingCount}
-            tone="text-[#FF8CE8]"
+            tone={pendingCount > 0 ? "text-rose-500" : undefined}
             icon={Clock}
           />
           <AdminKpiCard
             label={isKm ? "អនុម័ត & សកម្ម" : "Approved & Active"}
             value={approvedCount}
-            tone="text-[#D896FF]"
+            tone={approvedCount > 0 ? "text-emerald-500" : undefined}
             icon={UserCheck}
           />
           <AdminKpiCard
@@ -508,8 +524,8 @@ function AdminUsersModuleInner({ section }: { section: AdminUsersSection }) {
       )}
 
       {error && (
-        <div className="admin-panel rounded-xl p-4 border border-[#FF2BD6]/40 bg-[#FF2BD6]/10 flex items-center gap-3">
-          <ShieldAlert className="h-5 w-5 text-[#FF8CE8] shrink-0" />
+        <div className="admin-panel rounded-xl p-4 border border-[var(--vc-border)] bg-[var(--vc-subcard)] flex items-center gap-3">
+          <ShieldAlert className="h-5 w-5 text-rose-500 shrink-0" />
           <span>{error}</span>
         </div>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { History, XCircle } from "lucide-react";
+import { Clock, History, RefreshCw, XCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/ToastProvider";
@@ -10,14 +10,17 @@ import { apiFetch } from "@/lib/api";
 
 export default function HistoryPage() {
   const { pushToast } = useToast();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isKm = locale === "km";
+  const [activeTab, setActiveTab] = useState<"history" | "queue">("history");
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadHistory = async () => {
+    setLoading(true);
     try {
       const res = await apiFetch<{ items: any[] }>("/jobs/history?limit=50");
-      setJobs(res.items);
+      setJobs(res.items || []);
     } catch {
       // handled
     } finally {
@@ -26,8 +29,13 @@ export default function HistoryPage() {
   };
 
   useEffect(() => {
-    loadHistory();
+    void loadHistory();
   }, []);
+
+  const visibleJobs =
+    activeTab === "queue"
+      ? jobs.filter((j) => ["queued", "pending", "processing", "running"].includes(String(j.status || "").toLowerCase()))
+      : jobs;
 
   const cancelJob = async (jobType: string, jobId: string) => {
     try {
@@ -42,21 +50,63 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="w-full space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2.5 text-[#171717]">
-            <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
-              <History className="h-5 w-5" />
-            </span>
-            <span>{t("history.title")}</span>
-          </h1>
-          <p className="text-sm text-[#737373] mt-1">{t("history.subtitle")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2.5 text-[#171717]">
+              <span className="h-9 w-9 rounded-xl bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] inline-flex items-center justify-center">
+                {activeTab === "queue" ? <Clock className="h-5 w-5" /> : <History className="h-5 w-5" />}
+              </span>
+              <span>{isKm ? "ជួរការងារ និងប្រវត្តិ" : "Queue & History"}</span>
+            </h1>
+            <p className="text-sm text-[#737373] mt-1">{t("history.subtitle")}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadHistory()}
+            disabled={loading}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[#B026FF]/40"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "history"}
+            onClick={() => setActiveTab("history")}
+            className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              activeTab === "history"
+                ? "border-[#B026FF]/50 bg-[#B026FF]/15 text-[#D896FF]"
+                : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#B026FF]/30"
+            }`}
+          >
+            {isKm ? `ប្រវត្តិ (${jobs.length})` : `History (${jobs.length})`}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "queue"}
+            onClick={() => setActiveTab("queue")}
+            className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              activeTab === "queue"
+                ? "border-[#B026FF]/50 bg-[#B026FF]/15 text-[#D896FF]"
+                : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#B026FF]/30"
+            }`}
+          >
+            {isKm ? "ជួររង់ចាំ" : "Active Queue"}
+          </button>
         </div>
 
         {loading ? (
           <div className="text-sm text-[#737373]">{t("history.loading")}</div>
-        ) : jobs.length === 0 ? (
+        ) : visibleJobs.length === 0 ? (
           <div className="studio-panel rounded-xl p-12 text-center text-sm text-[#737373]">
-            {t("history.empty")}
+            {activeTab === "queue"
+              ? isKm ? "គ្មានការងារកំពុងរង់ចាំក្នុងជួរទេ" : "No active jobs currently in queue."
+              : t("history.empty")}
           </div>
         ) : (
           <div className="studio-panel rounded-xl overflow-x-auto studio-scroll">
@@ -72,7 +122,7 @@ export default function HistoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
-                {jobs.map((j) => (
+                {visibleJobs.map((j) => (
                   <tr key={j.id} className="hover:bg-[#FAFAFA] transition">
                     <td className="px-5 py-3.5 font-medium text-[#171717] max-w-xs truncate">
                       {j.title}

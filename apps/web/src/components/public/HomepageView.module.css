@@ -1,30 +1,3 @@
-@keyframes homeDropSlow {
-  from {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.cascadeMain > * {
-  animation: homeDropSlow 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
-}
-
-.cascadeMain > *:nth-child(1) { animation-delay: 80ms; }
-.cascadeMain > *:nth-child(2) { animation-delay: 200ms; }
-.cascadeMain > *:nth-child(3) { animation-delay: 320ms; }
-.cascadeMain > *:nth-child(4) { animation-delay: 440ms; }
-.cascadeMain > *:nth-child(5) { animation-delay: 560ms; }
-.cascadeMain > *:nth-child(6) { animation-delay: 680ms; }
-.cascadeMain > *:nth-child(7) { animation-delay: 800ms; }
-.cascadeMain > *:nth-child(8) { animation-delay: 920ms; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cascadeMain > * {
-    animation: none;
-  }
+.cascadeMain {
+  position: relative;
 }

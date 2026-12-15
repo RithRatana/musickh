@@ -79,7 +79,7 @@ export function AdminAccountLayoutShell({ children }: { children: React.ReactNod
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#B026FF]">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--vc-muted)]">
           {isKm ? "មជ្ឈមណ្ឌលគណនីអ្នកគ្រប់គ្រង" : "ADMIN ACCOUNT CENTER"}
         </div>
         <h1 className="text-2xl font-extrabold text-[#171717] mt-0.5">
@@ -98,13 +98,13 @@ export function AdminAccountLayoutShell({ children }: { children: React.ReactNod
                 href={item.href}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors ${
                   active
-                    ? "bg-[#B026FF]/12 text-[#B026FF] font-semibold"
+                    ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)] font-semibold"
                     : item.id === "sign-out"
-                    ? "text-[#FF2BD6] hover:bg-[#FF2BD6]/14 font-medium"
+                    ? "text-rose-500 hover:bg-[var(--vc-subcard)] font-medium"
                     : "text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5] font-medium"
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#B026FF]" : ""}`} />
+                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--vc-muted)]" : ""}`} />
                 <span className="truncate">{isKm ? item.labelKm : item.labelEn}</span>
               </Link>
             );
@@ -217,8 +217,8 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
 
   if (error) {
     return (
-      <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-5 flex items-center justify-between gap-3">
-        <span className="text-sm text-[#FF2BD6]">{error}</span>
+      <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-5 flex items-center justify-between gap-3">
+        <span className="text-sm text-rose-500">{error}</span>
         <button type="button" onClick={loadData} className="btn-secondary rounded-lg px-3 py-1.5 text-xs font-semibold">
           {isKm ? "ព្យាយាមម្តងទៀត" : "Retry"}
         </button>
@@ -336,7 +336,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
             <input type="password" required minLength={10} value={newPass} onChange={(e) => setNewPass(e.target.value)} className="admin-input w-full rounded-lg px-3 py-2 text-sm" />
           </div>
           <label className="flex items-center gap-2 text-xs text-[#525252]">
-            <input type="checkbox" checked={revokeOthersOnPass} onChange={(e) => setRevokeOthersOnPass(e.target.checked)} className="accent-[#B026FF]" />
+            <input type="checkbox" checked={revokeOthersOnPass} onChange={(e) => setRevokeOthersOnPass(e.target.checked)} className="accent-[#3B82F6]" />
             <span>{isKm ? "បិទសម័យចូលប្រើផ្សេងទៀតទាំងអស់" : "Revoke all other active admin sessions"}</span>
           </label>
           <button type="submit" className="btn-primary rounded-lg px-4 py-2 text-xs font-semibold">
@@ -355,24 +355,24 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         <div className="grid sm:grid-cols-3 gap-4 text-xs">
           <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
             <div className="text-[#737373]">{isKm ? "ស្ថានភាព MFA" : "MFA Status"}</div>
-            <div className={`text-base font-bold mt-1 ${sec.mfa_enabled ? "text-[#B026FF]" : "text-[#FF2BD6]"}`}>
+            <div className={`text-base font-bold mt-1 ${sec.mfa_enabled ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
               {sec.mfa_enabled ? (isKm ? "បានបើក (TOTP)" : "Enabled (TOTP)") : isKm ? "មិនទាន់បើក" : "Not Enabled"}
             </div>
-            <Link href="/admin/account/mfa" className="text-[11px] text-[#B026FF] font-semibold mt-2 inline-block">
+            <Link href="/admin/account/mfa" className="text-[11px] text-[var(--vc-muted)] font-semibold mt-2 inline-block">
               {isKm ? "គ្រប់គ្រង MFA →" : "Manage MFA →"}
             </Link>
           </div>
           <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
             <div className="text-[#737373]">{isKm ? "សម័យកំពុងប្រើ" : "Active Sessions"}</div>
             <div className="text-base font-bold text-[#171717] mt-1">{sec.active_sessions_count}</div>
-            <Link href="/admin/account/sessions" className="text-[11px] text-[#B026FF] font-semibold mt-2 inline-block">
+            <Link href="/admin/account/sessions" className="text-[11px] text-[var(--vc-muted)] font-semibold mt-2 inline-block">
               {isKm ? "មើលសម័យទាំងអស់ →" : "Review Sessions →"}
             </Link>
           </div>
           <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
             <div className="text-[#737373]">{isKm ? "API Tokens សកម្ម" : "Active API Tokens"}</div>
             <div className="text-base font-bold text-[#171717] mt-1">{sec.active_tokens_count}</div>
-            <Link href="/admin/account/tokens" className="text-[11px] text-[#B026FF] font-semibold mt-2 inline-block">
+            <Link href="/admin/account/tokens" className="text-[11px] text-[var(--vc-muted)] font-semibold mt-2 inline-block">
               {isKm ? "គ្រប់គ្រង Tokens →" : "Manage Tokens →"}
             </Link>
           </div>
@@ -421,7 +421,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="font-bold text-base text-[#171717]">{isKm ? "ការផ្ទៀងផ្ទាត់ពីរជាន់ (TOTP 2FA)" : "Two-Factor Authentication (TOTP)"}</h2>
-          <span className={`rounded-md border px-2.5 py-0.5 text-xs font-bold ${sec.mfa_enabled ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"}`}>
+          <span className={`rounded-md border px-2.5 py-0.5 text-xs font-bold ${sec.mfa_enabled ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]" : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"}`}>
             {sec.mfa_enabled ? "Enabled" : "Disabled"}
           </span>
         </div>
@@ -445,8 +445,8 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         )}
 
         {issuedRecoveryCodes.length > 0 && (
-          <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-4 space-y-2">
-            <div className="text-xs font-bold text-[#FF2BD6]">{isKm ? "រក្សាទុក Recovery Codes ទាំងនេះឥឡូវ (មិនបង្ហាញម្ដងទៀតទេ):" : "Save these recovery codes now (never shown again):"}</div>
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 space-y-2">
+            <div className="text-xs font-bold text-rose-500">{isKm ? "រក្សាទុក Recovery Codes ទាំងនេះឥឡូវ (មិនបង្ហាញម្ដងទៀតទេ):" : "Save these recovery codes now (never shown again):"}</div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
               {issuedRecoveryCodes.map((c) => (
                 <div key={c} className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-center font-bold">{c}</div>
@@ -456,7 +456,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         )}
 
         {sec.mfa_enabled && (
-          <button type="button" onClick={disableMfa} className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-3.5 py-2 text-xs font-semibold text-[#FF2BD6]">
+          <button type="button" onClick={disableMfa} className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3.5 py-2 text-xs font-semibold text-rose-500">
             {isKm ? "បិទការផ្ទៀងផ្ទាត់ពីរជាន់" : "Disable Two-Factor Authentication"}
           </button>
         )}
@@ -482,13 +482,13 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
             {devices.map((d) => (
               <div key={d.id} className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 text-xs">
                 <div className="flex items-center gap-3">
-                  <Smartphone className="h-4 w-4 text-[#B026FF]" />
+                  <Smartphone className="h-4 w-4 text-[var(--vc-muted)]" />
                   <div>
                     <div className="font-semibold text-[#171717]">{d.label}</div>
                     <div className="text-[#737373]">{d.added_at ? new Date(d.added_at).toLocaleString() : "Active TOTP"}</div>
                   </div>
                 </div>
-                <span className="rounded-md border border-[#B026FF]/35 bg-[#B026FF]/12 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">Active</span>
+                <span className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 py-0.5 text-[10px] font-bold text-[var(--vc-muted)]">Active</span>
               </div>
             ))}
           </div>
@@ -531,13 +531,13 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-mono font-semibold text-[#171717]">{s.ip_address}</span>
-                  {s.is_current && <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/35 px-2 py-0.5 text-[10px] font-bold text-[#B026FF]">Current</span>}
+                  {s.is_current && <span className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 text-[10px] font-bold text-[var(--vc-muted)]">Current</span>}
                 </div>
                 <div className="text-[11px] text-[#737373] truncate mt-0.5">{s.user_agent}</div>
                 <div className="text-[10px] text-[#A1A1AA] mt-0.5">Expires: {new Date(s.expires_at).toLocaleString()}</div>
               </div>
               {!s.is_current && (
-                <button type="button" onClick={() => revokeOne(s.id)} className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-[11px] font-semibold text-[#FF2BD6] shrink-0">
+                <button type="button" onClick={() => revokeOne(s.id)} className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-[11px] font-semibold text-rose-500 shrink-0">
                   {isKm ? "បិទ" : "Revoke"}
                 </button>
               )}
@@ -563,7 +563,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
             {loginHistory.map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className={`font-mono font-semibold ${item.action.includes("failure") || item.action.includes("lockout") ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>{item.action}</span>
+                  <span className={`font-mono font-semibold ${item.action.includes("failure") || item.action.includes("lockout") ? "text-rose-500" : "text-[var(--vc-muted)]"}`}>{item.action}</span>
                   <span className="text-[#737373] font-mono">{item.ip_address}</span>
                 </div>
                 <span className="text-[#737373] tabular-nums shrink-0">{new Date(item.created_at).toLocaleString()}</span>
@@ -584,7 +584,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
           {activityLogs.map((l) => (
             <div key={l.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs">
               <div className="min-w-0">
-                <span className="font-mono font-semibold text-[#B026FF]">{l.action}</span>
+                <span className="font-mono font-semibold text-[var(--vc-muted)]">{l.action}</span>
                 <span className="text-[#737373] ml-2">{l.target_type}</span>
               </div>
               <span className="text-[#737373] tabular-nums shrink-0">{new Date(l.created_at).toLocaleString()}</span>
@@ -639,8 +639,8 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         </form>
 
         {issuedPat && (
-          <div className="rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/12 p-4 space-y-2">
-            <div className="text-xs font-bold text-[#B026FF]">{isKm ? "ចម្លង Token នេះឥឡូវ (បង្ហាញតែម្ដងប៉ុណ្ណោះ):" : "Copy this token now (never displayed again):"}</div>
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 space-y-2">
+            <div className="text-xs font-bold text-[var(--vc-muted)]">{isKm ? "ចម្លង Token នេះឥឡូវ (បង្ហាញតែម្ដងប៉ុណ្ណោះ):" : "Copy this token now (never displayed again):"}</div>
             <div className="flex items-center gap-2">
               <code className="flex-1 rounded-md bg-white border border-[#E5E7EB] px-3 py-2 font-mono text-xs break-all">{issuedPat}</code>
               <button type="button" onClick={() => copyText(issuedPat)} className="btn-secondary rounded-lg p-2"><Copy className="h-3.5 w-3.5" /></button>
@@ -659,9 +659,9 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
                   <div className="text-[11px] text-[#737373]">Scopes: {(t.scopes || []).join(", ")} · Expires: {new Date(t.expires_at).toLocaleDateString()}</div>
                 </div>
                 {t.revoked_at ? (
-                  <span className="text-[#FF2BD6] font-semibold">Revoked</span>
+                  <span className="text-rose-500 font-semibold">Revoked</span>
                 ) : (
-                  <button type="button" onClick={() => revokeToken(t.id)} className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-1.5 text-[#FF2BD6]"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => revokeToken(t.id)} className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-1.5 text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button>
                 )}
               </div>
             ))
@@ -690,7 +690,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         <h2 className="font-bold text-base text-[#171717]">{isKm ? "ចំណូលចិត្ត" : "Preferences"}</h2>
         <form onSubmit={savePrefs} className="space-y-4 max-w-md text-xs">
           <label className="flex items-center gap-2 text-[#171717]">
-            <input type="checkbox" checked={compactTables} onChange={(e) => setCompactTables(e.target.checked)} className="accent-[#B026FF]" />
+            <input type="checkbox" checked={compactTables} onChange={(e) => setCompactTables(e.target.checked)} className="accent-[#3B82F6]" />
             <span>{isKm ? "បង្ហាញតារាងបែបបង្រួម (Compact Tables)" : "Use compact data tables"}</span>
           </label>
           <div>
@@ -729,8 +729,8 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         <div className="space-y-3 max-w-md text-xs">
           <div className="font-semibold text-[#737373]">{isKm ? "ជ្រើសរើសភាសា" : "Interface Language"}</div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => applyLang("km")} className={`rounded-lg border px-4 py-2 font-semibold ${isKm ? "border-[#B026FF] bg-[#B026FF]/12 text-[#B026FF]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#171717]"}`}>ភាសាខ្មែរ (KH)</button>
-            <button type="button" onClick={() => applyLang("en")} className={`rounded-lg border px-4 py-2 font-semibold ${!isKm ? "border-[#B026FF] bg-[#B026FF]/12 text-[#B026FF]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#171717]"}`}>English (EN)</button>
+            <button type="button" onClick={() => applyLang("km")} className={`rounded-lg border px-4 py-2 font-semibold ${isKm ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#171717]"}`}>ភាសាខ្មែរ (KH)</button>
+            <button type="button" onClick={() => applyLang("en")} className={`rounded-lg border px-4 py-2 font-semibold ${!isKm ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" : "border-[#E5E7EB] bg-[#FAFAFA] text-[#171717]"}`}>English (EN)</button>
           </div>
           <p className="text-[#737373] pt-2">{isKm ? "ប្រើប៊ូតុង ☀️ / 🌙 នៅខាងលើស្តាំដើម្បីប្ដូរ Light / True Dark Black Mode គ្រប់ពេល។" : "Use the ☀️ / 🌙 button in the top bar anytime to switch between Light and True Dark Black Mode."}</p>
         </div>
@@ -762,7 +762,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
           ] as const).map(([key, label]) => (
             <label key={key} className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5">
               <span className="text-[#171717] font-medium">{label}</span>
-              <input type="checkbox" checked={Boolean((notif as any)[key])} onChange={(e) => setNotif((prev) => ({ ...prev, [key]: e.target.checked }))} className="accent-[#B026FF]" />
+              <input type="checkbox" checked={Boolean((notif as any)[key])} onChange={(e) => setNotif((prev) => ({ ...prev, [key]: e.target.checked }))} className="accent-[#3B82F6]" />
             </label>
           ))}
           <button type="submit" className="btn-primary rounded-lg px-4 py-2 text-xs font-semibold">{isKm ? "រក្សាទុក" : "Save Notifications"}</button>
@@ -793,7 +793,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         <h2 className="font-bold text-base text-[#171717]">{isKm ? "ស្តារគណនី (Account Recovery)" : "Account Recovery"}</h2>
         <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-4 text-xs space-y-1">
           <div className="font-semibold text-[#171717] flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-[#D896FF]" />
+            <CheckCircle2 className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? `Recovery Codes នៅសល់៖ ${sec.recovery_codes_remaining}` : `Remaining Recovery Codes: ${sec.recovery_codes_remaining}`}</span>
           </div>
           <p className="text-[#737373]">{isKm ? "Recovery codes ត្រូវបានរក្សាទុកជា SHA-256 hash តែប៉ុណ្ណោះ។" : "Recovery codes are stored strictly as SHA-256 hashes and cannot be viewed again after issuance."}</p>
@@ -805,7 +805,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         {issuedRecoveryCodes.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
             {issuedRecoveryCodes.map((c) => (
-              <div key={c} className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1.5 text-center font-bold text-[#FF2BD6]">{c}</div>
+              <div key={c} className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1.5 text-center font-bold text-rose-500">{c}</div>
             ))}
           </div>
         )}
@@ -826,7 +826,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
   return (
     <section className="admin-panel rounded-xl p-6 space-y-4">
       <h2 className="font-bold text-base text-[#171717] flex items-center gap-2">
-        <Lock className="h-4 w-4 text-[#FF2BD6]" />
+        <Lock className="h-4 w-4 text-rose-500" />
         <span>{isKm ? "ចាកចេញពី Admin Console" : "Sign Out of Admin Console"}</span>
       </h2>
       <p className="text-xs text-[#737373]">
@@ -834,7 +834,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
           ? "សកម្មភាពនេះនឹងបិទសម័យ Admin បច្ចុប្បន្ន និងលុប Cookie Admin ដោយមិនប៉ះពាល់សម័យ User Studio ផ្សេងឡើយ។"
           : "This revokes your current Admin session and clears the host-only Admin cookie without affecting normal User sessions."}
       </p>
-      <button type="button" onClick={doSignOut} className="rounded-lg bg-[#FF2BD6] hover:bg-[#FF2BD6] text-white px-4 py-2 text-xs font-semibold">
+      <button type="button" onClick={doSignOut} className="rounded-lg bg-[var(--vc-text)] hover:bg-[var(--vc-text)] text-white px-4 py-2 text-xs font-semibold">
         {isKm ? "បញ្ជាក់ការចាកចេញ" : "Confirm Sign Out"}
       </button>
     </section>

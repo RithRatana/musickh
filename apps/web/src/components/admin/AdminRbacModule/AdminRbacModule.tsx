@@ -486,7 +486,7 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
       header: isKm ? "តួនាទី" : "Role",
       render: (r) => (
         <div>
-          <div className="font-semibold text-[#D896FF]">{r.roleKey}</div>
+          <div className="font-semibold text-[var(--vc-muted)]">{r.roleKey}</div>
           <div className="text-[var(--text-secondary)]">{r.description}</div>
         </div>
       ),
@@ -537,7 +537,7 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
     {
       key: "key",
       header: isKm ? "សោសិទ្ធិ" : "Permission Key",
-      render: (p) => <span className="font-mono font-semibold text-[#D896FF]">{p.permissionKey}</span>,
+      render: (p) => <span className="font-mono font-semibold text-[var(--vc-muted)]">{p.permissionKey}</span>,
     },
     {
       key: "desc",
@@ -630,8 +630,8 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
       />
 
       {error && (
-        <div className="admin-panel rounded-xl p-4 border border-[#FF2BD6]/40 bg-[#FF2BD6]/10 flex items-center gap-3">
-          <ShieldAlert className="h-5 w-5 text-[#FF8CE8] shrink-0" />
+        <div className="admin-panel rounded-xl p-4 border border-[var(--vc-border)] bg-[var(--vc-subcard)] flex items-center gap-3">
+          <ShieldAlert className="h-5 w-5 text-rose-500 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -640,7 +640,7 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
             <AdminKpiCard label={isKm ? "គណនី Admin សរុប" : "Total Admins"} value={accounts.length} icon={UserCog} />
-            <AdminKpiCard label={isKm ? "សកម្ម" : "Active Admins"} value={activeCount} tone="text-[#D896FF]" icon={ShieldCheck} />
+            <AdminKpiCard label={isKm ? "សកម្ម" : "Active Admins"} value={activeCount} tone="text-[var(--vc-muted)]" icon={ShieldCheck} />
             <AdminKpiCard label={isKm ? "តួនាទី RBAC" : "RBAC Roles"} value={roles.length} icon={KeyRound} />
           </div>
           <AdminDataTable
@@ -663,7 +663,7 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
 
       {section === "create" && isSuperAdmin && (
         <form onSubmit={(e) => void handleCreateAdmin(e)} className={`${styles.formCard} space-y-4`}>
-          <div className="flex items-center gap-2 text-[#D896FF] font-semibold">
+          <div className="flex items-center gap-2 text-[var(--vc-muted)] font-semibold">
             <UserPlus className="h-4 w-4" />
             <span>{isKm ? "បង្កើតគណនីប្រតិបត្តិករ Admin ថ្មី (តម្រូវឱ្យប្រើ MFA)" : "Create Admin Operator (MFA Required)"}</span>
           </div>
@@ -737,8 +737,8 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
             {isKm ? "បង្កើតគណនី Admin" : "Create Admin Account"}
           </button>
           {createdAdminEmail && (
-            <div className="rounded-xl border border-[#B026FF]/40 bg-[#B026FF]/10 p-3.5 text-xs space-y-1">
-              <div className="font-semibold text-[#D896FF]">
+            <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-3.5 text-xs space-y-1">
+              <div className="font-semibold text-[var(--vc-muted)]">
                 {isKm ? `បានបង្កើតគណនី ${createdAdminEmail} ជោគជ័យ!` : `Created ${createdAdminEmail}!`}
               </div>
               <p className="text-[var(--text-secondary)]">
@@ -780,7 +780,7 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-                    <Users className="h-4 w-4 text-[#B026FF]" />
+                    <Users className="h-4 w-4 text-[var(--vc-muted)]" />
                     <span>{t.name}</span>
                     <AdminStatusBadge tone="info" label={t.teamKey} />
                   </div>
@@ -811,7 +811,7 @@ function AdminRbacModuleInner({ section }: { section: AdminRbacSection }) {
                       <button
                         type="button"
                         onClick={() => void handleRemoveMember(t.id, m.adminId)}
-                        className="text-[#FF8CE8] hover:text-white"
+                        className="text-rose-500 hover:text-white"
                         aria-label={`Remove ${m.email}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

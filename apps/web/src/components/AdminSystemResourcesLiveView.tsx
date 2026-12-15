@@ -372,8 +372,8 @@ export function AdminSystemResourcesLiveView() {
         {/* Top Header + Live Stream Controls */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B026FF]">
-              <span className="h-2 w-2 rounded-full bg-[#B026FF]" />
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--vc-text)]" />
               <span>{isKm ? "ហេដ្ឋារចនាសម្ព័ន្ធ & ការតាមដានផ្ទាល់" : "INFRASTRUCTURE & SERVER MANAGEMENT"}</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-white">
@@ -392,7 +392,7 @@ export function AdminSystemResourcesLiveView() {
               className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${
                 streaming
                   ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                  : "border-[#252D5C] bg-[#121733] text-[#A1A1AA]"
+                  : "border-[var(--vc-border)] bg-[var(--vc-card)] text-[#A1A1AA]"
               }`}
             >
               <Radio className={`h-3.5 w-3.5 ${streaming ? "animate-pulse text-emerald-400" : "text-[#71717A]"}`} />
@@ -405,7 +405,7 @@ export function AdminSystemResourcesLiveView() {
               aria-label="Stream interval"
               value={intervalSec}
               onChange={(e) => setIntervalSec(Number(e.target.value))}
-              className="h-9 rounded-lg border border-[#252D5C] bg-[#121733] px-2.5 text-xs font-semibold text-[#E4E4F0] focus:border-[#B026FF] focus:outline-none"
+              className="h-9 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-2.5 text-xs font-semibold text-[#E4E4F0] focus:border-[var(--vc-border-hover)] focus:outline-none"
             >
               <option value={3}>3s</option>
               <option value={5}>5s</option>
@@ -415,7 +415,7 @@ export function AdminSystemResourcesLiveView() {
             <button
               type="button"
               onClick={() => setStreaming((v) => !v)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-semibold text-white hover:border-[#B026FF]/60 transition cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3 text-xs font-semibold text-white hover:border-[var(--vc-border-hover)] transition cursor-pointer"
             >
               {streaming ? <Pause className="h-3.5 w-3.5 text-amber-400" /> : <Play className="h-3.5 w-3.5 text-emerald-400" />}
               <span>{streaming ? (isKm ? "ផ្អាក" : "Pause") : isKm ? "បន្តផ្ទាល់" : "Resume"}</span>
@@ -425,16 +425,16 @@ export function AdminSystemResourcesLiveView() {
               type="button"
               onClick={() => void pollTelemetry()}
               disabled={loading}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-semibold text-white hover:border-[#B026FF]/60 transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3 text-xs font-semibold text-white hover:border-[var(--vc-border-hover)] transition disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#D896FF] ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[var(--vc-muted)] ${loading ? "animate-spin" : ""}`} />
               <span>{isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#121733] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[#B026FF]/60 hover:text-white transition cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[var(--vc-border-hover)] hover:text-white transition cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{isKm ? "ទាញយក" : "Export"}</span>
@@ -446,28 +446,28 @@ export function AdminSystemResourcesLiveView() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin/infrastructure"
-            className="rounded-lg border border-[#252D5C] bg-[#121733] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
+            className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
           >
             {isKm ? "ទិដ្ឋភាពទូទៅ" : "Infrastructure Overview"}
           </Link>
           <Link
             href="/admin/infrastructure/cloud-services"
-            className="rounded-lg border border-[#252D5C] bg-[#121733] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
+            className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
           >
             {isKm ? "សេវា Cloud" : "Cloud Services"}
           </Link>
-          <span className="rounded-lg border border-[#B026FF]/60 bg-[#B026FF]/15 px-3.5 py-1.5 text-xs font-semibold text-white">
+          <span className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3.5 py-1.5 text-xs font-semibold text-white">
             {isKm ? "Live System Telemetry" : "System Resources (Live)"}
           </span>
           <Link
             href="/admin/infrastructure/database-health"
-            className="rounded-lg border border-[#252D5C] bg-[#121733] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
+            className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
           >
             {isKm ? "មូលដ្ឋានទិន្នន័យ" : "Database Health"}
           </Link>
           <Link
             href="/admin/infrastructure/gpu-workers"
-            className="rounded-lg border border-[#252D5C] bg-[#121733] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
+            className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3.5 py-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-white transition"
           >
             {isKm ? "ម៉ាស៊ីន GPU" : "GPU Workers"}
           </Link>
@@ -475,7 +475,7 @@ export function AdminSystemResourcesLiveView() {
 
         {/* Summary Strip: Running vs Down + Latency + Uptime */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4">
             <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
               <span>{isKm ? "សេវាកំពុងដំណើរការ" : "Services Running"}</span>
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -486,7 +486,7 @@ export function AdminSystemResourcesLiveView() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4">
             <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
               <span>{isKm ? "សេវាមិនដំណើរការ / ដាច់" : "Offline / Down"}</span>
               <XCircle className={`h-4 w-4 ${offlineCount > 0 ? "text-rose-400" : "text-[#71717A]"}`} />
@@ -501,10 +501,10 @@ export function AdminSystemResourcesLiveView() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4">
             <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
               <span>{isKm ? "ល្បឿនឆ្លើយតបមធ្យម" : "Avg Probe Latency"}</span>
-              <Activity className="h-4 w-4 text-[#D896FF]" />
+              <Activity className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="mt-2 flex items-baseline gap-1.5">
               <span className="text-2xl font-bold text-white tabular-nums">{avgLatencyMs ?? "—"}</span>
@@ -512,7 +512,7 @@ export function AdminSystemResourcesLiveView() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4">
             <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
               <span>{isKm ? "រយៈពេលដំណើរការ (Uptime)" : "System Uptime"}</span>
               <Clock className="h-4 w-4 text-sky-400" />
@@ -524,10 +524,10 @@ export function AdminSystemResourcesLiveView() {
         </div>
 
         {/* Live Service Status Matrix (Clearly shows What is Running vs What is Down) */}
-        <section className="rounded-xl border border-[#252D5C] bg-[#121733] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252D5C] pb-3">
+        <section className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vc-border)] pb-3">
             <div className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-[#B026FF]" />
+              <Server className="h-4 w-4 text-[var(--vc-muted)]" />
               <h2 className="text-sm font-bold text-white">
                 {isKm ? "ស្ថានភាពសេវាកម្មប្រព័ន្ធផ្ទាល់ (Running vs Down)" : "Live System Services Status"}
               </h2>
@@ -599,27 +599,27 @@ export function AdminSystemResourcesLiveView() {
         {/* Host Resource Gauges + Live Sparklines */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* CPU Load */}
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-xs font-semibold text-[#D4D4D8]">
-                <Cpu className="h-4 w-4 text-[#B026FF]" />
+                <Cpu className="h-4 w-4 text-[var(--vc-muted)]" />
                 {isKm ? "បន្ទុក CPU" : "CPU Load (1m)"}
               </span>
               <span className="font-mono text-sm font-bold text-white">
                 {resources?.load_avg_1m ?? "—"} <span className="text-[11px] font-normal text-[#71717A]">/ {cpuCores} cores</span>
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#080B1A] overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[var(--vc-canvas)] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#B026FF] to-[#EC168C] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-[#888888] to-[#EC168C] transition-all duration-500"
                 style={{ width: `${cpuLoadPct}%` }}
               />
             </div>
-            <Sparkline values={history.map((h) => h.loadPct)} color="#C084FC" max={100} />
+            <Sparkline values={history.map((h) => h.loadPct)} color="#3B82F6" max={100} />
           </div>
 
           {/* Memory */}
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-xs font-semibold text-[#D4D4D8]">
                 <MemoryStick className="h-4 w-4 text-sky-400" />
@@ -627,7 +627,7 @@ export function AdminSystemResourcesLiveView() {
               </span>
               <span className="font-mono text-sm font-bold text-white">{memPct}%</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#080B1A] overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[var(--vc-canvas)] overflow-hidden">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-500"
                 style={{ width: `${Math.min(100, memPct)}%` }}
@@ -637,7 +637,7 @@ export function AdminSystemResourcesLiveView() {
           </div>
 
           {/* Disk */}
-          <div className="rounded-xl border border-[#252D5C] bg-[#121733] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-xs font-semibold text-[#D4D4D8]">
                 <HardDrive className="h-4 w-4 text-emerald-400" />
@@ -645,7 +645,7 @@ export function AdminSystemResourcesLiveView() {
               </span>
               <span className="font-mono text-sm font-bold text-white">{diskPct}%</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#080B1A] overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[var(--vc-canvas)] overflow-hidden">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
                 style={{ width: `${Math.min(100, diskPct)}%` }}
@@ -657,10 +657,10 @@ export function AdminSystemResourcesLiveView() {
 
         {/* Bottom 2-Column: Live Telemetry Stream Log + Host Environment Details */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <section className="lg:col-span-8 rounded-xl border border-[#252D5C] bg-[#121733] p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#252D5C] pb-2.5">
+          <section className="lg:col-span-8 rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--vc-border)] pb-2.5">
               <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-[#D896FF]" />
+                <Terminal className="h-4 w-4 text-[var(--vc-muted)]" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-white">
                   {isKm ? "កំណត់ហេតុ Live Stream" : "Live Telemetry Stream Log"}
                 </h2>
@@ -668,7 +668,7 @@ export function AdminSystemResourcesLiveView() {
               <button
                 type="button"
                 onClick={() => setShowRawJson((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-md border border-[#252D5C] bg-[#0B0F21] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[#0B0F21] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition cursor-pointer"
               >
                 <Code2 className="h-3 w-3" />
                 <span>{showRawJson ? (isKm ? "លាក់ JSON" : "Hide Raw JSON") : isKm ? "មើល Raw JSON" : "Raw JSON"}</span>
@@ -676,11 +676,11 @@ export function AdminSystemResourcesLiveView() {
             </div>
 
             {showRawJson ? (
-              <pre className="max-h-60 overflow-auto rounded-lg border border-[#252D5C] bg-[#080B1A] p-3 font-mono text-[11px] text-[#D4D4D8]">
+              <pre className="max-h-60 overflow-auto rounded-lg border border-[var(--vc-border)] bg-[var(--vc-canvas)] p-3 font-mono text-[11px] text-[#D4D4D8]">
                 {JSON.stringify(resources, null, 2)}
               </pre>
             ) : (
-              <div className="max-h-60 overflow-y-auto space-y-1.5 rounded-lg border border-[#252D5C] bg-[#080B1A] p-3 font-mono text-[11px]">
+              <div className="max-h-60 overflow-y-auto space-y-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-canvas)] p-3 font-mono text-[11px]">
                 {logs.length === 0 ? (
                   <div className="text-[#71717A]">Waiting for telemetry heartbeat...</div>
                 ) : (
@@ -705,29 +705,29 @@ export function AdminSystemResourcesLiveView() {
             )}
           </section>
 
-          <section className="lg:col-span-4 rounded-xl border border-[#252D5C] bg-[#121733] p-4 space-y-3">
-            <div className="flex items-center gap-2 border-b border-[#252D5C] pb-2.5">
-              <Database className="h-4 w-4 text-[#B026FF]" />
+          <section className="lg:col-span-4 rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-4 space-y-3">
+            <div className="flex items-center gap-2 border-b border-[var(--vc-border)] pb-2.5">
+              <Database className="h-4 w-4 text-[var(--vc-muted)]" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-white">
                 {isKm ? "ព័ត៌មានម៉ាស៊ីន Host" : "Host Environment"}
               </h2>
             </div>
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between rounded-lg bg-[#080B1A] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg bg-[var(--vc-canvas)] px-3 py-2">
                 <span className="text-[#9498B8]">Platform</span>
                 <span className="font-mono font-semibold text-white">{resources?.platform || "—"}</span>
               </div>
-              <div className="flex items-center justify-between rounded-lg bg-[#080B1A] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg bg-[var(--vc-canvas)] px-3 py-2">
                 <span className="text-[#9498B8]">OS</span>
                 <span className="font-mono font-semibold text-white">{resources?.os || "—"}</span>
               </div>
-              <div className="flex items-center justify-between rounded-lg bg-[#080B1A] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg bg-[var(--vc-canvas)] px-3 py-2">
                 <span className="text-[#9498B8]">Admin Runtime</span>
-                <span className="font-mono font-semibold text-[#D896FF]">
+                <span className="font-mono font-semibold text-[var(--vc-muted)]">
                   Java {resources?.java_version || "21+"}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg bg-[#080B1A] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg bg-[var(--vc-canvas)] px-3 py-2">
                 <span className="text-[#9498B8]">CPU Cores</span>
                 <span className="font-mono font-semibold text-white">{resources?.cpu_count ?? "—"}</span>
               </div>

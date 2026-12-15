@@ -145,16 +145,28 @@ export async function apiFetch<T = any>(
   if (!isCrossOriginDirect && !headers.has("Accept-Language")) {
     headers.set("Accept-Language", locale);
   }
+  const readAdminCsrfCookie = (): string => {
+    if (typeof document === "undefined") return "";
+    const raw = document.cookie
+      .split(";")
+      .map((item) => item.trim())
+      .find((item) => item.startsWith("kh_admin_csrf="))
+      ?.slice("kh_admin_csrf=".length);
+    if (!raw) return "";
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  };
+
   const method = (options.method || "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD") {
-    let csrfToSend = csrfTokenCache;
-    if (!csrfToSend && path.startsWith("/admin/") && typeof document !== "undefined") {
-      const adminCsrf = document.cookie
-        .split(";")
-        .map((item) => item.trim())
-        .find((item) => item.startsWith("kh_admin_csrf="))
-        ?.slice("kh_admin_csrf=".length);
-      if (adminCsrf) csrfToSend = decodeURIComponent(adminCsrf);
+    let csrfToSend = "";
+    if (path.startsWith("/admin/")) {
+      csrfToSend = readAdminCsrfCookie() || csrfTokenCache;
+    } else {
+      csrfToSend = csrfTokenCache;
     }
     if (csrfToSend) {
       headers.set("X-CSRF-Token", csrfToSend);
@@ -210,9 +222,13 @@ export async function apiFetch<T = any>(
         signal: options.signal ?? controller.signal,
       });
       const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
-      if (sessionData?.csrf_token) {
-        setCsrfToken(sessionData.csrf_token);
-        headers.set("X-CSRF-Token", sessionData.csrf_token);
+      const refreshedCsrf =
+        (typeof sessionData?.csrf_token === "string" && sessionData.csrf_token) ||
+        sessionRes.headers.get("x-csrf-token") ||
+        (path.startsWith("/admin/") ? readAdminCsrfCookie() : "");
+      if (refreshedCsrf) {
+        setCsrfToken(refreshedCsrf);
+        headers.set("X-CSRF-Token", refreshedCsrf);
         res = await fetch(url, {
           ...options,
           headers,

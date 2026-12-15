@@ -38,10 +38,9 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     labelKey: "studioNav.approved.groups.aiStudio",
     icon: "Sparkles",
     items: [
-      { id: "ai-music-generator", backendKey: "ai_music_generator", labelKey: "studioNav.approved.items.aiMusicGenerator", descriptionKey: "studioNav.approved.descriptions.aiMusicGenerator", icon: "Music2", href: "/ai-music-generator" },
+      { id: "ai-music-generator", backendKey: "ai_music_generator", labelKey: "studioNav.approved.items.aiMusicGenerator", descriptionKey: "studioNav.approved.descriptions.aiMusicGenerator", icon: "Music2", href: "/music-generator" },
       { id: "ai-voice-studio", backendKey: "voice_studio", labelKey: "studioNav.approved.items.aiVoiceStudio", descriptionKey: "studioNav.approved.descriptions.aiVoiceStudio", icon: "Mic2", href: "/voice-conversion" },
       { id: "ai-lyrics-generator", backendKey: "lyrics_to_song", labelKey: "studioNav.approved.items.aiLyricsGenerator", descriptionKey: "studioNav.approved.descriptions.aiLyricsGenerator", icon: "PenLine", href: "/lyrics-studio" },
-      { id: "ai-cover-generator", backendKey: "ai_cover_generator", labelKey: "studioNav.approved.items.aiCoverGenerator", descriptionKey: "studioNav.approved.descriptions.aiCoverGenerator", icon: "Image", href: "/cover-art-studio" },
     ],
   },
   {
@@ -49,10 +48,9 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     labelKey: "studioNav.approved.groups.audioTools",
     icon: "Sliders",
     items: [
-      { id: "ai-audio-tools", backendKey: "audio_tools", labelKey: "studioNav.approved.items.aiAudioTools", descriptionKey: "studioNav.approved.descriptions.aiAudioTools", icon: "AudioWaveform", href: "/studio/audio-tools" },
-      { id: "audio-enhancer", backendKey: "audio_enhancement", labelKey: "studioNav.approved.items.audioEnhancer", descriptionKey: "studioNav.approved.descriptions.audioEnhancer", icon: "Wand2", href: "/dashboard/audio-enhancement" },
-      { id: "audio-converter", backendKey: "audio_converter", labelKey: "studioNav.approved.items.audioConverter", descriptionKey: "studioNav.approved.descriptions.audioConverter", icon: "Repeat", href: "/convert-audio" },
-      { id: "batch-studio", backendKey: "batch_studio", labelKey: "studioNav.approved.items.batchStudio", descriptionKey: "studioNav.approved.descriptions.batchStudio", icon: "Layers", href: "/batch" },
+      { id: "ai-audio-tools", backendKey: "audio_tools", labelKey: "studioNav.approved.items.aiAudioTools", descriptionKey: "studioNav.approved.descriptions.aiAudioTools", icon: "AudioWaveform", href: "/vocal-separator" },
+      { id: "audio-enhancer", backendKey: "audio_enhancement", labelKey: "studioNav.approved.items.audioEnhancer", descriptionKey: "studioNav.approved.descriptions.audioEnhancer", icon: "Wand2", href: "/audio-enhancer" },
+      { id: "audio-converter", backendKey: "audio_converter", labelKey: "studioNav.approved.items.audioConverter", descriptionKey: "studioNav.approved.descriptions.audioConverter", icon: "Repeat", href: "/audio-converter" },
     ],
   },
   {
@@ -71,10 +69,7 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     labelKey: "studioNav.approved.groups.settings",
     icon: "Settings",
     items: [
-      { id: "personal-information", backendKey: "profile", labelKey: "studioNav.approved.items.personalInformation", descriptionKey: "studioNav.approved.descriptions.personalInformation", icon: "UserRound", href: "/profile" },
-      { id: "security", backendKey: "security", labelKey: "studioNav.approved.items.security", descriptionKey: "studioNav.approved.descriptions.security", icon: "ShieldCheck", href: "/settings" },
-      { id: "queue", backendKey: "job_queue", labelKey: "studioNav.approved.items.queue", descriptionKey: "studioNav.approved.descriptions.queue", icon: "Clock", href: "/queue" },
-      { id: "preferences", backendKey: "general_settings", labelKey: "studioNav.approved.items.preferences", descriptionKey: "studioNav.approved.descriptions.preferences", icon: "Sliders", href: "/general" },
+      { id: "security", backendKey: "security", labelKey: "studioNav.approved.items.accountPreferences", descriptionKey: "studioNav.approved.descriptions.accountPreferences", icon: "Settings", href: "/settings" },
       { id: "help", backendKey: "help_support", labelKey: "studioNav.approved.items.help", descriptionKey: "studioNav.approved.descriptions.help", icon: "LifeBuoy", href: "/support" },
     ],
   },
@@ -82,6 +77,7 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
 
 const PUBLIC_TO_CANONICAL: Record<string, string> = {
   "/studio": "/",
+  "/music-generator": "/ai-music-generator",
   "/studio/create": "/ai-music-generator",
   "/create": "/ai-music-generator",
   "/studio/lyrics": "/lyrics-studio",
@@ -89,9 +85,15 @@ const PUBLIC_TO_CANONICAL: Record<string, string> = {
   "/studio/voice-studio": "/voice-conversion",
   "/studio/song-conversion": "/voice-conversion",
   "/dashboard/voice-conversion": "/voice-conversion",
-  "/studio/cover": "/cover-art-studio",
-  "/dashboard/cover-art-studio": "/cover-art-studio",
-  "/dashboard/queue": "/queue",
+  "/vocal-separator": "/separation",
+  "/audio-enhancer": "/dashboard/audio-enhancement",
+  "/audio-converter": "/convert-audio",
+  "/studio/cover": "/library",
+  "/cover-art-studio": "/library",
+  "/dashboard/cover-art-studio": "/library",
+  "/batch": "/ai-music-generator",
+  "/dashboard/queue": "/history",
+  "/queue": "/history",
   "/settings/general": "/general",
   "/studio/audio-tools": "/separation",
   "/studio/songs": "/library",
@@ -122,25 +124,16 @@ export function buildApprovedStudioNavigation(
     "ai_music_generator",
     "lyrics_to_song",
     "voice_studio",
-    "ai_cover_generator",
     "audio_tools",
     "audio_enhancement",
     "audio_converter",
-    "batch_studio",
     "all_songs",
     "my_playlists",
     "my_projects",
     "job_history",
-    "job_queue",
     "help_support",
     "trash",
-    "profile",
     "security",
-    "language",
-    "appearance",
-    "notifications",
-    "audio_settings",
-    "general_settings",
   ]);
   return APPROVED_STUDIO_NAVIGATION.map((group, groupIndex) => {
     // Home is a direct navigation item, never a collapsible one-item group.
@@ -199,11 +192,9 @@ export function buildApprovedStudioNavigation(
         ai_music_generator: "ai_music_generator",
         lyrics_to_song: "lyrics_generator",
         voice_studio: "voice_conversion",
-        ai_cover_generator: "music_cover_generator",
         audio_tools: "vocal_separation",
         audio_enhancement: "audio_enhancer",
         audio_converter: "audio_converter",
-        batch_studio: "batch_studio",
       };
       const availability = toolAvailability[availabilityKey[item.backendKey] || item.backendKey];
       const availabilityStatus = availability === "maintenance" ? "MAINTENANCE" : availability === "disabled" ? "DISABLED" : "ACTIVE";

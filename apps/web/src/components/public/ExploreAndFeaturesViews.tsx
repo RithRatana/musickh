@@ -368,10 +368,22 @@ export function ExploreView() {
 export function FeaturesView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const [activeCategory, setActiveCategory] = useState<
+    "all" | "music" | "voice" | "audio" | "workspace"
+  >("all");
+
+  const categories = [
+    { id: "all" as const, labelKm: "ទាំងអស់ (១០)", labelEn: "All (10)" },
+    { id: "music" as const, labelKm: "បង្កើតតន្ត្រី AI", labelEn: "AI Music" },
+    { id: "voice" as const, labelKm: "សំឡេង & RVC", labelEn: "Voice & RVC" },
+    { id: "audio" as const, labelKm: "Audio DSP & កាត់ត", labelEn: "Audio DSP & Editing" },
+    { id: "workspace" as const, labelKm: "ស្ទូឌីយោ & បណ្ណាល័យ", labelEn: "Workspace & Library" },
+  ];
 
   const features = [
     {
       id: "music-generation",
+      category: "music" as const,
       icon: Sparkles,
       status: "live",
       titleKm: "បង្កើតតន្ត្រី AI",
@@ -382,6 +394,7 @@ export function FeaturesView() {
     },
     {
       id: "song-voice-converter",
+      category: "voice" as const,
       icon: Mic2,
       status: "live",
       titleKm: "បម្លែងសំឡេងបទចម្រៀង",
@@ -392,6 +405,7 @@ export function FeaturesView() {
     },
     {
       id: "voice-studio",
+      category: "voice" as const,
       icon: Users,
       status: "live",
       titleKm: "ស្ទូឌីយោសំឡេង",
@@ -402,6 +416,7 @@ export function FeaturesView() {
     },
     {
       id: "vocal-separator",
+      category: "audio" as const,
       icon: AudioWaveform,
       status: "live",
       titleKm: "បំបែកសំឡេងច្រៀង",
@@ -412,6 +427,7 @@ export function FeaturesView() {
     },
     {
       id: "audio-enhancer",
+      category: "audio" as const,
       icon: Wand2,
       status: "live",
       titleKm: "កែលម្អគុណភាពសំឡេង",
@@ -422,6 +438,7 @@ export function FeaturesView() {
     },
     {
       id: "audio-editor",
+      category: "audio" as const,
       icon: Scissors,
       status: "live",
       titleKm: "កាត់តសំឡេង",
@@ -432,6 +449,7 @@ export function FeaturesView() {
     },
     {
       id: "lyrics-studio",
+      category: "music" as const,
       icon: FileText,
       status: "live",
       titleKm: "ស្ទូឌីយោទំនុកច្រៀង",
@@ -442,6 +460,7 @@ export function FeaturesView() {
     },
     {
       id: "cover-art-studio",
+      category: "workspace" as const,
       icon: ImageIcon,
       status: "live",
       titleKm: "ស្ទូឌីយោគម្របបទ",
@@ -452,6 +471,7 @@ export function FeaturesView() {
     },
     {
       id: "batch-studio",
+      category: "workspace" as const,
       icon: Layers,
       status: "live",
       titleKm: "បង្កើតជាបាច់",
@@ -462,6 +482,7 @@ export function FeaturesView() {
     },
     {
       id: "music-library",
+      category: "workspace" as const,
       icon: Disc3,
       status: "live",
       titleKm: "បណ្ណាល័យតន្ត្រីរបស់ខ្ញុំ",
@@ -469,6 +490,85 @@ export function FeaturesView() {
       descKm: "ចាក់ស្តាប់ គ្រប់គ្រង រក្សាទុកបទចូលចិត្ត និងទាញយកបទចម្រៀងទាំងអស់របស់អ្នក។",
       descEn: "Audition, organize, favorite, and export your studio-rendered tracks and stems.",
       href: "/library",
+    },
+  ];
+
+  const filteredFeatures =
+    activeCategory === "all"
+      ? features
+      : features.filter((f) => f.category === activeCategory);
+
+  const workflowSteps = [
+    {
+      step: "01",
+      titleKm: "រៀបចំទំនុកច្រៀង",
+      titleEn: "Write & Structure Lyrics",
+      descKm: "រៀប [Verse] [Chorus] ជាភាសាខ្មែរ ឬអង់គ្លេស និងនាំចេញជា LRC។",
+      descEn: "Draft Khmer or English lyrics with structure tags and LRC timing.",
+      href: "/lyrics-studio",
+    },
+    {
+      step: "02",
+      titleKm: "បង្កើតបទភ្លេង AI",
+      titleEn: "Generate Original Music",
+      descKm: "បង្កើតបទចម្រៀងដើម ឬបញ្ជូនជាបាច់ទៅកាន់ GPU Queue។",
+      descEn: "Synthesize original songs or queue multiple prompts in Batch Studio.",
+      href: "/create",
+    },
+    {
+      step: "03",
+      titleKm: "បំបែក & ក្លូនសំឡេង",
+      titleEn: "Separate & Convert Voice",
+      descKm: "បំបែក Vocals/Instrumental ដោយ Demucs និងក្លូនសំឡេងមានអាជ្ញាប័ណ្ណ។",
+      descEn: "Isolate stems with Demucs and apply authorized singing voice models.",
+      href: "/voice-conversion",
+    },
+    {
+      step: "04",
+      titleKm: "កែលម្អ & កាត់ត DSP",
+      titleEn: "Enhance & Master Audio",
+      descKm: "សម្អាត Noise, Presence EQ, Mixing និង EBU R128 Normalization។",
+      descEn: "Clean noise, apply Presence EQ, mix tracks, and normalize loudness.",
+      href: "/dashboard/audio-enhancement",
+    },
+    {
+      step: "05",
+      titleKm: "គម្របបទ & រក្សាទុក",
+      titleEn: "Cover Art & Library Export",
+      descKm: "ភ្ជាប់រូបគម្រប 512px–1400px និងទាញយកពីបណ្ណាល័យផ្ទាល់ខ្លួន។",
+      descEn: "Attach square cover art and manage or export tracks from your library.",
+      href: "/library",
+    },
+  ];
+
+  const techHighlights = [
+    {
+      icon: Music2,
+      titleKm: "គាំទ្រភាសាខ្មែរ និងអង់គ្លេស",
+      titleEn: "Khmer & English Ready",
+      descKm: "រចនាឡើងសម្រាប់ការនិពន្ធទំនុកច្រៀង និងរចនាបទតន្ត្រីខ្មែរ រួមជាមួយស្ទីលអន្តរជាតិ។",
+      descEn: "Built for Khmer and English lyrics alongside traditional and modern instrumentation.",
+    },
+    {
+      icon: Wand2,
+      titleKm: "Audio DSP ដោយ FFmpeg ផ្ទាល់",
+      titleEn: "Real FFmpeg Audio DSP",
+      descKm: "Denoising (afftdn), Highpass + Presence EQ, Fade In/Out និង EBU R128 Loudness Normalization។",
+      descEn: "Denoising (afftdn), Highpass + Presence EQ, Fade In/Out, and EBU R128 loudness normalization.",
+    },
+    {
+      icon: Layers,
+      titleKm: "Async GPU Job Queue",
+      titleEn: "Async GPU Job Queue",
+      descKm: "ដំណើរការកិច្ចការធំៗដោយឡែកនៅផ្ទៃខាងក្រោយ មិនរំខាន UI និងតាមដានស្ថានភាពបានភ្លាមៗ។",
+      descEn: "Heavy AI inference runs asynchronously in isolated worker queues with live job tracking.",
+    },
+    {
+      icon: ShieldCheck,
+      titleKm: "សុវត្ថិភាព និងអាជ្ញាប័ណ្ណសំឡេង",
+      titleEn: "Consent-First Voice Licensing",
+      descKm: "ប្រើប្រាស់តែគំរូសំឡេងដែលមានការអនុញ្ញាតត្រឹមត្រូវ និងរក្សាឯកជនភាពទិន្នន័យក្នុង Library។",
+      descEn: "Only authorized voice models are available in Voice Studio, keeping tracks private by default.",
     },
   ];
 
@@ -485,8 +585,30 @@ export function FeaturesView() {
         }
       />
 
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={isKm ? "តម្រងប្រភេទមុខងារ" : "Feature categories"}>
+        {categories.map((cat) => {
+          const isActive = activeCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveCategory(cat.id)}
+              className={`rounded-lg border px-4 py-1.5 text-xs font-semibold transition-colors ${
+                isActive
+                  ? "border-[#B026FF] bg-[#B026FF]/15 text-[#B026FF]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[#B026FF]/40 hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {isKm ? cat.labelKm : cat.labelEn}
+            </button>
+          );
+        })}
+      </div>
+
       <section className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {features.map((f) => {
+        {filteredFeatures.map((f) => {
           const Icon = f.icon;
           return (
             <div
@@ -518,6 +640,71 @@ export function FeaturesView() {
         })}
       </section>
 
+      <section className="space-y-5">
+        <div className="space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#B026FF]">
+            {isKm ? "លំដាប់ការងារពីដើមដល់ចប់" : "End-to-End Studio Workflow"}
+          </p>
+          <h2 className="text-xl sm:text-2xl font-bold">
+            {isKm ? "ពីគំនិតទំនុកច្រៀង រហូតដល់បទចម្រៀងពេញលេញ" : "From Lyrics to Finished Master Track"}
+          </h2>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {workflowSteps.map((item) => (
+            <Link
+              key={item.step}
+              href={item.href}
+              className="studio-panel card-hover rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-[#B026FF]/40"
+            >
+              <div className="space-y-2">
+                <span className="inline-flex h-7 items-center rounded-md bg-[#B026FF]/12 border border-[#B026FF]/30 px-2 text-xs font-bold text-[#B026FF]">
+                  {item.step}
+                </span>
+                <h3 className="font-bold text-sm">{isKm ? item.titleKm : item.titleEn}</h3>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  {isKm ? item.descKm : item.descEn}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B026FF]">
+                {isKm ? "បើកឧបករណ៍" : "Open Tool"}
+                <ArrowRight className="h-3 w-3" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-5">
+        <div className="space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#B026FF]">
+            {isKm ? "ស្ថាបត្យកម្ម និងគុណភាព" : "Architecture & Reliability"}
+          </p>
+          <h2 className="text-xl sm:text-2xl font-bold">
+            {isKm ? "សមត្ថភាពបច្ចេកទេស និងសុវត្ថិភាពសំឡេង" : "Technical Specs & Consent-First Licensing"}
+          </h2>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {techHighlights.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.titleEn} className="studio-panel rounded-xl p-5 flex items-start gap-4">
+                <span className="h-10 w-10 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/20 text-[#B026FF] flex items-center justify-center shrink-0">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div className="space-y-1">
+                  <h3 className="font-bold text-sm">{isKm ? item.titleKm : item.titleEn}</h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    {isKm ? item.descKm : item.descEn}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="studio-panel rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <RefreshCw className="h-5 w-5 text-[#B026FF] shrink-0" />
@@ -527,9 +714,17 @@ export function FeaturesView() {
               : "Create an account today and receive 100 studio credits to test music generation, voice cloning, and stem separation."}
           </p>
         </div>
-        <Link href="/register" className="inline-flex h-10 items-center gap-1.5 rounded-lg btn-logo px-5 text-xs font-bold whitespace-nowrap shrink-0">
-          {isKm ? "ចាប់ផ្ដើមឥឡូវ" : "Get Started"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href="/ai-studio"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[#B026FF]/40 whitespace-nowrap"
+          >
+            {isKm ? "មើលស្ទូឌីយោ AI" : "Explore AI Studio"}
+          </Link>
+          <Link href="/register" className="inline-flex h-10 items-center gap-1.5 rounded-lg btn-logo px-5 text-xs font-bold whitespace-nowrap">
+            {isKm ? "ចាប់ផ្ដើមឥឡូវ" : "Get Started"}
+          </Link>
+        </div>
       </section>
     </PublicPageShell>
   );

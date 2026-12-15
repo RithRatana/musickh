@@ -215,7 +215,6 @@ export default function CreditsUsagePage() {
                       ["ai_music_generator", isKm ? "បង្កើតតន្ត្រី AI" : "AI Music Generator"],
                       ["instrumental_generator", isKm ? "បង្កើតភ្លេងសុទ្ធ" : "Instrumental Generator"],
                       ["lyrics_generator", isKm ? "ទំនុកច្រៀងទៅជាបទ" : "Lyrics to Song"],
-                      ["music_cover_generator", isKm ? "បង្កើតគម្រប AI" : "AI Cover Generator"],
                     ] as const
                   ).map(([key, label]) => {
                     const pol = runtimeConfig.tools[key];

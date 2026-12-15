@@ -121,9 +121,14 @@ class FullSongConversionCreateRequest(BaseModel):
     reference_master_file_id: Optional[uuid.UUID] = None
     project_id: Optional[uuid.UUID] = None
     recreation_mode: str = Field(
-        default="original_composition",
+        default="classic_cover",
         pattern="^(authorized_melody_recreation|original_composition|classic_cover)$",
     )
+    instrumental_mode: str = Field(
+        default="original",
+        pattern="^(original|ai_original)$",
+    )
+    style_prompt: Optional[str] = Field(default=None, max_length=600)
     arrangement_mode: str = Field(default="auto", pattern="^(auto|custom)$")
     output_mode: str = Field(
         default="final_mix",
@@ -137,8 +142,9 @@ class FullSongConversionCreateRequest(BaseModel):
     arrangement: ArrangementConfig = Field(default_factory=ArrangementConfig)
     pitch_shift: int = Field(default=0, ge=-24, le=24)
     f0_method: str = Field(default="rmvpe", pattern="^(rmvpe|crepe|pm|harvest)$")
-    index_rate: float = Field(default=0.80, ge=0.0, le=1.0)
-    protect_ratio: float = Field(default=0.25, ge=0.0, le=0.5)
+    index_rate: float = Field(default=0.40, ge=0.0, le=1.0)
+    protect_ratio: float = Field(default=0.35, ge=0.0, le=0.5)
+    rms_mix_rate: float = Field(default=0.25, ge=0.0, le=1.0)
     voice_similarity: float = Field(default=0.80, ge=0.0, le=1.0)
     conversion_quality: str = Field(default="high", pattern="^(standard|high)$")
     preserve_timing: bool = True
@@ -510,6 +516,8 @@ def create_full_song_conversion_job(
 
     job_settings = {
         "recreation_mode": body.recreation_mode,
+        "instrumental_mode": body.instrumental_mode,
+        "style_prompt": (body.style_prompt or "").strip() or None,
         "arrangement_mode": body.arrangement_mode,
         "genre": body.genre,
         "mood": body.mood,
@@ -520,6 +528,7 @@ def create_full_song_conversion_job(
         "f0_method": body.f0_method,
         "index_rate": body.index_rate,
         "protect_ratio": body.protect_ratio,
+        "rms_mix_rate": body.rms_mix_rate,
         "voice_similarity": body.voice_similarity,
         "conversion_quality": body.conversion_quality,
         "preserve_timing": body.preserve_timing,

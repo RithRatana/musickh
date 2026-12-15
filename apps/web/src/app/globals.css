@@ -491,7 +491,6 @@ button.admin-panel:hover {
 html.locale-no-anim *,
 html.locale-no-anim *::before,
 html.locale-no-anim *::after {
-  animation: none !important;
   transition: none !important;
 }
 
@@ -627,6 +626,17 @@ html.locale-no-anim *::after {
   animation: dropCascade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Global React CascadeMotionProvider below-the-fold initial state */
+[data-cascade-hidden="1"] {
+  opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cascade-hidden="1"] {
+    opacity: 1 !important;
+  }
+}
+
 /* Smooth, slow one-by-one top-to-bottom drop stagger for sections & cards */
 .cascade-drop > *,
 .cascade-children > * {
@@ -652,6 +662,29 @@ html.locale-no-anim *::after {
 .cascade-children > *:nth-child(8) { animation-delay: 795ms; }
 .cascade-drop > *:nth-child(n + 9),
 .cascade-children > *:nth-child(n + 9) { animation-delay: 900ms; }
+
+/* Snappier, smoother animations inside Studio workspace */
+.app-shell-layout .cascade-drop > *,
+.app-shell-layout .cascade-children > * {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.app-shell-layout .cascade-drop > *:nth-child(1),
+.app-shell-layout .cascade-children > *:nth-child(1) { animation-delay: 15ms; }
+.app-shell-layout .cascade-drop > *:nth-child(2),
+.app-shell-layout .cascade-children > *:nth-child(2) { animation-delay: 50ms; }
+.app-shell-layout .cascade-drop > *:nth-child(3),
+.app-shell-layout .cascade-children > *:nth-child(3) { animation-delay: 85ms; }
+.app-shell-layout .cascade-drop > *:nth-child(4),
+.app-shell-layout .cascade-children > *:nth-child(4) { animation-delay: 120ms; }
+.app-shell-layout .cascade-drop > *:nth-child(5),
+.app-shell-layout .cascade-children > *:nth-child(5) { animation-delay: 155ms; }
+.app-shell-layout .cascade-drop > *:nth-child(6),
+.app-shell-layout .cascade-children > *:nth-child(6) { animation-delay: 190ms; }
+.app-shell-layout .cascade-drop > *:nth-child(7),
+.app-shell-layout .cascade-children > *:nth-child(7) { animation-delay: 225ms; }
+.app-shell-layout .cascade-drop > *:nth-child(n + 8),
+.app-shell-layout .cascade-children > *:nth-child(n + 8) { animation-delay: 260ms; }
 
 /* Reset helper used to cleanly replay all Admin cascade animations on Refresh without remounting */
 .admin-anim-reset,
@@ -1066,16 +1099,53 @@ html.locale-no-anim *::after {
   animation: skeletonShimmer 1.4s ease-in-out infinite;
 }
 
-html.dark .skeleton-shimmer,
-[data-admin-theme="dark"] .skeleton-shimmer {
+html.dark .skeleton-shimmer {
   background: linear-gradient(90deg, #18181b 25%, #27272a 50%, #18181b 75%);
   background-size: 200% 100%;
 }
 
-[data-admin-theme="dark"] .skeleton-shimmer,
+html [data-admin-theme="dark"] .skeleton-shimmer,
+html[data-admin-theme-pref="dark"] .admin-loading-shell .skeleton-shimmer,
 html[data-admin-theme-pref="dark"] .admin-skeleton-shimmer {
-  background: linear-gradient(90deg, #121216 25%, #1e1e24 50%, #121216 75%);
-  background-size: 200% 100%;
+  background: #171717 !important;
+  animation: none !important;
+}
+
+html [data-admin-theme="light"] .skeleton-shimmer,
+html[data-admin-theme-pref="light"] .admin-loading-shell .skeleton-shimmer {
+  background: #F4F4F5 !important;
+  animation: none !important;
+}
+
+.admin-loading-shell {
+  background-color: #000000;
+  color: #EDEDED;
+}
+.admin-loading-sidebar,
+.admin-loading-header {
+  background-color: #0A0A0A;
+  border-color: #262626;
+}
+.admin-loading-divider {
+  border-color: #262626;
+}
+.admin-loading-card {
+  background-color: #111111;
+  border-color: #262626;
+}
+
+html[data-admin-theme-pref="light"] .admin-loading-shell {
+  background-color: #FAFAFA;
+  color: #171717;
+}
+html[data-admin-theme-pref="light"] .admin-loading-sidebar,
+html[data-admin-theme-pref="light"] .admin-loading-header,
+html[data-admin-theme-pref="light"] .admin-loading-card {
+  background-color: #FFFFFF;
+  border-color: #EAEAEA;
+}
+html[data-admin-theme-pref="light"] .admin-loading-divider {
+  border-color: #EAEAEA;
 }
 
 .stagger-1 {
@@ -1296,7 +1366,7 @@ html[lang="km"] [data-admin-shell="true"] {
   line-height: var(--kh-leading-body);
 }
 
-html[lang="km"] [data-admin-shell="true"] * {
+html[lang="km"] [data-admin-shell="true"] *:not([data-admin-brand="true"]):not([data-admin-brand="true"] *) {
   letter-spacing: 0 !important;
 }
 
@@ -1493,18 +1563,45 @@ html.dark .skeleton-shimmer {
   background-size: 200% 100%;
 }
 
+/* Expose Vercel Admin tokens on <html> so document.body portals (AdminSelect, AdminModal) stay solid & themed */
+html[data-admin-theme-pref="dark"] {
+  --vc-canvas: #000000;
+  --vc-sidebar: #0A0A0A;
+  --vc-card: #111111;
+  --vc-subcard: #171717;
+  --vc-hover: #1A1A1A;
+  --vc-border: #262626;
+  --vc-border-hover: #404040;
+  --vc-text: #EDEDED;
+  --vc-text-strong: #FFFFFF;
+  --vc-muted: #888888;
+}
+
+html[data-admin-theme-pref="light"] {
+  --vc-canvas: #FAFAFA;
+  --vc-sidebar: #FFFFFF;
+  --vc-card: #FFFFFF;
+  --vc-subcard: #F4F4F5;
+  --vc-hover: #F4F4F5;
+  --vc-border: #EAEAEA;
+  --vc-border-hover: #D4D4D4;
+  --vc-text: #171717;
+  --vc-text-strong: #000000;
+  --vc-muted: #666666;
+}
+
 /* Instant SSR Vercel Dark background before React hydrates (zero flash) */
 html[data-admin-theme-pref="dark"] [data-admin-shell="true"] {
   background-color: #000000;
   color: #ededed;
 }
 html[data-admin-theme-pref="dark"] [data-admin-shell="true"] aside {
-  background-color: #09090b;
-  border-color: #1f1f23;
+  background-color: #0A0A0A;
+  border-color: #262626;
 }
 html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
-  background-color: #09090b;
-  border-color: #1f1f23;
+  background-color: #0A0A0A;
+  border-color: #262626;
 }
 
 /* ==========================================================================
@@ -1528,63 +1625,119 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
   color: #ededed;
 }
 
-[data-admin-theme="dark"] header {
-  background-color: #09090b !important;
-  border-color: #1f1f23 !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] header {
+  background-color: #0A0A0A !important;
+  border-color: #262626 !important;
 }
 
-[data-admin-theme="dark"] .admin-panel {
-  background-color: #0a0a0a !important;
-  border-color: #222226 !important;
+html [data-admin-shell="true"][data-admin-theme="light"] header {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-panel {
+  background-color: #111111 !important;
+  border-color: #262626 !important;
   box-shadow: none !important;
-  transition: border-color 150ms ease-out, background-color 150ms ease-out;
 }
 
-[data-admin-theme="dark"] .admin-panel:hover {
-  border-color: rgba(255, 255, 255, 0.18) !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-panel:hover {
+  border-color: #404040 !important;
   box-shadow: none !important;
 }
 
-[data-admin-theme="dark"] .admin-input,
-[data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
-[data-admin-theme="dark"] select,
-[data-admin-theme="dark"] textarea {
-  background-color: #09090b !important;
-  border-color: #26262a !important;
-  color: #ededed !important;
+html [data-admin-shell="true"][data-admin-theme="light"] .admin-panel {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  box-shadow: none !important;
 }
 
-[data-admin-theme="dark"] .admin-input::placeholder,
-[data-admin-theme="dark"] input::placeholder,
-[data-admin-theme="dark"] textarea::placeholder {
-  color: #71717a !important;
+html [data-admin-shell="true"][data-admin-theme="light"] .admin-panel:hover {
+  border-color: #D4D4D4 !important;
+  box-shadow: none !important;
 }
 
-[data-admin-theme="dark"] .bg-white,
-[data-admin-theme="dark"] .bg-white\/95 {
-  background-color: #0a0a0a !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-input,
+html [data-admin-shell="true"][data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html [data-admin-shell="true"][data-admin-theme="dark"] select,
+html [data-admin-shell="true"][data-admin-theme="dark"] textarea {
+  background-color: #111111 !important;
+  border-color: #262626 !important;
+  color: #EDEDED !important;
 }
 
-[data-admin-theme="dark"] .bg-\[\#080B1A\] {
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-input::placeholder,
+html [data-admin-shell="true"][data-admin-theme="dark"] input::placeholder,
+html [data-admin-shell="true"][data-admin-theme="dark"] textarea::placeholder {
+  color: #888888 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-white,
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-white\/95,
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#0D1126\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#121733\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#FAFAFA\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#F5F5F5\] {
+  background-color: #111111 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#080B1A\] {
   background-color: #000000 !important;
 }
 
-[data-admin-theme="dark"] .bg-\[\#0D1126\],
-[data-admin-theme="dark"] .bg-\[\#FAFAFA\],
-[data-admin-theme="dark"] .bg-\[\#F5F5F5\] {
-  background-color: #09090b !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#192044\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#FFF5FA\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .hover\:bg-\[\#192044\]:hover,
+html [data-admin-shell="true"][data-admin-theme="dark"] .hover\:bg-\[\#F5F5F5\]:hover,
+html [data-admin-shell="true"][data-admin-theme="dark"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #1A1A1A !important;
 }
 
-[data-admin-theme="dark"] .bg-\[\#121733\] {
-  background-color: #0a0a0a !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] .border-\[\#252D5C\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .border-\[\#E5E7EB\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .border-\[\#D4D4D8\] {
+  border-color: #262626 !important;
 }
 
-[data-admin-theme="dark"] .bg-\[\#192044\] {
-  background-color: #141417 !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] h1,
+html [data-admin-shell="true"][data-admin-theme="dark"] h2,
+html [data-admin-shell="true"][data-admin-theme="dark"] h3,
+html [data-admin-shell="true"][data-admin-theme="dark"] h4,
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#171717\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#F4F4F5\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#F5F3FF\],
+html [data-admin-shell="true"][data-admin-theme="dark"] table td {
+  color: #EDEDED !important;
 }
 
-[data-admin-theme="dark"] .bg-\[\#FFF5FA\] {
-  background-color: rgba(139, 92, 246, 0.14) !important;
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#737373\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#71717A\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#A1A1AA\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#B8B3D1\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#9498B8\] {
+  color: #A1A1AA !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] pre {
+  background-color: #0A0A0A !important;
+  border-color: #262626 !important;
+  color: #EDEDED !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#0D1126\],
+html [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#121733\],
+html [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#192044\] {
+  background-color: #FFFFFF !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#252D5C\],
+html [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#E5E7EB\] {
+  border-color: #EAEAEA !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#F5F5F5\]:hover,
+html [data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #F4F4F5 !important;
 }
 
 [data-admin-theme="dark"] .bg-emerald-50 {
@@ -1602,7 +1755,7 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 [data-admin-theme="dark"] .border-\[\#252D5C\],
 [data-admin-theme="dark"] .border-\[\#E5E7EB\],
 [data-admin-theme="dark"] .border-\[\#D4D4D8\] {
-  border-color: #222226 !important;
+  border-color: #262626 !important;
 }
 
 [data-admin-theme="dark"] .border-emerald-200 {
@@ -1710,35 +1863,35 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 }
 
 /* ==========================================================================
-   Admin Console Clean Light Theme ([data-admin-theme="light"])
+   Admin Console Clean Vercel Light Theme ([data-admin-theme="light"])
    ========================================================================== */
 [data-admin-shell="true"][data-admin-theme="light"] {
   color-scheme: light;
-  background-color: #f8f7ff !important;
-  color: #080b1a !important;
+  background-color: #FAFAFA !important;
+  color: #171717 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] > aside,
 [data-admin-shell="true"][data-admin-theme="light"] > div > header {
-  background-color: #ffffff !important;
-  border-color: #ddd6f3 !important;
-  color: #080b1a !important;
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] > div > main {
-  background-color: #f8f7ff !important;
-  color: #080b1a !important;
+  background-color: #FAFAFA !important;
+  color: #171717 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .admin-panel {
-  background-color: #ffffff !important;
-  border-color: #ddd6f3 !important;
-  color: #080b1a !important;
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
   box-shadow: none !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .admin-panel:hover {
-  border-color: rgba(8, 11, 26, 0.18) !important;
+  border-color: #D4D4D4 !important;
   box-shadow: none !important;
 }
 
@@ -1746,110 +1899,122 @@ html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
 [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#0D1126\],
 [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#121733\],
 [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#192044\] {
-  background-color: #f5f2ff !important;
+  background-color: #F4F4F5 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .bg-white,
 [data-admin-shell="true"][data-admin-theme="light"] .bg-white\/95 {
-  background-color: #ffffff !important;
+  background-color: #FFFFFF !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#FAFAFA\],
 [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#F5F5F5\] {
-  background-color: #f5f2ff !important;
+  background-color: #F4F4F5 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#252D5C\],
 [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#E5E7EB\],
 [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#D4D4D8\],
 [data-admin-shell="true"][data-admin-theme="light"] .border-white\/10 {
-  border-color: #ddd6f3 !important;
+  border-color: #EAEAEA !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#252D5C\] > :not([hidden]) ~ :not([hidden]),
 [data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#E5E7EB\] > :not([hidden]) ~ :not([hidden]) {
-  border-color: #ddd6f3 !important;
+  border-color: #EAEAEA !important;
 }
 
+[data-admin-shell="true"][data-admin-theme="light"] h1,
+[data-admin-shell="true"][data-admin-theme="light"] h2,
+[data-admin-shell="true"][data-admin-theme="light"] h3,
+[data-admin-shell="true"][data-admin-theme="light"] h4,
 [data-admin-shell="true"][data-admin-theme="light"] :not(.btn-primary):not([class*="bg-[#B026FF]"]):not([class*="bg-[#FF2BD6]"]):not([class*="bg-gradient-to-"]).text-white,
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#EDEDED\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#F5F3FF\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#F4F4F5\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#FAFAFA\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-zinc-100,
 [data-admin-shell="true"][data-admin-theme="light"] .text-zinc-200,
-[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#171717\] {
-  color: #080b1a !important;
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#171717\],
+[data-admin-shell="true"][data-admin-theme="light"] table td {
+  color: #171717 !important;
 }
 
-/* Override html.dark .text-[#525252] and muted dark-surface text utilities inside Admin Light Mode */
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#525252\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D4D4D8\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#B8B3D1\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-zinc-300,
 [data-admin-shell="true"][data-admin-theme="light"] .text-zinc-400 {
-  color: #3b355c !important;
+  color: #525252 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#737373\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#71717A\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#A1A1AA\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#9498B8\] {
-  color: #564f7a !important;
+  color: #666666 !important;
 }
 
-/* High-contrast purple/magenta accents on light lavender surfaces (tabs, active pills, badges) */
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D896FF\],
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#C084FC\] {
-  color: #7c3aed !important;
+  color: #171717 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .text-\[\#FF8CE8\] {
-  color: #be185d !important;
+  color: #B91C1C !important;
 }
 
-/* Preserve bg-clip-text gradient headings like "Console" instead of turning them solid white */
+[data-admin-shell="true"][data-admin-theme="light"] .text-emerald-400,
+[data-admin-shell="true"][data-admin-theme="light"] .text-emerald-500 {
+  color: #059669 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-rose-400,
+[data-admin-shell="true"][data-admin-theme="light"] .text-rose-500 {
+  color: #DC2626 !important;
+}
+
 [data-admin-shell="true"][data-admin-theme="light"] .btn-primary,
 [data-admin-shell="true"][data-admin-theme="light"] .btn-primary *,
 [data-admin-shell="true"][data-admin-theme="light"] [class*="bg-gradient-to-"]:not(.bg-clip-text):not(.text-transparent) {
-  color: #ffffff !important;
+  color: #FFFFFF !important;
 }
 
-/* Restore crisp Light Mode secondary buttons (Export, Refresh) against html.dark */
 [data-admin-shell="true"][data-admin-theme="light"] .btn-secondary {
-  background: #ffffff !important;
-  border-color: #ddd6f3 !important;
-  color: #080b1a !important;
+  background: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
   box-shadow: none !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .btn-secondary:hover {
-  background: rgba(8, 11, 26, 0.03) !important;
-  border-color: rgba(8, 11, 26, 0.18) !important;
-  color: #080b1a !important;
+  background: #F4F4F5 !important;
+  border-color: #D4D4D4 !important;
+  color: #000000 !important;
 }
 
-/* Restore Light Mode hover states & kbd badges against html.dark */
 [data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#F5F5F5\]:hover,
 [data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#FAFAFA\]:hover {
-  background-color: #f1eeff !important;
+  background-color: #F4F4F5 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .hover\:text-\[\#171717\]:hover {
-  color: #080b1a !important;
+  color: #000000 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] kbd {
-  background-color: #f5f2ff !important;
-  border-color: #ddd6f3 !important;
-  color: #564f7a !important;
+  background-color: #F4F4F5 !important;
+  border-color: #EAEAEA !important;
+  color: #666666 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] .admin-input,
 [data-admin-shell="true"][data-admin-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
 [data-admin-shell="true"][data-admin-theme="light"] select,
 [data-admin-shell="true"][data-admin-theme="light"] textarea {
-  background-color: #ffffff !important;
-  border-color: #ddd6f3 !important;
-  color: #080b1a !important;
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
 }
 
 [data-admin-shell="true"][data-admin-theme="light"] pre {

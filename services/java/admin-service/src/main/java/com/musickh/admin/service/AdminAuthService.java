@@ -240,6 +240,27 @@ public class AdminAuthService {
         return new MfaConfirmation(raw, sessionExpiresAt, rotatedRawToken, rotatedCsrfToken);
     }
 
+    public record CsrfRefreshResult(String csrfToken, Instant expiresAt, boolean rotated) {}
+
+    @Transactional
+    public Optional<CsrfRefreshResult> ensureCsrfToken(String rawSessionToken, String existingCsrfCookie) {
+        if (rawSessionToken == null || rawSessionToken.isBlank()) {
+            return Optional.empty();
+        }
+        return sessions.findActive(crypto.sha256(rawSessionToken), Instant.now()).map(session -> {
+            if (existingCsrfCookie != null && !existingCsrfCookie.isBlank() && session.getCsrfTokenHash() != null) {
+                String expectedHash = crypto.sha256(existingCsrfCookie);
+                if (java.security.MessageDigest.isEqual(session.getCsrfTokenHash().getBytes(), expectedHash.getBytes())) {
+                    return new CsrfRefreshResult(existingCsrfCookie, session.getExpiresAt(), false);
+                }
+            }
+            String freshCsrf = crypto.randomToken();
+            session.setCsrfTokenHash(crypto.sha256(freshCsrf));
+            sessions.save(session);
+            return new CsrfRefreshResult(freshCsrf, session.getExpiresAt(), true);
+        });
+    }
+
     public record MfaConfirmation(List<String> recoveryCodes, Instant sessionExpiresAt, String rotatedRawToken, String rotatedCsrfToken) {}
 
     @Transactional

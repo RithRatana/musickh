@@ -199,19 +199,54 @@ class Settings(BaseSettings):
         if any(o.startswith("http://") or "localhost" in o for o in self.cors_origins_list):
             errors.append("CORS_ORIGINS must contain only HTTPS production origins (no localhost or http://).")
         if self.STORAGE_BACKEND == "r2":
-            if not self.R2_ACCOUNT_ID or not self.R2_ACCESS_KEY_ID or not self.R2_SECRET_ACCESS_KEY:
-                errors.append("R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY are required when STORAGE_BACKEND=r2.")
-            if not self.R2_ENDPOINT_URL.startswith("https://"):
-                errors.append("R2_ENDPOINT_URL must start with https:// when STORAGE_BACKEND=r2.")
-        worker_url = self.effective_gpu_worker_url.lower()
-        is_vast = self.GPU_PROVIDER == "vast_ai"
+            r2_vals: dict = {}
+            try:
+                from app.services.integrations_vault import resolve_integration_runtime_safe
+
+                r2_rt = resolve_integration_runtime_safe("cloudflare_r2", settings=self)
+                if isinstance(r2_rt.get("values"), dict):
+                    r2_vals = r2_rt["values"]
+            except Exception:
+                r2_vals = {}
+            r2_account = (r2_vals.get("account_id") or self.R2_ACCOUNT_ID or "").strip()
+            r2_access = (r2_vals.get("access_key_id") or self.R2_ACCESS_KEY_ID or "").strip()
+            r2_secret = (r2_vals.get("secret_access_key") or self.R2_SECRET_ACCESS_KEY or "").strip()
+            r2_endpoint = (
+                self.R2_ENDPOINT_URL
+                or (f"https://{r2_account}.r2.cloudflarestorage.com" if r2_account else "")
+            ).strip()
+            if not r2_account or not r2_access or not r2_secret:
+                errors.append(
+                    "Cloudflare R2 credentials (account_id, access_key_id, secret_access_key) must be configured in Admin Integrations Vault or .env when STORAGE_BACKEND=r2."
+                )
+            if r2_endpoint and not r2_endpoint.startswith("https://"):
+                errors.append("R2 endpoint must start with https:// when STORAGE_BACKEND=r2.")
+
+        gpu_vals: dict = {}
+        try:
+            from app.services.integrations_vault import resolve_integration_runtime_safe
+
+            gpu_rt = resolve_integration_runtime_safe("runpod_gpu", settings=self)
+            if isinstance(gpu_rt.get("values"), dict):
+                gpu_vals = gpu_rt["values"]
+        except Exception:
+            gpu_vals = {}
+        worker_url = (gpu_vals.get("worker_url") or self.effective_gpu_worker_url or "").strip().lower()
+        effective_gpu_provider = (gpu_vals.get("provider") or self.GPU_PROVIDER or "").strip().lower()
+        is_vast = effective_gpu_provider == "vast_ai"
+        has_vast_api = bool(
+            (gpu_vals.get("api_key") or self.VAST_API_KEY)
+            and (gpu_vals.get("pod_template_id") or self.VAST_INSTANCE_ID)
+        )
         if is_vast:
-            if (not worker_url or "localhost" in worker_url or "127.0.0.1" in worker_url) and not (
-                self.VAST_API_KEY and self.VAST_INSTANCE_ID
-            ):
-                errors.append("GPU_WORKER_URL or (VAST_API_KEY + VAST_INSTANCE_ID) must be configured in production.")
-        elif not worker_url.startswith("https://") or "localhost" in worker_url:
-            errors.append("GPU_WORKER_URL (or RUNPOD_WORKER_URL) must be a remote https:// endpoint in production.")
+            if (not worker_url or "localhost" in worker_url or "127.0.0.1" in worker_url) and not has_vast_api:
+                errors.append(
+                    "GPU Worker URL or Vast.ai credentials must be configured in Admin Integrations Vault or .env in production."
+                )
+        elif not worker_url.startswith(("https://", "http://")) or "localhost" in worker_url or "127.0.0.1" in worker_url:
+            errors.append(
+                "GPU Worker URL must be configured as a remote endpoint in Admin Integrations Vault (or GPU_WORKER_URL) in production."
+            )
         return errors
 
     @property
@@ -235,19 +270,31 @@ class Settings(BaseSettings):
     def check_ai_provider_available(self, service_name: str) -> Optional[str]:
         """
         Production safety guard: never allow silent fallback to mock/synthetic AI
-        generation in production. Returns an error message if unavailable, else None.
+        generation in production. Resolves GPU worker from Admin Encrypted Vault first,
+        falling back to .env. Returns an error message if unavailable, else None.
         """
         if self.is_production:
-            if self.AI_MOCK_MODE or self.GPU_PROVIDER == "mock":
+            gpu_vals: dict = {}
+            try:
+                from app.services.integrations_vault import resolve_integration_runtime_safe
+
+                gpu_rt = resolve_integration_runtime_safe("runpod_gpu", settings=self)
+                if isinstance(gpu_rt.get("values"), dict):
+                    gpu_vals = gpu_rt["values"]
+            except Exception:
+                gpu_vals = {}
+
+            effective_provider = (gpu_vals.get("provider") or self.GPU_PROVIDER or "").strip().lower()
+            if self.AI_MOCK_MODE or effective_provider == "mock":
                 return (
                     f"{service_name} service unavailable: production cannot run in mock mode. "
-                    "Configure GPU_PROVIDER=runpod_pod, AI_MOCK_MODE=false, and RUNPOD_WORKER_URL."
+                    "Configure GPU Worker in Admin Integrations Vault and set AI_MOCK_MODE=false."
                 )
-            worker_url = self.effective_gpu_worker_url.lower()
+            worker_url = (gpu_vals.get("worker_url") or self.effective_gpu_worker_url or "").strip().lower()
             if not worker_url or "localhost" in worker_url or "127.0.0.1" in worker_url:
                 return (
-                    f"{service_name} service unavailable: GPU_WORKER_URL (or RUNPOD_WORKER_URL) is not configured "
-                    "for a remote GPU inference worker."
+                    f"{service_name} service unavailable: GPU Worker URL is not configured "
+                    "in Admin Integrations Vault (or GPU_WORKER_URL) for a remote GPU inference worker."
                 )
         return None
 

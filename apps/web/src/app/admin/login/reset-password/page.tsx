@@ -51,7 +51,7 @@ function ResetPasswordForm() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#080B1A] px-4 text-zinc-100">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--vc-canvas)] px-4 text-zinc-100">
       <section className="w-full max-w-md rounded-xl border border-white/10 bg-[#0D1126] p-6 shadow-xl sm:p-8">
         <h1 className="text-xl font-bold text-white">Reset Admin password</h1>
         <p className="mt-2 text-sm leading-6 text-zinc-400">
@@ -59,13 +59,13 @@ function ResetPasswordForm() {
         </p>
         {complete ? (
           <div className="mt-6 space-y-4">
-            <p role="status" className="text-sm text-[#D896FF]">
+            <p role="status" className="text-sm text-[var(--vc-muted)]">
               Your password was reset. Sign in with your new password and complete MFA.
             </p>
             <button
               type="button"
               onClick={() => router.replace("/admin/login")}
-              className="h-10 w-full rounded-lg bg-[#B026FF] text-sm font-semibold text-white hover:bg-[#8A12D6]"
+              className="h-10 w-full rounded-lg bg-[var(--vc-text)] text-sm font-semibold text-white hover:bg-[#8A12D6]"
             >
               Return to Admin login
             </button>
@@ -82,7 +82,7 @@ function ResetPasswordForm() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-[#192044] bg-[#080B1A] px-3 text-white outline-none focus:border-[#B026FF]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#192044] bg-[var(--vc-canvas)] px-3 text-white outline-none focus:border-[var(--vc-border-hover)]"
               />
             </label>
             <label className="block text-sm text-zinc-300">
@@ -95,14 +95,14 @@ function ResetPasswordForm() {
                 autoComplete="new-password"
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-[#192044] bg-[#080B1A] px-3 text-white outline-none focus:border-[#B026FF]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#192044] bg-[var(--vc-canvas)] px-3 text-white outline-none focus:border-[var(--vc-border-hover)]"
               />
             </label>
-            {error && <p role="alert" className="text-sm text-[#FF8CE8]">{error}</p>}
+            {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
             <button
               type="submit"
               disabled={loading || !token}
-              className="h-10 w-full rounded-lg bg-[#B026FF] text-sm font-semibold text-white transition hover:bg-[#8A12D6] disabled:opacity-50"
+              className="h-10 w-full rounded-lg bg-[var(--vc-text)] text-sm font-semibold text-white transition hover:bg-[#8A12D6] disabled:opacity-50"
             >
               {loading ? "Resetting password…" : "Reset password"}
             </button>
@@ -122,7 +122,7 @@ function ResetPasswordForm() {
 
 export default function AdminResetPasswordPage() {
   return (
-    <Suspense fallback={<main className="min-h-dvh bg-[#080B1A]" />}>
+    <Suspense fallback={<main className="min-h-dvh bg-[var(--vc-canvas)]" />}>
       <ResetPasswordForm />
     </Suspense>
   );

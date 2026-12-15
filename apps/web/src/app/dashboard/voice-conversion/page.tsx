@@ -163,14 +163,17 @@ export default function FullSongVoiceConversionStudioPage() {
   const [refAsset, setRefAsset] = useState<AnalyzedAudio | null>(null);
 
   // Settings (Suno-tuned defaults for strong belting high notes across ALL models)
+  const [instrumentalMode, setInstrumentalMode] = useState<"original" | "ai_original">("original");
+  const [stylePrompt, setStylePrompt] = useState("");
+  const [aiBpm, setAiBpm] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [pitchShift, setPitchShift] = useState(0);
   const [f0Method, setF0Method] = useState("rmvpe");
-  const [indexRate, setIndexRate] = useState(0.8);
-  const [protectRatio, setProtectRatio] = useState(0.25);
+  const [indexRate, setIndexRate] = useState(0.4);
+  const [protectRatio, setProtectRatio] = useState(0.35);
+  const [beltingStrength, setBeltingStrength] = useState(75);
   const [voiceSimilarity, setVoiceSimilarity] = useState(0.8);
   const [conversionQuality, setConversionQuality] = useState<"standard" | "high">("high");
-  const [preserveTiming, setPreserveTiming] = useState(true);
   const [outputMode, setOutputMode] = useState<
     "final_mix" | "converted_vocals" | "original_instrumental" | "generated_instrumental" | "stems_zip"
   >("final_mix");
@@ -419,8 +422,8 @@ export default function FullSongVoiceConversionStudioPage() {
       return;
     }
 
-    const effectiveRecreationMode: RecreationMode =
-      arrangementMode === "auto" ? "original_composition" : recreationMode;
+    const effectiveRecreationMode =
+      arrangementMode === "auto" ? "authorized_melody_recreation" : recreationMode;
 
     setSubmitting(true);
     try {
@@ -430,22 +433,32 @@ export default function FullSongVoiceConversionStudioPage() {
           source_file_id: songAsset.id,
           voice_model_id: selectedModelId,
           reference_file_id: voiceSourceMode === "upload" && refAsset ? refAsset.id : undefined,
-          recreation_mode: effectiveRecreationMode,
-          arrangement_mode: arrangementMode,
+          recreation_mode: instrumentalMode === "ai_original" ? "original_composition" : effectiveRecreationMode,
+          instrumental_mode: instrumentalMode,
+          style_prompt: instrumentalMode === "ai_original" && stylePrompt.trim() ? stylePrompt.trim() : undefined,
+          arrangement_mode: instrumentalMode === "ai_original" ? "auto" : arrangementMode,
           output_mode: outputMode,
           visibility,
           genre: arrangementMode === "auto" ? "auto" : genre === "auto" ? "Khmer Pop" : genre,
           mood: arrangementMode === "auto" ? "auto" : mood === "auto" ? "Emotional" : mood,
-          bpm: arrangementMode === "auto" ? null : bpm,
+          bpm:
+            instrumentalMode === "ai_original"
+              ? aiBpm.trim()
+                ? Math.max(50, Math.min(200, Math.round(Number(aiBpm))))
+                : null
+              : arrangementMode === "auto"
+                ? null
+                : bpm,
           instruments: arrangementMode === "auto" ? [] : instruments,
           arrangement,
           pitch_shift: pitchShift,
           f0_method: f0Method,
           index_rate: indexRate,
           protect_ratio: protectRatio,
+          rms_mix_rate: Number((1 - beltingStrength / 100).toFixed(2)),
           voice_similarity: voiceSimilarity,
           conversion_quality: conversionQuality,
-          preserve_timing: preserveTiming,
+          preserve_timing: true,
           voice_authorization_confirmed: true,
           original_audio_rights_confirmed: true,
           melody_rights_confirmed: true,
@@ -1102,40 +1115,126 @@ export default function FullSongVoiceConversionStudioPage() {
                         className="w-full accent-[#EC4899]"
                       />
                     </div>
+                    <div>
+                      <label className="block text-[11px] text-[#9D97BC] mb-1">
+                        {isKm ? "កម្លាំងស្រែក (Vocal Belt Power)" : "Vocal Belt Power"} ({beltingStrength}%)
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={beltingStrength}
+                        onChange={(e) => setBeltingStrength(Number(e.target.value))}
+                        className="w-full accent-[#EC4899]"
+                      />
+                    </div>
                   </div>
-
-                  <label className="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={preserveTiming}
-                      onChange={(e) => setPreserveTiming(e.target.checked)}
-                      className="accent-[#EC4899]"
-                    />
-                    <span>
-                      {isKm ? "រក្សាចង្វាក់ច្រៀងដើមឱ្យត្រឹមត្រូវ" : "Preserve original singing timing"}
-                    </span>
-                  </label>
                 </div>
               ) : (
-                /* Default View: Arrangement + Pitch */
+                /* Default View: Instrumental Mode + Arrangement + Pitch */
                 <div className="space-y-3">
-                  <ArrangementControlsPanel
-                    isKm={isKm}
-                    arrangementMode={arrangementMode}
-                    onArrangementModeChange={setArrangementMode}
-                    recreationMode={recreationMode}
-                    onRecreationModeChange={setRecreationMode}
-                    genre={genre}
-                    onGenreChange={setGenre}
-                    mood={mood}
-                    onMoodChange={setMood}
-                    bpm={bpm}
-                    onBpmChange={setBpm}
-                    instruments={instruments}
-                    onToggleInstrument={toggleInstrument}
-                    arrangement={arrangement}
-                    onArrangementChange={setArrangement}
-                  />
+                  {/* Instrumental Mode Selector: Original vs AI Original Backing (100% Copyright-Free) */}
+                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#E5E2F5]">
+                        {isKm ? "ប្រភេទភ្លេង (Instrumental Mode)" : "Instrumental Mode"}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#9D97BC]">
+                        {instrumentalMode === "ai_original" ? "ACE-Step 1.5 Turbo" : "Standard"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setInstrumentalMode("original")}
+                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                          instrumentalMode === "original"
+                            ? "border-[#A855F7]/70 bg-[#A855F7]/15 text-white"
+                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">
+                          {isKm ? "ភ្លេងដើម / Auto Cover" : "Original Instrumental"}
+                        </div>
+                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
+                          {isKm ? "រក្សាមុខងារដើម (Auto / Custom)" : "Keep existing Auto / Custom workflow"}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInstrumentalMode("ai_original")}
+                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                          instrumentalMode === "ai_original"
+                            ? "border-[#EC4899]/80 bg-[#EC4899]/15 text-white"
+                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">
+                          {isKm ? "AI ភ្លេងថ្មី 100% (ដាច់ Copyright)" : "AI Original Backing — 100% Copyright-Free"}
+                        </div>
+                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
+                          {isKm ? "ACE-Step 1.5 បង្កើតភ្លេងថ្មីទាំងស្រុង" : "Brand-new ACE-Step 1.5 instrumental"}
+                        </div>
+                      </button>
+                    </div>
+
+                    {instrumentalMode === "ai_original" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-2 pt-1">
+                        <div>
+                          <label className="block text-[11px] text-[#9D97BC] mb-1">
+                            {isKm ? "Style Prompt ភ្លេងថ្មី (ទុកទទេ = ស្វ័យប្រវត្តិ)" : "Style Prompt (optional — auto if blank)"}
+                          </label>
+                          <input
+                            type="text"
+                            value={stylePrompt}
+                            onChange={(e) => setStylePrompt(e.target.value)}
+                            maxLength={600}
+                            placeholder={
+                              isKm
+                                ? "ឧ. Khmer pop ballad, piano, acoustic guitar, lush strings, live drums"
+                                : "e.g. Emotional Khmer pop ballad, grand piano, acoustic guitar, strings, live drums"
+                            }
+                            className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-[#9D97BC] mb-1">
+                            {isKm ? "BPM (ស្វ័យប្រវត្តិ)" : "BPM (Auto)"}
+                          </label>
+                          <input
+                            type="number"
+                            min={50}
+                            max={200}
+                            value={aiBpm}
+                            onChange={(e) => setAiBpm(e.target.value)}
+                            placeholder="Auto"
+                            className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none tabular-nums"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {instrumentalMode === "original" && (
+                    <ArrangementControlsPanel
+                      isKm={isKm}
+                      arrangementMode={arrangementMode}
+                      onArrangementModeChange={setArrangementMode}
+                      recreationMode={recreationMode}
+                      onRecreationModeChange={setRecreationMode}
+                      genre={genre}
+                      onGenreChange={setGenre}
+                      mood={mood}
+                      onMoodChange={setMood}
+                      bpm={bpm}
+                      onBpmChange={setBpm}
+                      instruments={instruments}
+                      onToggleInstrument={toggleInstrument}
+                      arrangement={arrangement}
+                      onArrangementChange={setArrangement}
+                    />
+                  )}
 
                   {caps.pitch_shift !== false && (
                     <StudioAccordion

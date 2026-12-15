@@ -65,8 +65,15 @@ export function AdminModal({
 
   const panelClass = `modal-panel ${styles.panel} ${maxWidthClass}`;
 
+  const adminTheme =
+    document.documentElement.getAttribute("data-admin-theme-pref") === "light"
+      ? "light"
+      : "dark";
+
   return createPortal(
     <div
+      data-admin-shell="true"
+      data-admin-theme={adminTheme}
       className={`modal-backdrop ${styles.backdrop}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();

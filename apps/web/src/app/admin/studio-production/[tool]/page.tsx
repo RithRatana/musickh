@@ -87,20 +87,6 @@ const STUDIO_PRODUCTION_TOOLS: Record<string, StudioToolMeta> = {
     jobTypes: ["voice_conversion", "song_conversion"],
     Icon: Mic2,
   },
-  cover: {
-    slug: "cover",
-    cpKey: "music_cover_generator",
-    titleKm: "ការបង្កើតគម្របរូបភាព",
-    titleEn: "AI Cover Art Generator",
-    descKm: "គ្រប់គ្រងឧបករណ៍បង្កើតរូបភាពគម្របបទចម្រៀង, ក្រេឌីត និងសិទ្ធិប្រើប្រាស់",
-    descEn: "Manage AI Cover Art Generator availability, credits, and access control",
-    studioRoute: "/dashboard/cover-art-studio",
-    engineTypeKm: "Image Generation & Studio Cover Canvas",
-    engineTypeEn: "Image Generation & Studio Cover Canvas",
-    engineConfigHref: "/admin/ai-management/providers",
-    jobTypes: ["cover", "music_cover"],
-    Icon: ImageIcon,
-  },
   "stem-separation": {
     slug: "stem-separation",
     cpKey: "vocal_separation",
@@ -291,14 +277,14 @@ export default function AdminStudioProductionToolPage() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center shrink-0">
               <ToolIcon className="h-5 w-5" />
             </span>
             <div>
               <div className="flex items-center gap-2">
                 <Link
                   href="/admin/studio-production"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B026FF] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--vc-muted)] hover:underline"
                 >
                   <ArrowLeft className="h-3 w-3" />
                   <span>{isKm ? "ទិដ្ឋភាពទូទៅស្ទូឌីយោផលិតចម្រៀង" : "Studio Production Overview"}</span>
@@ -329,16 +315,16 @@ export default function AdminStudioProductionToolPage() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ស្ថានភាពបច្ចុប្បន្ន" : "Current Status"}</span>
-              <Activity className="h-4 w-4 text-[#B026FF]" />
+              <Activity className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="mt-2">
               <span
                 className={`inline-flex rounded-md border px-2.5 py-0.5 text-xs font-bold ${
                   availability === "enabled"
-                    ? "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]"
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                     : availability === "coming_soon"
-                    ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]"
-                    : "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]"
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500"
+                    : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500"
                 }`}
               >
                 {availability === "enabled"
@@ -354,7 +340,7 @@ export default function AdminStudioProductionToolPage() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ការងារសរុប" : "Total Jobs"}</span>
-              <Cpu className="h-4 w-4 text-[#B026FF]" />
+              <Cpu className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">{jobs.length}</div>
             <div className="text-[11px] text-[#737373] mt-1">
@@ -365,7 +351,7 @@ export default function AdminStudioProductionToolPage() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "អត្រាជោគជ័យ" : "Success Rate"}</span>
-              <CheckCircle2 className="h-4 w-4 text-[#D896FF]" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">
               {successRate !== null ? `${successRate}%` : "—"}
@@ -378,7 +364,7 @@ export default function AdminStudioProductionToolPage() {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "តម្លៃក្រេឌីត" : "Credit Cost"}</span>
-              <Coins className="h-4 w-4 text-[#B026FF]" />
+              <Coins className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">
               {creditCost} <span className="text-xs font-semibold text-[#737373]">{isKm ? "ក្រេឌីត" : "cr"}</span>
@@ -396,7 +382,7 @@ export default function AdminStudioProductionToolPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E7EB]">
               <div>
                 <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <Sliders className="h-4 w-4 text-[#B026FF]" />
+                  <Sliders className="h-4 w-4 text-[var(--vc-muted)]" />
                   <span>{isKm ? "ការគ្រប់គ្រងការបើកប្រើ និងគោលការណ៍" : "Availability, Limits & Access Policy"}</span>
                 </h2>
                 <p className="text-[11px] text-[#737373] mt-0.5">
@@ -407,9 +393,9 @@ export default function AdminStudioProductionToolPage() {
               <div className="inline-flex items-center gap-1.5">
                 {(
                   [
-                    { val: "enabled" as const, km: "សកម្ម", en: "Active", cls: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]" },
-                    { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", cls: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
-                    { val: "disabled" as const, km: "បិទថែទាំ", en: "Disabled", cls: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
+                    { val: "enabled" as const, km: "សកម្ម", en: "Active", cls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" },
+                    { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", cls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500" },
+                    { val: "disabled" as const, km: "បិទថែទាំ", en: "Disabled", cls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500" },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -473,17 +459,17 @@ export default function AdminStudioProductionToolPage() {
                         label: isKm ? "Hybrid (ទាំង A + B)" : "Hybrid (A + B)",
                         badge: isKm ? "ណែនាំ" : "Recommended",
                         badgeTone: "ok",
-                        dot: "bg-[#B026FF]",
+                        dot: "bg-[var(--vc-text)]",
                       },
                       {
                         value: "soulx-singer-svc",
                         label: isKm ? "SoulX-SVC (15s+)" : "SoulX-SVC (15s+)",
-                        dot: "bg-[#B026FF]",
+                        dot: "bg-[var(--vc-text)]",
                       },
                       {
                         value: "rvc-v2",
                         label: isKm ? "RVC v2 (.pth)" : "RVC v2 (.pth)",
-                        dot: "bg-[#B026FF]",
+                        dot: "bg-[var(--vc-text)]",
                       },
                     ]}
                   />
@@ -501,7 +487,7 @@ export default function AdminStudioProductionToolPage() {
             {/* Allowed Roles */}
             <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#171717]">
-                <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
+                <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>{isKm ? "សិទ្ធិអ្នកប្រើប្រាស់ដែលអាចប្រើ Tool នេះ" : "Allowed Roles"}</span>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-xs text-[#737373]">
@@ -510,7 +496,7 @@ export default function AdminStudioProductionToolPage() {
                     type="checkbox"
                     checked={allowedRoles.includes("user")}
                     onChange={() => toggleRole("user")}
-                    className="accent-[#B026FF]"
+                    className="accent-[#3B82F6]"
                   />
                   <span>{isKm ? "អ្នកប្រើទូទៅ (Customer / User)" : "Regular Users (user)"}</span>
                 </label>
@@ -519,7 +505,7 @@ export default function AdminStudioProductionToolPage() {
                     type="checkbox"
                     checked={allowedRoles.includes("admin")}
                     onChange={() => toggleRole("admin")}
-                    className="accent-[#B026FF]"
+                    className="accent-[#3B82F6]"
                   />
                   <span>{isKm ? "អ្នកគ្រប់គ្រង (Admin — សម្រាប់សាកល្បង)" : "Administrators (admin)"}</span>
                 </label>
@@ -550,7 +536,7 @@ export default function AdminStudioProductionToolPage() {
           {/* Runtime & Engine Health */}
           <section className="lg:col-span-4 admin-panel rounded-xl p-5 space-y-4">
             <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2 pb-3 border-b border-[#E5E7EB]">
-              <Cpu className="h-4 w-4 text-[#B026FF]" />
+              <Cpu className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "ស្ថានភាព Engine & GPU" : "Engine & GPU Health"}</span>
             </h2>
 
@@ -565,13 +551,13 @@ export default function AdminStudioProductionToolPage() {
               <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[#737373]">Queue (Redis)</span>
-                  <span className={`font-semibold ${infra?.redis_online ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
+                  <span className={`font-semibold ${infra?.redis_online ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
                     {infra?.redis_online ? "Online" : "Offline"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[#737373]">GPU Worker</span>
-                  <span className={`font-semibold ${gpuOnline ? "text-[#D896FF]" : "text-[#FF8CE8]"}`}>
+                  <span className={`font-semibold ${gpuOnline ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
                     {gpuOnline ? "Online" : isKm ? "មិនទាន់ភ្ជាប់" : "Not Connected"}
                   </span>
                 </div>
@@ -581,17 +567,17 @@ export default function AdminStudioProductionToolPage() {
             <div className="space-y-2 pt-1">
               <Link
                 href={meta.engineConfigHref}
-                className="w-full inline-flex h-9 items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/45 transition"
+                className="w-full inline-flex h-9 items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
               >
                 <span>{isKm ? "កំណត់ Engine / GPU Worker" : "Configure Engine / GPU"}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#B026FF]" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               </Link>
               <Link
                 href="/admin/studio-management/navigation"
-                className="w-full inline-flex h-9 items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/45 transition"
+                className="w-full inline-flex h-9 items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
               >
                 <span>{isKm ? "កែឈ្មោះ / Icon លើ Studio Menu" : "Edit Studio Menu Label"}</span>
-                <ExternalLink className="h-3.5 w-3.5 text-[#B026FF]" />
+                <ExternalLink className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               </Link>
             </div>
           </section>
@@ -602,10 +588,10 @@ export default function AdminStudioProductionToolPage() {
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                <Mic2 className="h-4 w-4 text-[#B026FF]" />
+                <Mic2 className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>{isKm ? "គំរូសំឡេង RVC ទាំងអស់" : "RVC Voice Models"} ({voiceModels.length})</span>
               </h2>
-              <Link href="/admin/music-ops/voices" className="text-xs font-semibold text-[#B026FF] hover:underline">
+              <Link href="/admin/music-ops/voices" className="text-xs font-semibold text-[var(--vc-muted)] hover:underline">
                 {isKm ? "បន្ថែម / គ្រប់គ្រងលម្អិត →" : "Full Voice Manager →"}
               </Link>
             </div>
@@ -641,14 +627,14 @@ export default function AdminStudioProductionToolPage() {
                         {
                           value: "active",
                           label: isKm ? "បើកប្រើ" : "Active",
-                          dot: "bg-[#B026FF]",
-                          pill: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]",
+                          dot: "bg-[var(--vc-text)]",
+                          pill: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]",
                         },
                         {
                           value: "maintenance",
                           label: isKm ? "កំពុងជួសជុល" : "Maintenance",
-                          dot: "bg-[#FF2BD6]",
-                          pill: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]",
+                          dot: "bg-[var(--vc-text)]",
+                          pill: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500",
                         },
                         {
                           value: "disabled",
@@ -687,7 +673,7 @@ export default function AdminStudioProductionToolPage() {
                   onClick={() => setJobFilter(tab.id)}
                   className={`rounded-lg border px-2.5 py-1 transition ${
                     jobFilter === tab.id
-                      ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
+                      ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                       : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                   }`}
                 >
@@ -721,7 +707,7 @@ export default function AdminStudioProductionToolPage() {
                       <button
                         type="button"
                         onClick={() => void cancelJob(j.id)}
-                        className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 text-[11px] font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] transition"
                       >
                         <XCircle className="h-3 w-3" />
                         <span>{isKm ? "បោះបង់" : "Cancel"}</span>

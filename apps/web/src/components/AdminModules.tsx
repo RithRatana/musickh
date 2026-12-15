@@ -81,7 +81,7 @@ export function AdminPlansModule({
       <section className="admin-panel rounded-xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-            <CreditCard className="h-4 w-4 text-[#B026FF]" />
+            <CreditCard className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? "កញ្ចប់សេវាកម្ម (Plans)" : "Subscription Plans"}</span>
             <span className="text-xs font-normal text-[#737373] tabular-nums">({plans.length})</span>
           </h2>
@@ -111,7 +111,7 @@ export function AdminPlansModule({
             >
               <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3.5">
                 <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-[#B026FF]" />
+                  <CreditCard className="h-4 w-4 text-[var(--vc-muted)]" />
                   <span>{isKm ? "បន្ថែមកញ្ចប់សេវាកម្មថ្មី" : "Add Subscription Plan"}</span>
                 </h3>
                 <button
@@ -166,7 +166,7 @@ export function AdminPlansModule({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-sm text-[#171717]">{p.name}</span>
-                    <span className="font-bold text-sm text-[#B026FF] tabular-nums">${Number(p.price_usd).toFixed(2)}/mo</span>
+                    <span className="font-bold text-sm text-[var(--vc-muted)] tabular-nums">${Number(p.price_usd).toFixed(2)}/mo</span>
                   </div>
                   <div className="font-mono text-[11px] text-[#737373] mt-0.5">{p.slug}</div>
                   <div className="text-xs text-[#525252] mt-2">
@@ -177,7 +177,7 @@ export function AdminPlansModule({
                   type="button"
                   onClick={() => togglePlan(p.id)}
                   className={`self-start rounded-lg border px-3 py-1 text-xs font-semibold ${
-                    p.is_active ? "bg-[#B026FF]/10 border-[#B026FF]/35 text-[#D896FF]" : "bg-white border-[#E5E7EB] text-[#737373]"
+                    p.is_active ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]" : "bg-white border-[#E5E7EB] text-[#737373]"
                   }`}
                 >
                   {p.is_active ? "Active" : "Disabled"}
@@ -202,7 +202,7 @@ export function AdminPlansModule({
                   <span className="font-semibold text-[#171717]">{s.user_email}</span>
                   <span className="text-[#737373] ml-2">({s.plan_name})</span>
                 </div>
-                <span className="rounded-md bg-[#B026FF]/10 border border-[#B026FF]/35 px-2 py-0.5 font-semibold text-[#D896FF] uppercase text-[10px]">
+                <span className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 font-semibold text-[var(--vc-muted)] uppercase text-[10px]">
                   {s.status}
                 </span>
               </div>
@@ -234,7 +234,7 @@ export function AdminPaymentsModule({
       <section className="admin-panel rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-            <Receipt className="h-4 w-4 text-[#B026FF]" />
+            <Receipt className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? "ប្រព័ន្ធទូទាត់ដែលបានភ្ជាប់" : "Configured Payment Providers"}</span>
           </h2>
           <p className="text-xs text-[#737373] mt-1">
@@ -245,7 +245,7 @@ export function AdminPaymentsModule({
               : providers.join(", ")}
           </p>
         </div>
-        <span className="rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/25 px-3 py-1 text-xs font-semibold text-[#B026FF]">
+        <span className="rounded-lg bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-3 py-1 text-xs font-semibold text-[var(--vc-muted)]">
           {providers.length === 0 ? "0 External Gateways" : `${providers.length} Active`}
         </span>
       </section>
@@ -290,7 +290,7 @@ export function AdminPaymentsModule({
                 <span className="ml-2 text-[#737373] truncate">{t.description}</span>
               </div>
               <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                <span className={`font-bold ${t.amount >= 0 ? "text-[#B026FF]" : "text-[#FF2BD6]"}`}>
+                <span className={`font-bold ${t.amount >= 0 ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
                   {t.amount >= 0 ? `+${t.amount}` : t.amount}
                 </span>
                 <span className="text-[#737373]">Bal: {t.balance_after}</span>
@@ -307,7 +307,6 @@ const CORE_5_STUDIO_TOOLS = [
   { key: "ai_music_generator", km: "ការបង្កើតចម្រៀង", en: "AI Music Generator", route: "/create" },
   { key: "lyrics_generator", km: "ការបង្កើតទំនុកច្រៀង", en: "AI Lyrics Generator", route: "/dashboard/lyrics-studio" },
   { key: "voice_conversion", km: "ការបំម្លែងសម្លេង", en: "AI Voice Conversion", route: "/dashboard/voice-conversion" },
-  { key: "music_cover_generator", km: "ការបង្កើតគម្របរូបភាព", en: "AI Cover Generator", route: "/dashboard/cover-art-studio" },
   { key: "vocal_separation", km: "ការសម្រួលសម្លេង", en: "Audio Enhancement & Mastering", route: "/separation" },
 ] as const;
 
@@ -390,7 +389,7 @@ export function AdminToolsModule({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Layers className="h-4 w-4 text-[#B026FF]" />
+              <Layers className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "គ្រប់គ្រងឧបករណ៍ Studio ទាំង ៥" : "5 Core Studio Tools Control"}</span>
             </h2>
             <p className="text-xs text-[#737373] mt-0.5">
@@ -426,9 +425,9 @@ export function AdminToolsModule({
                 <div className="inline-flex items-center gap-1.5 shrink-0">
                   {(
                     [
-                      { val: "enabled" as const, km: "សកម្ម", en: "Active", activeCls: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]" },
-                      { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", activeCls: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
-                      { val: "disabled" as const, km: "បិទ", en: "Disabled", activeCls: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]" },
+                      { val: "enabled" as const, km: "សកម្ម", en: "Active", activeCls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" },
+                      { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", activeCls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500" },
+                      { val: "disabled" as const, km: "បិទ", en: "Disabled", activeCls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500" },
                     ] as const
                   ).map((opt) => {
                     const active = currentStatus === opt.val;
@@ -459,7 +458,7 @@ export function AdminToolsModule({
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-            <Layers className="h-4 w-4 text-[#B026FF]" />
+            <Layers className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? "ឧបករណ៍ប្រព័ន្ធទាំងអស់ (Backend Guards)" : "All System Tool Guards"}</span>
           </h2>
           <span className="text-xs text-[#737373]">{tools.length} tools</span>
@@ -474,10 +473,10 @@ export function AdminToolsModule({
                   <span
                     className={`rounded-md border px-2 py-0.5 font-semibold ${
                       t.provider_status === "live" || t.provider_status === "gpu_connected"
-                        ? "bg-[#B026FF]/10 border-[#B026FF]/35 text-[#D896FF]"
+                        ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
                         : t.provider_status === "mock_dev"
-                        ? "bg-[#B026FF]/10 border-[#B026FF]/30 text-[#B026FF]"
-                        : "bg-[#FF2BD6]/10 border-[#FF2BD6]/35 text-[#FF8CE8]"
+                        ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
+                        : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"
                     }`}
                   >
                     {t.provider_status}
@@ -490,8 +489,8 @@ export function AdminToolsModule({
                 onClick={() => toggleTool(t)}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-semibold shrink-0 transition ${
                   t.enabled
-                    ? "bg-[#B026FF]/10 border-[#B026FF]/35 text-[#D896FF] hover:bg-[#B026FF]/20"
-                    : "bg-[#FF2BD6]/10 border-[#FF2BD6]/35 text-[#FF8CE8] hover:bg-[#FF2BD6]/20"
+                    ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)]"
+                    : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500 hover:bg-[var(--vc-subcard)]"
                 }`}
               >
                 {t.enabled ? (isKm ? "បើកដំណើរការ" : "Enabled") : isKm ? "ផ្អាកថែទាំ" : "Maintenance"}
@@ -526,7 +525,7 @@ export function AdminStorageModule({
     <section className="admin-panel rounded-xl p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-          <HardDrive className="h-4 w-4 text-[#B026FF]" />
+          <HardDrive className="h-4 w-4 text-[var(--vc-muted)]" />
           <span>{isKm ? "ផ្ទុកទិន្នន័យ និងមេឌៀ (Metadata Only)" : "Storage & Media Registry (Private Files Protected)"}</span>
         </h2>
         <div className="text-xs text-[#737373] tabular-nums">
@@ -549,7 +548,7 @@ export function AdminStorageModule({
               <button
                 type="button"
                 onClick={() => deleteAsset(a)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 py-1 font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] shrink-0"
               >
                 <Trash2 className="h-3 w-3" /> {isKm ? "លុប" : "Delete"}
               </button>
@@ -574,7 +573,7 @@ export function AdminAnalyticsModule({ analytics, isKm }: { analytics: any; isKm
         </div>
         <div className="admin-panel rounded-xl p-5">
           <div className="text-xs text-[#737373]">{isKm ? "ក្រេឌីតសរុបដែលបានប្រើ" : "Lifetime Credits Spent"}</div>
-          <div className="text-3xl font-extrabold text-[#B026FF] mt-2 tabular-nums">
+          <div className="text-3xl font-extrabold text-[var(--vc-muted)] mt-2 tabular-nums">
             {analytics.credits_summary.lifetime_spent.toLocaleString()}
           </div>
         </div>
@@ -583,7 +582,7 @@ export function AdminAnalyticsModule({ analytics, isKm }: { analytics: any; isKm
       <div className="grid md:grid-cols-2 gap-6">
         <section className="admin-panel rounded-xl p-6 space-y-3">
           <h3 className="font-bold text-sm flex items-center gap-2 text-[#171717]">
-            <BarChart3 className="h-4 w-4 text-[#B026FF]" />
+            <BarChart3 className="h-4 w-4 text-[var(--vc-muted)]" />
             <span>{isKm ? "ស្ថានភាពការងារតាមម៉ាស៊ីន AI" : "Jobs by Engine & Status"}</span>
           </h3>
           {(["music", "rvc", "separation"] as const).map((k) => (
@@ -606,7 +605,7 @@ export function AdminAnalyticsModule({ analytics, isKm }: { analytics: any; isKm
             <div className="space-y-2 text-xs">
               {Object.entries(analytics.songs_by_source).map(([src, cnt]) => (
                 <div key={src} className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2">
-                  <span className="font-mono text-[#B026FF]">{src}</span>
+                  <span className="font-mono text-[var(--vc-muted)]">{src}</span>
                   <span className="font-bold text-[#171717] tabular-nums">{String(cnt)}</span>
                 </div>
               ))}
@@ -644,7 +643,7 @@ export function AdminSupportModule({
     <div className="space-y-6">
       <section className="admin-panel rounded-xl p-6 space-y-4">
         <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-          <Flag className="h-4 w-4 text-[#B026FF]" />
+          <Flag className="h-4 w-4 text-[var(--vc-muted)]" />
           <span>{isKm ? "របាយការណ៍បំពានសិទ្ធិ (Abuse Reports)" : "Voice & Content Abuse Reports"} ({abuse.length})</span>
         </h2>
         {abuse.length === 0 ? (
@@ -665,9 +664,9 @@ export function AdminSupportModule({
                   className="w-36"
                   ariaLabel="Report Status"
                   options={[
-                    { value: "open", label: "Open", dot: "bg-[#FF2BD6]" },
-                    { value: "investigating", label: "Investigating", dot: "bg-[#FF2BD6]" },
-                    { value: "resolved", label: "Resolved", dot: "bg-[#B026FF]" },
+                    { value: "open", label: "Open", dot: "bg-[var(--vc-text)]" },
+                    { value: "investigating", label: "Investigating", dot: "bg-[var(--vc-text)]" },
+                    { value: "resolved", label: "Resolved", dot: "bg-[var(--vc-text)]" },
                     { value: "dismissed", label: "Dismissed", dot: "bg-zinc-400" },
                   ]}
                 />

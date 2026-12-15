@@ -66,6 +66,34 @@ public class AdminCsrfFilter extends OncePerRequestFilter {
         }
     }
 
+    private boolean isAllowedOrigin(String rawUrl) {
+        String normalized = extractOrigin(rawUrl);
+        if (normalized == null) return false;
+        if (allowedOrigins.contains(normalized)) return true;
+        try {
+            URI uri = URI.create(normalized);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) return false;
+            boolean isHttp = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+            String lowerHost = host.toLowerCase();
+            return isHttp && (
+                    "localhost".equals(lowerHost)
+                            || "127.0.0.1".equals(lowerHost)
+                            || lowerHost.endsWith(".localhost")
+            );
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static void writeJsonError(HttpServletResponse response, int status, String detail) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        String safe = detail == null ? "Forbidden" : detail.replace("\\", "\\\\").replace("\"", "\\\"");
+        response.getWriter().write("{\"detail\":\"" + safe + "\",\"message\":\"" + safe + "\"}");
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -78,23 +106,21 @@ public class AdminCsrfFilter extends OncePerRequestFilter {
         if (!exempt && SecurityContextHolder.getContext().getAuthentication() != null
                 && SecurityContextHolder.getContext().getAuthentication().getPrincipal() instanceof AdminPrincipal) {
             if (!rateLimiter.allowMutation(ipResolver.resolveClientIp(request))) {
-                response.sendError(429, "Too many Admin mutation requests");
+                writeJsonError(response, 429, "Too many Admin mutation requests");
                 return;
             }
 
             String origin = request.getHeader("Origin");
             if (origin != null && !origin.isBlank()) {
-                String normalizedOrigin = extractOrigin(origin);
-                if (normalizedOrigin == null || !allowedOrigins.contains(normalizedOrigin)) {
-                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "Invalid request origin");
+                if (!isAllowedOrigin(origin)) {
+                    writeJsonError(response, HttpServletResponse.SC_FORBIDDEN, "Invalid request origin: " + origin);
                     return;
                 }
             } else {
                 String referer = request.getHeader("Referer");
                 if (referer != null && !referer.isBlank()) {
-                    String normalizedReferer = extractOrigin(referer);
-                    if (normalizedReferer == null || !allowedOrigins.contains(normalizedReferer)) {
-                        response.sendError(HttpServletResponse.SC_FORBIDDEN, "Invalid request referer");
+                    if (!isAllowedOrigin(referer)) {
+                        writeJsonError(response, HttpServletResponse.SC_FORBIDDEN, "Invalid request referer");
                         return;
                     }
                 }
@@ -111,7 +137,7 @@ public class AdminCsrfFilter extends OncePerRequestFilter {
                                     && MessageDigest.isEqual(s.getCsrfTokenHash().getBytes(), crypto.sha256(csrfHeader).getBytes()))
                             .orElse(false);
             if (!valid) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN, "CSRF validation failed");
+                writeJsonError(response, HttpServletResponse.SC_FORBIDDEN, "CSRF validation failed");
                 return;
             }
         }

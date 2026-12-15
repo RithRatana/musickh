@@ -169,11 +169,11 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center shrink-0">
               <HeaderIcon className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
                 {isKm ? "ការគ្រប់គ្រងបណ្ណាល័យតន្ត្រី" : "Music Library Management"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">{isKm ? titleKm : titleEn}</h1>
@@ -207,7 +207,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
               href={tab.href}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 section === tab.id
-                  ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
+                  ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                   : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
               }`}
             >
@@ -222,7 +222,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
             <div className="admin-panel rounded-xl p-4">
               <div className="flex items-center justify-between text-xs text-[#737373]">
                 <span>{isKm ? "បទចម្រៀងសរុប" : "Total Songs"}</span>
-                <Disc3 className="h-4 w-4 text-[#B026FF]" />
+                <Disc3 className="h-4 w-4 text-[var(--vc-muted)]" />
               </div>
               <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">
                 {overview?.total_songs ?? 0}
@@ -231,7 +231,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
             <div className="admin-panel rounded-xl p-4">
               <div className="flex items-center justify-between text-xs text-[#737373]">
                 <span>{isKm ? "ឯកសារ Upload" : "Uploaded Audio"}</span>
-                <Upload className="h-4 w-4 text-[#B026FF]" />
+                <Upload className="h-4 w-4 text-[var(--vc-muted)]" />
               </div>
               <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">
                 {storage?.uploaded_count ?? 0}
@@ -240,7 +240,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
             <div className="admin-panel rounded-xl p-4">
               <div className="flex items-center justify-between text-xs text-[#737373]">
                 <span>{isKm ? "ឯកសារ AI Generated" : "AI Generated"}</span>
-                <FileAudio className="h-4 w-4 text-[#D896FF]" />
+                <FileAudio className="h-4 w-4 text-[var(--vc-muted)]" />
               </div>
               <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">
                 {storage?.generated_count ?? 0}
@@ -249,7 +249,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
             <div className="admin-panel rounded-xl p-4">
               <div className="flex items-center justify-between text-xs text-[#737373]">
                 <span>{isKm ? "ទំហំផ្ទុកសរុប" : "Total Storage"}</span>
-                <HardDrive className="h-4 w-4 text-[#FF8CE8]" />
+                <HardDrive className="h-4 w-4 text-rose-500" />
               </div>
               <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">
                 {formatBytes(storage?.total_bytes ?? 0)}
@@ -266,7 +266,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             <section className="lg:col-span-7 admin-panel rounded-xl p-6 space-y-4">
               <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2 pb-3 border-b border-[#E5E7EB]">
-                <Sliders className="h-4 w-4 text-[#B026FF]" />
+                <Sliders className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>{isKm ? "គោលការណ៍បណ្ណាល័យ និងការផ្ទុក" : "Library & Upload Policy"}</span>
               </h2>
               <div>
@@ -288,7 +288,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                     type="checkbox"
                     checked={projectsEnabled}
                     onChange={(e) => setProjectsEnabled(e.target.checked)}
-                    className="accent-[#B026FF]"
+                    className="accent-[#3B82F6]"
                   />
                   <span>{isKm ? "បើកមុខងារគម្រោង (Projects)" : "Enable Studio Projects"}</span>
                 </label>
@@ -297,7 +297,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                     type="checkbox"
                     checked={favoritesEnabled}
                     onChange={(e) => setFavoritesEnabled(e.target.checked)}
-                    className="accent-[#B026FF]"
+                    className="accent-[#3B82F6]"
                   />
                   <span>{isKm ? "បើកមុខងារចូលចិត្ត (Favorites)" : "Enable Favorites"}</span>
                 </label>
@@ -327,10 +327,10 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                 <Link
                   key={href}
                   href={href}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/45 transition"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
                 >
                   <span className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-[#B026FF]" />
+                    <Icon className="h-4 w-4 text-[var(--vc-muted)]" />
                     <span>{label}</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
@@ -358,7 +358,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                     onClick={() => setKindFilter(tab.id)}
                     className={`rounded-lg border px-2.5 py-1 transition ${
                       kindFilter === tab.id
-                        ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
+                        ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                         : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                     }`}
                   >
@@ -395,8 +395,8 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                         <span
                           className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                             item.asset_type === "generated"
-                              ? "bg-[#B026FF]/15 text-[#B026FF]"
-                              : "bg-[#B026FF]/15 text-[#B026FF]"
+                              ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                              : "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                           }`}
                         >
                           {item.asset_type}
@@ -411,7 +411,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                     <button
                       type="button"
                       onClick={() => void deleteAsset(item)}
-                      className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition shrink-0"
+                      className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 text-[11px] font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] transition shrink-0"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>{isKm ? "លុប" : "Delete"}</span>
@@ -428,12 +428,12 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
               <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                <FolderKanban className="h-4 w-4 text-[#B026FF]" />
+                <FolderKanban className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>{isKm ? "គ្រប់គ្រងមុខងារបញ្ជីចម្រៀង និងគម្រោង" : "Playlists & Projects Feature Controls"}</span>
               </h2>
               <Link
                 href="/admin/studio-management/navigation"
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 text-xs font-semibold text-[#B026FF] hover:opacity-90 transition"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 text-xs font-semibold text-[var(--vc-muted)] hover:opacity-90 transition"
               >
                 <span>{isKm ? "បើក/បិទ ម៉ឺនុយបញ្ជីចម្រៀង" : "Toggle Playlists Menu"}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -452,7 +452,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                   type="checkbox"
                   checked={projectsEnabled}
                   onChange={(e) => setProjectsEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#B026FF]"
+                  className="h-4 w-4 accent-[#3B82F6]"
                 />
               </label>
 
@@ -467,7 +467,7 @@ export function AdminLibraryView({ section }: { section: AdminLibrarySection }) 
                   type="checkbox"
                   checked={favoritesEnabled}
                   onChange={(e) => setFavoritesEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#B026FF]"
+                  className="h-4 w-4 accent-[#3B82F6]"
                 />
               </label>
             </div>

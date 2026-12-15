@@ -9,6 +9,7 @@ Modular AI Music Generation Adapter.
 
 from __future__ import annotations
 
+import subprocess
 import wave
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -78,6 +79,137 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         self.worker_url = worker_url.rstrip("/")
         self.shared_secret = shared_secret
 
+    def generate_cover(
+        self,
+        *,
+        reference_audio_path: Path,
+        prompt: str,
+        duration_seconds: float,
+        output_dir: Path,
+        ref_audio_strength: float = 0.55,
+        infer_step: int = 27,
+        guidance_scale: float = 12.0,
+        seed: int = 42,
+    ) -> MusicGenResult:
+        """Suno-style Audio2Audio cover re-synthesis conditioned on Song A's instrumental.
+
+        Preserves exact key, chord progression, tempo, and song structure while synthesizing
+        a brand-new studio instrumental waveform. Automatically chunks songs > 200s with
+        seamless crossfade so 5-6 minute Khmer songs cover the full duration.
+        """
+        import subprocess
+
+        headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
+        output_dir.mkdir(parents=True, exist_ok=True)
+        total_dur = max(5.0, float(duration_seconds))
+        chunk_len = 120.0
+        overlap = 2.0
+
+        def _call_chunk(chunk_in: Path, seg_dur: float, out_wav: Path) -> str:
+            upload_path = chunk_in
+            temp_mp3: Path | None = None
+            if chunk_in.suffix.lower() in (".wav", ".flac") and chunk_in.stat().st_size > 2 * 1024 * 1024:
+                candidate = output_dir / f"_{chunk_in.stem}_up.mp3"
+                proc = subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(chunk_in), "-vn", "-acodec", "libmp3lame", "-b:a", "256k", str(candidate)],
+                    capture_output=True,
+                    timeout=60,
+                )
+                if proc.returncode == 0 and candidate.is_file():
+                    upload_path = candidate
+                    temp_mp3 = candidate
+            try:
+                with upload_path.open("rb") as fh:
+                    mime = "audio/mpeg" if upload_path.suffix.lower() == ".mp3" else "audio/wav"
+                    files = {"audio": (upload_path.name, fh, mime)}
+                    data = {
+                        "prompt": prompt,
+                        "duration_seconds": str(max(5, min(int(round(seg_dur)), 240))),
+                        "ref_audio_strength": str(ref_audio_strength),
+                        "infer_step": str(infer_step),
+                        "guidance_scale": str(guidance_scale),
+                        "seed": str(seed),
+                        "output_format": "mp3",
+                    }
+                    timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
+                    with httpx.Client(timeout=timeout) as client:
+                        resp = client.post(
+                            f"{self.worker_url}/infer/music-cover",
+                            data=data,
+                            files=files,
+                            headers=headers,
+                        )
+                        resp.raise_for_status()
+                        ctype = resp.headers.get("content-type", "").lower()
+                        if "mpeg" in ctype or "mp3" in ctype:
+                            tmp_mp3 = out_wav.with_suffix(".mp3")
+                            tmp_mp3.write_bytes(resp.content)
+                            subprocess.run(
+                                ["ffmpeg", "-y", "-i", str(tmp_mp3), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(out_wav)],
+                                check=True,
+                                capture_output=True,
+                            )
+                            tmp_mp3.unlink(missing_ok=True)
+                        else:
+                            out_wav.write_bytes(resp.content)
+                        return resp.headers.get("X-Music-Engine", "ace-step-1.0-audio2audio-cover")
+            finally:
+                if temp_mp3 and temp_mp3.exists():
+                    temp_mp3.unlink(missing_ok=True)
+
+        final_wav = output_dir / "ace_step_cover_instrumental.wav"
+        if total_dur <= 135.0:
+            engine = _call_chunk(reference_audio_path, total_dur, final_wav)
+        else:
+            segments: list[tuple[float, float]] = []
+            pos = 0.0
+            while pos < total_dur:
+                rem = total_dur - pos
+                if rem <= chunk_len + 15.0:
+                    segments.append((pos, rem))
+                    break
+                segments.append((pos, chunk_len + overlap))
+                pos += chunk_len
+
+            chunk_outs: list[Path] = []
+            engine = "ace-step-1.0-audio2audio-cover"
+            for idx, (start, seg_dur) in enumerate(segments):
+                c_in = output_dir / f"_a2a_in_{idx}.mp3"
+                c_out = output_dir / f"_a2a_out_{idx}.wav"
+                subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}",
+                        "-i", str(reference_audio_path), "-vn", "-acodec", "libmp3lame",
+                        "-b:a", "256k", str(c_in),
+                    ],
+                    check=True,
+                    capture_output=True,
+                )
+                engine = _call_chunk(c_in, seg_dur, c_out)
+                chunk_outs.append(c_out)
+
+            if len(chunk_outs) == 1:
+                final_wav.write_bytes(chunk_outs[0].read_bytes())
+            else:
+                cmd = ["ffmpeg", "-y"]
+                for co in chunk_outs:
+                    cmd.extend(["-i", str(co)])
+                fc_parts = []
+                prev = "[0:a]"
+                for i in range(1, len(chunk_outs)):
+                    out_lbl = "[aout]" if i == len(chunk_outs) - 1 else f"[m{i}]"
+                    fc_parts.append(f"{prev}[{i}:a]acrossfade=d={overlap:.2f}:c1=tri:c2=tri{out_lbl}")
+                    prev = out_lbl
+                cmd.extend(["-filter_complex", ";".join(fc_parts), "-map", "[aout]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(final_wav)])
+                subprocess.run(cmd, check=True, capture_output=True)
+
+        return MusicGenResult(
+            output_path=final_wav,
+            mime_type="audio/wav",
+            duration_seconds=total_dur,
+            engine_used=engine,
+        )
+
     def generate(
         self,
         prompt: str,
@@ -101,11 +233,12 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         if instrumental_only and "no vocals" not in enriched_prompt.lower() and "instrumental" not in enriched_prompt.lower():
             enriched_prompt = f"{enriched_prompt}, strictly instrumental, no vocals, studio stereo master"
 
+        req_dur = max(5, min(int(duration_seconds), 240))
         payload = {
             "model": str(settings_json.get("model") or "ace-step-1.5"),
             "prompt": enriched_prompt,
             "lyrics": lyrics,
-            "duration_seconds": duration_seconds,
+            "duration_seconds": req_dur,
             "bpm": settings_json.get("bpm", 86),
             "keyscale": settings_json.get("key_scale") or settings_json.get("keyscale") or "",
             "timesignature": settings_json.get("time_signature") or "4",
@@ -117,16 +250,45 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
             "instrumental_only": instrumental_only,
             "audio_conditioning_enabled": False,  # Never condition on original copyrighted instrumental
             "thinking": bool(settings_json.get("thinking", True)),
-            "infer_step": int(settings_json.get("infer_step", 60)),
-            "guidance_scale": float(settings_json.get("guidance_scale", 7.5)),
+            "infer_step": int(settings_json.get("infer_step", 12)),
+            "guidance_scale": float(settings_json.get("guidance_scale", 7.0)),
             "seed": settings_json.get("seed"),
+            "output_format": "mp3",
         }
         with httpx.Client(timeout=600.0) as client:
             resp = client.post(f"{self.worker_url}/infer/music", json=payload, headers=headers)
             resp.raise_for_status()
             out_file = output_dir / "ace_step_output.wav"
-            out_file.write_bytes(resp.content)
+            ctype = resp.headers.get("content-type", "").lower()
+            if "mpeg" in ctype or "mp3" in ctype:
+                tmp_mp3 = output_dir / "_ace_step_dl.mp3"
+                tmp_mp3.write_bytes(resp.content)
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(tmp_mp3), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out_file)],
+                    check=True,
+                    capture_output=True,
+                )
+                tmp_mp3.unlink(missing_ok=True)
+            else:
+                out_file.write_bytes(resp.content)
             engine_header = resp.headers.get("X-Music-Engine", "ace-step-1.5-remote-gpu")
+
+        # If target song exceeds ACE-Step's 240s single-pass cap (e.g. 338s / 5:38), seamlessly crossfade-extend to exact length
+        if float(duration_seconds) > float(req_dur) + 1.0:
+            ext_wav = output_dir / "ace_step_extended.wav"
+            xfade = 4.0
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", str(out_file), "-i", str(out_file),
+                    "-filter_complex", f"[0:a][1:a]acrossfade=d={xfade:.1f}:c1=tri:c2=tri[out]",
+                    "-map", "[out]", "-t", f"{float(duration_seconds):.2f}",
+                    "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(ext_wav),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            if ext_wav.is_file() and ext_wav.stat().st_size > 0:
+                out_file = ext_wav
 
         return MusicGenResult(
             output_path=out_file,
@@ -157,58 +319,64 @@ def resolve_auto_arrangement(
 
     if is_auto:
         if final_bpm < 88:
-            auto_genre = "Modern Cinematic Pop Ballad"
-            auto_mood = "Deeply Emotional & Warm" if is_minor else "Romantic & Uplifting"
+            auto_genre = "Modern Pop Ballad"
+            auto_mood = "emotional, dramatic, warm" if is_minor else "romantic, uplifting, warm"
             auto_insts = [
-                "grand studio piano",
-                "warm fingerstyle acoustic guitar",
-                "lush cinematic orchestral strings",
+                "punchy live drums",
+                "deep kick drum",
+                "crisp snare",
                 "deep warm electric bass",
-                "soft dynamic live ballad drums",
+                "grand piano",
+                "acoustic guitar",
+                "lush strings",
             ]
             auto_arr = {
-                "drums_style": "soft dynamic studio ballad drums with expressive cymbal swells in the chorus",
-                "bass_style": "warm melodic electric bass anchoring the chords",
-                "chord_progression": "rich original emotional chord progression with smooth voice-leading",
-                "harmony_texture": "wide stereo orchestral strings and delicate ambient piano pads",
-                "structure": "intimate intro, gentle verse, soaring full-band chorus, expressive melodic bridge, grand final chorus, warm outro",
-                "dynamics": "intimate verse building effortlessly into a powerful, radio-ready chorus",
+                "drums_style": "punchy live studio drums, deep kick drum, crisp snare, driving ballad beat",
+                "bass_style": "deep punchy electric bass guitar",
+                "chord_progression": "rich emotional chord progression",
+                "harmony_texture": "wide stereo strings and grand piano chords",
+                "structure": "full band groove, strong chorus drop",
+                "dynamics": "powerful full-band chorus with tight kick and bass",
             }
         elif final_bpm <= 114:
-            auto_genre = "Modern Studio Pop / R&B Soul"
-            auto_mood = "Soulful & Emotional" if is_minor else "Warm & Uplifting"
+            auto_genre = "Modern Pop, R&B Soul"
+            auto_mood = "soulful, emotional, groovy" if is_minor else "warm, uplifting, groovy"
             auto_insts = [
-                "warm Rhodes electric piano",
-                "clean expressive electric guitar",
-                "silky atmospheric synth pads",
-                "tight melodic bass guitar",
-                "crisp modern studio live drums",
+                "punchy modern drums",
+                "tight kick drum",
+                "crisp snare",
+                "punchy bass guitar",
+                "electric piano",
+                "clean electric guitar",
+                "warm synth pads",
             ]
             auto_arr = {
-                "drums_style": "crisp modern pocket studio drums with tight kick and silky hi-hats",
-                "bass_style": "warm punchy melodic bassline",
-                "chord_progression": "modern original soulful chord progression with lush seventh voicings",
-                "harmony_texture": "wide stereo layered pads and subtle counter-melody guitar fills",
-                "structure": "clean intro, groovy verse, anthemic chorus, melodic instrumental break, final chorus, smooth outro",
-                "dynamics": "smooth verse-to-chorus lift leaving clean midrange pocket for lead vocals",
+                "drums_style": "punchy modern studio drums, tight kick drum, crisp snare, groovy hi-hats",
+                "bass_style": "deep punchy melodic bassline",
+                "chord_progression": "modern soulful chord progression",
+                "harmony_texture": "wide stereo pads and rhythmic guitar",
+                "structure": "full band groove, punchy chorus",
+                "dynamics": "driving beat with clean vocal space",
             }
         else:
-            auto_genre = "Modern Pop / Synth-Pop"
-            auto_mood = "Passionate & Driving" if is_minor else "Energetic & Euphoric"
+            auto_genre = "Modern Pop, Dance Pop"
+            auto_mood = "energetic, passionate, driving" if is_minor else "energetic, euphoric, driving"
             auto_insts = [
-                "bright studio piano chords",
-                "wide shimmering synth pads",
-                "clean rhythmic electric guitar",
-                "punchy modern sub bass",
-                "tight energetic pop drums",
+                "hard-hitting pop drums",
+                "punchy kick drum",
+                "snappy snare",
+                "punchy sub bass",
+                "bright piano chords",
+                "shimmering synth pads",
+                "rhythmic electric guitar",
             ]
             auto_arr = {
-                "drums_style": "tight punchy modern pop drums with crisp snare and driving groove",
-                "bass_style": "punchy warm synth and electric bass",
-                "chord_progression": "uplifting original commercial pop chord progression",
-                "harmony_texture": "wide crystalline stereo synths and rich harmonic sheen",
-                "structure": "hook intro, rhythmic verse, explosive anthemic chorus, dynamic bridge, big final chorus, clean outro",
-                "dynamics": "high-energy polished commercial build with clear vocal headroom",
+                "drums_style": "hard-hitting modern pop drums, punchy kick, snappy snare, driving groove",
+                "bass_style": "deep punchy synth bass and electric bass",
+                "chord_progression": "uplifting commercial pop chord progression",
+                "harmony_texture": "wide stereo synths and rich harmonic layers",
+                "structure": "high-energy full band groove, explosive chorus",
+                "dynamics": "punchy commercial pop mix",
             }
         return {
             "genre": auto_genre,
@@ -237,48 +405,41 @@ def build_instrumental_prompt(
     recreation_mode: str = "original_composition",
     melody_summary: Dict[str, Any] | None = None,
 ) -> str:
-    """Build Suno-grade text-only ACE-Step 1.5 studio prompt — 100% original copyright-free music, zero artifacts."""
+    """Build crisp comma-separated ACE-Step studio tags with punchy drums, deep bass, and full-band groove."""
     arr = arrangement or {}
     genre_clean = (genre or "Modern Pop Ballad").strip()
-    mood_clean = (mood or "Emotional").strip()
-    is_ballad = any(k in genre_clean.lower() for k in ("ballad", "khmer", "acoustic", "romantic", "sad", "slow"))
+    mood_clean = (mood or "emotional").strip()
 
     if instruments:
         inst_text = ", ".join(instruments)
-    elif is_ballad:
-        inst_text = (
-            "grand studio piano, warm fingerstyle acoustic guitar, lush cinematic orchestral strings, "
-            "clean electric guitar melodic fills, warm electric bass, soft dynamic studio live drums"
-        )
     else:
-        inst_text = "warm piano, expressive clean electric guitar, deep melodic studio bass, crisp modern live drums, lush wide synth pads"
+        inst_text = "punchy live drums, deep kick drum, crisp snare, deep electric bass, grand piano, acoustic guitar, lush strings"
 
-    drums = arr.get("drums_style") or ("soft dynamic ballad drums with gentle cymbal swells" if is_ballad else "modern punchy studio drums")
-    bass = arr.get("bass_style") or "warm melodic bassline"
-    chords = arr.get("chord_progression") or "rich emotive original chord progression"
-    harmony = arr.get("harmony_texture") or "lush wide stereo strings and warm harmonic layers"
-    dynamics = arr.get("dynamics") or "gentle intimate intro building smoothly into an emotional full-band chorus"
-    structure = arr.get("structure") or "intro, verse, chorus, instrumental bridge, final chorus, warm outro"
-
+    drums = arr.get("drums_style") or "punchy live studio drums, deep kick drum, crisp snare, strong rhythmic beat"
+    bass = arr.get("bass_style") or "deep punchy electric bass"
     key_hint = (melody_summary or {}).get("estimated_key")
-    parts = [
-        f"Flawless commercial studio-mastered instrumental-only {genre_clean} production, {mood_clean} mood, {round(float(bpm))} BPM.",
-        f"Instruments: {inst_text}.",
-        f"Rhythm & bass: {drums}; {bass}.",
-        f"Harmony: {chords}; {harmony}.",
-        f"Structure & dynamics: {structure}; {dynamics}.",
+
+    tags = [
+        "studio instrumental backing track",
+        "no vocals",
+        "rich melody and harmony",
+        "full band arrangement",
+        genre_clean,
+        mood_clean,
+        f"{round(float(bpm))} bpm",
+        inst_text,
+        drums,
+        bass,
+        "warm commercial studio master",
+        "crystal clear stereo mix",
     ]
     if key_hint:
-        parts.append(f"Harmonic key: {key_hint} (aligned cleanly for lead vocal accompaniment).")
+        tags.append(f"key of {key_hint}")
     if recreation_mode == "authorized_melody_recreation":
-        parts.append("100% newly performed original backing arrangement only, strictly instrumental.")
+        tags.append("new studio backing track")
     else:
-        parts.append("100% original copyright-free composition, brand-new original melody and chord progression, strictly instrumental.")
-    parts.append(
-        "Crystal clear commercial mix, cohesive musical phrasing, pristine stereo separation, warm analog depth, "
-        "clean midrange space for lead vocals, zero noise, zero distortion, no vocals, no singing, no backing vocals, no humming."
-    )
-    return " ".join(parts)
+        tags.append("original arrangement")
+    return ", ".join(t for t in tags if t)
 
 
 class MockMusicAdapter(MusicEngineAdapter):

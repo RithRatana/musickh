@@ -33,6 +33,7 @@ import {
   KeyRound,
   Layers,
   LayoutDashboard,
+  Library,
   LifeBuoy,
   Lock,
   LogOut,
@@ -84,11 +85,11 @@ import { canAccessAdminGroup, isAdminProfile, normalizeAdminProfile } from "@/li
 import { resolveAdminPageTitle } from "@/lib/page-titles";
 import styles from "./AdminShell.module.css";
 
-const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: string }>> = {
+const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   "executive-dashboard": LayoutDashboard,
   "user-management": Users,
-  "admin-rbac": UserCog,
-  "ai-governance": Bot,
+  "admin-rbac": ShieldCheck,
+  "ai-governance": Scale,
   "ai-model-registry": Boxes,
   "ai-providers": Plug,
   "music-generation": Wand2,
@@ -100,8 +101,8 @@ const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: s
   "audio-processing": AudioWaveform,
   "audio-quality": Gauge,
   "music-ops": Activity,
-  "studio-features": Sliders,
-  "music-library": Disc3,
+  "studio-features": SlidersHorizontal,
+  "music-library": Library,
   "copyright-licensing": Scale,
   "credits-usage": Coins,
   "plans-subscriptions": CreditCard,
@@ -114,11 +115,13 @@ const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: s
   "database-storage": Database,
   "security-compliance": Shield,
   "monitoring-incidents": BellRing,
-  "system-config-dr": Settings,
+  "system-config-dr": KeyRound,
 };
 
-function getAdminItemIcon(id: string, href: string): React.ComponentType<{ className?: string }> {
+function getAdminItemIcon(id: string, href: string): React.ComponentType<{ className?: string; strokeWidth?: number }> {
   const key = `${id} ${href}`.toLowerCase();
+  if (id === "all-users" || key.includes("directory")) return Users;
+  if (id === "user-profiles") return UserCog;
   if (key.includes("pending") || key.includes("approval")) return Clock;
   if (key.includes("verified")) return UserCheck;
   if (key.includes("suspended") || key.includes("deleted") || key.includes("restrict")) return UserX;
@@ -186,6 +189,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [alerts, setAlerts] = useState<any[]>([]);
+  const [gpuPill, setGpuPill] = useState<{ online: boolean; label: string } | null>(null);
   const [clearingAlerts, setClearingAlerts] = useState(false);
   const [notificationError, setNotificationError] = useState<string | null>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -350,6 +354,22 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         apiFetch<{ alerts: any[] }>("/admin/notifications")
           .then((n) => {
             if (!cancelled) setAlerts(n.alerts || []);
+          })
+          .catch(() => {});
+        apiFetch<any>("/admin/overview")
+          .then((ov) => {
+            if (cancelled || !ov) return;
+            const gpu = ov?.infrastructure?.gpu_worker;
+            const isMock = Boolean(ov?.infrastructure?.is_mock_mode);
+            const online = Boolean(gpu?.online) && !isMock;
+            const label = isMock
+              ? "Mock"
+              : online
+                ? typeof gpu?.latency_ms === "number"
+                  ? `${gpu.latency_ms}ms`
+                  : "Online"
+                : "Standby";
+            setGpuPill({ online, label });
           })
           .catch(() => {});
       } catch (err: any) {
@@ -538,18 +558,19 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const renderSidebar = (onNavigate?: () => void) => (
     <>
       <div
-        className={`pt-0.5 pb-3 border-b border-[#E5E7EB] flex items-center ${
+        className={`h-[50px] pb-3 border-b border-[#E5E7EB] flex items-center shrink-0 ${
           collapsed ? "justify-center px-0" : "justify-between gap-2.5 px-1"
         }`}
       >
         {!collapsed && (
           <Link
             href="/dashboard"
+            data-admin-brand="true"
             onClick={onNavigate}
-            className="group flex min-w-0 items-center gap-2.5 py-0.5 rounded-lg focus:outline-none"
+            className="group flex min-w-0 items-center gap-2.5 py-0.5 rounded-lg focus:outline-none active:!transform-none"
           >
             <span
-              className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+              className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
                 darkMode
                   ? "border-white/15 bg-[#EDEDED] text-[#0A0A0A]"
                   : "border-[#E5E7EB] bg-[#171717] text-white"
@@ -558,18 +579,30 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               <ShieldCheck className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex flex-col">
-              <div className="flex items-center gap-1.5 text-[14px] leading-tight tracking-tight">
+              <div
+                className="flex items-center gap-1.5 text-[14px]"
+                style={{
+                  fontFamily: "var(--font-family-en)",
+                  letterSpacing: "-0.015em",
+                  lineHeight: "18px",
+                }}
+              >
                 <span className={`font-semibold ${darkMode ? "text-[#EDEDED]" : "text-[#171717]"}`}>
                   Admin
                 </span>
-                <span className={`font-medium ${darkMode ? "text-[#A1A1AA]" : "text-[#525252]"}`}>
+                <span className={`font-medium ${darkMode ? "text-white" : "text-[#525252]"}`}>
                   Console
                 </span>
               </div>
               <span
-                className={`mt-0.5 truncate text-[9.5px] font-semibold uppercase tracking-[0.16em] ${
+                className={`mt-0.5 truncate text-[9.5px] font-semibold uppercase ${
                   darkMode ? "text-[#71717A]" : "text-[#737373]"
                 }`}
+                style={{
+                  fontFamily: "var(--font-family-en)",
+                  letterSpacing: "0.16em",
+                  lineHeight: "12px",
+                }}
               >
                 MusicKH AI · Admin
               </span>
@@ -580,7 +613,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setCollapsed((c) => !c)}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5] transition-colors"
+          className="hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] text-[var(--vc-muted)] hover:border-[var(--vc-border-hover)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text)] transition-colors"
           aria-label="Toggle sidebar"
         >
           {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
@@ -636,11 +669,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     }}
                     className={`flex h-9 w-9 mx-auto items-center justify-center rounded-lg transition-colors ${
                       hasActiveChild
-                        ? "bg-[#B026FF]/15 text-[#8A12D6]"
+                        ? "bg-[var(--vc-subcard)] text-[#8A12D6]"
                         : "text-[#737373] hover:text-[#171717] hover:bg-[#F5F5F5]"
                     }`}
                   >
-                    <GroupIcon className="h-4 w-4 shrink-0" />
+                    <GroupIcon strokeWidth={1.75} className="h-4 w-4 shrink-0" />
                   </button>
                 );
               }
@@ -658,20 +691,21 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                           ? `${styles.sidebarGroupBtnActive} bg-white/[0.08] text-white`
                           : `${styles.sidebarGroupBtnActive} bg-black/[0.06] text-[#171717]`
                         : darkMode
-                          ? "text-[#A1A1AA] hover:text-[#EDEDED] hover:bg-white/[0.04]"
+                          ? "text-[#EDEDED] hover:text-white hover:bg-white/[0.04]"
                           : "text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5]"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <GroupIcon
-                        className={`h-4 w-4 shrink-0 transition-colors ${
+                        strokeWidth={1.75}
+                        className={`h-4 w-4 shrink-0 ${
                           hasActiveChild || isOpen
                             ? darkMode
                               ? "text-[#EDEDED]"
                               : "text-[#171717]"
                             : darkMode
-                              ? "text-[#71717A]"
-                              : "text-[#737373]"
+                              ? "text-[#D4D4D8]"
+                              : "text-[#666666]"
                         }`}
                       />
                       <span className="truncate">{getAdminGroupLabel(grp.id, grp.label, isKm, grp.labelKm)}</span>
@@ -727,25 +761,26 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                                 if (item.href !== pathname) setPendingHref(item.href);
                                 onNavigate?.();
                               }}
-                              className={`${styles.sidebarItemLink} group/item flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-150 active:!transform-none ${
+                              className={`${styles.sidebarItemLink} group/item flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 ${
                                 isActive
                                   ? darkMode
-                                    ? `${styles.sidebarItemLinkActive} bg-white/[0.08] text-white`
-                                    : `${styles.sidebarItemLinkActive} bg-black/[0.06] text-[#171717]`
+                                    ? `${styles.sidebarItemLinkActive} bg-[#1A1A1A] text-[#FFFFFF] font-semibold`
+                                    : `${styles.sidebarItemLinkActive} bg-[#F4F4F5] text-[#000000] font-semibold`
                                   : darkMode
-                                    ? "text-[#A1A1AA] hover:text-[#EDEDED] hover:bg-white/[0.04]"
-                                    : "text-[#525252] hover:text-[#171717] hover:bg-[#F5F5F5]"
+                                    ? "text-[#EDEDED] hover:text-white hover:bg-[#1A1A1A]"
+                                    : "text-[#666666] hover:text-[#171717] hover:bg-[#F4F4F5]"
                               }`}
                             >
                               <ItemIcon
-                                className={`h-3.5 w-3.5 shrink-0 transition-colors duration-150 ${
+                                strokeWidth={1.75}
+                                className={`h-3.5 w-3.5 shrink-0 ${
                                   isActive
                                     ? darkMode
                                       ? "text-white"
                                       : "text-[#171717]"
                                     : darkMode
-                                      ? "text-[#71717A] group-hover/item:text-[#EDEDED]"
-                                      : "text-[#737373] group-hover/item:text-[#171717]"
+                                      ? "text-[#D4D4D8] group-hover/item:text-white"
+                                      : "text-[#666666] group-hover/item:text-[#171717]"
                                 }`}
                               />
                               <span className="truncate">
@@ -796,11 +831,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           }`}
         >
           {collapsed ? (
-            <ExternalLink className="h-4 w-4 text-[#B026FF] shrink-0" />
+            <ExternalLink className="h-4 w-4 text-[var(--vc-muted)] shrink-0" />
           ) : (
             <>
               <span>Open Studio</span>
-              <ExternalLink className="h-3.5 w-3.5 text-[#B026FF] shrink-0" />
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
             </>
           )}
         </a>
@@ -814,7 +849,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       data-admin-ready="true"
       data-admin-shell-settled={shellSettled ? "true" : "false"}
       data-admin-theme={darkMode ? "dark" : "light"}
-      className={`min-h-screen lg:h-screen lg:overflow-hidden flex transition-colors duration-200 ${
+      className={`min-h-screen lg:h-screen lg:overflow-hidden flex ${
         darkMode ? styles.shellDark : styles.shellLight
       }`}
     >
@@ -850,29 +885,37 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
-        <header className="h-14 shrink-0 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
+        <header
+          className={`h-14 shrink-0 border-b px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-30 ${
+            darkMode ? "border-[#262626] bg-[#000000]" : "border-[#EAEAEA] bg-[#FFFFFF]"
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#171717]"
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#262626] bg-[#111111] text-[#EDEDED]"
               aria-label="Open admin menu"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <nav aria-label="Breadcrumb" className={`${styles.breadcrumbNav} flex items-center gap-1.5 text-[#737373] truncate`}>
-              <ShieldCheck className={`h-4 w-4 shrink-0 ${darkMode ? "text-[#A1A1AA]" : "text-[#525252]"}`} />
-              <Link href="/dashboard" className="hidden sm:inline hover:text-[#171717]">
-                {isKm ? "អ្នកគ្រប់គ្រង" : "Admin"}
+            <nav aria-label="Breadcrumb" className={`${styles.breadcrumbNav} flex items-center gap-1.5 text-[#888888] truncate`}>
+              <ShieldCheck className={`h-4 w-4 shrink-0 ${darkMode ? "text-[#EDEDED]" : "text-[#525252]"}`} />
+              <Link href="/dashboard" className="hidden sm:inline font-mono text-xs hover:text-white">
+                musickh
+              </Link>
+              <span className="hidden sm:inline font-mono text-xs text-[#525252]">/</span>
+              <Link href="/dashboard" className="hidden sm:inline font-mono text-xs hover:text-white">
+                {isKm ? "admin" : "admin"}
               </Link>
               {activeNavItem && (
                 <>
-                  <ChevronRight className="h-3.5 w-3.5 hidden sm:inline shrink-0" />
-                  <span className="hidden md:inline truncate">
+                  <span className="font-mono text-xs text-[#525252] hidden md:inline">/</span>
+                  <span className="hidden md:inline text-xs truncate">
                     {getAdminGroupLabel(activeNavItem.groupId, activeNavItem.groupLabel, isKm, activeNavItem.groupLabelKm)}
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                  <span className="font-semibold text-[#171717] truncate">
+                  <span className="font-mono text-xs text-[#525252]">/</span>
+                  <span className={`text-xs font-semibold truncate ${darkMode ? "text-[#EDEDED]" : "text-[#171717]"}`}>
                     {getAdminItemLabel(activeNavItem.id, activeNavItem.label, isKm, activeNavItem.labelKm)}
                   </span>
                 </>
@@ -881,32 +924,55 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 text-xs shrink-0">
+            <Link
+              href="/admin/infrastructure/gpu-workers"
+              className={`hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-colors ${
+                darkMode
+                  ? "border-[#262626] bg-[#111111] text-[#EDEDED] hover:border-[#404040]"
+                  : "border-[#E5E7EB] bg-white text-[#171717] hover:border-[#D4D4D8]"
+              }`}
+              title={isKm ? "ស្ថានភាព GPU Worker" : "GPU Worker Status"}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  gpuPill?.online ? "bg-emerald-500" : "bg-amber-400"
+                }`}
+              />
+              <span>GPU:</span>
+              <span className="tabular-nums">{gpuPill?.label || "..."}</span>
+            </Link>
+
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               title={isKm ? "ស្វែងរកក្នុង Admin (⌘K)" : "Search Admin (⌘K)"}
               aria-label={isKm ? "ស្វែងរកក្នុង Admin" : "Search Admin"}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#171717]"
+              className={`inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 transition-colors ${
+                darkMode
+                  ? "border-[#262626] bg-[#111111] text-[#A1A1AA] hover:border-[#404040] hover:text-[#EDEDED]"
+                  : "border-[#E5E7EB] bg-white text-[#525252] hover:text-[#171717]"
+              }`}
             >
               <Search className="h-3.5 w-3.5 shrink-0" />
+              <kbd className="hidden md:inline font-mono text-[10px] text-[#71717A]">⌘K</kbd>
             </button>
 
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
-                className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#171717]"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] text-[var(--vc-muted)] hover:border-[var(--vc-border-hover)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text)] transition-colors"
                 aria-label="Admin notifications"
               >
                 <Bell className="h-3.5 w-3.5" />
                 {alerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-md bg-[#B026FF] text-[10px] font-bold text-white flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-md bg-[var(--vc-text)] text-[10px] font-bold text-white flex items-center justify-center">
                     {alerts.length}
                   </span>
                 )}
               </button>
               {notifOpen && (
-                <div className="popover-enter absolute right-0 mt-2 w-80 rounded-xl border border-[#E5E7EB] bg-white shadow-xl p-3 space-y-2 z-50">
+                <div className="popover-enter absolute right-0 mt-2 w-80 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] shadow-xl p-3 space-y-2 z-50">
                   <div className="flex items-center justify-between gap-3 text-xs font-bold text-[#171717]">
                     <span>{isKm ? "ការព្រមានប្រតិបត្តិការ" : "Operational Alerts"}</span>
                     <div className="flex items-center gap-2">
@@ -915,7 +981,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                           type="button"
                           onClick={() => void clearNotifications()}
                           disabled={clearingAlerts}
-                          className="text-[10px] font-semibold text-[#B026FF] hover:underline disabled:opacity-50"
+                          className="text-[10px] font-semibold text-[var(--vc-muted)] hover:underline disabled:opacity-50"
                         >
                           {clearingAlerts ? (isKm ? "កំពុងសម្អាត..." : "Clearing...") : isKm ? "សម្អាតទាំងអស់" : "Clear all"}
                         </button>
@@ -926,7 +992,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     </div>
                   </div>
                   {notificationError && (
-                    <p role="alert" className="text-[10px] text-[#FF2BD6]">{notificationError}</p>
+                    <p role="alert" className="text-[10px] text-rose-500">{notificationError}</p>
                   )}
                   {alerts.length === 0 ? (
                     <p className="text-xs text-[#737373] py-2">
@@ -940,7 +1006,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                         onClick={() => setNotifOpen(false)}
                         className="block rounded-lg border border-[#E5E7EB] bg-[#F5F3FF] p-2.5"
                       >
-                        <div className="text-[10px] font-bold uppercase text-[#B026FF]">{a.severity} • {a.source}</div>
+                        <div className="text-[10px] font-bold uppercase text-[var(--vc-muted)]">{a.severity} • {a.source}</div>
                         <div className="text-xs text-[#171717] mt-0.5">{a.message}</div>
                       </Link>
                     ))
@@ -953,7 +1019,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setLocale(isKm ? "en" : "km")}
               title={isKm ? "Switch to English" : "ប្តូរទៅភាសាខ្មែរ"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F3FF] transition-colors active:!transform-none"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] hover:border-[var(--vc-border-hover)] hover:bg-[var(--vc-hover)] transition-colors active:!transform-none"
               aria-label={isKm ? "Switch to English" : "ប្តូរទៅភាសាខ្មែរ"}
             >
               {isKm ? (
@@ -988,10 +1054,10 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     ? "ប្តូរទៅរបៀបងងឹត"
                     : "Switch to Dark Mode"
               }
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] hover:text-[#171717]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] text-[var(--vc-muted)] hover:border-[var(--vc-border-hover)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text)] transition-colors"
               aria-label="Toggle admin canvas theme"
             >
-              {darkMode ? <Sun className="h-3.5 w-3.5 text-[#FF8CE8]" /> : <Moon className="h-3.5 w-3.5" />}
+              {darkMode ? <Sun className="h-3.5 w-3.5 text-rose-500" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
 
             <div className="relative" ref={accountMenuRef}>
@@ -1002,7 +1068,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                 aria-expanded={accountMenuOpen}
                 aria-label={isKm ? "បើកម៉ឺនុយគណនីអ្នកគ្រប់គ្រង" : "Open administrator account menu"}
                 title={accountName}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#525252] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#171717] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] text-[var(--vc-muted)] hover:border-[var(--vc-border-hover)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text)] transition-colors cursor-pointer"
               >
                 <User className="h-3.5 w-3.5 shrink-0" />
               </button>
@@ -1011,7 +1077,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                   <div className={`mb-1 border-b px-2.5 py-2 ${darkMode ? "border-[#222226]" : "border-[#E5E7EB]"}`}>
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs font-semibold text-[#F5F3FF]">{accountName}</p>
-                      <span className="rounded-md bg-[#B026FF]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#D896FF] shrink-0">
+                      <span className="rounded-md bg-[var(--vc-subcard)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--vc-muted)] shrink-0">
                         {isSuperAdmin ? "Super Admin" : "Admin"}
                       </span>
                     </div>
@@ -1035,8 +1101,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                       onClick={() => setAccountMenuOpen(false)}
                       className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition ${
                         pathname === href
-                          ? "bg-[#B026FF]/15 text-[#D896FF] font-semibold"
-                          : "text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
+                          ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)] font-semibold"
+                          : "text-[var(--vc-text)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text-strong)]"
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 text-[#9498B8]" />
@@ -1045,7 +1111,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                   ))}
 
                   {/* Security Sub-Menu */}
-                  <div className="mt-1 border-t border-[#252D5C] px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
+                  <div className="mt-1 border-t border-[var(--vc-border)] px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
                     {isKm ? "សុវត្ថិភាព និងសម័យប្រើប្រាស់" : "Security & Access"}
                   </div>
                   {[
@@ -1063,8 +1129,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                       onClick={() => setAccountMenuOpen(false)}
                       className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition ${
                         pathname === href
-                          ? "bg-[#B026FF]/15 text-[#D896FF] font-semibold"
-                          : "text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
+                          ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)] font-semibold"
+                          : "text-[var(--vc-text)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text-strong)]"
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 text-[#9498B8]" />
@@ -1073,14 +1139,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                   ))}
 
                   {/* Platform Links */}
-                  <div className="my-1 border-t border-[#252D5C]" />
+                  <div className="my-1 border-t border-[var(--vc-border)]" />
                   <a
                     href={websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     role="menuitem"
                     onClick={() => setAccountMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[var(--vc-text)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text-strong)]"
                   >
                     <Globe className="h-3.5 w-3.5 text-[#9498B8]" />
                     <span className="flex-1">{isKm ? "ចូលមើលវេបសាយ" : "Visit Website"}</span>
@@ -1092,18 +1158,18 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     rel="noopener noreferrer"
                     role="menuitem"
                     onClick={() => setAccountMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-white"
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[var(--vc-text)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text-strong)]"
                   >
                     <Sparkles className="h-3.5 w-3.5 text-[#9498B8]" />
                     <span className="flex-1">{isKm ? "ចូលមើល Studio" : "Visit Studio"}</span>
                     <ExternalLink className="h-3 w-3 text-[#71717A]" />
                   </a>
-                  <div className="my-1 border-t border-[#252D5C]" />
+                  <div className="my-1 border-t border-[var(--vc-border)]" />
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => void handleLogout()}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#FF8CE8] hover:bg-[#FF2BD6]/10 cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-500 hover:bg-[var(--vc-subcard)] cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     {isKm ? "ចាកចេញ" : "Log out"}
@@ -1122,7 +1188,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           <div ref={cascadeRootRef} className="w-full admin-cascade-root">
             {ownerRestrictedRoute ? (
               <div className="admin-panel rounded-xl p-8 text-center space-y-3 max-w-lg mx-auto mt-10">
-                <Shield className="h-10 w-10 text-[#FF8CE8] mx-auto" />
+                <Shield className="h-10 w-10 text-rose-500 mx-auto" />
                 <h2 className="text-lg font-bold text-white">
                   {isKm ? "គ្មានសិទ្ធិចូលប្រើផ្នែកនេះ" : "Restricted Access"}
                 </h2>
@@ -1191,7 +1257,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                           key={m.id}
                           href={m.href}
                           onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }}
-                          className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#252D5C]/60" : "text-[#080B1A] hover:bg-[#EFE8D8]"}`}
+                          className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#262626]/60" : "text-[#0A0A0A] hover:bg-[#EFE8D8]"}`}
                         >
                           <span className="min-w-0 truncate text-xs font-semibold">{m.label}</span>
                           <span className="shrink-0 max-w-[160px] truncate text-[10px] font-medium text-[#71717A]">{m.groupLabel}</span>
@@ -1210,7 +1276,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                             key={item.id}
                             href={item.href || "/dashboard"}
                             onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }}
-                            className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#252D5C]/60" : "text-[#080B1A] hover:bg-[#EFE8D8]"}`}
+                            className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#262626]/60" : "text-[#0A0A0A] hover:bg-[#EFE8D8]"}`}
                           >
                             <span className="min-w-0 truncate text-xs font-semibold">{item.label}</span>
                             <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{groupKey.replaceAll("_", " ")}</span>
@@ -1233,9 +1299,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div data-admin-theme="dark" className="min-h-screen bg-black text-zinc-100 flex">
-          <aside className="hidden lg:flex w-72 flex-col border-r border-[#1F1F23] bg-[#09090B] p-3 gap-3 shrink-0">
-            <div className="h-9 w-36 rounded-lg skeleton-shimmer" />
+        <div className="admin-loading-shell min-h-screen flex">
+          <aside className="admin-loading-sidebar hidden lg:flex w-72 flex-col border-r p-3 gap-3 shrink-0">
+            <div className="admin-loading-divider h-[50px] flex items-center justify-between pb-3 border-b px-1">
+              <div className="h-8 w-36 rounded-lg skeleton-shimmer" />
+              <div className="h-9 w-9 rounded-lg skeleton-shimmer" />
+            </div>
             <div className="h-9 w-full rounded-lg skeleton-shimmer" />
             <div className="space-y-2 pt-2">
               {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -1244,13 +1313,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
           </aside>
           <div className="flex-1 flex flex-col min-w-0">
-            <div className="h-14 border-b border-[#1F1F23] bg-[#09090B] px-6 flex items-center justify-between">
+            <div className="admin-loading-header h-14 border-b px-6 flex items-center justify-between">
               <div className="h-4 w-44 rounded skeleton-shimmer" />
               <div className="h-8 w-36 rounded-lg skeleton-shimmer" />
             </div>
             <div className="p-6 w-full space-y-4">
               <div className="h-8 w-56 rounded-lg skeleton-shimmer" />
-              <div className="h-48 w-full rounded-xl skeleton-shimmer" />
+              <div className="h-48 w-full rounded-lg skeleton-shimmer" />
             </div>
           </div>
         </div>

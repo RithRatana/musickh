@@ -8,6 +8,7 @@ import com.musickh.admin.repository.AuditLogRepository;
 import com.musickh.admin.repository.StudioControlPlaneConfigRepository;
 import com.musickh.admin.security.AdminPrincipal;
 import com.musickh.admin.service.AdminCryptoService;
+import com.musickh.admin.service.AdminCustomerBridgeService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,6 +16,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -34,10 +40,14 @@ public class AdminIntegrationsVaultController {
     private static final List<String> SUPPORTED_PROVIDERS = List.of(
             "google_oauth",
             "facebook_oauth",
+            "apple_oauth",
             "discord_oauth",
             "smtp_email",
             "cloudflare_r2",
             "runpod_gpu",
+            "huggingface_hub",
+            "telegram_bot",
+            "cloudflare_turnstile",
             "payment_gateway"
     );
 
@@ -47,24 +57,52 @@ public class AdminIntegrationsVaultController {
     private final AdminCryptoService crypto;
     private final AuditLogRepository auditLogs;
     private final ObjectMapper objectMapper;
+    private final AdminCustomerBridgeService customerBridge;
 
     public AdminIntegrationsVaultController(
             StudioControlPlaneConfigRepository configs,
             AdminCryptoService crypto,
             AuditLogRepository auditLogs,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            AdminCustomerBridgeService customerBridge
     ) {
         this.configs = configs;
         this.crypto = crypto;
         this.auditLogs = auditLogs;
         this.objectMapper = objectMapper;
+        this.customerBridge = customerBridge;
     }
 
     @GetMapping
     public Map<String, Object> listVault(@AuthenticationPrincipal AdminPrincipal actor) {
+        Map<String, Map<String, Object>> customerByProvider = new LinkedHashMap<>();
+        if (customerBridge.isConfigured()) {
+            try {
+                Map<String, Object> remote = customerBridge.get("/integrations-vault", null, actor);
+                Object rawItems = remote.get("items");
+                if (rawItems instanceof List<?> list) {
+                    for (Object entry : list) {
+                        if (entry instanceof Map<?, ?> m && m.get("provider") != null) {
+                            Map<String, Object> converted = new LinkedHashMap<>();
+                            m.forEach((k, v) -> converted.put(String.valueOf(k), v));
+                            customerByProvider.put(String.valueOf(m.get("provider")), converted);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Keep resilient if Customer API is temporarily unreachable
+            }
+        }
+
         List<Map<String, Object>> items = new ArrayList<>();
         for (String provider : SUPPORTED_PROVIDERS) {
-            items.add(buildProviderSafeView(provider));
+            Map<String, Object> local = buildProviderSafeView(provider);
+            Map<String, Object> remote = customerByProvider.get(provider);
+            if (!Boolean.TRUE.equals(local.get("configured")) && remote != null && Boolean.TRUE.equals(remote.get("configured"))) {
+                items.add(remote);
+            } else {
+                items.add(local);
+            }
         }
 
         List<Map<String, Object>> customItems = new ArrayList<>();
@@ -149,8 +187,135 @@ public class AdminIntegrationsVaultController {
         entity.setConfigJson(writeJson(stored));
         configs.save(entity);
 
+        if (customerBridge.isConfigured()) {
+            try {
+                customerBridge.put("/integrations-vault/" + provider, payload, actor);
+            } catch (Exception ignored) {
+                // Keep Admin DB authoritative while syncing best-effort to Customer API
+            }
+        }
+
         recordAudit(actor, "admin.integration_vault_updated", "integration", provider, request);
         return buildProviderSafeView(provider);
+    }
+
+    @PostMapping("/test-gpu")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public Map<String, Object> testGpuWorker(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @RequestBody(required = false) Map<String, Object> payload
+    ) {
+        Map<String, Object> safeBody = payload != null ? payload : Map.of();
+        if (customerBridge.isConfigured()) {
+            try {
+                return customerBridge.post("/integrations-vault/test-gpu", safeBody, actor);
+            } catch (Exception ignored) {
+                // Fallback to direct probe below
+            }
+        }
+
+        String rawUrl = safeBody.get("worker_url") != null ? safeBody.get("worker_url").toString().trim() : "";
+        String sharedSecret = safeBody.get("shared_secret") != null ? safeBody.get("shared_secret").toString().trim() : "";
+        if (rawUrl.isEmpty() || sharedSecret.isEmpty()) {
+            Optional<StudioControlPlaneConfigEntity> opt = configs.findById(PROVIDER_PREFIX + "runpod_gpu");
+            if (opt.isPresent()) {
+                Map<String, Object> data = readJsonMap(opt.get().getConfigJson());
+                if (rawUrl.isEmpty()) {
+                    Map<String, String> pub = toStringMap(data.get("public"));
+                    if (pub.get("worker_url") != null) rawUrl = pub.get("worker_url").trim();
+                }
+                if (sharedSecret.isEmpty()) {
+                    Map<String, String> enc = toStringMap(data.get("encrypted_secrets"));
+                    String encSecret = enc.get("shared_secret");
+                    if (encSecret != null && !encSecret.isBlank()) {
+                        try {
+                            sharedSecret = crypto.decryptMfaSecret(encSecret);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+        }
+        while (rawUrl.endsWith("/")) rawUrl = rawUrl.substring(0, rawUrl.length() - 1);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("worker_url", rawUrl);
+        if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
+            out.put("healthy", false);
+            out.put("ready", false);
+            out.put("latency_ms", null);
+            out.put("cuda_available", null);
+            out.put("gpu_name", null);
+            out.put("models_loaded", null);
+            out.put("detail", "GPU Worker URL is not configured or must start with http(s)://");
+            return out;
+        }
+
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).build();
+        boolean healthy = false;
+        boolean ready = false;
+        Integer healthStatus = null;
+        Integer readyStatus = null;
+        Boolean cudaAvailable = null;
+        String gpuName = null;
+        Object modelsLoaded = null;
+        List<String> errors = new ArrayList<>();
+        long startNanos = System.nanoTime();
+
+        try {
+            HttpRequest.Builder hb = HttpRequest.newBuilder().uri(URI.create(rawUrl + "/health")).timeout(Duration.ofSeconds(6)).GET();
+            if (!sharedSecret.isEmpty()) hb.header("X-Worker-Secret", sharedSecret);
+            HttpResponse<String> hr = client.send(hb.build(), HttpResponse.BodyHandlers.ofString());
+            healthStatus = hr.statusCode();
+            healthy = healthStatus >= 200 && healthStatus < 300;
+            if (healthy && hr.body() != null && !hr.body().isBlank()) {
+                try {
+                    Map<String, Object> hJson = readJsonMap(hr.body());
+                    if (hJson.containsKey("cuda_available")) cudaAvailable = Boolean.TRUE.equals(hJson.get("cuda_available"));
+                    if (hJson.get("gpu_name") != null) gpuName = String.valueOf(hJson.get("gpu_name"));
+                    if (hJson.containsKey("models_loaded")) modelsLoaded = hJson.get("models_loaded");
+                } catch (Exception ignored) {
+                }
+            } else if (!healthy) {
+                errors.add("/health returned HTTP " + healthStatus);
+            }
+        } catch (Exception ex) {
+            errors.add("/health failed: " + ex.getMessage());
+        }
+
+        try {
+            HttpRequest.Builder rb = HttpRequest.newBuilder().uri(URI.create(rawUrl + "/ready")).timeout(Duration.ofSeconds(6)).GET();
+            if (!sharedSecret.isEmpty()) rb.header("X-Worker-Secret", sharedSecret);
+            HttpResponse<String> rr = client.send(rb.build(), HttpResponse.BodyHandlers.ofString());
+            readyStatus = rr.statusCode();
+            ready = readyStatus >= 200 && readyStatus < 300;
+            if (ready && rr.body() != null && !rr.body().isBlank()) {
+                try {
+                    Map<String, Object> rJson = readJsonMap(rr.body());
+                    if (rJson.containsKey("ready")) ready = Boolean.TRUE.equals(rJson.get("ready"));
+                    if (rJson.containsKey("cuda_available")) cudaAvailable = Boolean.TRUE.equals(rJson.get("cuda_available"));
+                    if (rJson.get("gpu_name") != null) gpuName = String.valueOf(rJson.get("gpu_name"));
+                    if (rJson.containsKey("models_loaded")) modelsLoaded = rJson.get("models_loaded");
+                } catch (Exception ignored) {
+                }
+            } else if (!ready) {
+                errors.add("/ready returned HTTP " + readyStatus);
+            }
+        } catch (Exception ex) {
+            errors.add("/ready failed: " + ex.getMessage());
+        }
+
+        long latencyMs = Math.max(1L, (System.nanoTime() - startNanos) / 1_000_000L);
+        out.put("healthy", healthy);
+        out.put("ready", ready);
+        out.put("health_status", healthStatus);
+        out.put("ready_status", readyStatus);
+        out.put("latency_ms", latencyMs);
+        out.put("cuda_available", cudaAvailable);
+        out.put("gpu_name", gpuName);
+        out.put("models_loaded", modelsLoaded);
+        out.put("detail", (healthy && ready) ? "GPU Worker /health and /ready checks passed." : String.join("; ", errors));
+        return out;
     }
 
     @DeleteMapping("/{provider}")
@@ -166,6 +331,13 @@ public class AdminIntegrationsVaultController {
         String key = PROVIDER_PREFIX + provider;
         if (configs.existsById(key)) {
             configs.deleteById(key);
+        }
+        if (customerBridge.isConfigured()) {
+            try {
+                customerBridge.delete("/integrations-vault/" + provider, actor);
+            } catch (Exception ignored) {
+                // Best-effort sync
+            }
         }
         recordAudit(actor, "admin.integration_vault_cleared", "integration", provider, request);
         return buildProviderSafeView(provider);

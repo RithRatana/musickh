@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -71,11 +72,203 @@ ACE_STEP_V15_CONFIG = os.getenv("ACE_STEP_V15_CONFIG", "acestep-v15-turbo").stri
 ACE_STEP_V15_LM_MODEL = os.getenv("ACE_STEP_V15_LM_MODEL", "acestep-5Hz-lm-1.7B").strip()
 ACE_STEP_V15_LM_BACKEND = os.getenv("ACE_STEP_V15_LM_BACKEND", "pt").strip()
 ACE_STEP_V15_RUNNER = Path(os.getenv("ACE_STEP_V15_RUNNER", "/opt/kh-gpu-worker/music/run_acestep_v15.py")).resolve()
-ACE_STEP_V15_OFFLOAD_TO_CPU = os.getenv("ACE_STEP_V15_OFFLOAD_TO_CPU", "true").strip().lower() == "true"
+ACE_STEP_V15_OFFLOAD_TO_CPU = os.getenv("ACE_STEP_V15_OFFLOAD_TO_CPU", "false").strip().lower() == "true"
+ACE_STEP_V15_DAEMON_URL = os.getenv("ACE_STEP_V15_DAEMON_URL", "http://127.0.0.1:8101").strip().rstrip("/")
 _slots = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
 _active_jobs = 0
 _loaded_rvc: set[str] = set()
 _loaded_demucs: set[str] = set()
+
+# Hot in-process GPU model caches (eliminates 60-80s of subprocess & disk reload overhead per song)
+_GPU_LOCK = threading.Lock()
+_HOT_DEMUCS_MODEL = None
+_HOT_RVC_VC = None
+_HOT_RVC_MODEL_NAME: Optional[str] = None
+_HOT_ACE_PIPE = None
+_HOT_ACE_CKPT: Optional[str] = None
+
+
+def _install_torchaudio_soundfile_shim() -> None:
+    try:
+        import soundfile as _sf
+        import torchaudio as _ta
+        if getattr(_ta, "_musickh_shimmed", False):
+            return
+        _orig_save = _ta.save
+
+        def _safe_save(uri, src, sample_rate, channels_first=True, format=None, **kw):
+            try:
+                return _orig_save(uri, src, sample_rate, channels_first=channels_first, format=format, **kw)
+            except (OSError, RuntimeError, ImportError):
+                arr = src.detach().cpu().float().numpy()
+                if channels_first and arr.ndim == 2:
+                    arr = arr.T
+                _sf.write(str(uri), arr, int(sample_rate))
+
+        _ta.save = _safe_save  # type: ignore[assignment]
+        _ta._musickh_shimmed = True  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+
+def _run_demucs_hot(source_path: Path, out_dir: Path) -> tuple[Path, Path]:
+    """Run Demucs htdemucs in-process with cached GPU model (~5-7s instead of 25s cold subprocess)."""
+    global _HOT_DEMUCS_MODEL
+    import numpy as np
+    import soundfile as sf
+    from demucs.apply import apply_model
+    from demucs.pretrained import get_model
+
+    wav_in = out_dir / "_demucs_in_44k.wav"
+    _run(["ffmpeg", "-y", "-i", str(source_path), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(wav_in)], out_dir)
+    audio_np, sr = sf.read(str(wav_in), dtype="float32", always_2d=True)
+    # shape: (channels, samples)
+    wav_t = torch.from_numpy(audio_np.T).unsqueeze(0)
+
+    with _GPU_LOCK:
+        if _HOT_DEMUCS_MODEL is None:
+            model = get_model(name=DEMUCS_NAME, repo=DEMUCS_MODELS)
+            model.eval()
+            if torch.cuda.is_available():
+                model.cuda()
+            _HOT_DEMUCS_MODEL = model
+        model = _HOT_DEMUCS_MODEL
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        ref = wav_t.mean(0)
+        wav_norm = (wav_t - ref.mean()) / (ref.std() + 1e-8)
+        with torch.no_grad():
+            sources = apply_model(model, wav_norm.to(device), shifts=0, split=True, overlap=0.25, progress=False, device=device)
+        sources = sources * (ref.std() + 1e-8) + ref.mean()
+        sources_np = sources[0].detach().cpu().numpy()  # (n_sources, channels, samples)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    src_names = list(model.sources)
+    voc_idx = src_names.index("vocals")
+    voc_np = np.clip(sources_np[voc_idx].T, -1.0, 1.0)
+    inst_np = np.clip(sum(sources_np[i] for i in range(len(src_names)) if i != voc_idx).T, -1.0, 1.0)
+
+    vocals_path = out_dir / "vocals.wav"
+    inst_path = out_dir / "no_vocals.wav"
+    sf.write(str(vocals_path), voc_np, sr, subtype="PCM_16")
+    sf.write(str(inst_path), inst_np, sr, subtype="PCM_16")
+    return vocals_path, inst_path
+
+
+def _run_rvc_hot(
+    model_path: Path,
+    index_path: Optional[Path],
+    source_path: Path,
+    output_path: Path,
+    pitch_shift: int,
+    f0_method: str,
+    index_rate: float,
+    rms_mix_rate: float,
+    protect_ratio: float,
+) -> None:
+    """Run RVC v2 in-process with persistent GPU VC + HuBERT + RMVPE (~3s/chunk instead of 18s)."""
+    global _HOT_RVC_VC, _HOT_RVC_MODEL_NAME
+    import soundfile as sf
+
+    with _GPU_LOCK:
+        orig_cwd = os.getcwd()
+        try:
+            os.chdir(str(RVC_ROOT))
+            if str(RVC_ROOT) not in sys.path:
+                sys.path.insert(0, str(RVC_ROOT))
+            os.environ["RVC_CUDA_GRAPH"] = "0"
+            os.environ["weight_root"] = str(RVC_MODELS)
+            os.environ["rmvpe_root"] = str(RVC_RMVPE_FILE.parent)
+            os.environ["index_root"] = str(RVC_MODELS)
+            os.environ["outside_index_root"] = str(RVC_MODELS)
+            if _HOT_RVC_VC is None:
+                from configs.config import Config
+                from infer.vc.modules import VC
+                saved_argv = sys.argv[:]
+                sys.argv = [sys.argv[0]]
+                try:
+                    cfg = Config()
+                finally:
+                    sys.argv = saved_argv
+                _HOT_RVC_VC = VC(cfg)
+            if _HOT_RVC_MODEL_NAME != model_path.name:
+                _HOT_RVC_VC.get_vc(model_path.name)
+                _HOT_RVC_MODEL_NAME = model_path.name
+            idx_str = str(index_path) if (index_path and index_path.is_file()) else ""
+            status, result = _HOT_RVC_VC.vc_single(
+                0,
+                str(source_path),
+                int(pitch_shift),
+                f0_method,
+                idx_str,
+                float(index_rate),
+                0,
+                float(rms_mix_rate),
+                float(protect_ratio),
+            )
+            if not result or result[0] is None or result[1] is None:
+                raise RuntimeError(f"RVC in-process returned empty audio: {status}")
+            sf.write(str(output_path), result[1], int(result[0]))
+        finally:
+            os.chdir(orig_cwd)
+            if torch and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+
+
+def _run_ace_step_cover_hot(checkpoint_path: Path, cfg_payload: dict) -> None:
+    """Run ACE-Step v1 Audio2Audio cover in-process with persistent GPU pipeline (~2.5s/chunk instead of 20s)."""
+    global _HOT_ACE_PIPE, _HOT_ACE_CKPT
+    _install_torchaudio_soundfile_shim()
+    from acestep.pipeline_ace_step import ACEStepPipeline
+
+    with _GPU_LOCK:
+        import gc
+        ckpt_str = str(checkpoint_path)
+        want_offload = bool(cfg_payload.get("cpu_offload", False))
+        if not want_offload and torch and torch.cuda.is_available():
+            free_gb = torch.cuda.mem_get_info()[0] / (1024 ** 3)
+            if free_gb < 15.0:
+                want_offload = True
+        if _HOT_ACE_PIPE is None or _HOT_ACE_CKPT != ckpt_str or getattr(_HOT_ACE_PIPE, "_musickh_offload", None) != want_offload:
+            _HOT_ACE_PIPE = None
+            gc.collect()
+            if torch and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            pipe = ACEStepPipeline(
+                checkpoint_dir=ckpt_str,
+                dtype="bfloat16",
+                torch_compile=False,
+                cpu_offload=want_offload,
+                overlapped_decode=True,
+            )
+            pipe.load_checkpoint(ckpt_str)
+            pipe._musickh_offload = want_offload  # type: ignore[attr-defined]
+            _HOT_ACE_PIPE = pipe
+            _HOT_ACE_CKPT = ckpt_str
+        _HOT_ACE_PIPE(
+            audio_duration=float(cfg_payload["audio_duration"]),
+            prompt=cfg_payload["prompt"],
+            lyrics=cfg_payload.get("lyrics", "[instrumental]"),
+            infer_step=int(cfg_payload["infer_step"]),
+            guidance_scale=float(cfg_payload["guidance_scale"]),
+            scheduler_type="euler",
+            cfg_type="apg",
+            omega_scale=10.0,
+            manual_seeds=str(cfg_payload["seed"]),
+            guidance_interval=0.5,
+            guidance_interval_decay=0.0,
+            min_guidance_scale=3.0,
+            use_erg_tag=True,
+            use_erg_lyric=False,
+            use_erg_diffusion=True,
+            audio2audio_enable=True,
+            ref_audio_strength=float(cfg_payload["ref_audio_strength"]),
+            ref_audio_input=cfg_payload["ref_audio_input"],
+            save_path=cfg_payload["output_path"],
+        )
+        gc.collect()
+        if torch and torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
 
 class MusicInferRequest:
@@ -153,7 +346,7 @@ def _ace_step_checkpoint_path() -> Optional[Path]:
 def _ace_step_input_params(payload: dict, prompt: str, duration: int, guidance: float) -> dict:
     try:
         seed = int(payload["seed"]) if payload.get("seed") is not None else 0
-        infer_step = max(20, min(int(payload.get("infer_step", 60)), 120))
+        infer_step = max(15, min(int(payload.get("infer_step", 27)), 100))
     except (TypeError, ValueError) as exc:
         raise HTTPException(400, "ACE-Step seed and inference steps must be integers.") from exc
 
@@ -292,7 +485,12 @@ def _status() -> dict:
         )
     )
     return {
-        "ready": checks["demucs_ready"] and (checks["rvc_ready"] or (checks["soulx_enabled"] and checks["soulx_ready"])),
+        "ready": checks["demucs_ready"]
+        and (
+            checks["ace_step_ready"]
+            or checks["rvc_ready"]
+            or (checks["soulx_enabled"] and checks["soulx_ready"])
+        ),
         "checks": checks,
         "models_loaded": {"rvc": sorted(_loaded_rvc), "demucs": sorted(_loaded_demucs)},
         "soulx": {
@@ -393,8 +591,9 @@ async def infer_rvc(
     model_path: str = Form(...),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
-    index_rate: float = Form(default=0.80),
-    protect_ratio: float = Form(default=0.25),
+    index_rate: float = Form(default=0.40),
+    protect_ratio: float = Form(default=0.35),
+    rms_mix_rate: float = Form(default=0.25),
     f0_method: str = Form(default="rmvpe"),
     output_format: str = Form(default="wav"),
     x_worker_secret: Optional[str] = Header(default=None),
@@ -406,7 +605,7 @@ async def infer_rvc(
     index = _inside(index_path, RVC_MODELS, "index_path") if index_path else None
     if not model.is_file() or (index and not index.is_file()):
         raise HTTPException(503, "Required RVC model files are missing.")
-    if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5:
+    if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5 or not 0 <= rms_mix_rate <= 1:
         raise HTTPException(400, "RVC parameters are outside the allowed range.")
     fmt = output_format.strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
@@ -427,18 +626,17 @@ async def infer_rvc(
                     await asyncio.to_thread(_ensure_wav, raw_source, source)
                 else:
                     source = raw_source
-                command = [sys.executable, str(RVC_CLI), "--model", str(model),
-                           "--input", str(source), "--output", str(output),
-                           "--pitch", str(pitch_shift), "--f0-method", f0_method,
-                           "--index-rate", str(index_rate), "--protect", str(protect_ratio),
-                           "--overwrite"]
-                if index:
-                    command.extend(["--index", str(index)])
                 await asyncio.to_thread(
-                    _run,
-                    command,
-                    RVC_ROOT,
-                    {"PYTHONPATH": f"{RVC_ROOT}:{os.environ.get('PYTHONPATH', '')}"},
+                    _run_rvc_hot,
+                    model,
+                    index,
+                    source,
+                    output,
+                    pitch_shift,
+                    f0_method,
+                    index_rate,
+                    rms_mix_rate,
+                    protect_ratio,
                 )
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
@@ -599,14 +797,7 @@ async def infer_separate(
                     vocals = next((p for p in out_dir.rglob("*.wav") if "vocal" in p.name.lower()), None)
                     instrumental = next((p for p in out_dir.rglob("*.wav") if "instrumental" in p.name.lower() or "no_vocal" in p.name.lower()), None)
                 else:
-                    command = [sys.executable, "-m", "demucs", "--repo", str(DEMUCS_MODELS),
-                               "-n", DEMUCS_NAME, "--two-stems=vocals",
-                               "-o", str(out_dir), str(source)]
-                    await asyncio.to_thread(_run, command)
-                    vocals = next(out_dir.rglob("vocals.wav"), None)
-                    instrumental = next(out_dir.rglob("no_vocals.wav"), None)
-                    if instrumental is None:
-                        instrumental = next(out_dir.rglob("instrumental.wav"), None)
+                    vocals, instrumental = await asyncio.to_thread(_run_demucs_hot, source, out_dir)
                 if vocals is None or instrumental is None:
                     raise HTTPException(502, "Separation runtime returned incomplete stems.")
                 _loaded_demucs.add("bs_roformer" if use_roformer else DEMUCS_NAME)
@@ -699,6 +890,9 @@ async def infer_music(
                     if ckpt_v15 is None:
                         raise HTTPException(503, "ACE-Step 1.5 checkpoints are missing.")
                     params_path = root / "v15_params.json"
+                    raw_step = payload.get("infer_step")
+                    default_steps = 12 if "turbo" in ACE_STEP_V15_CONFIG.lower() else 32
+                    v15_steps = max(4, min(int(raw_step) if raw_step is not None else default_steps, 60))
                     v15_params = {
                         "caption": prompt,
                         "lyrics": str(payload.get("lyrics") or "[intro]\n\n[verse]\n\n[chorus]\n\n[guitar solo]\n\n[outro]"),
@@ -708,26 +902,46 @@ async def infer_music(
                         "keyscale": payload.get("keyscale") or payload.get("key_scale") or "",
                         "timesignature": payload.get("timesignature") or "4",
                         "thinking": bool(payload.get("thinking", True)),
-                        "inference_steps": max(8, min(int(payload.get("infer_step", 50)), 100)),
+                        "inference_steps": v15_steps,
                         "guidance_scale": guidance,
                         "seed": payload.get("seed"),
                     }
-                    params_path.write_text(json.dumps(v15_params), encoding="utf-8")
-                    command = [
-                        ACE_STEP_V15_PYTHON, str(ACE_STEP_V15_RUNNER),
-                        "--project-root", str(ACE_STEP_V15_ROOT),
-                        "--checkpoint-dir", str(ckpt_v15),
-                        "--config-path", ACE_STEP_V15_CONFIG,
-                        "--lm-model-path", ACE_STEP_V15_LM_MODEL,
-                        "--lm-backend", ACE_STEP_V15_LM_BACKEND,
-                        "--params-json", str(params_path),
-                        "--output-path", str(out_wav),
-                        "--device", "cuda",
-                    ]
-                    if ACE_STEP_V15_OFFLOAD_TO_CPU:
-                        command.append("--offload-to-cpu")
-                    await asyncio.to_thread(_run, command, ACE_STEP_V15_ROOT)
-                    engine_label = f"ace-step-1.5-{ACE_STEP_V15_CONFIG}"
+                    daemon_ok = False
+                    if ACE_STEP_V15_DAEMON_URL:
+                        try:
+                            import urllib.request
+                            req_body = json.dumps({**v15_params, "output_path": str(out_wav)}).encode("utf-8")
+                            req = urllib.request.Request(
+                                f"{ACE_STEP_V15_DAEMON_URL}/generate",
+                                data=req_body,
+                                headers={"Content-Type": "application/json"},
+                                method="POST",
+                            )
+                            def _call_daemon():
+                                with urllib.request.urlopen(req, timeout=INFERENCE_TIMEOUT_SECONDS) as resp:
+                                    return resp.status, resp.read()
+                            code, _ = await asyncio.to_thread(_call_daemon)
+                            if code == 200 and out_wav.is_file() and out_wav.stat().st_size > 0:
+                                daemon_ok = True
+                        except Exception:
+                            daemon_ok = False
+                    if not daemon_ok:
+                        params_path.write_text(json.dumps(v15_params), encoding="utf-8")
+                        command = [
+                            ACE_STEP_V15_PYTHON, str(ACE_STEP_V15_RUNNER),
+                            "--project-root", str(ACE_STEP_V15_ROOT),
+                            "--checkpoint-dir", str(ckpt_v15),
+                            "--config-path", ACE_STEP_V15_CONFIG,
+                            "--lm-model-path", ACE_STEP_V15_LM_MODEL,
+                            "--lm-backend", ACE_STEP_V15_LM_BACKEND,
+                            "--params-json", str(params_path),
+                            "--output-path", str(out_wav),
+                            "--device", "cuda",
+                        ]
+                        if ACE_STEP_V15_OFFLOAD_TO_CPU:
+                            command.append("--offload-to-cpu")
+                        await asyncio.to_thread(_run, command, ACE_STEP_V15_ROOT)
+                    engine_label = f"ace-step-1.5-{ACE_STEP_V15_CONFIG}{'-hot' if daemon_ok else ''}"
                 else:
                     sample_dir = root / "examples" / "default" / "input_params"
                     sample_dir.mkdir(parents=True, exist_ok=True)
@@ -739,12 +953,17 @@ async def infer_music(
                     checkpoint_path = _ace_step_checkpoint_path()
                     if checkpoint_path is None:
                         raise HTTPException(503, "ACE-Step model checkpoints are missing.")
+                    use_cpu_offload = "false"
+                    if torch and torch.cuda.is_available():
+                        total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+                        if total_vram_gb < 15.5:
+                            use_cpu_offload = "true"
                     command = [
                         ACE_STEP_PYTHON, "-c", _ACE_STEP_RUNNER, str(ACE_STEP_CLI),
                         "--checkpoint_path", str(checkpoint_path),
                         "--bf16", "true",
                         "--torch_compile", "false",
-                        "--cpu_offload", "true",
+                        "--cpu_offload", use_cpu_offload,
                         "--overlapped_decode", "true",
                         "--device_id", "0",
                         "--output_path", str(out_wav),
@@ -754,17 +973,228 @@ async def infer_music(
 
                 if not out_wav.is_file() or out_wav.stat().st_size == 0:
                     raise HTTPException(502, "ACE-Step runtime returned no output audio.")
+                fmt = str(payload.get("output_format") or "wav").strip().lower()
+                if fmt not in ("wav", "mp3", "flac"):
+                    fmt = "wav"
+                final_out = out_wav
+                media_type = "audio/wav"
+                if fmt in ("mp3", "flac"):
+                    final_out = await asyncio.to_thread(_encode_audio, out_wav, root / f"ace_step_out.{fmt}", fmt)
+                    media_type = "audio/mpeg" if fmt == "mp3" else "audio/flac"
                 dur = round(time.monotonic() - t0_music, 3)
                 gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
                 return Response(
-                    out_wav.read_bytes(),
-                    media_type="audio/wav",
+                    final_out.read_bytes(),
+                    media_type=media_type,
                     headers={
                         "X-Inference-Duration-Sec": str(dur),
                         "X-GPU-Name": gpu_name,
                         "X-Music-Engine": engine_label,
                     },
                 )
+        finally:
+            _active_jobs -= 1
+
+
+_ACE_STEP_COVER_SCRIPT = """
+import json, sys, torch
+from acestep.pipeline_ace_step import ACEStepPipeline
+
+cfg = json.loads(sys.argv[1])
+pipe = ACEStepPipeline(
+    checkpoint_dir=cfg["checkpoint_path"],
+    dtype="bfloat16",
+    torch_compile=False,
+    cpu_offload=cfg["cpu_offload"],
+    overlapped_decode=True,
+)
+pipe(
+    audio_duration=cfg["audio_duration"],
+    prompt=cfg["prompt"],
+    lyrics=cfg["lyrics"],
+    infer_step=cfg["infer_step"],
+    guidance_scale=cfg["guidance_scale"],
+    scheduler_type="euler",
+    cfg_type="apg",
+    omega_scale=10.0,
+    manual_seeds=str(cfg["seed"]),
+    audio2audio_enable=True,
+    ref_audio_input=cfg["ref_audio_input"],
+    ref_audio_strength=cfg["ref_audio_strength"],
+    save_path=cfg["output_path"],
+)
+"""
+
+
+@app.post("/infer/music-cover")
+async def infer_music_cover(
+    audio: UploadFile = File(...),
+    prompt: str = Form(default="Rich modern studio instrumental arrangement, warm acoustic and synth balance, crisp drums"),
+    duration_seconds: int = Form(default=30),
+    ref_audio_strength: float = Form(default=0.55),
+    infer_step: int = Form(default=22),
+    guidance_scale: float = Form(default=10.0),
+    seed: int = Form(default=42),
+    output_format: str = Form(default="mp3"),
+    x_worker_secret: Optional[str] = Header(default=None),
+):
+    """Run Suno-style ACE-Step Audio2Audio cover re-synthesis conditioned on Song A's separated instrumental."""
+    _auth(x_worker_secret)
+    status = _status()
+    if not status["checks"]["ace_step_v1_ready"]:
+        raise HTTPException(503, "GPU worker is not ready for ACE-Step Audio2Audio cover generation.")
+
+    checkpoint_path = _ace_step_checkpoint_path()
+    if checkpoint_path is None:
+        raise HTTPException(503, "ACE-Step model checkpoints are missing.")
+
+    dur_sec = max(5, min(int(duration_seconds), MAX_AUDIO_SECONDS))
+    strength = max(0.25, min(float(ref_audio_strength), 0.85))
+    steps = max(12, min(int(infer_step), 80))
+    guidance = max(5.0, min(float(guidance_scale), 20.0))
+    fmt = output_format.strip().lower()
+    if fmt not in ("wav", "mp3", "flac"):
+        fmt = "mp3"
+
+    global _active_jobs
+    async with _slots:
+        _active_jobs += 1
+        t0 = time.monotonic()
+        try:
+            with tempfile.TemporaryDirectory(prefix="musickh-a2a-") as tmp:
+                root = Path(tmp)
+                in_raw = root / f"ref_in{Path(audio.filename or 'ref.wav').suffix or '.wav'}"
+                ref_wav = root / "ref_44k.wav"
+                out_wav = root / "cover_out.wav"
+                await _save(audio, in_raw)
+                await asyncio.to_thread(
+                    _run,
+                    ["ffmpeg", "-y", "-i", str(in_raw), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(ref_wav)],
+                    root,
+                )
+                probe = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(ref_wav)],
+                    capture_output=True, text=True, timeout=15,
+                )
+                actual_dur = float(probe.stdout.strip()) if probe.returncode == 0 and probe.stdout.strip() else float(dur_sec)
+                effective_dur = min(float(dur_sec), actual_dur) if actual_dur > 5.0 else float(dur_sec)
+
+                use_cpu_offload = False
+                if torch and torch.cuda.is_available():
+                    free_vram_gb = torch.cuda.mem_get_info()[0] / (1024**3)
+                    if free_vram_gb < 15.0:
+                        use_cpu_offload = True
+
+                clean_prompt = prompt.strip() or "Warm studio instrumental arrangement"
+                chunk_len = 120.0
+                overlap = 2.0
+                used_v15_cover = False
+
+                def _run_cover_segment(seg_in: Path, seg_out: Path, seg_dur_val: float) -> bool:
+                    """Try ACE-Step 1.5 hot /cover daemon first (48kHz stereo, ~3-5s); fallback to v1.0 if unavailable."""
+                    if ACE_STEP_V15_DAEMON_URL:
+                        try:
+                            import urllib.request
+                            v15_steps = 12 if "turbo" in ACE_STEP_V15_CONFIG.lower() else min(steps, 32)
+                            body = json.dumps({
+                                "caption": clean_prompt,
+                                "lyrics": "[inst]",
+                                "instrumental": True,
+                                "src_audio": str(seg_in),
+                                "audio_cover_strength": strength,
+                                "cover_noise_strength": 0.15,
+                                "inference_steps": v15_steps,
+                                "guidance_scale": min(guidance, 8.0),
+                                "seed": int(seed),
+                                "output_path": str(seg_out),
+                            }).encode("utf-8")
+                            req = urllib.request.Request(
+                                f"{ACE_STEP_V15_DAEMON_URL}/cover",
+                                data=body,
+                                headers={"Content-Type": "application/json"},
+                                method="POST",
+                            )
+                            with urllib.request.urlopen(req, timeout=INFERENCE_TIMEOUT_SECONDS) as resp:
+                                if resp.status == 200 and seg_out.is_file() and seg_out.stat().st_size > 0:
+                                    return True
+                        except Exception:
+                            pass
+                    cfg_payload = {
+                        "checkpoint_path": str(checkpoint_path),
+                        "cpu_offload": use_cpu_offload,
+                        "audio_duration": max(5, int(round(seg_dur_val))),
+                        "prompt": clean_prompt,
+                        "lyrics": "[instrumental]",
+                        "infer_step": steps,
+                        "guidance_scale": guidance,
+                        "seed": int(seed),
+                        "ref_audio_input": str(seg_in),
+                        "ref_audio_strength": strength,
+                        "output_path": str(seg_out),
+                    }
+                    _run_ace_step_cover_hot(checkpoint_path, cfg_payload)
+                    return False
+
+                if effective_dur <= 135.0:
+                    used_v15_cover = await asyncio.to_thread(_run_cover_segment, ref_wav, out_wav, effective_dur)
+                else:
+                    segments: list[tuple[float, float]] = []
+                    pos = 0.0
+                    while pos < effective_dur:
+                        rem = effective_dur - pos
+                        if rem <= chunk_len + 15.0:
+                            segments.append((pos, rem))
+                            break
+                        segments.append((pos, chunk_len + overlap))
+                        pos += chunk_len
+                    chunk_outs: list[Path] = []
+                    for idx, (start, seg_dur) in enumerate(segments):
+                        c_in = root / f"seg_in_{idx}.wav"
+                        c_out = root / f"seg_out_{idx}.wav"
+                        await asyncio.to_thread(
+                            _run,
+                            ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}", "-i", str(ref_wav), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(c_in)],
+                            root,
+                        )
+                        used_v15_cover = await asyncio.to_thread(_run_cover_segment, c_in, c_out, seg_dur)
+                        chunk_outs.append(c_out)
+                    if len(chunk_outs) == 1:
+                        out_wav.write_bytes(chunk_outs[0].read_bytes())
+                    else:
+                        cmd = ["ffmpeg", "-y"]
+                        for co in chunk_outs:
+                            cmd.extend(["-i", str(co)])
+                        fc_parts = []
+                        prev = "[0:a]"
+                        for i in range(1, len(chunk_outs)):
+                            out_lbl = "[aout]" if i == len(chunk_outs) - 1 else f"[m{i}]"
+                            fc_parts.append(f"{prev}[{i}:a]acrossfade=d={overlap:.2f}:c1=tri:c2=tri{out_lbl}")
+                            prev = out_lbl
+                        cmd.extend(["-filter_complex", ";".join(fc_parts), "-map", "[aout]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out_wav)])
+                        await asyncio.to_thread(_run, cmd, root)
+                if not out_wav.is_file() or out_wav.stat().st_size == 0:
+                    raise HTTPException(502, "ACE-Step Audio2Audio returned no output audio.")
+                final_out = out_wav
+                media_type = "audio/wav"
+                if fmt in ("mp3", "flac"):
+                    final_out = await asyncio.to_thread(_encode_audio, out_wav, root / f"cover_out.{fmt}", fmt)
+                    media_type = "audio/mpeg" if fmt == "mp3" else "audio/flac"
+                elapsed = round(time.monotonic() - t0, 3)
+                gpu_name = torch.cuda.get_device_name(0) if (torch and torch.cuda.is_available()) else "cpu"
+                engine_hdr = f"ace-step-1.5-{ACE_STEP_V15_CONFIG}-cover-hot" if used_v15_cover else "ace-step-1.0-audio2audio-cover"
+                return Response(
+                    final_out.read_bytes(),
+                    media_type=media_type,
+                    headers={
+                        "X-Inference-Duration-Sec": str(elapsed),
+                        "X-GPU-Name": gpu_name,
+                        "X-Music-Engine": engine_hdr,
+                    },
+                )
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(502, f"ACE-Step Audio2Audio cover failed: {type(exc).__name__}: {exc}") from exc
         finally:
             _active_jobs -= 1
 

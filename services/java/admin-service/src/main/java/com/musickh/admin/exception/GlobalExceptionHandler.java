@@ -2,6 +2,7 @@ package com.musickh.admin.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -33,11 +34,26 @@ public class GlobalExceptionHandler {
         ));
     }
 
-    @ExceptionHandler(SecurityException.class)
-    public ResponseEntity<Map<String, Object>> handleForbidden(SecurityException ex) {
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        String msg = ex.getMessage() != null && !ex.getMessage().isBlank()
+                ? ex.getMessage()
+                : "Administrator privileges required.";
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "error", "forbidden",
-                "message", ex.getMessage(),
+                "detail", msg,
+                "message", msg,
+                "timestamp", Instant.now().toString()
+        ));
+    }
+
+    @ExceptionHandler(SecurityException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(SecurityException ex) {
+        String msg = ex.getMessage() != null && !ex.getMessage().isBlank() ? ex.getMessage() : "Forbidden";
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "error", "forbidden",
+                "detail", msg,
+                "message", msg,
                 "timestamp", Instant.now().toString()
         ));
     }

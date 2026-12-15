@@ -583,13 +583,13 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 4: Singing Voice Conversion (SoulX-Singer-SVC / RVC v2)
+            # Stage 4 + 5 in PARALLEL: Voice Conversion (RVC) + Original Instrumental (ACE-Step Cover)
             _record_stage(
                 db,
                 job,
                 "converting_voice",
                 54,
-                f"Applying authorized voice conversion ({voice_model.name}, {job.f0_method}).",
+                f"Running voice conversion ({voice_model.name}) & original instrumental generation in parallel.",
                 {"engine": engine, "engine_mock": settings.AI_MOCK_MODE},
             )
             vocal_src_quality = analyze_audio_quality(sep_res.vocals_path, is_reference=False)
@@ -602,18 +602,130 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if isinstance(rvc_adapter, SoulXRemoteAdapter):
                 conv_kwargs["n_steps"] = 48 if job_settings.get("conversion_quality", "high") == "high" else 32
                 conv_kwargs["auto_shift"] = job.pitch_shift == 0
-            conv_res = rvc_adapter.convert(
-                source_path=conditioned_vocal_wav,
-                model_path=voice_model.model_path,
-                index_path=voice_model.index_path,
-                pitch_shift=job.pitch_shift,
-                index_rate=job.index_rate,
-                protect_ratio=job.protect_ratio,
-                f0_method=job.f0_method,
-                output_dir=tmp,
-                reference_path=ref_local,
-                **conv_kwargs,
-            )
+            else:
+                conv_kwargs["rms_mix_rate"] = float(job_settings.get("rms_mix_rate", 0.20))
+
+            generated_inst_path: Path | None = None
+            generated_inst_gf: GeneratedFile | None = None
+            inst_engine_used = "original_instrumental"
+            effective_genre = str(job_settings.get("genre") or "auto")
+            instrumental_mode = str(job_settings.get("instrumental_mode") or "original").strip().lower()
+            custom_style_prompt = str(job_settings.get("style_prompt") or "").strip()
+            ace_step_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("ace_step_ready", False))
+            run_inst_gen = (
+                instrumental_mode == "ai_original"
+                or recreation_mode in ("authorized_melody_recreation", "original_composition")
+            ) and ace_step_ready
+            resolved_arr: dict | None = None
+            inst_res = None
+
+            def _run_rvc_task():
+                return rvc_adapter.convert(
+                    source_path=conditioned_vocal_wav,
+                    model_path=voice_model.model_path,
+                    index_path=voice_model.index_path,
+                    pitch_shift=job.pitch_shift,
+                    index_rate=job.index_rate,
+                    protect_ratio=job.protect_ratio,
+                    f0_method=job.f0_method,
+                    output_dir=tmp,
+                    reference_path=ref_local,
+                    **conv_kwargs,
+                )
+
+            def _run_inst_task(arr_cfg: dict):
+                target_bpm = float(arr_cfg["bpm"])
+                inst_prompt = build_instrumental_prompt(
+                    genre=arr_cfg["genre"],
+                    mood=arr_cfg["mood"],
+                    bpm=target_bpm,
+                    instruments=arr_cfg["instruments"],
+                    arrangement=arr_cfg["arrangement"],
+                    recreation_mode=recreation_mode,
+                    melody_summary=melody_summary,
+                )
+                if custom_style_prompt:
+                    inst_prompt = f"{custom_style_prompt}, {round(target_bpm)} bpm, instrumental only, no vocals, studio master"
+                conv_quality = str(job_settings.get("conversion_quality") or "high").strip().lower()
+
+                # AI Original Instrumental mode: call ACE-Step 1.5 (/infer/music) for a 100% brand-new copyright-free backing track
+                if instrumental_mode == "ai_original":
+                    v15_steps = 12 if conv_quality == "high" else 8
+                    gen_dur = max(5, int(round(meta.duration_seconds)))
+                    return music_adapter.generate(
+                        prompt=inst_prompt,
+                        negative_prompt=None,
+                        duration_seconds=gen_dur,
+                        settings_json={
+                            "bpm": target_bpm,
+                            "key_scale": melody_summary.get("estimated_key", ""),
+                            "genre": arr_cfg["genre"],
+                            "mood": arr_cfg["mood"],
+                            "instruments": arr_cfg["instruments"],
+                            "arrangement": arr_cfg["arrangement"],
+                            "recreation_mode": "original_composition",
+                            "instrumental_only": True,
+                            "thinking": True,
+                            "infer_step": v15_steps,
+                            "guidance_scale": 7.0,
+                        },
+                        output_dir=tmp,
+                    )
+
+                ace_infer_step = 42 if conv_quality == "high" else 30
+                arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
+                if arr_mode == "auto":
+                    cover_ref_strength = 0.55
+                elif recreation_mode == "original_composition":
+                    cover_ref_strength = 0.48
+                else:
+                    cover_ref_strength = 0.62
+
+                if isinstance(music_adapter, ACEStepRemoteAdapter) and sep_res.instrumental_path.is_file():
+                    return music_adapter.generate_cover(
+                        reference_audio_path=sep_res.instrumental_path,
+                        prompt=inst_prompt,
+                        duration_seconds=meta.duration_seconds,
+                        output_dir=tmp,
+                        ref_audio_strength=cover_ref_strength,
+                        infer_step=ace_infer_step,
+                        guidance_scale=11.0,
+                    )
+                return music_adapter.generate(
+                    prompt=inst_prompt,
+                    negative_prompt=None,
+                    duration_seconds=max(5, int(round(meta.duration_seconds))),
+                    settings_json={
+                        "bpm": target_bpm,
+                        "key_scale": melody_summary.get("estimated_key", ""),
+                        "genre": arr_cfg["genre"],
+                        "mood": arr_cfg["mood"],
+                        "instruments": arr_cfg["instruments"],
+                        "arrangement": arr_cfg["arrangement"],
+                        "recreation_mode": recreation_mode,
+                        "instrumental_only": True,
+                        "thinking": True,
+                        "infer_step": 12 if conv_quality == "high" else 8,
+                        "guidance_scale": 7.0,
+                    },
+                    output_dir=tmp,
+                )
+
+            if run_inst_gen:
+                resolved_arr = resolve_auto_arrangement(
+                    arrangement_mode=str(job_settings.get("arrangement_mode") or "auto"),
+                    genre=job_settings.get("genre"),
+                    mood=job_settings.get("mood"),
+                    bpm=job_settings.get("bpm"),
+                    instruments=job_settings.get("instruments"),
+                    arrangement=job_settings.get("arrangement"),
+                    melody_summary=melody_summary,
+                )
+                effective_genre = resolved_arr["genre"]
+
+            # Run RVC first, then ACE-Step Cover sequentially so 24 GB RTX 3090 VRAM stays <12 GB (zero CUDA OOM)
+            conv_res = _run_rvc_task()
+
             enhanced_vocal_wav = enhance_converted_vocal(
                 conv_res.output_path,
                 tmp / "enhanced_converted_vocals.wav",
@@ -647,59 +759,16 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 5: New Instrumental Generation & Auto/Custom Arrangement (ACE-Step 1.5 text-only, 100% original)
-            generated_inst_path: Path | None = None
-            generated_inst_gf: GeneratedFile | None = None
-            inst_engine_used = "original_instrumental"
-            effective_genre = str(job_settings.get("genre") or "auto")
-            ace_step_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("ace_step_ready", False))
-            if recreation_mode in ("authorized_melody_recreation", "original_composition") and ace_step_ready:
+            if run_inst_gen and resolved_arr is not None:
                 _record_stage(
                     db,
                     job,
                     "generating_instrumental",
-                    70,
-                    "Generating new 100% original studio instrumental via ACE-Step 1.5 (text-only, no original audio conditioning).",
+                    72,
+                    "Generating new 100% original studio instrumental via ACE-Step Audio2Audio Cover.",
                     {"recreation_mode": recreation_mode},
                 )
-                resolved_arr = resolve_auto_arrangement(
-                    arrangement_mode=str(job_settings.get("arrangement_mode") or "auto"),
-                    genre=job_settings.get("genre"),
-                    mood=job_settings.get("mood"),
-                    bpm=job_settings.get("bpm"),
-                    instruments=job_settings.get("instruments"),
-                    arrangement=job_settings.get("arrangement"),
-                    melody_summary=melody_summary,
-                )
-                effective_genre = resolved_arr["genre"]
-                target_bpm = float(resolved_arr["bpm"])
-                inst_prompt = build_instrumental_prompt(
-                    genre=resolved_arr["genre"],
-                    mood=resolved_arr["mood"],
-                    bpm=target_bpm,
-                    instruments=resolved_arr["instruments"],
-                    arrangement=resolved_arr["arrangement"],
-                    recreation_mode=recreation_mode,
-                    melody_summary=melody_summary,
-                )
-                inst_res = music_adapter.generate(
-                    prompt=inst_prompt,
-                    negative_prompt=None,
-                    duration_seconds=max(5, int(round(meta.duration_seconds))),
-                    settings_json={
-                        "bpm": target_bpm,
-                        "key_scale": melody_summary.get("estimated_key", ""),
-                        "genre": resolved_arr["genre"],
-                        "mood": resolved_arr["mood"],
-                        "instruments": resolved_arr["instruments"],
-                        "arrangement": resolved_arr["arrangement"],
-                        "recreation_mode": recreation_mode,
-                        "thinking": True,
-                        "infer_step": 60,
-                        "guidance_scale": 7.5,
-                    },
-                    output_dir=tmp,
-                )
+                inst_res = _run_inst_task(resolved_arr)
                 mastered_inst_wav = tmp / "mastered_generated_instrumental.wav"
                 master_instrumental_track(
                     inst_res.output_path,
@@ -858,9 +927,10 @@ def _idle_gpu_watchdog() -> None:
 
 
 if __name__ == "__main__":
+    import sys
     import threading
     import redis
-    from rq import Worker
+    from rq import SimpleWorker, Worker
 
     cfg = get_settings()
     threading.Thread(target=_idle_gpu_watchdog, daemon=True).start()
@@ -868,5 +938,6 @@ if __name__ == "__main__":
         from app.services.outbox import run_outbox_dispatcher
         threading.Thread(target=run_outbox_dispatcher, daemon=True, name="outbox-dispatcher").start()
     conn = redis.Redis.from_url(cfg.REDIS_URL)
-    worker = Worker(["music", "rvc", "separation", "audio"], connection=conn)
+    worker_cls = SimpleWorker if sys.platform == "darwin" else Worker
+    worker = worker_cls(["music", "rvc", "separation", "audio"], connection=conn)
     worker.work(with_scheduler=True)

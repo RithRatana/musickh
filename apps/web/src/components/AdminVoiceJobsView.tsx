@@ -126,11 +126,11 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center shrink-0">
               <HeaderIcon className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
                 {isKm ? "ការគ្រប់គ្រងសំឡេងច្រៀង" : "Voice & Vocal Management"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">{isKm ? meta.titleKm : meta.titleEn}</h1>
@@ -162,7 +162,7 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
               href={tab.href}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 mode === tab.id
-                  ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
+                  ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                   : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
               }`}
             >
@@ -176,30 +176,30 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ការងារសរុប" : "Total Jobs"}</span>
-              <Server className="h-4 w-4 text-[#B026FF]" />
+              <Server className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="text-2xl font-extrabold text-[#171717] mt-1.5 tabular-nums">{jobs.length}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "កំពុងរត់ / រង់ចាំ" : "Queued / Processing"}</span>
-              <Activity className="h-4 w-4 text-[#B026FF]" />
+              <Activity className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
-            <div className="text-2xl font-extrabold text-[#B026FF] mt-1.5 tabular-nums">{activeCount}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">{activeCount}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "ជោគជ័យ" : "Completed"}</span>
-              <CheckCircle2 className="h-4 w-4 text-[#D896FF]" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
-            <div className="text-2xl font-extrabold text-[#D896FF] mt-1.5 tabular-nums">{completedCount}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">{completedCount}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "បរាជ័យ" : "Failed"}</span>
-              <AlertTriangle className="h-4 w-4 text-[#FF8CE8]" />
+              <AlertTriangle className="h-4 w-4 text-rose-500" />
             </div>
-            <div className="text-2xl font-extrabold text-[#FF8CE8] mt-1.5 tabular-nums">{failedCount}</div>
+            <div className="text-2xl font-extrabold text-rose-500 mt-1.5 tabular-nums">{failedCount}</div>
           </div>
         </div>
 
@@ -212,7 +212,7 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
                 onClick={() => setTypeFilter("all")}
                 className={`rounded-lg border px-2.5 py-1 transition ${
                   typeFilter === "all"
-                    ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
+                    ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                     : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                 }`}
               >
@@ -225,7 +225,7 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
                   onClick={() => setTypeFilter(jt)}
                   className={`rounded-lg border px-2.5 py-1 uppercase transition ${
                     typeFilter === jt
-                      ? "border-[#B026FF]/50 bg-[#B026FF]/12 text-[#B026FF]"
+                      ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                       : "border-[#E5E7EB] bg-[#FAFAFA] text-[#737373] hover:text-[#171717]"
                   }`}
                 >
@@ -263,7 +263,7 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#B026FF] shrink-0">
+                      <span className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--vc-muted)] shrink-0">
                         {j.job_type}
                       </span>
                       <span className="font-bold text-[#171717] truncate">{j.title || j.id}</span>
@@ -274,7 +274,7 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
                         <button
                           type="button"
                           onClick={() => void handleCancel(j.id)}
-                          className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-2.5 text-[11px] font-semibold text-[#FF8CE8] hover:bg-[#FF2BD6]/20 transition"
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 text-[11px] font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] transition"
                         >
                           <XCircle className="h-3 w-3" />
                           <span>{isKm ? "បោះបង់" : "Cancel"}</span>
@@ -286,14 +286,14 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
                   {(j.status === "queued" || j.status === "processing") && typeof j.progress === "number" && (
                     <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden">
                       <div
-                        className="h-full bg-[#B026FF] transition-all duration-300"
+                        className="h-full bg-[var(--vc-text)] transition-all duration-300"
                         style={{ width: `${Math.max(5, j.progress)}%` }}
                       />
                     </div>
                   )}
 
                   {j.error_message && (
-                    <div className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-3 py-2 text-[11px] text-[#FF8CE8]">
+                    <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 py-2 text-[11px] text-rose-500">
                       {j.error_message}
                     </div>
                   )}

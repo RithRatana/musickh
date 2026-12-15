@@ -5,13 +5,24 @@
 
 .header {
   position: relative;
-  padding: 1.5rem 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 220px;
+  padding: 1.75rem 0 2.25rem;
   text-align: center;
 }
 
 @media (min-width: 640px) {
   .header {
-    padding: 2.25rem 0 3.25rem;
+    min-height: 340px;
+    padding: 2.25rem 0 2.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .header {
+    min-height: 384px;
   }
 }
 

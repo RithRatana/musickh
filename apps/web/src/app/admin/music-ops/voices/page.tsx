@@ -157,11 +157,11 @@ export default function AdminVoiceModelsPage() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="h-11 w-11 rounded-xl bg-[#B026FF]/12 border border-[#B026FF]/25 text-[#B026FF] inline-flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] inline-flex items-center justify-center shrink-0">
               <Mic2 className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B026FF]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
                 {isKm ? "ប្រតិបត្តិការតន្ត្រី · RVC Voice Library" : "Music Operations · RVC Voice Library"}
               </p>
               <h1 className="text-xl font-bold text-[#171717]">
@@ -204,24 +204,24 @@ export default function AdminVoiceModelsPage() {
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">{isKm ? "កំពុងសកម្មលើ Studio" : "Active on Studio"}</div>
-            <div className="text-2xl font-extrabold text-[#D896FF] mt-1.5 tabular-nums">{activeCount}</div>
+            <div className="text-2xl font-extrabold text-[var(--vc-muted)] mt-1.5 tabular-nums">{activeCount}</div>
           </div>
           <div className="admin-panel rounded-xl p-4">
             <div className="text-xs text-[#737373]">
               {isKm ? "កំពុងជួសជុល / បានបិទ" : "Maintenance / Disabled"}
             </div>
             <div className="flex items-baseline gap-2 mt-1.5 tabular-nums">
-              <span className="text-2xl font-extrabold text-[#FF8CE8]">{maintenanceCount}</span>
+              <span className="text-2xl font-extrabold text-rose-500">{maintenanceCount}</span>
               <span className="text-xs text-[#737373]">/</span>
               <span className="text-2xl font-extrabold text-[#737373]">{disabledCount}</span>
             </div>
           </div>
-          <Link href="/admin/infrastructure/gpu-workers" className="admin-panel rounded-xl p-4 hover:border-[#B026FF]/45 transition group">
+          <Link href="/admin/infrastructure/gpu-workers" className="admin-panel rounded-xl p-4 hover:border-[var(--vc-border-hover)] transition group">
             <div className="flex items-center justify-between text-xs text-[#737373]">
               <span>{isKm ? "GPU Inference" : "GPU Inference"}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#B026FF]" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
+            <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--vc-muted)]">
               <Cpu className="h-4 w-4" />
               <span>
                 {engines.some((e) => e.status === "connected")
@@ -249,7 +249,7 @@ export default function AdminVoiceModelsPage() {
             >
               <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E5E7EB]">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#B026FF]/12 text-[#B026FF]">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--vc-subcard)] text-[var(--vc-muted)]">
                     <Plus className="h-4 w-4" />
                   </span>
                   <div>
@@ -382,7 +382,7 @@ export default function AdminVoiceModelsPage() {
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "បញ្ជីគំរូសំឡេងទាំងអស់" : "Registered Voice Models"} ({filtered.length})</span>
             </h2>
             <div className="relative w-full sm:w-64">
@@ -415,9 +415,9 @@ export default function AdminVoiceModelsPage() {
                       <span
                         className={`h-10 w-10 rounded-xl border inline-flex items-center justify-center shrink-0 ${
                           voiceStatus === "active"
-                            ? "bg-[#B026FF] border-[#B026FF] text-white"
+                            ? "bg-[var(--vc-text)] border-[var(--vc-border)] text-white"
                             : voiceStatus === "maintenance"
-                            ? "bg-[#FF2BD6]/15 border-[#FF2BD6]/35 text-[#FF8CE8]"
+                            ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"
                             : "bg-white border-[#E5E7EB] text-[#737373]"
                         }`}
                       >
@@ -426,7 +426,7 @@ export default function AdminVoiceModelsPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-[#171717] truncate">{vm.name}</span>
-                          <span className="rounded-md bg-white border border-[#E5E7EB] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#B026FF] shrink-0">
+                          <span className="rounded-md bg-white border border-[#E5E7EB] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--vc-muted)] shrink-0">
                             {vm.language || "km"}
                           </span>
                         </div>
@@ -447,14 +447,14 @@ export default function AdminVoiceModelsPage() {
                           {
                             value: "active",
                             label: isKm ? "បើកប្រើ" : "Active",
-                            dot: "bg-[#B026FF]",
-                            pill: "border-[#B026FF]/35 bg-[#B026FF]/15 text-[#D896FF]",
+                            dot: "bg-[var(--vc-text)]",
+                            pill: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]",
                           },
                           {
                             value: "maintenance",
                             label: isKm ? "កំពុងជួសជុល" : "Maintenance",
-                            dot: "bg-[#FF2BD6]",
-                            pill: "border-[#FF2BD6]/35 bg-[#FF2BD6]/15 text-[#FF8CE8]",
+                            dot: "bg-[var(--vc-text)]",
+                            pill: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500",
                           },
                           {
                             value: "disabled",

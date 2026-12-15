@@ -25,10 +25,14 @@ CUSTOM_SERVICE_PREFIX = "vault_custom_service:"
 DEFAULT_UI_PROVIDERS = (
     "google_oauth",
     "facebook_oauth",
+    "apple_oauth",
     "discord_oauth",
     "smtp_email",
     "cloudflare_r2",
     "runpod_gpu",
+    "huggingface_hub",
+    "telegram_bot",
+    "cloudflare_turnstile",
     "payment_gateway",
 )
 
@@ -49,7 +53,7 @@ SUPPORTED_PROVIDERS: Dict[str, Dict[str, Any]] = {
         "required_fields": ("client_id", "team_id", "key_id", "private_key"),
     },
     "smtp_email": {
-        "public_fields": ("host", "port", "username", "from_email"),
+        "public_fields": ("host", "port", "username", "from_email", "tls_mode"),
         "secret_fields": ("password",),
         "required_fields": ("host", "port", "from_email"),
     },
@@ -59,7 +63,7 @@ SUPPORTED_PROVIDERS: Dict[str, Dict[str, Any]] = {
         "required_fields": ("account_id", "bucket_name", "access_key_id", "secret_access_key"),
     },
     "runpod_gpu": {
-        "public_fields": ("provider", "worker_url", "gpu_type_id", "pod_template_id"),
+        "public_fields": ("provider", "worker_url", "gpu_type_id", "pod_template_id", "timeout_seconds", "max_concurrent_jobs"),
         "secret_fields": ("api_key", "shared_secret"),
         "required_fields": ("worker_url",),
     },
@@ -72,6 +76,21 @@ SUPPORTED_PROVIDERS: Dict[str, Dict[str, Any]] = {
         "public_fields": ("client_id",),
         "secret_fields": ("client_secret",),
         "required_fields": ("client_id", "client_secret"),
+    },
+    "huggingface_hub": {
+        "public_fields": ("default_repo",),
+        "secret_fields": ("hf_token",),
+        "required_fields": ("hf_token",),
+    },
+    "telegram_bot": {
+        "public_fields": ("admin_chat_id",),
+        "secret_fields": ("bot_token",),
+        "required_fields": ("bot_token", "admin_chat_id"),
+    },
+    "cloudflare_turnstile": {
+        "public_fields": ("site_key",),
+        "secret_fields": ("secret_key",),
+        "required_fields": ("site_key", "secret_key"),
     },
 }
 
@@ -102,9 +121,10 @@ def _env_defaults(provider: str, settings: Any = None) -> Dict[str, str]:
     if provider == "smtp_email":
         return {
             "host": os.getenv("SMTP_HOST", ""),
-            "port": os.getenv("SMTP_PORT", "587"),
+            "port": os.getenv("SMTP_PORT", ""),
             "username": os.getenv("SMTP_USERNAME", ""),
             "from_email": os.getenv("SMTP_FROM_EMAIL", ""),
+            "tls_mode": os.getenv("SMTP_TLS_MODE", ""),
             "password": os.getenv("SMTP_PASSWORD", ""),
         }
     if provider == "cloudflare_r2":
@@ -117,19 +137,21 @@ def _env_defaults(provider: str, settings: Any = None) -> Dict[str, str]:
         }
     if provider == "runpod_gpu":
         return {
-            "provider": getattr(settings, "GPU_PROVIDER", "runpod_pod") or "runpod_pod",
+            "provider": getattr(settings, "GPU_PROVIDER", "") or os.getenv("GPU_PROVIDER", "") or "",
             "worker_url": getattr(settings, "GPU_WORKER_URL", "") or getattr(settings, "RUNPOD_WORKER_URL", "") or "",
-            "gpu_type_id": getattr(settings, "RUNPOD_GPU_TYPE_ID", "NVIDIA GeForce RTX 4090") or "NVIDIA GeForce RTX 4090",
+            "gpu_type_id": getattr(settings, "RUNPOD_GPU_TYPE_ID", "") or os.getenv("RUNPOD_GPU_TYPE_ID", "") or "",
             "pod_template_id": getattr(settings, "RUNPOD_POD_TEMPLATE_ID", "") or "",
+            "timeout_seconds": str(getattr(settings, "GPU_WORKER_TIMEOUT_SECONDS", "") or os.getenv("GPU_WORKER_TIMEOUT_SECONDS", "") or ""),
+            "max_concurrent_jobs": str(getattr(settings, "GPU_MAX_CONCURRENT_JOBS", "") or os.getenv("GPU_MAX_CONCURRENT_JOBS", "") or ""),
             "api_key": getattr(settings, "RUNPOD_API_KEY", "") or "",
             "shared_secret": getattr(settings, "GPU_WORKER_SHARED_SECRET", "") or "",
         }
     if provider == "payment_gateway":
         return {
-            "gateway": os.getenv("PAYMENT_GATEWAY", "aba_payway"),
+            "gateway": os.getenv("PAYMENT_GATEWAY", ""),
             "merchant_id": os.getenv("PAYMENT_MERCHANT_ID", ""),
             "public_key": os.getenv("PAYMENT_PUBLIC_KEY", ""),
-            "currency": os.getenv("PAYMENT_CURRENCY", "USD"),
+            "currency": os.getenv("PAYMENT_CURRENCY", ""),
             "api_secret": os.getenv("PAYMENT_API_SECRET", ""),
             "webhook_secret": os.getenv("PAYMENT_WEBHOOK_SECRET", ""),
         }
@@ -137,6 +159,21 @@ def _env_defaults(provider: str, settings: Any = None) -> Dict[str, str]:
         return {
             "client_id": getattr(settings, "DISCORD_CLIENT_ID", "") or "",
             "client_secret": getattr(settings, "DISCORD_CLIENT_SECRET", "") or "",
+        }
+    if provider == "huggingface_hub":
+        return {
+            "default_repo": os.getenv("HF_DEFAULT_REPO", ""),
+            "hf_token": os.getenv("HF_TOKEN", "") or os.getenv("HUGGINGFACE_HUB_TOKEN", ""),
+        }
+    if provider == "telegram_bot":
+        return {
+            "admin_chat_id": os.getenv("TELEGRAM_ADMIN_CHAT_ID", "") or os.getenv("TELEGRAM_CHAT_ID", ""),
+            "bot_token": os.getenv("TELEGRAM_BOT_TOKEN", ""),
+        }
+    if provider == "cloudflare_turnstile":
+        return {
+            "site_key": os.getenv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "") or os.getenv("TURNSTILE_SITE_KEY", ""),
+            "secret_key": os.getenv("TURNSTILE_SECRET_KEY", ""),
         }
     return {}
 
@@ -383,3 +420,67 @@ def delete_custom_service(db: Session, slug: str) -> bool:
     db.delete(row)
     db.flush()
     return True
+
+
+def resolve_custom_service_runtime(
+    db: Session,
+    *,
+    slug: Optional[str] = None,
+    category: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Resolve an active custom service by slug or category with decrypted secret."""
+    if slug:
+        rows = db.scalars(
+            select(SystemSetting).where(SystemSetting.key == f"{CUSTOM_SERVICE_PREFIX}{_slugify_service(slug)}")
+        ).all()
+    else:
+        rows = db.scalars(
+            select(SystemSetting).where(SystemSetting.key.like(f"{CUSTOM_SERVICE_PREFIX}%"))
+        ).all()
+
+    target_cat = category.strip().lower() if category else None
+    for row in rows:
+        data = row.value_json if isinstance(row.value_json, dict) else {}
+        if not data.get("enabled", True):
+            continue
+        row_cat = str(data.get("category", "other")).strip().lower()
+        if target_cat and row_cat != target_cat:
+            continue
+        sec = data.get("secret") if isinstance(data.get("secret"), dict) else {}
+        decrypted_secret = ""
+        if sec.get("ciphertext_b64") and sec.get("nonce_b64") and sec.get("key_version"):
+            try:
+                decrypted_secret = decrypt_secret(sec["ciphertext_b64"], sec["nonce_b64"], sec["key_version"])
+            except Exception:
+                decrypted_secret = ""
+        return {
+            "slug": row.key.replace(CUSTOM_SERVICE_PREFIX, "", 1),
+            "name": str(data.get("name", "")),
+            "category": row_cat,
+            "endpoint_url": str(data.get("endpoint_url", "")),
+            "public_key": str(data.get("public_key", "")),
+            "api_secret": decrypted_secret,
+            "notes": str(data.get("notes", "")),
+        }
+    return None
+
+
+def resolve_custom_service_runtime_safe(
+    *,
+    slug: Optional[str] = None,
+    category: Optional[str] = None,
+    db: Optional[Session] = None,
+) -> Optional[Dict[str, Any]]:
+    """Safely resolve a custom service from Admin Vault with or without an active DB session."""
+    if db is not None:
+        try:
+            return resolve_custom_service_runtime(db, slug=slug, category=category)
+        except Exception:
+            return None
+    try:
+        from app.db.session import SessionLocal
+
+        with SessionLocal() as session:
+            return resolve_custom_service_runtime(session, slug=slug, category=category)
+    except Exception:
+        return None

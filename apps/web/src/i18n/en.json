@@ -636,7 +636,7 @@
         "projects": "Projects",
         "favorites": "Favorites",
         "recentlyPlayed": "Recently Played",
-        "history": "History",
+        "history": "Queue & History",
         "playlists": "Playlists",
         "trash": "Trash",
         "personalInformation": "Personal Information",
@@ -651,7 +651,8 @@
         "generalSettings": "General Settings",
         "preferences": "Preferences",
         "settings": "Settings",
-        "help": "Help & Support"
+        "help": "Help & Support",
+        "accountPreferences": "Account & Preferences"
       },
       "descriptions": {
         "home": "Studio home",
@@ -682,7 +683,8 @@
         "generalSettings": "Manage general application preferences",
         "preferences": "Language, appearance, audio, and general preferences",
         "settings": "Studio preferences",
-        "help": "Support and documentation"
+        "help": "Support and documentation",
+        "accountPreferences": "Manage your profile, security, and studio preferences."
       }
     }
   }

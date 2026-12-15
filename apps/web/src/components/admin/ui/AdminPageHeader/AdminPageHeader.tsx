@@ -52,7 +52,7 @@ export function AdminPageHeader({
         <div className="flex flex-wrap items-center gap-2">
           {lastUpdated && (
             <span className={styles.updatedPill}>
-              <Clock className="h-3 w-3 text-[#B026FF]" />
+              <Clock className="h-3 w-3 text-[var(--vc-muted)]" />
               <span>{isKm ? `ទើបធ្វើបច្ចុប្បន្នភាព ${lastUpdated}` : `Updated ${lastUpdated}`}</span>
             </span>
           )}

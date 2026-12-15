@@ -50,6 +50,7 @@ public class AdminCustomerBridgeService {
         this.internalServiceToken = internalServiceToken == null ? "" : internalServiceToken.trim();
         this.readTimeout = Duration.ofMillis(Math.max(readTimeoutMs, 500));
         this.httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(Math.max(connectTimeoutMs, 500)))
                 .build();
         this.objectMapper = objectMapper;
@@ -92,6 +93,26 @@ public class AdminCustomerBridgeService {
         HttpRequest req = baseRequest(url, actor)
                 .header("Content-Type", "application/json")
                 .method("PATCH", HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                .build();
+        return execute(req);
+    }
+
+    public Map<String, Object> put(String subPath, Map<String, Object> body, AdminPrincipal actor) {
+        ensureConfigured();
+        String url = buildUrl(subPath, null);
+        String json = serializeBody(body);
+        HttpRequest req = baseRequest(url, actor)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                .build();
+        return execute(req);
+    }
+
+    public Map<String, Object> delete(String subPath, AdminPrincipal actor) {
+        ensureConfigured();
+        String url = buildUrl(subPath, null);
+        HttpRequest req = baseRequest(url, actor)
+                .DELETE()
                 .build();
         return execute(req);
     }

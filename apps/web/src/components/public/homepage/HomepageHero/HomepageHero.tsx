@@ -6,6 +6,7 @@ import { Music2, Sparkles } from "lucide-react";
 import styles from "./HomepageHero.module.css";
 
 const WAVE_HEIGHTS = [24, 42, 68, 38, 82, 96, 55, 76, 48, 90, 62, 36, 72, 52, 88, 44, 66, 30, 78, 56];
+const WAVE_DURATIONS = [1.45, 1.28, 1.65, 1.36, 1.55, 1.22, 1.72, 1.32, 1.58, 1.25, 1.68, 1.4, 1.5, 1.28, 1.62, 1.42, 1.52, 1.2, 1.7, 1.35];
 
 export interface HomepageHeroProps {
   isKm: boolean;
@@ -47,7 +48,12 @@ export function HomepageHero({ isKm, title, subtitle, studioHref }: HomepageHero
               <span
                 key={idx}
                 className={styles.waveBar}
-                style={{ height: `${height}%`, opacity: 0.48 + (idx % 4) * 0.13 }}
+                style={{
+                  height: `${height}%`,
+                  opacity: 0.48 + (idx % 4) * 0.13,
+                  animationDuration: `${WAVE_DURATIONS[idx]}s`,
+                  animationDelay: `${-(idx * 0.18).toFixed(2)}s`,
+                }}
               />
             ))}
           </div>

@@ -1,5 +1,8 @@
 package com.musickh.admin.controller;
 
+import com.musickh.admin.service.AdminCustomerBridgeService;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,34 +19,72 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @RestController
 @RequestMapping("/api/v1/admin/overview")
-@PreAuthorize("hasAuthority('ROLE_ADMIN')")
 public class AdminDashboardController {
 
-    private static final long OVERVIEW_CACHE_TTL_MS = 15_000L;
-    private static final long TRENDS_CACHE_TTL_MS = 30_000L;
+    private static final long OVERVIEW_CACHE_TTL_MS = 60_000L;
+    private static final long TRENDS_CACHE_TTL_MS = 120_000L;
 
     private final JdbcTemplate jdbc;
     private final StringRedisTemplate redis;
+    private final AdminCustomerBridgeService customerBridge;
 
     private volatile CachedValue<Map<String, Object>> overviewCache;
+    private final AtomicBoolean overviewRefreshing = new AtomicBoolean(false);
     private final ConcurrentHashMap<Integer, CachedValue<Map<String, Object>>> trendsCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, AtomicBoolean> trendsRefreshing = new ConcurrentHashMap<>();
 
-    public AdminDashboardController(JdbcTemplate jdbc, StringRedisTemplate redis) {
+    public AdminDashboardController(
+            JdbcTemplate jdbc,
+            StringRedisTemplate redis,
+            AdminCustomerBridgeService customerBridge
+    ) {
         this.jdbc = jdbc;
         this.redis = redis;
+        this.customerBridge = customerBridge;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void prewarmDashboardCaches() {
+        CompletableFuture.runAsync(() -> {
+            try {
+                computeAndCacheOverview();
+            } catch (Exception ignored) {}
+        });
+        CompletableFuture.runAsync(() -> {
+            try {
+                computeAndCacheTrends(30);
+            } catch (Exception ignored) {}
+        });
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public Map<String, Object> overview() {
         long now = System.currentTimeMillis();
         CachedValue<Map<String, Object>> cached = overviewCache;
-        if (cached != null && cached.expiresAtMs() > now) {
+        if (cached != null) {
+            if (cached.expiresAtMs() <= now && overviewRefreshing.compareAndSet(false, true)) {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        computeAndCacheOverview();
+                    } finally {
+                        overviewRefreshing.set(false);
+                    }
+                });
+            }
             return cached.value();
         }
+        return computeAndCacheOverview();
+    }
+
+    private Map<String, Object> computeAndCacheOverview() {
+        long now = System.currentTimeMillis();
 
         // Single round-trip SQL aggregation against Admin Neon PostgreSQL
         Map<String, Object> metrics = queryOverviewMetrics();
@@ -64,6 +105,59 @@ public class AdminDashboardController {
         boolean dbOk = !metrics.isEmpty() || checkDatabase();
         boolean redisOnline = checkRedis();
 
+        boolean r2Configured = false;
+        Map<String, Object> gpuWorker = new LinkedHashMap<>();
+        gpuWorker.put("online", false);
+        gpuWorker.put("status", "not_configured");
+        gpuWorker.put("configured", false);
+
+        if (customerBridge.isConfigured()) {
+            try {
+                Map<String, Object> vaultResp = customerBridge.get("/integrations-vault", null, null);
+                Object rawItems = vaultResp.get("items");
+                if (rawItems instanceof List<?> list) {
+                    for (Object entry : list) {
+                        if (!(entry instanceof Map<?, ?> item)) continue;
+                        String provider = String.valueOf(item.get("provider"));
+                        boolean configured = Boolean.TRUE.equals(item.get("configured"));
+                        boolean enabled = Boolean.TRUE.equals(item.get("enabled"));
+                        if ("cloudflare_r2".equals(provider)) {
+                            r2Configured = configured && enabled;
+                        } else if ("runpod_gpu".equals(provider) && configured && enabled) {
+                            gpuWorker.put("configured", true);
+                            Object pub = item.get("public");
+                            if (pub instanceof Map<?, ?> pubMap) {
+                                if (pubMap.get("worker_url") != null) {
+                                    gpuWorker.put("url", String.valueOf(pubMap.get("worker_url")));
+                                }
+                                if (pubMap.get("provider") != null) {
+                                    gpuWorker.put("provider", String.valueOf(pubMap.get("provider")));
+                                }
+                                if (pubMap.get("gpu_type_id") != null) {
+                                    gpuWorker.put("gpu_name", String.valueOf(pubMap.get("gpu_type_id")));
+                                }
+                            }
+                        }
+                    }
+                }
+                if (Boolean.TRUE.equals(gpuWorker.get("configured"))) {
+                    Map<String, Object> probe = customerBridge.post("/integrations-vault/test-gpu", Map.of(), null);
+                    boolean healthy = Boolean.TRUE.equals(probe.get("healthy"));
+                    boolean ready = Boolean.TRUE.equals(probe.get("ready"));
+                    gpuWorker.put("online", healthy && ready);
+                    gpuWorker.put("ready", ready);
+                    gpuWorker.put("status", (healthy && ready) ? "online" : "offline");
+                    if (probe.get("worker_url") != null) gpuWorker.put("url", probe.get("worker_url"));
+                    if (probe.get("latency_ms") != null) gpuWorker.put("latency_ms", probe.get("latency_ms"));
+                    if (probe.get("gpu_name") != null) gpuWorker.put("gpu_name", probe.get("gpu_name"));
+                    if (probe.get("vram_gb") != null) gpuWorker.put("vram_gb", probe.get("vram_gb"));
+                    if (probe.get("cuda_available") != null) gpuWorker.put("cuda_available", probe.get("cuda_available"));
+                }
+            } catch (Exception ignored) {
+                // Keep resilient if Customer API is temporarily unreachable
+            }
+        }
+
         Map<String, Object> infrastructure = new LinkedHashMap<>();
         infrastructure.put("database_ok", dbOk);
         infrastructure.put("database_connected", dbOk);
@@ -72,8 +166,9 @@ public class AdminDashboardController {
         infrastructure.put("is_mock_mode", false);
         infrastructure.put("app_env", "production");
         infrastructure.put("environment", "production");
-        infrastructure.put("storage_backend", "admin-isolated");
-        infrastructure.put("gpu_worker", Map.of("online", false, "status", "not_configured"));
+        infrastructure.put("r2_configured", r2Configured);
+        infrastructure.put("storage_backend", r2Configured ? "r2" : "local");
+        infrastructure.put("gpu_worker", gpuWorker);
 
         Map<String, Object> growth7d = new LinkedHashMap<>();
         growth7d.put("users", Map.of("current", accounts7d, "previous", accountsPrev7d));
@@ -109,13 +204,31 @@ public class AdminDashboardController {
     }
 
     @GetMapping("/trends")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public Map<String, Object> trends(@RequestParam(name = "days", defaultValue = "30") int days) {
         int clampedDays = Math.max(7, Math.min(90, days));
         long now = System.currentTimeMillis();
         CachedValue<Map<String, Object>> cached = trendsCache.get(clampedDays);
-        if (cached != null && cached.expiresAtMs() > now) {
+        if (cached != null) {
+            if (cached.expiresAtMs() <= now) {
+                AtomicBoolean flag = trendsRefreshing.computeIfAbsent(clampedDays, k -> new AtomicBoolean(false));
+                if (flag.compareAndSet(false, true)) {
+                    CompletableFuture.runAsync(() -> {
+                        try {
+                            computeAndCacheTrends(clampedDays);
+                        } finally {
+                            flag.set(false);
+                        }
+                    });
+                }
+            }
             return cached.value();
         }
+        return computeAndCacheTrends(clampedDays);
+    }
+
+    private Map<String, Object> computeAndCacheTrends(int clampedDays) {
+        long now = System.currentTimeMillis();
 
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         LocalDate startDate = today.minusDays(clampedDays - 1L);

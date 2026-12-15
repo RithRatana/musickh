@@ -67,7 +67,7 @@ export function I18nProvider({
   useEffect(() => {
     const timerRef = fadeInTimerRef;
     return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (timerRef.current) window.cancelAnimationFrame(timerRef.current);
     };
   }, []);
 
@@ -75,10 +75,15 @@ export function I18nProvider({
     (loc: Locale) => {
       if (loc === locale) return;
 
-      if (fadeInTimerRef.current) window.clearTimeout(fadeInTimerRef.current);
+      if (fadeInTimerRef.current) {
+        window.cancelAnimationFrame(fadeInTimerRef.current);
+      }
 
-      // Freeze all CSS animations & transitions globally during locale swap
-      // so no button, card, or layout section jumps or replays entrance animations.
+      const scrollX = typeof window !== "undefined" ? window.scrollX : 0;
+      const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
+
+      // Disable CSS transitions for one paint frame during locale swap
+      // so text/sizing updates immediately without bouncing or restarting keyframes.
       if (typeof document !== "undefined") {
         document.documentElement.classList.add("locale-no-anim");
       }
@@ -87,11 +92,19 @@ export function I18nProvider({
       setLocaleState(loc);
       persistLocale(loc);
 
-      fadeInTimerRef.current = window.setTimeout(() => {
-        if (typeof document !== "undefined") {
-          document.documentElement.classList.remove("locale-no-anim");
-        }
-      }, 180);
+      if (typeof window !== "undefined") {
+        fadeInTimerRef.current = window.requestAnimationFrame(() => {
+          fadeInTimerRef.current = window.requestAnimationFrame(() => {
+            if (
+              Math.abs(window.scrollX - scrollX) > 2 ||
+              Math.abs(window.scrollY - scrollY) > 2
+            ) {
+              window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" as ScrollBehavior });
+            }
+            document.documentElement.classList.remove("locale-no-anim");
+          });
+        });
+      }
     },
     [locale]
   );

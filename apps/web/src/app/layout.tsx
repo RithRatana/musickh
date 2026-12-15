@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { I18nProvider, type Locale } from "@/i18n/I18nProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 import { PlayerProvider } from "@/components/AudioPlayer";
+import { CascadeMotionProvider } from "@/components/CascadeMotionProvider";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 import { getProductionSiteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -128,7 +129,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Suspense fallback={null}>
                 <RouteProgressBar />
               </Suspense>
-              <PlayerProvider>{children}</PlayerProvider>
+              <PlayerProvider>
+                <CascadeMotionProvider>{children}</CascadeMotionProvider>
+              </PlayerProvider>
             </ToastProvider>
           </I18nProvider>
         </ThemeProvider>

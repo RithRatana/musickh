@@ -1080,7 +1080,6 @@ public class AdminControlPlaneController {
                 "ai_music_generator",
                 "lyrics_generator",
                 "voice_conversion",
-                "music_cover_generator",
                 "vocal_separation")) {
             Map<String, Object> policy = new LinkedHashMap<>();
             policy.put("availability", "enabled");

@@ -37,13 +37,14 @@ class RVCAdapter(ABC):
         f0_method: str,
         output_dir: Path,
         reference_path: Optional[Path] = None,
+        rms_mix_rate: float = 0.25,
     ) -> RVCResult:
         raise NotImplementedError
 
 
 class RVCRemoteAdapter(RVCAdapter):
-    CHUNK_THRESHOLD_SECONDS = 35.0
-    CHUNK_SECONDS = 30.0
+    CHUNK_THRESHOLD_SECONDS = 95.0
+    CHUNK_SECONDS = 90.0
     CHUNK_OVERLAP_SECONDS = 0.2
 
     def __init__(self, worker_url: str, shared_secret: str) -> None:
@@ -85,14 +86,15 @@ class RVCRemoteAdapter(RVCAdapter):
         f0_method: str,
         output_dir: Path,
         output_stem: str = "rvc_output",
+        rms_mix_rate: float = 0.25,
     ) -> RVCResult:
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
         upload_path = source_path
         temp_upload: Path | None = None
-        if source_path.suffix.lower() == ".wav" and source_path.stat().st_size > 8 * 1024 * 1024:
-            candidate = output_dir / f"_{output_stem}_upload.flac"
+        if source_path.suffix.lower() in (".wav", ".flac") and source_path.stat().st_size > 2 * 1024 * 1024:
+            candidate = output_dir / f"_{output_stem}_upload.mp3"
             proc = subprocess.run(
-                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "flac", "-compression_level", "3", str(candidate)],
+                ["ffmpeg", "-y", "-i", str(source_path), "-vn", "-acodec", "libmp3lame", "-b:a", "256k", str(candidate)],
                 capture_output=True,
                 timeout=60,
             )
@@ -109,8 +111,9 @@ class RVCRemoteAdapter(RVCAdapter):
                     "pitch_shift": str(pitch_shift),
                     "index_rate": str(index_rate),
                     "protect_ratio": str(protect_ratio),
+                    "rms_mix_rate": str(rms_mix_rate),
                     "f0_method": f0_method,
-                    "output_format": "flac",
+                    "output_format": "mp3",
                 }
                 timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
                 with httpx.Client(timeout=timeout) as client:
@@ -141,6 +144,7 @@ class RVCRemoteAdapter(RVCAdapter):
         f0_method: str,
         output_dir: Path,
         reference_path: Optional[Path] = None,
+        rms_mix_rate: float = 0.25,
     ) -> RVCResult:
         if reference_path is not None and reference_path.exists():
             raise RuntimeError(
@@ -159,6 +163,7 @@ class RVCRemoteAdapter(RVCAdapter):
                 protect_ratio,
                 f0_method,
                 output_dir,
+                rms_mix_rate=rms_mix_rate,
             )
 
         segments: list[tuple[float, float]] = []
@@ -175,7 +180,7 @@ class RVCRemoteAdapter(RVCAdapter):
         chunk_outputs: list[Path] = []
         try:
             for idx, (start, seg_dur) in enumerate(segments):
-                chunk_in = output_dir / f"_rvc_chunk_in_{idx}.flac"
+                chunk_in = output_dir / f"_rvc_chunk_in_{idx}.mp3"
                 temp_files.append(chunk_in)
                 proc = subprocess.run(
                     [
@@ -189,9 +194,9 @@ class RVCRemoteAdapter(RVCAdapter):
                         str(source_path),
                         "-vn",
                         "-acodec",
-                        "flac",
-                        "-compression_level",
-                        "3",
+                        "libmp3lame",
+                        "-b:a",
+                        "256k",
                         str(chunk_in),
                     ],
                     capture_output=True,
@@ -210,6 +215,7 @@ class RVCRemoteAdapter(RVCAdapter):
                     f0_method,
                     output_dir,
                     output_stem=f"_rvc_chunk_out_{idx}",
+                    rms_mix_rate=rms_mix_rate,
                 )
                 temp_files.append(res.output_path)
                 chunk_outputs.append(res.output_path)
@@ -270,6 +276,7 @@ class MockRVCAdapter(RVCAdapter):
         f0_method: str,
         output_dir: Path,
         reference_path: Optional[Path] = None,
+        rms_mix_rate: float = 0.25,
     ) -> RVCResult:
         mp3_out = output_dir / ("zeroshot_mock_output.mp3" if reference_path else "rvc_mock_output.mp3")
         semitones = max(-12, min(12, pitch_shift))

@@ -209,7 +209,7 @@ export function AdminMenuManager() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <AdminKpiCard label={isKm ? "ក្រុមសរុប" : "Total Groups"} value={groups.length} icon={ListTree} />
-        <AdminKpiCard label={isKm ? "ក្រុមកំពុងបង្ហាញ" : "Active Groups"} value={activeGroupCount} tone="text-[#D896FF]" />
+        <AdminKpiCard label={isKm ? "ក្រុមកំពុងបង្ហាញ" : "Active Groups"} value={activeGroupCount} tone="text-[var(--vc-muted)]" />
         <AdminKpiCard label={isKm ? "ម៉ឺនុយរងសរុប" : "Submenu Items"} value={totalItemsCount} />
         <AdminKpiCard label={isKm ? "កំណត់ត្រាសវនកម្ម" : "Audit Events"} value={auditLogs.length} icon={History} />
       </div>
@@ -246,8 +246,8 @@ export function AdminMenuManager() {
       </div>
 
       {error && (
-        <div className="admin-panel rounded-xl p-4 border border-[#FF2BD6]/40 bg-[#FF2BD6]/10 flex items-center gap-3">
-          <ShieldAlert className="h-5 w-5 text-[#FF8CE8] shrink-0" />
+        <div className="admin-panel rounded-xl p-4 border border-[var(--vc-border)] bg-[var(--vc-subcard)] flex items-center gap-3">
+          <ShieldAlert className="h-5 w-5 text-rose-500 shrink-0" />
           <span className="text-[#F5F3FF]">{error}</span>
         </div>
       )}
@@ -371,7 +371,7 @@ export function AdminMenuManager() {
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {auditLogs.map((log) => (
                 <tr key={log.id}>
-                  <td className="py-2.5 pr-4 font-semibold text-[#D896FF]">{log.action}</td>
+                  <td className="py-2.5 pr-4 font-semibold text-[var(--vc-muted)]">{log.action}</td>
                   <td className="py-2.5 pr-4">{log.resourceType}</td>
                   <td className="py-2.5 pr-4 text-[var(--text-secondary)]">{log.details}</td>
                   <td className="py-2.5 font-mono text-[var(--text-secondary)]">

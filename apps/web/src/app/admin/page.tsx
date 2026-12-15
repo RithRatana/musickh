@@ -28,6 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import dashStyles from "./AdminDashboard.module.css";
 import { AdminSelect } from "@/components/AdminSelect";
 import { useAdminLiveStream } from "@/lib/use-admin-live-stream";
 import {
@@ -90,9 +91,9 @@ function PlatformAnalyticsChart({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const seriesDefs = [
-    { key: "users" as const, label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "#B026FF" },
-    { key: "songs" as const, label: isKm ? "បទចម្រៀងថ្មី" : "Songs", color: "#B026FF" },
-    { key: "jobs" as const, label: isKm ? "ការងារ AI" : "AI Jobs", color: "#B026FF" },
+    { key: "users" as const, label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "#3B82F6" },
+    { key: "songs" as const, label: isKm ? "បទចម្រៀងថ្មី" : "Songs", color: "#3B82F6" },
+    { key: "jobs" as const, label: isKm ? "ការងារ AI" : "AI Jobs", color: "#3B82F6" },
   ];
   const visibleSeries = metric === "all" ? seriesDefs : seriesDefs.filter((s) => s.key === metric);
 
@@ -337,6 +338,41 @@ function AdminContent() {
   const [vmName, setVmName] = useState("");
   const [vmSlug, setVmSlug] = useState("");
   const [vmPath, setVmPath] = useState("models/rvc/");
+  const [testingGpu, setTestingGpu] = useState(false);
+  const [gpuProbe, setGpuProbe] = useState<{ healthy: boolean; ready: boolean; worker_url?: string; detail?: string } | null>(null);
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+
+  const handleTestGpuConnection = useCallback(async () => {
+    setTestingGpu(true);
+    try {
+      const res = await apiFetch<{ healthy: boolean; ready: boolean; worker_url?: string; detail?: string }>(
+        "/admin/extended/integrations-vault/test-gpu",
+        { method: "POST", body: JSON.stringify({}) }
+      );
+      setGpuProbe(res);
+      pushToast(
+        res.detail || (res.healthy && res.ready ? "GPU Worker /health & /ready OK" : "GPU Worker check failed"),
+        res.healthy && res.ready ? "success" : "error"
+      );
+    } catch (err: any) {
+      pushToast(err?.message || "Failed to probe GPU Worker", "error");
+    } finally {
+      setTestingGpu(false);
+    }
+  }, [pushToast]);
+
+  const handleRetryJob = useCallback(async (jobId: string) => {
+    setRetryingJobId(jobId);
+    try {
+      await apiFetch(`/admin/jobs/${jobId}/retry`, { method: "POST" });
+      pushToast(isKm ? "បានបញ្ជូនការងារសាកល្បងម្ដងទៀត" : "Job queued for retry.", "success");
+      void loadAdmin();
+    } catch (err: any) {
+      pushToast(err?.message || "Failed to retry job", "error");
+    } finally {
+      setRetryingJobId(null);
+    }
+  }, [isKm, pushToast]);
 
   const loadAdmin = useCallback(async () => {
     setRefreshing(true);
@@ -682,9 +718,9 @@ function AdminContent() {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-6 text-sm text-[#FF2BD6] flex items-center justify-between gap-4">
+      <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-6 text-sm text-rose-500 flex items-center justify-between gap-4">
         <span>{error}</span>
-        <button type="button" onClick={loadAdmin} className="rounded-lg border border-[#FF2BD6]/35 bg-white px-3 py-1.5 text-xs font-semibold">
+        <button type="button" onClick={loadAdmin} className="rounded-lg border border-[var(--vc-border)] bg-white px-3 py-1.5 text-xs font-semibold">
           {isKm ? "ព្យាយាមម្ដងទៀត" : "Retry"}
         </button>
       </div>
@@ -742,7 +778,7 @@ function AdminContent() {
   }
 
   return (
-    <div key={refreshTick} className="space-y-6 cascade-children">
+    <div key={refreshTick} className="space-y-6">
       {/* Executive Command Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -771,7 +807,7 @@ function AdminContent() {
                   ? `${isKm ? "ធ្វើបច្ចុប្បន្នភាព" : "Updated"} ${lastUpdatedAt.toLocaleTimeString(isKm ? "km-KH" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
                   : isKm ? "កំពុងទាញទិន្នន័យ..." : "Loading live data..."}
               </div>
-              <button type="button" onClick={() => setAutoRefresh((value) => !value)} aria-pressed={autoRefresh} className={`mt-0.5 text-[10px] font-semibold ${autoRefresh ? "text-[#D896FF]" : "text-[#9D97BC]"}`}>
+              <button type="button" onClick={() => setAutoRefresh((value) => !value)} aria-pressed={autoRefresh} className={`mt-0.5 text-[10px] font-semibold ${autoRefresh ? "text-[var(--vc-muted)]" : "text-[#9D97BC]"}`}>
                 {autoRefresh
                   ? sseConnected
                     ? isKm ? "● Live SSE · ផ្ទាល់" : "● Live SSE · Real-time"
@@ -787,622 +823,340 @@ function AdminContent() {
               void loadAdmin();
             }}
             disabled={refreshing}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-xs font-semibold text-[#171717] hover:bg-[#FAFAFA] hover:border-[#B026FF]/50 disabled:opacity-50 transition shadow-xs"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-xs font-semibold text-[#171717] hover:bg-[#FAFAFA] hover:border-[var(--vc-border-hover)] disabled:opacity-50 transition shadow-xs"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#B026FF] ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[var(--vc-muted)] ${refreshing ? "animate-spin" : ""}`} />
             <span>{isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}</span>
           </button>
         </div>
       </div>
 
-      {/* 1. Enterprise Overview Dashboard */}
-      {activeTab === "overview" && (
-        <div className="space-y-5">
-          {/* Layer 1: Compact System Health Strip + Conditional Attention Alerts */}
-          <section className="admin-panel rounded-xl p-3.5 sm:px-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/admin/infrastructure/database-health"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
-                >
-                  <Database className="h-3 w-3 text-[#737373]" />
-                  <span>Database</span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${platformHealth?.database === false ? "bg-[#FF2BD6]" : "bg-[#B026FF]"}`} />
-                  <span className={`font-semibold ${platformHealth?.database === false ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>
-                    {platformHealth?.database === false ? "Offline" : "Online"}
-                  </span>
-                </Link>
+      {/* 1. Enterprise Overview Dashboard (Vercel x Cloudflare Style) */}
+      {activeTab === "overview" && (() => {
+        const totalUsers = Number(overview?.total_users ?? users.length ?? 0);
+        const pendingCount = Number(overview?.pending_approvals ?? approvalsData.length ?? 0);
+        const activeJobsCount = Number(overview?.active_jobs ?? 0);
+        const failedJobsCount = Number(overview?.failed_jobs ?? 0);
+        const completedJobsCount = Math.max(0, jobs.filter((j) => j.status === "completed").length);
+        const denom = completedJobsCount + failedJobsCount;
+        const successRate = denom > 0 ? Math.round((completedJobsCount / denom) * 100) : 100;
+        const gpuWorker = overview?.infrastructure?.gpu_worker;
+        const isMock = Boolean(overview?.infrastructure?.is_mock_mode);
+        const gpuOnline = Boolean(gpuWorker?.online) && !isMock;
+        const gpuLatency = typeof gpuWorker?.latency_ms === "number" ? `${gpuWorker.latency_ms} ms` : gpuOnline ? "OK" : "—";
+        const gpuVram = gpuWorker?.vram_gb ? `${gpuWorker.vram_gb} GB` : "—";
+        const r2Configured = Boolean(overview?.infrastructure?.r2_configured ?? false);
+        const totalSongs = Number(overview?.total_songs ?? 0);
 
-                <Link
-                  href="/admin/infrastructure/job-queue"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
-                >
-                  <Server className="h-3 w-3 text-[#737373]" />
-                  <span>Redis</span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${overview?.infrastructure?.redis_online === false ? "bg-[#FF2BD6]" : "bg-[#B026FF]"}`} />
-                  <span className={`font-semibold ${overview?.infrastructure?.redis_online === false ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>
-                    {overview?.infrastructure?.redis_online === false ? "Offline" : "Online"}
-                  </span>
-                </Link>
+        const trendItems: Array<{ date?: string; users?: number; songs?: number; jobs?: number }> = (overviewTrends?.items || []).slice(-14);
+        const maxThroughput = Math.max(1, ...trendItems.map((it) => Math.max(Number(it.jobs) || 0, Number(it.songs) || 0)));
+        const chartW = 680;
+        const chartH = 148;
+        const padX = 10;
+        const padY = 14;
+        const plotW = chartW - padX * 2;
+        const plotH = chartH - padY * 2;
+        const getX = (i: number) => (trendItems.length <= 1 ? padX + plotW / 2 : padX + (i / (trendItems.length - 1)) * plotW);
+        const getY = (v: number) => padY + plotH - (v / maxThroughput) * plotH;
+        const successPts = trendItems.map((it, i) => `${getX(i)},${getY(Number(it.jobs) || 0)}`).join(" ");
+        const songsPts = trendItems.map((it, i) => `${getX(i)},${getY(Number(it.songs) || 0)}`).join(" ");
+        const areaPts = trendItems.length > 0
+          ? `${getX(0)},${padY + plotH} ${successPts} ${getX(trendItems.length - 1)},${padY + plotH}`
+          : "";
 
-                <Link
-                  href="/admin/infrastructure/gpu-workers"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
-                >
-                  <Cpu className="h-3 w-3 text-[#737373]" />
-                  <span>GPU</span>
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      overview?.infrastructure?.is_mock_mode
-                        ? "bg-[#FF2BD6]"
-                        : overview?.infrastructure?.gpu_worker?.online
-                          ? "bg-[#B026FF]"
-                          : "bg-[#FF2BD6]"
-                    }`}
-                  />
-                  <span className="font-semibold text-[#B026FF]">
-                    {overview?.infrastructure?.is_mock_mode
-                      ? "Dev Mock"
-                      : overview?.infrastructure?.gpu_worker?.online
-                        ? "Online"
-                        : "Offline"}
-                  </span>
-                </Link>
+        const stackNodes = [
+          { label: "Web (Next.js)", ok: true, metric: "200 OK" },
+          { label: "API (FastAPI + Java)", ok: true, metric: "Online" },
+          { label: "Customer / Admin DB", ok: platformHealth?.database !== false, metric: platformHealth?.database === false ? "Down" : "Neon PG" },
+          { label: "Redis Cache", ok: overview?.infrastructure?.redis_online !== false, metric: overview?.infrastructure?.redis_online === false ? "Offline" : "Connected" },
+          { label: "GPU Worker", ok: gpuOnline, metric: isMock ? "Mock" : gpuOnline ? gpuLatency : "Standby" },
+          { label: "R2 Storage", ok: r2Configured, metric: r2Configured ? "Synced" : "Unconfigured" },
+        ];
 
-                <Link
-                  href="/admin/studio-management"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#525252] transition hover:border-[#B026FF]/40 hover:text-[#171717]"
-                >
-                  <Sparkles className="h-3 w-3 text-[#B026FF]" />
-                  <span>Studio</span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${studioRuntime?.config?.maintenance_mode ? "bg-[#FF2BD6]" : "bg-[#B026FF]"}`} />
-                  <span className={`font-semibold ${studioRuntime?.config?.maintenance_mode ? "text-[#FF2BD6]" : "text-[#B026FF]"}`}>
-                    {studioRuntime?.config?.maintenance_mode
-                      ? (isKm ? "ជួសជុល" : "Maintenance")
-                      : (isKm ? "ដំណើរការ" : "Live")}
+        return (
+          <div className="space-y-4">
+            {/* Row 1: 4 Compact KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <Link href="/users" className={`${dashStyles.vcCard} p-4 block`}>
+                <div className="flex items-center justify-between text-[11px] font-medium text-[var(--vc-muted)]">
+                  <span>{isKm ? "អ្នកប្រើប្រាស់ & រង់ចាំអនុម័ត" : "Users & Pending"}</span>
+                  <Users className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
+                </div>
+                <div className={`mt-2 flex items-baseline gap-2 ${dashStyles.monoMetric}`}>
+                  <span className="text-2xl font-semibold text-[var(--vc-text-strong,var(--vc-text))]">{totalUsers}</span>
+                  <span className={`text-xs ${pendingCount > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+                    {pendingCount} {isKm ? "រង់ចាំ" : "pending"}
                   </span>
-                </Link>
-              </div>
+                </div>
+              </Link>
 
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
-                {attentionItems.length === 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#B026FF]/35 bg-[#B026FF]/12 px-2.5 py-0.5 text-[#B026FF]">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {isKm ? "ប្រព័ន្ធទាំងអស់ដំណើរការធម្មតា" : "All systems operational"}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-0.5 text-[#FF2BD6]">
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    {attentionItems.length} {isKm ? "បញ្ហាត្រូវពិនិត្យ" : "needs attention"}
-                  </span>
-                )}
-              </div>
+              <Link href="/admin/music-ops/jobs" className={`${dashStyles.vcCard} p-4 block`}>
+                <div className="flex items-center justify-between text-[11px] font-medium text-[var(--vc-muted)]">
+                  <span>{isKm ? "ការងារ & អត្រាជោគជ័យ" : "Jobs & Success Rate"}</span>
+                  <Activity className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
+                </div>
+                <div className={`mt-2 flex items-baseline gap-2 ${dashStyles.monoMetric}`}>
+                  <span className="text-2xl font-semibold text-[var(--vc-text-strong,var(--vc-text))]">{activeJobsCount}</span>
+                  <span className="text-xs text-emerald-400">{successRate}% ok</span>
+                  {failedJobsCount > 0 && <span className="text-xs text-rose-400">{failedJobsCount} err</span>}
+                </div>
+              </Link>
+
+              <Link href="/admin/infrastructure/gpu-workers" className={`${dashStyles.vcCard} p-4 block`}>
+                <div className="flex items-center justify-between text-[11px] font-medium text-[var(--vc-muted)]">
+                  <span>{isKm ? "GPU Worker Latency" : "GPU Worker Latency"}</span>
+                  <Cpu className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
+                </div>
+                <div className={`mt-2 flex items-baseline gap-2 ${dashStyles.monoMetric}`}>
+                  <span className="text-2xl font-semibold text-[var(--vc-text-strong,var(--vc-text))]">{gpuLatency}</span>
+                  <span className="text-xs text-[var(--vc-muted)]">VRAM {gpuVram}</span>
+                </div>
+              </Link>
+
+              <Link href="/admin/credit-management" className={`${dashStyles.vcCard} p-4 block`}>
+                <div className="flex items-center justify-between text-[11px] font-medium text-[var(--vc-muted)]">
+                  <span>{isKm ? "R2 Storage & បទចម្រៀង" : "R2 Storage & Tracks"}</span>
+                  <Database className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
+                </div>
+                <div className={`mt-2 flex items-baseline gap-2 ${dashStyles.monoMetric}`}>
+                  <span className="text-2xl font-semibold text-[var(--vc-text-strong,var(--vc-text))]">{totalSongs}</span>
+                  <span className="text-xs text-sky-400">{r2Configured ? "R2 Active" : "Local"}</span>
+                </div>
+              </Link>
             </div>
 
-            {attentionItems.length > 0 && (
-              <div className="grid gap-2 border-t border-[#E5E7EB] pt-3 sm:grid-cols-2 lg:grid-cols-3">
-                {attentionItems.map((item) => (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
-                      item.critical
-                        ? "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 hover:opacity-90"
-                        : "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 hover:opacity-90"
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span className={`block truncate text-xs font-semibold ${item.critical ? "text-[#FF2BD6]" : "text-[#FF2BD6]"}`}>
-                        {item.title}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-[#737373]">{item.detail}</span>
-                    </span>
-                    <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${item.critical ? "text-[#FF2BD6]" : "text-[#FF2BD6]"}`} />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Layer 2: Executive KPI Cards (Zero Layout Shift Skeleton + Real 7D Growth Deltas) */}
-          {!overview ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[1, 2, 3, 4].map((idx) => (
-                <div key={idx} className="admin-panel rounded-xl p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="h-3.5 w-24 rounded skeleton-shimmer" />
-                    <div className="h-8 w-8 rounded-lg skeleton-shimmer" />
-                  </div>
-                  <div className="h-8 w-28 rounded skeleton-shimmer" />
-                  <div className="h-3 w-full rounded skeleton-shimmer" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            (() => {
-              const userDelta = getGrowthDelta(overview.growth_7d?.users);
-              const songDelta = getGrowthDelta(overview.growth_7d?.songs);
-              const jobDelta = getGrowthDelta(overview.growth_7d?.jobs);
-              const activeRatio = overview.total_users
-                ? Math.min(100, Math.round((overview.active_users / overview.total_users) * 100))
-                : 0;
-              const renderDeltaPill = (delta: { label: string; tone: "up" | "down" | "flat" }) => (
-                <span
-                  className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                    delta.tone === "up"
-                      ? "bg-[#B026FF]/12 text-[#B026FF] border border-[#B026FF]/35"
-                      : delta.tone === "down"
-                        ? "bg-[#FF2BD6]/14 text-[#FF2BD6] border border-[#FF2BD6]/35"
-                        : "bg-[#FAFAFA] text-[#737373] border border-[#E5E7EB]"
-                  }`}
-                >
-                  {delta.tone === "up" && <TrendingUp className="h-2.5 w-2.5" />}
-                  {delta.tone === "down" && <TrendingDown className="h-2.5 w-2.5" />}
-                  {delta.label}
-                </span>
-              );
-
-              return (
-                <div className="cascade-drop grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* KPI 1: Studio Users */}
-                  <Link href="/admin/user-management/all" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/50 transition group">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
-                      <span>{isKm ? "អ្នកប្រើប្រាស់ Studio" : "Studio Users"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/25 flex items-center justify-center text-[#B026FF]">
-                        <Users className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <span className="text-3xl font-extrabold text-[#171717] tabular-nums">
-                        {Number(overview.total_users || 0).toLocaleString()}
-                      </span>
-                      {renderDeltaPill(userDelta)}
-                    </div>
-                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#FAFAFA] border border-[#E5E7EB]">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#B026FF] to-[#D896FF]"
-                        style={{ width: `${activeRatio}%` }}
-                      />
-                    </div>
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-[#737373]">
-                      <span>
-                        {overview.active_users} {isKm ? "សកម្ម" : "active"} ({activeRatio}%)
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#B026FF] transition" />
-                    </div>
-                  </Link>
-
-                  {/* KPI 2: Revenue & Subscriptions */}
-                  <Link href="/admin/finance/revenue" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/35 transition group">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
-                      <span>{isKm ? "ចំណូល & ការជាវសកម្ម" : "Revenue & Plans"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/35 flex items-center justify-center text-[#B026FF]">
-                        <CreditCard className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <span className="text-3xl font-extrabold text-[#171717] tabular-nums">
-                        ${Number(overview.total_revenue_usd || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
-                      <span className="rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-1.5 py-0.5 text-[10px] font-semibold text-[#525252] tabular-nums">
-                        {Number(overview.active_subscriptions || 0)} {isKm ? "ការជាវ" : "plans"}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-[#737373] tabular-nums">
-                      <span>
-                        {isKm ? "ក្រេឌីតបានប្រើ" : "Burned"}: <strong className="text-[#171717]">{Number(overview.credits_lifetime_spent || 0).toLocaleString()}</strong>
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#B026FF] transition" />
-                    </div>
-                  </Link>
-
-                  {/* KPI 3: Tracks & Storage */}
-                  <Link href="/admin/library-management/songs" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/50 transition group">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
-                      <span>{isKm ? "បទចម្រៀង & ការផ្ទុក" : "Tracks & Storage"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/10 border border-[#B026FF]/25 flex items-center justify-center text-[#B026FF]">
-                        <Disc3 className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <span className="text-3xl font-extrabold text-[#171717] tabular-nums">
-                        {Number(overview.total_songs || 0).toLocaleString()}
-                      </span>
-                      {renderDeltaPill(songDelta)}
-                    </div>
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-[#737373]">
-                      <span className="inline-flex items-center gap-1.5 tabular-nums">
-                        <strong className="text-[#171717]">{formatStorageBytes(overview.storage_total_bytes)}</strong>
-                        <span className="rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-1.5 py-px text-[10px] font-semibold uppercase text-[#525252]">
-                          {overview.infrastructure?.storage_backend || "local"}
-                        </span>
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373] group-hover:text-[#B026FF] transition" />
-                    </div>
-                  </Link>
-
-                  {/* KPI 4: AI Jobs & Queue */}
-                  <Link href="/admin/music-ops/jobs" className="admin-panel rounded-xl p-5 hover:border-[#B026FF]/50 transition group">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#737373]">
-                      <span>{isKm ? "ការងារ AI សរុប" : "AI Jobs & Queue"}</span>
-                      <span className="h-8 w-8 rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/25 flex items-center justify-center text-[#B026FF]">
-                        <Activity className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <span className="text-3xl font-extrabold text-[#171717] tabular-nums">
-                        {Number(overview.total_jobs || 0).toLocaleString()}
-                      </span>
-                      {renderDeltaPill(jobDelta)}
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-2 text-[10px] tabular-nums">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="rounded-md border border-[#B026FF]/35 bg-[#B026FF]/12 px-1.5 py-0.5 font-semibold text-[#B026FF]">
-                          {overview.active_jobs} {isKm ? "កំពុងរត់" : "active"}
-                        </span>
-                        {Number(overview.failed_jobs || 0) > 0 && (
-                          <span className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-1.5 py-0.5 font-semibold text-[#FF2BD6]">
-                            {overview.failed_jobs} {isKm ? "បរាជ័យ" : "failed"}
-                          </span>
-                        )}
-                        <span className="text-[#737373]">
-                          M:{overview.jobs_breakdown?.music ?? 0} · V:{overview.jobs_breakdown?.rvc ?? 0} · S:{overview.jobs_breakdown?.separation ?? 0}
-                        </span>
-                      </div>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#737373] group-hover:text-[#B026FF] transition" />
-                    </div>
-                  </Link>
-                </div>
-              );
-            })()
-          )}
-
-          {/* Layer 3: Full-Width Theme-Adaptive Multi-Series Analytics Panel */}
-          <section className="admin-panel rounded-xl overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-4 py-3.5 sm:px-5">
-              <div>
-                <h2 className="text-sm font-bold text-[#171717]">
-                  {isKm ? "វិភាគចរាចរណ៍ & សកម្មភាពវេទិកា" : "Platform Traffic & Creation Analytics"}
-                </h2>
-                <p className="mt-0.5 text-[11px] text-[#737373]">
-                  {isKm ? "ដាក់ Mouse លើក្រាហ្វដើម្បីមើលតួលេខតាមថ្ងៃនីមួយៗ · UTC" : "Hover anywhere on the chart to inspect exact daily metrics · UTC"}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-0.5">
-                  {(
-                    [
-                      ["all", isKm ? "ទាំងអស់" : "All"],
-                      ["users", isKm ? "អ្នកប្រើ" : "Users"],
-                      ["songs", isKm ? "ចម្រៀង" : "Songs"],
-                      ["jobs", "AI Jobs"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setTrendMetric(key)}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                        trendMetric === key
-                          ? "bg-[#B026FF] text-white"
-                          : "text-[#737373] hover:text-[#171717]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-0.5">
-                  {[7, 30, 90].map((days) => (
-                    <button
-                      key={days}
-                      type="button"
-                      onClick={() => setTrendDays(days)}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                        trendDays === days
-                          ? "bg-white text-[#171717] border border-[#E5E7EB]"
-                          : "text-[#737373] hover:text-[#171717]"
-                      }`}
-                    >
-                      {days}D
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={exportOverviewTrends}
-                  disabled={!overviewTrends?.items?.length}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg btn-secondary px-2.5 text-[11px] font-semibold disabled:opacity-40"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#B026FF]" /> CSV
-                </button>
-              </div>
-            </div>
-
-            {trendsLoading && !overviewTrends ? (
-              <div className="p-5">
-                <div className="h-52 rounded-xl skeleton-shimmer" />
-              </div>
-            ) : !overviewTrends ? (
-              <p className="p-6 text-center text-xs text-[#737373]">
-                {isKm ? "មិនអាចទាញទិន្នន័យនិន្នាការបានទេ។ សូមព្យាយាមផ្ទុកឡើងវិញ។" : "Trend data is unavailable. Try refreshing the overview."}
-              </p>
-            ) : (
-              <div className="grid lg:grid-cols-[1fr_240px] divide-y lg:divide-y-0 lg:divide-x divide-[#E5E7EB]">
-                <div className="p-4 sm:p-5">
-                  <PlatformAnalyticsChart
-                    items={overviewTrends.items || []}
-                    metric={trendMetric}
-                    isKm={isKm}
-                  />
-                </div>
-                <aside className="p-4 sm:p-5 flex flex-col justify-between gap-3">
-                  {[
-                    { key: "users", label: isKm ? "អ្នកប្រើថ្មី" : "New Users", color: "text-[#B026FF]" },
-                    { key: "songs", label: isKm ? "បទចម្រៀងថ្មី" : "Songs Created", color: "text-[#B026FF]" },
-                    { key: "jobs", label: isKm ? "ការងារ AI សរុប" : "AI Jobs", color: "text-[#B026FF]" },
-                  ].map(({ key, label, color }) => {
-                    const values = (overviewTrends.items || []).map((item: any) => Number(item[key]) || 0);
-                    const total = Number(overviewTrends.totals?.[key]) || 0;
-                    const peak = values.length ? Math.max(...values) : 0;
-                    const avg = values.length ? (total / values.length).toFixed(1) : "0.0";
-                    return (
-                      <div key={key} className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2.5">
-                        <div className="flex items-center justify-between text-[11px] text-[#737373]">
-                          <span>{label}</span>
-                          <span className="font-mono text-[10px]">{trendDays}D</span>
-                        </div>
-                        <div className={`mt-1 text-xl font-extrabold tabular-nums ${color}`}>
-                          {total.toLocaleString()}
-                        </div>
-                        <div className="mt-1 flex items-center justify-between text-[10px] text-[#737373] tabular-nums">
-                          <span>Peak: <strong className="text-[#171717]">{peak}</strong>/d</span>
-                          <span>Avg: <strong className="text-[#171717]">{avg}</strong>/d</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </aside>
-              </div>
-            )}
-          </section>
-
-          {/* Layer 4: Unified Live Activity Workspace (2/3) + Voice Models & Quick Controls (1/3) */}
-          <div className="grid lg:grid-cols-3 gap-5">
-            <section className="admin-panel rounded-xl p-4 sm:p-5 lg:col-span-2 flex flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E5E7EB] pb-3">
-                <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-0.5 gap-0.5">
-                  {([
-                    ["jobs", isKm ? "ការងារ AI ថ្មីៗ" : "Recent AI Jobs", jobs.length],
-                    ["users", isKm ? "អ្នកប្រើប្រាស់ថ្មីៗ" : "Recent Users", users.length],
-                    ["audit", isKm ? "សវនកម្មសុវត្ថិភាព" : "Security Audit", auditLogs.length],
-                  ] as const).map(([key, label, count]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setActivityTab(key)}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
-                        activityTab === key
-                          ? "bg-[#B026FF] text-white"
-                          : "text-[#737373] hover:text-[#171717]"
-                      }`}
-                    >
-                      <span>{label}</span>
-                      <span
-                        className={`rounded-md px-1.5 py-px text-[10px] tabular-nums ${
-                          activityTab === key ? "bg-white/20 text-white" : "bg-white text-[#737373] border border-[#E5E7EB]"
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <Link
-                  href={
-                    activityTab === "jobs"
-                      ? "/admin/music-ops/jobs"
-                      : activityTab === "users"
-                        ? "/admin/user-management/all"
-                        : "/admin/security/events"
-                  }
-                  className="text-xs font-semibold text-[#B026FF] hover:underline"
-                >
-                  {isKm ? "មើលទាំងអស់ →" : "View all →"}
-                </Link>
-              </div>
-
-              <div className="mt-3 flex-1">
-                {activityTab === "jobs" && (
-                  jobs.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#D4D4D8] px-4 py-10 text-center text-xs text-[#737373]">
-                      {isKm ? "មិនទាន់មានការងារ AI កត់ត្រានៅឡើយទេ។" : "No AI jobs recorded yet."}
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {jobs.slice(0, 7).map((j) => (
-                        <div
-                          key={j.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="rounded-md bg-[#B026FF]/12 border border-[#B026FF]/25 px-2 py-0.5 text-[10px] font-bold uppercase text-[#B026FF] shrink-0">
-                              {j.job_type}
-                            </span>
-                            <span className="font-medium text-[#171717] truncate">
-                              {j.title || String(j.id).slice(0, 12)}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <StatusBadge status={j.status} progress={j.progress} tone="admin" />
-                            {(j.status === "queued" || j.status === "processing") && (
-                              <button
-                                type="button"
-                                onClick={() => cancelAdminJob(j)}
-                                title={isKm ? "បោះបង់ការងារ" : "Cancel job"}
-                                className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 p-1 text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                )}
-
-                {activityTab === "users" && (
-                  users.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#D4D4D8] px-4 py-10 text-center text-xs text-[#737373]">
-                      {isKm ? "មិនទាន់មានអ្នកប្រើប្រាស់ទេ។" : "No users found."}
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {users.slice(0, 7).map((u) => (
-                        <div
-                          key={u.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-semibold text-[#171717] truncate">{u.display_name || u.email}</div>
-                            <div className="text-[11px] text-[#737373] truncate">{u.email}</div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-mono text-[11px] font-semibold text-[#B026FF] tabular-nums">
-                              {Number(u.credits_balance || 0).toLocaleString()} cr
-                            </span>
-                            <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#525252]">
-                              {u.role}
-                            </span>
-                            <span
-                              className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
-                                u.is_active
-                                  ? "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#B026FF]"
-                                  : "border-[#FF2BD6]/35 bg-[#FF2BD6]/14 text-[#FF2BD6]"
-                              }`}
-                            >
-                              {u.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "ផ្អាក" : "Suspended")}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                )}
-
-                {activityTab === "audit" && (
-                  auditLogs.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#D4D4D8] px-4 py-10 text-center text-xs text-[#737373]">
-                      {isKm ? "មិនទាន់មានកំណត់ត្រាសុវត្ថិភាពទេ។" : "No audit events yet."}
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {auditLogs.slice(0, 7).map((l) => (
-                        <div
-                          key={l.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono font-semibold text-[#B026FF] truncate">{l.action}</span>
-                            {l.target_type && (
-                              <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 py-px text-[10px] uppercase text-[#737373] shrink-0">
-                                {l.target_type}
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-[#737373] tabular-nums shrink-0">
-                            {new Date(l.created_at).toLocaleString()}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                )}
-              </div>
-            </section>
-
-            {/* Right Column: Live Voice Models Toggle + Compact Quick Launchpad */}
-            <div className="space-y-5">
-              <section className="admin-panel rounded-xl p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                    <Mic2 className="h-4 w-4 text-[#B026FF]" />
-                    <span>{isKm ? "គំរូសំឡេង RVC" : "Voice Models"}</span>
+            {/* Row 2: 2-Column Infra Matrix */}
+            <div className="grid gap-3 lg:grid-cols-12">
+              {/* Left: Live Stack Health */}
+              <section className={`${dashStyles.vcCard} lg:col-span-7 p-4 space-y-3`}>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                    {isKm ? "ស្ថានភាព Stack ផ្ទាល់ (Web → API → DB → Redis → GPU → R2)" : "Live Stack Health (Web → API → DB → Redis → GPU → R2)"}
                   </h2>
-                  <Link href="/admin/music-ops/voices" className="text-xs font-semibold text-[#B026FF] hover:underline">
-                    {voiceModels.length} →
-                  </Link>
+                  <span className={`text-[11px] ${dashStyles.monoMetric} text-emerald-400`}>
+                    {stackNodes.filter((n) => n.ok).length}/{stackNodes.length} nominal
+                  </span>
                 </div>
-                {voiceModels.length === 0 ? (
-                  <p className="text-xs text-[#737373] py-4 text-center">
-                    {isKm ? "មិនទាន់មានគំរូសំឡេងទេ។" : "No voice models configured."}
-                  </p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {voiceModels.slice(0, 5).map((vm) => (
-                      <div
-                        key={vm.id}
-                        className="flex items-center justify-between gap-2.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1.5 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#171717] truncate">{vm.name}</div>
-                          <div className="text-[10px] text-[#737373] uppercase truncate">{vm.language || "km"}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleVoiceModel(vm.id)}
-                          className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
-                            vm.is_active
-                              ? "border-[#B026FF]/35 bg-[#B026FF]/12 text-[#B026FF] hover:opacity-85"
-                              : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#171717]"
-                          }`}
-                        >
-                          {vm.is_active ? (isKm ? "សកម្ម" : "Active") : (isKm ? "បានបិទ" : "Disabled")}
-                        </button>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {stackNodes.map((node) => (
+                    <div key={node.label} className={`${dashStyles.vcSubCard} px-3 py-2.5 flex items-center justify-between gap-2`}>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${node.ok ? "bg-emerald-500" : "bg-amber-400"}`} />
+                        <span className="text-xs font-medium text-[var(--vc-text)] truncate">{node.label}</span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                      <span className={`text-[11px] text-[var(--vc-muted)] shrink-0 ${dashStyles.monoMetric}`}>{node.metric}</span>
+                    </div>
+                  ))}
+                </div>
               </section>
 
-              <section className="admin-panel rounded-xl p-4 space-y-2.5">
-                <h2 className="font-bold text-sm text-[#171717]">
-                  {isKm ? "ផ្លូវកាត់គ្រប់គ្រង" : "Quick Controls"}
-                </h2>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { href: "/admin/studio-management", label: isKm ? "គ្រប់គ្រង Studio" : "Studio Control", Icon: Settings },
-                    { href: "/admin/subscriptions/plans", label: isKm ? "គម្រោង & តម្លៃ" : "Plans & Pricing", Icon: CreditCard },
-                    { href: "/admin/ai-providers", label: isKm ? "សេវាកម្ម AI" : "AI Providers", Icon: Sparkles },
-                    { href: "/admin/infrastructure/gpu-workers", label: "GPU Workers", Icon: Cpu },
-                    { href: "/admin/admin-accounts", label: isKm ? "គណនី Admin" : "Admins", Icon: ShieldCheck },
-                    { href: "/admin/security/events", label: isKm ? "សវនកម្ម" : "Audit Logs", Icon: ShieldAlert },
-                  ].map(({ href, label, Icon }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className="flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-2 text-[11px] font-semibold text-[#171717] transition hover:border-[#B026FF]/45"
-                    >
-                      <Icon className="h-3.5 w-3.5 text-[#B026FF] shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </Link>
-                  ))}
+              {/* Right: Active GPU Worker Quick Status */}
+              <section className={`${dashStyles.vcCard} lg:col-span-5 p-4 flex flex-col justify-between gap-3`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                      {isKm ? "Active GPU Worker" : "Active GPU Worker"}
+                    </div>
+                    <div className={`mt-1 text-xs text-[var(--vc-muted)] truncate max-w-[280px] ${dashStyles.monoMetric}`}>
+                      {gpuProbe?.worker_url || gpuWorker?.url || "vault_integration:runpod_gpu"}
+                    </div>
+                  </div>
+                  <span className={`inline-flex items-center gap-1.5 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 py-0.5 text-[11px] ${dashStyles.monoMetric}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${gpuProbe ? (gpuProbe.healthy && gpuProbe.ready ? "bg-emerald-500" : "bg-rose-500") : gpuOnline ? "bg-emerald-500" : "bg-amber-400"}`} />
+                    {gpuProbe ? (gpuProbe.healthy && gpuProbe.ready ? "Ready" : "Error") : gpuOnline ? "Online" : "Standby"}
+                  </span>
+                </div>
+
+                {gpuProbe?.detail && (
+                  <div className={`text-[11px] ${dashStyles.monoMetric} ${gpuProbe.healthy && gpuProbe.ready ? "text-emerald-400" : "text-rose-400"} truncate`}>
+                    {gpuProbe.detail}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={testingGpu}
+                    onClick={() => void handleTestGpuConnection()}
+                    className={`${dashStyles.vcBtn} h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50`}
+                  >
+                    <CheckCircle2 className={`h-3.5 w-3.5 ${testingGpu ? "animate-pulse text-amber-400" : "text-emerald-400"}`} />
+                    <span>{testingGpu ? (isKm ? "កំពុងតេស្ត..." : "Testing...") : "Test /health & /ready"}</span>
+                  </button>
+                  <Link
+                    href="/admin/settings/integrations"
+                    className={`${dashStyles.vcBtn} h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5`}
+                  >
+                    <Settings className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
+                    <span>{isKm ? "កែក្នុង Vault" : "Edit in Vault"}</span>
+                  </Link>
+                </div>
+              </section>
+            </div>
+
+            {/* Row 3: Cloudflare-Style Thin Line/Area Chart (Job Throughput) */}
+            <section className={`${dashStyles.vcCard} p-4 space-y-3`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                    {isKm ? "ល្បឿនការងារ AI (Job Throughput · 14 ថ្ងៃ)" : "Job Throughput (Jobs vs Songs · 14d)"}
+                  </h2>
+                </div>
+                <div className={`flex items-center gap-4 text-[11px] ${dashStyles.monoMetric}`}>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--vc-text)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                    Jobs ({trendItems.reduce((a, b) => a + (Number(b.jobs) || 0), 0)})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--vc-muted)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    Songs ({trendItems.reduce((a, b) => a + (Number(b.songs) || 0), 0)})
+                  </span>
+                </div>
+              </div>
+              {trendItems.length === 0 ? (
+                <div className={`h-32 flex items-center justify-center text-xs text-[var(--vc-muted)] ${dashStyles.monoMetric}`}>
+                  {isKm ? "មិនទាន់មានទិន្នន័យ Throughput ទេ" : "No throughput telemetry points yet."}
+                </div>
+              ) : (
+                <div className="w-full overflow-x-auto">
+                  <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-36 min-w-[460px]">
+                    <line x1={padX} y1={padY + plotH / 2} x2={chartW - padX} y2={padY + plotH / 2} stroke="#262626" strokeDasharray="3 3" />
+                    <line x1={padX} y1={padY + plotH} x2={chartW - padX} y2={padY + plotH} stroke="#262626" />
+                    {areaPts && <polygon points={areaPts} fill="rgba(56, 189, 248, 0.08)" />}
+                    <polyline fill="none" stroke="#38BDF8" strokeWidth="1.75" points={successPts} />
+                    <polyline fill="none" stroke="#34D399" strokeWidth="1.5" strokeDasharray="4 3" points={songsPts} />
+                  </svg>
+                </div>
+              )}
+            </section>
+
+            {/* Row 4: Live Jobs Stream + Recent Admin Audit Trail */}
+            <div className="grid gap-3 lg:grid-cols-12">
+              {/* Live Jobs Stream */}
+              <section className={`${dashStyles.vcCard} lg:col-span-6 p-4 space-y-3`}>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                    {isKm ? "ការងារផ្ទាល់ (Live Jobs Stream)" : "Live Jobs Stream"}
+                  </h2>
+                  <Link href="/admin/music-ops/jobs" className="text-[11px] font-medium text-[var(--vc-muted)] hover:text-white inline-flex items-center gap-1">
+                    <span>{isKm ? "មើលទាំងអស់" : "View all"}</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--vc-border)] text-[10px] uppercase tracking-wider text-[var(--vc-muted)]">
+                        <th className="pb-2 font-medium">Job ID</th>
+                        <th className="pb-2 font-medium">Type</th>
+                        <th className="pb-2 font-medium">Status</th>
+                        <th className="pb-2 font-medium text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--vc-border)]">
+                      {jobs.slice(0, 6).map((j) => {
+                        const st = String(j.status || "").toLowerCase();
+                        const dotCls =
+                          st === "completed" ? "bg-emerald-500" : st === "failed" ? "bg-rose-500" : "bg-amber-400";
+                        return (
+                          <tr key={j.id} className="hover:bg-[var(--vc-subcard)]">
+                            <td className={`py-2 pr-2 text-[var(--vc-text)] ${dashStyles.monoMetric}`}>
+                              {String(j.id).slice(0, 8)}
+                            </td>
+                            <td className="py-2 pr-2 text-[var(--vc-muted)] truncate max-w-[120px]">{j.job_type || j.title || "music"}</td>
+                            <td className={`py-2 pr-2 ${dashStyles.monoMetric}`}>
+                              <span className="inline-flex items-center gap-1.5 text-[var(--vc-text)]">
+                                <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} />
+                                {st || "queued"}
+                              </span>
+                            </td>
+                            <td className="py-2 text-right">
+                              {st === "failed" ? (
+                                <button
+                                  type="button"
+                                  disabled={retryingJobId === j.id}
+                                  onClick={() => void handleRetryJob(j.id)}
+                                  className="text-[11px] font-medium text-sky-400 hover:underline disabled:opacity-50"
+                                >
+                                  {retryingJobId === j.id ? "..." : "Retry"}
+                                </button>
+                              ) : (
+                                <Link href="/admin/music-ops/jobs" className="text-[11px] font-medium text-[var(--vc-muted)] hover:text-white">
+                                  Inspect
+                                </Link>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {jobs.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className={`py-6 text-center text-[var(--vc-muted)] ${dashStyles.monoMetric}`}>
+                            {isKm ? "មិនទាន់មានការងារទេ" : "No recent jobs."}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {/* Recent Admin Audit Trail */}
+              <section className={`${dashStyles.vcCard} lg:col-span-6 p-4 space-y-3`}>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                    {isKm ? "កំណត់ត្រា Admin ថ្មីៗ (Audit Trail)" : "Recent Admin Audit Trail"}
+                  </h2>
+                  <Link href="/admin-management/activity-logs" className="text-[11px] font-medium text-[var(--vc-muted)] hover:text-white inline-flex items-center gap-1">
+                    <span>{isKm ? "មើលទាំងអស់" : "View all"}</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--vc-border)] text-[10px] uppercase tracking-wider text-[var(--vc-muted)]">
+                        <th className="pb-2 font-medium">Time</th>
+                        <th className="pb-2 font-medium">Action</th>
+                        <th className="pb-2 font-medium text-right">Target</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--vc-border)]">
+                      {auditLogs.slice(0, 6).map((a, idx) => (
+                        <tr key={a.id || idx} className="hover:bg-[var(--vc-subcard)]">
+                          <td className={`py-2 pr-2 text-[var(--vc-muted)] whitespace-nowrap ${dashStyles.monoMetric}`}>
+                            {a.created_at ? new Date(a.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—"}
+                          </td>
+                          <td className={`py-2 pr-2 text-[var(--vc-text)] truncate max-w-[180px] ${dashStyles.monoMetric}`}>
+                            {a.action || "admin.event"}
+                          </td>
+                          <td className={`py-2 text-right text-[var(--vc-muted)] truncate max-w-[120px] ${dashStyles.monoMetric}`}>
+                            {a.target_id || a.target_type || "—"}
+                          </td>
+                        </tr>
+                      ))}
+                      {auditLogs.length === 0 && (
+                        <tr>
+                          <td colSpan={3} className={`py-6 text-center text-[var(--vc-muted)] ${dashStyles.monoMetric}`}>
+                            {isKm ? "មិនទាន់មានកំណត់ត្រាទេ" : "No audit logs recorded yet."}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </section>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 2. User Management */}
       {activeTab === "staff" && (
         <section className="admin-panel rounded-xl p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Users className="h-4 w-4 text-[#B026FF]" />
+              <Users className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "បញ្ជីអ្នកប្រើប្រាស់" : "Provision & Manage Users"} ({filteredUsers.length})</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -1468,25 +1222,25 @@ function AdminContent() {
                       {u.display_name && <div className="text-xs text-[#737373]">{u.display_name}</div>}
                     </td>
                     <td className="py-3.5 pr-4">
-                      <span className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold uppercase ${u.role === "admin" ? "bg-[#B026FF]/12 border-[#B026FF]/25 text-[#B026FF]" : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"}`}>
+                      <span className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold uppercase ${u.role === "admin" ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]" : "bg-[#FAFAFA] border-[#E5E7EB] text-[#737373]"}`}>
                         {u.role}
                       </span>
                     </td>
-                    <td className="py-3.5 pr-4 font-bold text-[#B026FF] tabular-nums">{u.credits_balance.toLocaleString()}</td>
+                    <td className="py-3.5 pr-4 font-bold text-[var(--vc-muted)] tabular-nums">{u.credits_balance.toLocaleString()}</td>
                     <td className="py-3.5 pr-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]"}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-[#B026FF]" : "bg-[#FF2BD6]"}`} />
+                      <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]" : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-[var(--vc-text)]" : "bg-[var(--vc-text)]"}`} />
                         {u.is_active ? "Active" : "Suspended"}
                       </span>
                     </td>
                     <td className="py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                      <button type="button" onClick={() => grantCredits(u.id)} className="rounded-lg border border-[#B026FF]/30 bg-[#B026FF]/10 px-2.5 py-1 text-xs font-semibold text-[#B026FF] hover:bg-[#B026FF]/20 transition">
+                      <button type="button" onClick={() => grantCredits(u.id)} className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-xs font-semibold text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)] transition">
                         +100
                       </button>
                       <button type="button" onClick={() => revokeSessions(u)} title="Revoke sessions" className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-xs font-semibold text-[#525252] hover:text-[#171717] transition">
                         <KeyRound className="h-3 w-3" />
                       </button>
-                      <button type="button" onClick={() => toggleUserActive(u)} className="rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14 transition">
+                      <button type="button" onClick={() => toggleUserActive(u)} className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-xs font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] transition">
                         {u.is_active ? "Suspend" : "Activate"}
                       </button>
                     </td>
@@ -1524,7 +1278,7 @@ function AdminContent() {
                 <div key={e.id} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-1.5">
                   <div className="font-bold text-sm text-[#171717]">{e.name}</div>
                   <div className="text-xs text-[#737373]">Provider: {e.provider}</div>
-                  <span className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-semibold ${e.status === "connected" ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF]" : e.status === "mock_dev" ? "bg-[#B026FF]/10 border-[#B026FF]/30 text-[#B026FF]" : "bg-[#FF2BD6]/14 border-[#FF2BD6]/35 text-[#FF2BD6]"}`}>
+                  <span className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-semibold ${e.status === "connected" ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]" : e.status === "mock_dev" ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]" : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"}`}>
                     {e.status}
                   </span>
                 </div>
@@ -1535,7 +1289,7 @@ function AdminContent() {
           <section className="admin-panel rounded-xl p-6 space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-                <Mic2 className="h-4 w-4 text-[#B026FF]" />
+                <Mic2 className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>{isKm ? "ចុះឈ្មោះគំរូសំឡេង RVC" : "Authorized RVC Voice Models"}</span>
               </h2>
               <span className="text-xs text-[#737373] tabular-nums">{voiceModels.length} models</span>
@@ -1555,13 +1309,13 @@ function AdminContent() {
                 <div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
                   <div className="min-w-0">
                     <div className="font-semibold text-sm text-[#171717] truncate">{m.name}</div>
-                    <div className="font-mono text-xs text-[#B026FF] truncate mt-0.5">{m.model_path}</div>
+                    <div className="font-mono text-xs text-[var(--vc-muted)] truncate mt-0.5">{m.model_path}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => toggleVoiceModel(m.id)}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition shrink-0 ${
-                      m.is_active ? "bg-[#B026FF]/12 border-[#B026FF]/35 text-[#B026FF] hover:bg-[#B026FF]/12" : "bg-white border-[#E5E7EB] text-[#737373] hover:text-[#171717]"
+                      m.is_active ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)]" : "bg-white border-[#E5E7EB] text-[#737373] hover:text-[#171717]"
                     }`}
                   >
                     {m.is_active ? "Active" : "Disabled"}
@@ -1578,7 +1332,7 @@ function AdminContent() {
         <section className="admin-panel rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Server className="h-4 w-4 text-[#B026FF]" />
+              <Server className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "ការងារប្រព័ន្ធទាំងអស់" : "All Studio & Worker Jobs"} ({filteredJobs.length})</span>
             </h2>
             <div className="flex items-center gap-2">
@@ -1603,10 +1357,10 @@ function AdminContent() {
                 ariaLabel="Status Filter"
                 options={[
                   { value: "", label: "All Statuses" },
-                  { value: "queued", label: "Queued", dot: "bg-[#B026FF]" },
-                  { value: "processing", label: "Processing", dot: "bg-[#FF2BD6]" },
-                  { value: "completed", label: "Completed", dot: "bg-[#B026FF]" },
-                  { value: "failed", label: "Failed", dot: "bg-[#FF2BD6]" },
+                  { value: "queued", label: "Queued", dot: "bg-[var(--vc-text)]" },
+                  { value: "processing", label: "Processing", dot: "bg-[var(--vc-text)]" },
+                  { value: "completed", label: "Completed", dot: "bg-[var(--vc-text)]" },
+                  { value: "failed", label: "Failed", dot: "bg-[var(--vc-text)]" },
                   { value: "cancelled", label: "Cancelled", dot: "bg-zinc-400" },
                 ]}
               />
@@ -1619,7 +1373,7 @@ function AdminContent() {
               {filteredJobs.map((j) => (
                 <div key={j.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 text-sm">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="rounded-lg bg-[#B026FF]/12 border border-[#B026FF]/20 px-2.5 py-0.5 text-xs font-bold uppercase text-[#B026FF]">
+                    <span className="rounded-lg bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2.5 py-0.5 text-xs font-bold uppercase text-[var(--vc-muted)]">
                       {j.job_type}
                     </span>
                     <span className="text-[#171717] font-medium truncate">{j.title || j.id}</span>
@@ -1630,7 +1384,7 @@ function AdminContent() {
                       <button
                         type="button"
                         onClick={() => cancelAdminJob(j)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#FF2BD6]/35 bg-[#FF2BD6]/14 px-2.5 py-1 text-xs font-semibold text-[#FF2BD6] hover:bg-[#FF2BD6]/14"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-xs font-semibold text-rose-500 hover:bg-[var(--vc-subcard)]"
                       >
                         <XCircle className="h-3 w-3" /> Cancel
                       </button>
@@ -1667,7 +1421,7 @@ function AdminContent() {
               </div>
               <div className="admin-panel rounded-xl p-4">
                 <div className="text-[#737373]">Admin Cookie</div>
-                <div className="font-bold text-[#B026FF] mt-1">Host-Only HttpOnly</div>
+                <div className="font-bold text-[var(--vc-muted)] mt-1">Host-Only HttpOnly</div>
               </div>
               <div className="admin-panel rounded-xl p-4">
                 <div className="text-[#737373]">SameSite Policy</div>
@@ -1675,7 +1429,7 @@ function AdminContent() {
               </div>
               <div className="admin-panel rounded-xl p-4">
                 <div className="text-[#737373]">Production Mock Guard</div>
-                <div className="font-bold text-[#B026FF] mt-1">Enforced (503)</div>
+                <div className="font-bold text-[var(--vc-muted)] mt-1">Enforced (503)</div>
               </div>
             </div>
           )}
@@ -1683,7 +1437,7 @@ function AdminContent() {
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-                <ShieldAlert className="h-4 w-4 text-[#B026FF]" />
+                <ShieldAlert className="h-4 w-4 text-[var(--vc-muted)]" />
                 <span>Security Audit Logs ({filteredAuditLogs.length})</span>
               </h2>
               <div className="flex items-center gap-2">
@@ -1699,7 +1453,7 @@ function AdminContent() {
                   download="musickh_audit_logs.csv"
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg btn-secondary px-3 text-xs font-semibold"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#B026FF]" /> CSV
+                  <Download className="h-3.5 w-3.5 text-[var(--vc-muted)]" /> CSV
                 </a>
               </div>
             </div>
@@ -1707,7 +1461,7 @@ function AdminContent() {
               {filteredAuditLogs.map((l) => (
                 <div key={l.id} className="flex items-center justify-between gap-4 py-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono font-semibold text-[#B026FF] truncate">{l.action}</span>
+                    <span className="font-mono font-semibold text-[var(--vc-muted)] truncate">{l.action}</span>
                     {l.target_type && (
                       <span className="rounded-md bg-[#FAFAFA] border border-[#E5E7EB] px-2 py-0.5 text-[10px] uppercase text-[#737373]">
                         {l.target_type}
@@ -1743,7 +1497,7 @@ function AdminContent() {
                   <div className="font-semibold text-xs text-[#171717]">{item.name}</div>
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-[#737373]">{item.mode}</span>
-                    <span className={`font-bold ${item.configured ? "text-[#B026FF]" : "text-[#737373]"}`}>
+                    <span className={`font-bold ${item.configured ? "text-[var(--vc-muted)]" : "text-[#737373]"}`}>
                       {item.configured ? "Configured" : "Not Set"}
                     </span>
                   </div>
@@ -1754,13 +1508,13 @@ function AdminContent() {
 
           <section className="admin-panel rounded-xl p-6 space-y-4">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
-              <Settings className="h-4 w-4 text-[#B026FF]" />
+              <Settings className="h-4 w-4 text-[var(--vc-muted)]" />
               <span>{isKm ? "ការកំណត់ប្រព័ន្ធ (System Settings)" : "System Runtime Settings"}</span>
             </h2>
             <div className="grid md:grid-cols-2 gap-3.5 text-sm">
               {settings.map((s) => (
                 <div key={s.key} className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2">
-                  <div className="font-mono font-bold text-xs text-[#B026FF]">{s.key}</div>
+                  <div className="font-mono font-bold text-xs text-[var(--vc-muted)]">{s.key}</div>
                   {s.description && <div className="text-xs text-[#737373]">{s.description}</div>}
                   <pre className="rounded-lg bg-white border border-[#E5E7EB] p-2.5 font-mono text-xs text-[#171717] overflow-x-auto">
                     {JSON.stringify(s.value_json, null, 2)}

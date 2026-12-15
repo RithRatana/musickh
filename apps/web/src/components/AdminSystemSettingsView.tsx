@@ -244,7 +244,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] transition-colors hover:border-[#B026FF]/40 hover:text-[#B026FF] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] transition-colors hover:border-[var(--vc-border-hover)] hover:text-[var(--vc-muted)] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
@@ -262,7 +262,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   href={tab.href}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-[#B026FF] text-white shadow-sm"
+                      ? "bg-[var(--vc-text)] text-white shadow-sm"
                       : "text-[#525252] hover:bg-[#F5F5F5] hover:text-[#171717]"
                   }`}
                 >
@@ -292,14 +292,14 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-4 py-3 text-sm text-[#FF2BD6]">
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-4 py-3 text-sm text-rose-500">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {notice && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#B026FF]/35 bg-[#B026FF]/10 px-4 py-3 text-sm text-[#B026FF]">
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-4 py-3 text-sm text-[var(--vc-muted)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -315,19 +315,19 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   <span className="text-xs font-medium text-[#737373]">
                     {isKm ? "របៀបថែទាំប្រព័ន្ធ" : "Maintenance Mode"}
                   </span>
-                  <Wrench className={`h-4 w-4 ${maintEnabled ? "text-[#FF8CE8]" : "text-[#D896FF]"}`} />
+                  <Wrench className={`h-4 w-4 ${maintEnabled ? "text-rose-500" : "text-[var(--vc-muted)]"}`} />
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-bold ${
                       maintEnabled
-                        ? "bg-[#FF2BD6]/15 text-[#FF2BD6]"
-                        : "bg-[#B026FF]/15 text-[#B026FF]"
+                        ? "bg-[var(--vc-subcard)] text-rose-500"
+                        : "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                     }`}
                   >
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        maintEnabled ? "bg-[#FF2BD6]" : "bg-[#B026FF]"
+                        maintEnabled ? "bg-[var(--vc-text)]" : "bg-[var(--vc-text)]"
                       }`}
                     />
                     {maintEnabled
@@ -341,7 +341,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                 </div>
                 <Link
                   href="/admin/settings/maintenance"
-                  className="mt-2 inline-block text-[11px] font-semibold text-[#B026FF] hover:underline"
+                  className="mt-2 inline-block text-[11px] font-semibold text-[var(--vc-muted)] hover:underline"
                 >
                   {isKm ? "គ្រប់គ្រងរបៀបថែទាំ →" : "Manage maintenance →"}
                 </Link>
@@ -352,7 +352,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   <span className="text-xs font-medium text-[#737373]">
                     {isKm ? "សម័យកំពុងសកម្ម" : "Active Sessions"}
                   </span>
-                  <ShieldCheck className="h-4 w-4 text-[#B026FF]" />
+                  <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)]" />
                 </div>
                 <p className="mt-1.5 text-2xl font-bold text-[#171717]">
                   {security?.posture.active_sessions ?? "—"}
@@ -367,7 +367,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   <span className="text-xs font-medium text-[#737373]">
                     {isKm ? "ការតភ្ជាប់សេវាកម្ម" : "Configured Integrations"}
                   </span>
-                  <Globe className="h-4 w-4 text-[#D896FF]" />
+                  <Globe className="h-4 w-4 text-[var(--vc-muted)]" />
                 </div>
                 <p className="mt-1.5 text-2xl font-bold text-[#171717]">
                   {configuredCount} / {integrations.length}
@@ -382,7 +382,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   <span className="text-xs font-medium text-[#737373]">
                     {isKm ? "ការកំណត់ក្នុង DB" : "System Settings Keys"}
                   </span>
-                  <Sliders className="h-4 w-4 text-[#D896FF]" />
+                  <Sliders className="h-4 w-4 text-[var(--vc-muted)]" />
                 </div>
                 <p className="mt-1.5 text-2xl font-bold text-[#171717]">{settingsRows.length}</p>
                 <p className="mt-1 text-[11px] text-[#737373]">
@@ -452,13 +452,13 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                     <Link
                       key={card.href}
                       href={card.href}
-                      className="group rounded-xl border border-[#E5E7EB] bg-white p-4 transition-all hover:border-[#B026FF]/40 hover:shadow-sm"
+                      className="group rounded-xl border border-[#E5E7EB] bg-white p-4 transition-all hover:border-[var(--vc-border-hover)] hover:shadow-sm"
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#B026FF]/10 text-[#B026FF]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--vc-subcard)] text-[var(--vc-muted)]">
                           <Icon className="h-4 w-4" />
                         </div>
-                        <h3 className="text-sm font-bold text-[#171717] group-hover:text-[#B026FF]">
+                        <h3 className="text-sm font-bold text-[#171717] group-hover:text-[var(--vc-muted)]">
                           {card.title}
                         </h3>
                       </div>
@@ -474,12 +474,12 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
               <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-[#B026FF]" />
+                    <Lock className="h-4 w-4 text-[var(--vc-muted)]" />
                     <h2 className="text-sm font-bold text-[#171717]">
                       {isKm ? "ស្ថានភាពសុវត្ថិភាពស្នូល" : "Core Security Posture"}
                     </h2>
                   </div>
-                  <Link href="/admin/security/overview" className="text-xs font-semibold text-[#B026FF] hover:underline">
+                  <Link href="/admin/security/overview" className="text-xs font-semibold text-[var(--vc-muted)] hover:underline">
                     {isKm ? "មើលលម្អិត →" : "Full posture →"}
                   </Link>
                 </div>
@@ -499,7 +499,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                       <span className="truncate text-[11px] font-medium text-[#525252]">{item.label}</span>
                       <span
                         className={`ml-1.5 h-2 w-2 shrink-0 rounded-full ${
-                          item.ok ? "bg-[#B026FF]" : "bg-[#FF2BD6]"
+                          item.ok ? "bg-[var(--vc-text)]" : "bg-[var(--vc-text)]"
                         }`}
                       />
                     </div>
@@ -532,7 +532,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                       <span
                         className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${
                           intg.configured
-                            ? "bg-[#B026FF]/15 text-[#B026FF]"
+                            ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                             : "bg-neutral-500/15 text-[#737373]"
                         }`}
                       >
@@ -552,12 +552,12 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
               <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#B026FF]" />
+                    <Activity className="h-4 w-4 text-[var(--vc-muted)]" />
                     <h2 className="text-sm font-bold text-[#171717]">
                       {isKm ? "កំណត់ហេតុសវនកម្មថ្មីៗ" : "Recent Audit Events"}
                     </h2>
                   </div>
-                  <Link href="/admin/security/events" className="text-xs font-semibold text-[#B026FF] hover:underline">
+                  <Link href="/admin/security/events" className="text-xs font-semibold text-[var(--vc-muted)] hover:underline">
                     {isKm ? "មើលទាំងអស់ →" : "View all →"}
                   </Link>
                 </div>
@@ -602,7 +602,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
               className="space-y-5 rounded-xl border border-[#E5E7EB] bg-white p-6 lg:col-span-7"
             >
               <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-3">
-                <Settings className="h-4 w-4 text-[#B026FF]" />
+                <Settings className="h-4 w-4 text-[var(--vc-muted)]" />
                 <h2 className="text-sm font-bold text-[#171717]">
                   {isKm ? "ការកំណត់ទូទៅរបស់វេទិកា MusicKH AI" : "MusicKH AI Core Platform Settings"}
                 </h2>
@@ -617,7 +617,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                     type="text"
                     value={platformName}
                     onChange={(e) => setPlatformName(e.target.value)}
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[#B026FF]"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
                   />
                 </div>
 
@@ -645,7 +645,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                     type="email"
                     value={supportEmail}
                     onChange={(e) => setSupportEmail(e.target.value)}
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[#B026FF]"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
                   />
                 </div>
 
@@ -659,7 +659,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                     max={10000}
                     value={defaultSignupCredits}
                     onChange={(e) => setDefaultSignupCredits(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[#B026FF]"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
                   />
                 </div>
 
@@ -673,7 +673,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                     max={500}
                     value={maxUploadMb}
                     onChange={(e) => setMaxUploadMb(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[#B026FF]"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
                   />
                 </div>
 
@@ -690,7 +690,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                     type="button"
                     onClick={() => setRegistrationEnabled((v) => !v)}
                     className={`relative h-6 w-11 rounded-full transition-colors ${
-                      registrationEnabled ? "bg-[#B026FF]" : "bg-[#D4D4D4]"
+                      registrationEnabled ? "bg-[var(--vc-text)]" : "bg-[#D4D4D4]"
                     }`}
                   >
                     <span
@@ -706,7 +706,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                 <button
                   type="submit"
                   disabled={savingGeneral}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#B026FF] px-5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--vc-text)] px-5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingGeneral
@@ -766,7 +766,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                 <div className="flex items-center gap-2.5">
                   <div
                     className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                      maintEnabled ? "bg-[#FF2BD6]/15 text-[#FF2BD6]" : "bg-[#B026FF]/15 text-[#B026FF]"
+                      maintEnabled ? "bg-[var(--vc-subcard)] text-rose-500" : "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                     }`}
                   >
                     <Power className="h-5 w-5" />
@@ -790,8 +790,8 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                 <span
                   className={`rounded-md px-3 py-1 text-xs font-bold ${
                     maintEnabled
-                      ? "bg-[#FF2BD6]/15 text-[#FF2BD6]"
-                      : "bg-[#B026FF]/15 text-[#B026FF]"
+                      ? "bg-[var(--vc-subcard)] text-rose-500"
+                      : "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
                   }`}
                 >
                   {maintEnabled ? "ON" : "OFF"}
@@ -811,7 +811,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                           "ប្រព័ន្ធ MusicKH AI កំពុងធ្វើបច្ចុប្បន្នភាពបណ្ដោះអាសន្ន។ សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិចទៀត។"
                         )
                       }
-                      className="rounded-lg border border-[#E5E7EB] px-2 py-0.5 text-[11px] text-[#525252] hover:border-[#B026FF]/40 hover:text-[#B026FF]"
+                      className="rounded-lg border border-[#E5E7EB] px-2 py-0.5 text-[11px] text-[#525252] hover:border-[var(--vc-border-hover)] hover:text-[var(--vc-muted)]"
                     >
                       គំរូខ្មែរ
                     </button>
@@ -822,7 +822,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                           "MusicKH AI is undergoing scheduled maintenance to upgrade our AI audio engines. We will be back shortly."
                         )
                       }
-                      className="rounded-lg border border-[#E5E7EB] px-2 py-0.5 text-[11px] text-[#525252] hover:border-[#B026FF]/40 hover:text-[#B026FF]"
+                      className="rounded-lg border border-[#E5E7EB] px-2 py-0.5 text-[11px] text-[#525252] hover:border-[var(--vc-border-hover)] hover:text-[var(--vc-muted)]"
                     >
                       EN Template
                     </button>
@@ -832,7 +832,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   rows={4}
                   value={maintMessage}
                   onChange={(e) => setMaintMessage(e.target.value)}
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[#B026FF]"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
                 />
                 {maintUpdatedBy && (
                   <p className="mt-1.5 text-[11px] text-[#737373]">
@@ -847,7 +847,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   disabled={savingMaint}
                   onClick={() => void handleSaveMaintenance(!maintEnabled)}
                   className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50 ${
-                    maintEnabled ? "bg-[#B026FF]" : "bg-[#FF2BD6]"
+                    maintEnabled ? "bg-[var(--vc-text)]" : "bg-[var(--vc-text)]"
                   }`}
                 >
                   <Power className="h-3.5 w-3.5" />
@@ -868,7 +868,7 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
                   type="button"
                   disabled={savingMaint}
                   onClick={() => void handleSaveMaintenance(maintEnabled)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#B026FF]/40 hover:text-[#B026FF] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] hover:text-[var(--vc-muted)] disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {isKm ? "រក្សាទុកសារជូនដំណឹង" : "Save Message Only"}
@@ -881,11 +881,11 @@ export function AdminSystemSettingsView({ section }: { section: SystemSettingsSe
               <h2 className="text-sm font-bold text-[#171717]">
                 {isKm ? "មើលជាមុនលើផ្ទាំងស្ទូឌីយោ" : "Studio Banner Preview"}
               </h2>
-              <div className="rounded-xl border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 p-4">
+              <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#FF2BD6]" />
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
                   <div>
-                    <p className="text-xs font-bold text-[#FF2BD6]">
+                    <p className="text-xs font-bold text-rose-500">
                       {isKm ? "សេចក្ដីជូនដំណឹងថែទាំប្រព័ន្ធ" : "Scheduled Maintenance Notice"}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[#525252]">{maintMessage}</p>

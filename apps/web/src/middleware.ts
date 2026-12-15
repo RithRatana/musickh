@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 const STUDIO_PREFIXES = [
   "/studio",
   "/dashboard",
+  "/music-generator",
+  "/vocal-separator",
+  "/audio-enhancer",
+  "/audio-converter",
   "/create",
   "/library",
   "/trash",
@@ -25,12 +29,12 @@ const STUDIO_PREFIXES = [
 
 const STUDIO_ROUTE_ALIASES: Record<string, string> = {
   "/studio": "/",
-  "/studio/create": "/ai-music-generator",
+  "/studio/create": "/music-generator",
   "/studio/lyrics": "/lyrics-studio",
   "/studio/voice-studio": "/voice-conversion",
   "/studio/song-conversion": "/voice-conversion",
-  "/studio/cover": "/cover-art-studio",
-  "/studio/audio-tools": "/separation",
+  "/studio/cover": "/library",
+  "/studio/audio-tools": "/vocal-separator",
   "/studio/songs": "/library",
   "/studio/projects": "/projects",
   "/studio/favorites": "/library",
@@ -307,6 +311,12 @@ export async function middleware(request: NextRequest) {
     if (isAdminPath(effectivePath)) {
       return NextResponse.redirect(`${effectiveAdminOrigin}/dashboard`);
     }
+    if (
+      hostname.endsWith("localhost") &&
+      (effectivePath === "/login" || effectivePath === "/register")
+    ) {
+      return NextResponse.redirect(`${effectiveStudioOrigin}${effectivePath}${search}`);
+    }
 
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set("x-musickh-locale", routeLocale);
@@ -342,11 +352,8 @@ export async function middleware(request: NextRequest) {
   if (isStudioHost && isAdminPath(pathname)) {
     return NextResponse.redirect(`${effectiveAdminOrigin}/dashboard`);
   }
-  if (isStudioHost && (pathname === "/login" || pathname === "/register")) {
-    const targetAppOrigin = hostname.endsWith("localhost")
-      ? `http://localhost${localPort}`
-      : appOrigin;
-    return NextResponse.redirect(`${targetAppOrigin}${pathname}${search}`);
+  if (hostname === "studio.musickh.com" && (pathname === "/login" || pathname === "/register")) {
+    return NextResponse.redirect(`${appOrigin}${pathname}${search}`);
   }
 
   // Approved `/studio/*` aliases resolve to the existing guarded Studio pages.
@@ -431,15 +438,24 @@ export async function middleware(request: NextRequest) {
       return buildLoginRedirect(studioStatus === "unauthorized");
     }
 
-    // Canonicalize legacy /dashboard/* and /settings/general URLs to clean top-level Studio routes
+    // Canonicalize legacy /dashboard/* and removed tool URLs to clean top-level Studio routes
     const STUDIO_CANONICAL_REDIRECTS: Record<string, string> = {
       "/dashboard/song-conversion": "/voice-conversion",
       "/dashboard/voice-conversion": "/voice-conversion",
       "/dashboard/lyrics-studio": "/lyrics-studio",
-      "/dashboard/cover-art-studio": "/cover-art-studio",
-      "/dashboard/queue": "/queue",
-      "/settings/general": "/general",
-      "/create": "/ai-music-generator",
+      "/dashboard/audio-enhancement": "/audio-enhancer",
+      "/convert-audio": "/audio-converter",
+      "/separation": "/vocal-separator",
+      "/dashboard/cover-art-studio": "/library",
+      "/cover-art-studio": "/library",
+      "/batch": "/music-generator",
+      "/dashboard/queue": "/history",
+      "/queue": "/history",
+      "/settings/general": "/settings",
+      "/general": "/settings",
+      "/profile": "/settings",
+      "/create": "/music-generator",
+      "/ai-music-generator": "/music-generator",
       "/dashboard": "/",
     };
     if (isStudioHost && pathname in STUDIO_CANONICAL_REDIRECTS) {
@@ -451,11 +467,11 @@ export async function middleware(request: NextRequest) {
     // Rewrite clean top-level Studio routes to their underlying Next.js pages
     const STUDIO_CLEAN_REWRITES: Record<string, string> = {
       "/": "/dashboard",
-      "/ai-music-generator": "/create",
+      "/music-generator": "/create",
+      "/vocal-separator": "/separation",
+      "/audio-enhancer": "/dashboard/audio-enhancement",
+      "/audio-converter": "/convert-audio",
       "/lyrics-studio": "/dashboard/lyrics-studio",
-      "/cover-art-studio": "/dashboard/cover-art-studio",
-      "/queue": "/dashboard/queue",
-      "/general": "/settings/general",
     };
     if (isStudioHost && pathname in STUDIO_CLEAN_REWRITES) {
       const url = request.nextUrl.clone();
