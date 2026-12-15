@@ -618,23 +618,22 @@ def mix_and_master_song(
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
         inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
-        # Vocals sit cleanly in front (-11.8 LUFS) over clean studio instrumental (-14.5 LUFS)
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.0)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.5, true_peak_ceiling_db=-1.2)
+        # Natural Suno-style studio balance: vocal (-12.8 LUFS) sits cleanly inside lush instrumental (-14.2 LUFS)
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-12.8, true_peak_ceiling_db=-1.2)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.2, true_peak_ceiling_db=-1.2)
 
         premix_wav = tmp / "premix.wav"
-        # 2. Clean, transparent mix (NO stacked bass/treble boosts that cause rumble or hiss) + 1-3 kHz vocal pocket
+        # 2. Suno-grade vocal-to-music glue: parallel band-limited studio plate reverb on vocal + gentle 2kHz pocket + shared bus glue
         filter_complex = (
-            f"[0:a]highpass=f=80,"
-            f"aecho=0.88:0.86:16|34:0.07|0.04,"
-            f"volume={vocal_gain:.2f}[v];"
-            f"[1:a]highpass=f=36,lowpass=f=15000,"
-            f"equalizer=f=320:t=q:w=1.4:g=-1.6,"
-            f"equalizer=f=1600:t=q:w=1.2:g=-2.2,"
-            f"equalizer=f=2800:t=q:w=1.3:g=-2.0,"
+            f"[0:a]highpass=f=80,volume={vocal_gain:.2f},asplit=2[vdry][vwet];"
+            f"[vwet]highpass=f=280,lowpass=f=4800,aecho=0.80:0.86:32|64|112:0.22|0.14|0.08,volume=0.18[vrev];"
+            f"[vdry][vrev]amix=inputs=2:duration=first:normalize=0[v];"
+            f"[1:a]highpass=f=34,lowpass=f=16500,"
+            f"equalizer=f=320:t=q:w=1.4:g=-1.0,"
+            f"equalizer=f=2000:t=q:w=1.3:g=-1.4,"
             f"volume={instrumental_gain:.2f}[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            "acompressor=threshold=-14dB:ratio=1.5:attack=25:release=180:makeup=1.0,"
+            "acompressor=threshold=-11dB:ratio=1.8:attack=18:release=140:makeup=1.0,"
             "alimiter=limit=0.94:attack=4:release=60:level=disabled[out]"
         )
         cmd = [
@@ -747,14 +746,12 @@ def master_instrumental_track(
         shaped_wav = tmp / "shaped_instrumental.wav"
         af = (
             "aresample=48000,aformat=channel_layouts=stereo,"
-            "highpass=f=36,lowpass=f=15000,"
-            # Gentle AI diffusion hiss/wind cleanup
-            "afftdn=nf=-28:tn=1,"
-            # Clean tight low-end without boomy sub rumble ('ង៉ល់ៗ')
-            "equalizer=f=75:t=q:w=1.2:g=1.2,"
-            "equalizer=f=340:t=q:w=1.4:g=-1.5,"
-            "treble=g=0.8:f=10000,"
-            "acompressor=threshold=-14dB:ratio=1.8:attack=20:release=160:makeup=1.0"
+            "highpass=f=34,lowpass=f=16500,"
+            # Clean tight low-end & silky highs (NO afftdn FFT denoiser which causes metallic ringing on music!)
+            "equalizer=f=75:t=q:w=1.2:g=1.0,"
+            "equalizer=f=340:t=q:w=1.4:g=-1.2,"
+            "treble=g=0.6:f=10500,"
+            "acompressor=threshold=-14dB:ratio=1.6:attack=22:release=160:makeup=0.8"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -820,16 +817,11 @@ def prepare_vocal_for_conversion(
     """Clean extracted vocals before RVC: 85Hz HPF, gentle de-reverb/bleed cleanup, and -3dB headroom to prevent pitch jitter & rasp."""
     filters = [
         "aresample=44100",
-        "highpass=f=85",
+        "highpass=f=80",
         "lowpass=f=16000",
-        # Gentle noise/bleed cleanup + soft gate to suppress Demucs echo tails that trigger RMVPE pitch wobble
-        "afftdn=nf=-26:tn=1",
-        "agate=threshold=0.008:ratio=2.0:attack=10:release=140",
     ]
-    if snr_db is not None and snr_db < 14.0:
-        filters.append("afftdn=nf=-30")
-    # Preserve full belting dynamics while keeping -3 dB peak headroom so ContentVec/HiFi-GAN never saturates on screams
-    filters.append("alimiter=limit=0.72:attack=3:release=50:level=disabled")
+    # Preserve full natural vocal dynamics & Khmer breath endings (no aggressive FFT gate/denoiser)
+    filters.append("alimiter=limit=0.76:attack=4:release=60:level=disabled")
     cmd = [
         "ffmpeg", "-y", "-i", str(input_path), "-vn",
         "-af", ",".join(filters),
@@ -851,26 +843,19 @@ def enhance_converted_vocal(
         shaped_wav = tmp / "voc_shaped.wav"
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,"
-            "highpass=f=75,lowpass=f=15500,"
-            # Commanding chest body at 150-250 Hz for rich, powerful vocals
-            "equalizer=f=175:t=q:w=1.1:g=2.8,"
-            "equalizer=f=235:t=q:w=1.4:g=1.4,"
-            # Carve boxy low-mid mud so voice sounds clean & solid
-            "equalizer=f=430:t=q:w=1.4:g=-2.2,"
-            # Bold, clear, confident vocal core (1-3 kHz)
-            "equalizer=f=2000:t=q:w=1.2:g=2.6,"
-            # Smooth anti-rasp cut on RVC HiFi-GAN buzz ('មិនលឺរ៉ែ')
-            "equalizer=f=3900:t=q:w=2.0:g=-2.4,"
-            # Smooth de-esser removing harsh high-frequency hiss
-            "equalizer=f=6800:t=q:w=2.0:g=-2.4,"
-            # Gentle silky studio air (never harsh or hissy)
-            "treble=g=1.4:f=11000,"
-            # Stage 1: Strong vocal leveler gives consistent power & confidence across every phrase
-            "acompressor=threshold=-21dB:ratio=3.0:attack=16:release=150:makeup=3.0,"
-            # Stage 2: High-note Vocal Belt Power compressor (10ms attack lets belting peaks soar cleanly)
-            "acompressor=threshold=-9dB:ratio=2.6:attack=10:release=85:makeup=1.4,"
-            # Subtle warm analog harmonic saturation for studio vocal density & authority
-            "asoftclip=type=tanh:threshold=0.86:output=0.94,"
+            "highpass=f=75,lowpass=f=16000,"
+            # Natural warm vocal body without muddiness
+            "equalizer=f=190:t=q:w=1.2:g=1.5,"
+            "equalizer=f=420:t=q:w=1.4:g=-1.5,"
+            # Smooth natural presence (not harsh or shouty)
+            "equalizer=f=2200:t=q:w=1.3:g=1.4,"
+            # Gentle anti-rasp & de-esser on RVC HiFi-GAN upper mids
+            "equalizer=f=4200:t=q:w=2.0:g=-2.0,"
+            "equalizer=f=6800:t=q:w=2.0:g=-1.8,"
+            # Subtle silky air
+            "treble=g=0.8:f=10500,"
+            # Single smooth studio optical compressor (preserves natural Khmer vibrato & expressive dynamics)
+            "acompressor=threshold=-16dB:ratio=2.2:attack=14:release=130:makeup=1.5,"
             "alimiter=limit=0.92:attack=4:release=60:level=disabled"
         )
         cmd = [
@@ -881,8 +866,8 @@ def enhance_converted_vocal(
         if proc.returncode != 0 or not shaped_wav.exists():
             normalize_audio_to_wav(converted_path, shaped_wav, sample_rate=44100, channels=2)
 
-        # Level-normalize every model's converted vocal to -11.5 LUFS for bold, confident, zero-rasp power across ALL models
-        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-11.5, true_peak_ceiling_db=-1.0)
+        # Normalize converted vocal naturally to -13.0 LUFS so it blends seamlessly with the backing track
+        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-13.0, true_peak_ceiling_db=-1.2)
 
     if output_mp3 is not None:
         transcode_to_mp3(output_wav, output_mp3, bitrate="320k")

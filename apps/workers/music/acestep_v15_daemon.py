@@ -220,10 +220,11 @@ def cover(req: CoverRequest) -> dict[str, Any]:
         "caption": req.caption,
         "lyrics": req.lyrics or "[inst]",
         "instrumental": bool(req.instrumental),
-        "audio_cover_strength": max(0.25, min(float(req.audio_cover_strength), 0.90)),
-        "cover_noise_strength": max(0.0, min(float(req.cover_noise_strength), 0.50)),
+        "audio_cover_strength": max(0.35, min(float(req.audio_cover_strength), 0.96)),
+        "cover_noise_strength": max(0.0, min(float(req.cover_noise_strength), 0.30)),
         "thinking": False,
-        "inference_steps": max(6, min(int(req.inference_steps or 12), 40)),
+        "inference_steps": max(6, min(int(req.inference_steps or 8), 40)),
+        "shift": 3.0 if "turbo" in _CONFIG_NAME.lower() else 1.0,
         "guidance_scale": float(req.guidance_scale or 7.0),
     }
     if req.seed is not None:

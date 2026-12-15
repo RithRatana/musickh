@@ -1095,14 +1095,17 @@ async def infer_music_cover(
                     if ACE_STEP_V15_DAEMON_URL:
                         try:
                             import urllib.request
-                            v15_steps = 12 if "turbo" in ACE_STEP_V15_CONFIG.lower() else min(steps, 32)
+                            v15_steps = 8 if "turbo" in ACE_STEP_V15_CONFIG.lower() else min(steps, 32)
+                            # Keep cover_noise_strength=0.0 (pure noise start) so Demucs stem artifacts NEVER cause metallic rasp,
+                            # while high audio_cover_strength (0.85-0.92) locks chords, key & beat tightly to the vocal!
+                            v15_cover_strength = max(0.84, min(float(strength), 0.94))
                             body = json.dumps({
                                 "caption": clean_prompt,
                                 "lyrics": "[inst]",
                                 "instrumental": True,
                                 "src_audio": str(seg_in),
-                                "audio_cover_strength": strength,
-                                "cover_noise_strength": 0.15,
+                                "audio_cover_strength": v15_cover_strength,
+                                "cover_noise_strength": 0.0,
                                 "inference_steps": v15_steps,
                                 "guidance_scale": min(guidance, 8.0),
                                 "seed": int(seed),
