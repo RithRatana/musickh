@@ -71,6 +71,20 @@ def separate(req: SeparateRequest) -> dict[str, Any]:
     t0 = time.monotonic()
     with _LOCK:
         _SEPARATOR.output_dir = str(out_dir)
+        if getattr(_SEPARATOR, "model_instance", None) is not None:
+            _SEPARATOR.model_instance.output_dir = str(out_dir)
         outputs = _SEPARATOR.separate(str(src))
+        # Ensure all returned files reside inside out_dir
+        import shutil
+        final_outputs: list[str] = []
+        for p_str in outputs:
+            p = Path(p_str)
+            if not p.is_absolute():
+                p = (out_dir / p.name) if (out_dir / p.name).is_file() else (Path.cwd() / p)
+            if p.is_file() and p.parent.resolve() != out_dir:
+                dst = out_dir / p.name
+                shutil.move(str(p), str(dst))
+                p = dst
+            final_outputs.append(str(p))
     elapsed = round(time.monotonic() - t0, 3)
-    return {"ok": True, "outputs": [str(p) for p in outputs], "elapsed_sec": elapsed}
+    return {"ok": True, "outputs": final_outputs, "elapsed_sec": elapsed}
