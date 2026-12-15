@@ -622,7 +622,7 @@ def mix_and_master_song(
 
         # Vocals sit cleanly in front (-11.8 LUFS) over clean studio instrumental (-14.5 LUFS)
         voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.5, true_peak_ceiling_db=-1.5)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.5, true_peak_ceiling_db=-1.2)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-12.5, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
