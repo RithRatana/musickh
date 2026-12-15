@@ -618,24 +618,28 @@ def mix_and_master_song(
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
         inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
-        # Natural Suno-style studio balance: vocal (-12.8 LUFS) sits cleanly inside lush instrumental (-14.2 LUFS)
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-12.8, true_peak_ceiling_db=-1.2)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.2, true_peak_ceiling_db=-1.2)
+        # Tight commercial studio balance: vocal (-13.2 LUFS) glued INSIDE punchy instrumental (-14.0 LUFS)
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-13.2, true_peak_ceiling_db=-1.2)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.0, true_peak_ceiling_db=-1.2)
 
         premix_wav = tmp / "premix.wav"
-        # 2. Suno-grade vocal-to-music glue: lush audible stereo studio vocal hall/plate reverb + gentle 2kHz pocket + bus glue
+        # 2. Pro Suno-grade vocal-to-music glue:
+        #    - Audible warm stereo studio plate/hall reverb on vocal
+        #    - Dynamic sidechain ducking on instrumental (vocal sits INSIDE the mix; instruments bloom between phrases!)
+        #    - Shared bus glue compression so vocal + instruments breathe as one cohesive studio master
         filter_complex = (
-            f"[0:a]highpass=f=80,volume={vocal_gain:.2f},asplit=2[vdry][vwet];"
-            f"[vwet]highpass=f=300,lowpass=f=5500,"
-            f"aecho=0.80:0.88:48|96|165|255|360:0.46|0.36|0.26|0.18|0.12,"
-            f"extrastereo=m=1.35,volume=0.38[vrev];"
+            f"[0:a]highpass=f=85,volume={vocal_gain:.2f},asplit=3[vdry][vwet][vsc];"
+            f"[vwet]highpass=f=300,lowpass=f=5200,"
+            f"aecho=0.80:0.88:45|92|160|250|350:0.44|0.34|0.24|0.16|0.10,"
+            f"extrastereo=m=1.35,volume=0.36[vrev];"
             f"[vdry][vrev]amix=inputs=2:duration=first:normalize=0[v];"
-            f"[1:a]highpass=f=34,lowpass=f=16500,"
-            f"equalizer=f=320:t=q:w=1.4:g=-1.0,"
-            f"equalizer=f=2000:t=q:w=1.3:g=-1.4,"
-            f"volume={instrumental_gain:.2f}[i];"
+            f"[1:a]highpass=f=32,lowpass=f=16500,"
+            f"equalizer=f=300:t=q:w=1.4:g=-1.2,"
+            f"equalizer=f=2200:t=q:w=1.3:g=-1.0,"
+            f"volume={instrumental_gain:.2f}[ipre];"
+            f"[ipre][vsc]sidechaincompress=threshold=0.06:ratio=2.2:attack=15:release=180:makeup=1.0[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            "acompressor=threshold=-11dB:ratio=1.8:attack=18:release=140:makeup=1.0,"
+            "acompressor=threshold=-12dB:ratio=2.0:attack=18:release=140:makeup=1.1,"
             "alimiter=limit=0.94:attack=4:release=60:level=disabled[out]"
         )
         cmd = [
@@ -748,12 +752,13 @@ def master_instrumental_track(
         shaped_wav = tmp / "shaped_instrumental.wav"
         af = (
             "aresample=48000,aformat=channel_layouts=stereo,"
-            "highpass=f=34,lowpass=f=16500,"
-            # Clean tight low-end & silky highs (NO afftdn FFT denoiser which causes metallic ringing on music!)
-            "equalizer=f=75:t=q:w=1.2:g=1.0,"
-            "equalizer=f=340:t=q:w=1.4:g=-1.2,"
-            "treble=g=0.6:f=10500,"
-            "acompressor=threshold=-14dB:ratio=1.6:attack=22:release=160:makeup=0.8"
+            "highpass=f=32,lowpass=f=16500,"
+            # Punchy Suno-style tight kick & bass ('ប៊ុកណែន') without muddiness
+            "equalizer=f=65:t=q:w=1.2:g=2.2,"
+            "equalizer=f=110:t=q:w=1.3:g=1.4,"
+            "equalizer=f=300:t=q:w=1.4:g=-1.8,"
+            "treble=g=0.8:f=10500,"
+            "acompressor=threshold=-13dB:ratio=2.2:attack=18:release=120:makeup=1.4"
         )
         cmd = [
             "ffmpeg", "-y",
