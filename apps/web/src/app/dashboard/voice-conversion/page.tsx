@@ -172,7 +172,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [pitchShift, setPitchShift] = useState(0);
   const [f0Method, setF0Method] = useState("rmvpe");
-  const [indexRate, setIndexRate] = useState(0.4);
+  const [indexRate, setIndexRate] = useState(0.65);
   const [protectRatio, setProtectRatio] = useState(0.35);
   const [beltingStrength, setBeltingStrength] = useState(75);
   const [voiceSimilarity, setVoiceSimilarity] = useState(0.8);
