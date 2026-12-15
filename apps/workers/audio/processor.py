@@ -622,7 +622,7 @@ def mix_and_master_song(
 
         # Vocals sit cleanly in front (-11.8 LUFS) over clean studio instrumental (-14.5 LUFS)
         voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.5, true_peak_ceiling_db=-1.5)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-12.5, true_peak_ceiling_db=-1.2)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
@@ -646,12 +646,12 @@ def mix_and_master_song(
             f"{reverb_filter}"
             f"volume={eff_vocal_gain:.2f}[v];"
             f"[1:a]highpass=f=32,lowpass=f=18000,"
-            f"equalizer=f=320:t=q:w=1.4:g=-1.6,"
-            f"equalizer=f=1600:t=q:w=1.2:g=-2.2,"
-            f"equalizer=f=2800:t=q:w=1.3:g=-2.0,"
+            f"equalizer=f=320:t=q:w=1.4:g=-1.0,"
+            f"equalizer=f=1600:t=q:w=1.2:g=-1.4,"
+            f"equalizer=f=2800:t=q:w=1.3:g=-1.2,"
             f"volume={instrumental_gain:.2f}[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            "acompressor=threshold=-14dB:ratio=1.5:attack=25:release=180:makeup=1.0,"
+            "acompressor=threshold=-16dB:ratio=2.0:attack=18:release=140:makeup=1.0,"
             "alimiter=limit=0.94:attack=4:release=60:level=disabled[out]"
         )
         cmd = [
