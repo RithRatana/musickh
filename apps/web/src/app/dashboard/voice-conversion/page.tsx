@@ -166,7 +166,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [instrumentalMode, setInstrumentalMode] = useState<"suno_cover" | "ai_original">("suno_cover");
   const [vocalReverb, setVocalReverb] = useState<"auto" | "off" | "studio" | "lush_hall">("auto");
   const [vocalMixBalance, setVocalMixBalance] = useState<"auto" | "blend" | "balanced" | "lead">("auto");
-  const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("off");
+  const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("auto");
   const [stylePrompt, setStylePrompt] = useState("");
   const [aiBpm, setAiBpm] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -445,9 +445,9 @@ export default function FullSongVoiceConversionStudioPage() {
           recreation_mode: instrumentalMode === "ai_original" ? "original_composition" : effectiveRecreationMode,
           instrumental_mode: instrumentalMode === "ai_original" ? "ai_original" : "original",
           style_prompt: instrumentalMode === "ai_original" && stylePrompt.trim() ? stylePrompt.trim() : undefined,
-          vocal_reverb: vocalReverb,
-          vocal_mix_balance: vocalMixBalance,
-          vocal_autotune: vocalAutotune,
+          vocal_reverb: arrangementMode === "auto" ? "auto" : vocalReverb,
+          vocal_mix_balance: arrangementMode === "auto" ? "auto" : vocalMixBalance,
+          vocal_autotune: arrangementMode === "auto" ? "auto" : vocalAutotune,
           arrangement_mode: instrumentalMode === "ai_original" ? "auto" : arrangementMode,
           output_mode: outputMode,
           visibility,
