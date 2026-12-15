@@ -630,7 +630,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     index_path=voice_model.index_path,
                     pitch_shift=job.pitch_shift,
                     index_rate=clean_index_rate,
-                    protect_ratio=max(float(job.protect_ratio), 0.35),
+                    protect_ratio=max(float(job.protect_ratio), 0.45),
                     f0_method=job.f0_method,
                     output_dir=tmp,
                     reference_path=ref_local,

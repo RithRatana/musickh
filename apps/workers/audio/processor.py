@@ -621,7 +621,7 @@ def mix_and_master_song(
         inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
         # Vocals sit cleanly in front (-11.8 LUFS) over clean studio instrumental (-14.5 LUFS)
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.0)
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.5, true_peak_ceiling_db=-1.5)
         inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.5, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
@@ -630,7 +630,7 @@ def mix_and_master_song(
         elif reverb_key == "lush_hall":
             reverb_filter = "aecho=0.88:0.88:28|56:0.14|0.09,"
         else:
-            reverb_filter = "equalizer=f=320:t=q:w=1.3:g=-1.4,highshelf=f=9000:g=1.2,aecho=0.90:0.88:42|78:0.06|0.035,"
+            reverb_filter = "acompressor=threshold=-16dB:ratio=2.2:attack=8:release=110:knee=4:makeup=1.0,equalizer=f=320:t=q:w=1.3:g=-1.4,equalizer=f=3400:t=q:w=1.2:g=-1.2,highshelf=f=9000:g=1.2,aecho=0.90:0.88:42|78:0.06|0.035,"
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
