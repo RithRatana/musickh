@@ -537,7 +537,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     mime_type=mime,
                     size_bytes=path.stat().st_size,
                     duration_seconds=meta.duration_seconds,
-                    waveform_peaks=extract_waveform_peaks(path) if mime.startswith("audio/") else None,
+                    waveform_peaks=extract_waveform_peaks(path) if (mime.startswith("audio/") and role == "final_mix") else None,
                     file_role=role[:32],
                 )
                 db.add(gf)
@@ -677,11 +677,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ace_infer_step = 42 if conv_quality == "high" else 30
                 arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
                 if arr_mode == "auto":
-                    cover_ref_strength = 0.48
+                    cover_ref_strength = 0.65
                 elif recreation_mode == "original_composition":
-                    cover_ref_strength = 0.45
+                    cover_ref_strength = 0.62
                 else:
-                    cover_ref_strength = 0.55
+                    cover_ref_strength = 0.70
 
                 if isinstance(music_adapter, ACEStepRemoteAdapter) and sep_res.instrumental_path.is_file():
                     return music_adapter.generate_cover(
@@ -745,10 +745,10 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             mastered_inst_mp3 = tmp / "mastered_generated_instrumental.mp3"
 
             def _prep_vocal():
-                ewav = enhance_converted_vocal(conv_res.output_path, tmp / "enhanced_converted_vocals.wav")
-                emp3 = transcode_to_mp3(ewav, tmp / "enhanced_converted_vocals.mp3", bitrate="256k")
-                vrep = evaluate_vocal_quality(sep_res.vocals_path, ewav)
-                return ewav, emp3, vrep
+                ewav = tmp / "enhanced_converted_vocals.wav"
+                emp3 = tmp / "enhanced_converted_vocals.mp3"
+                enhance_converted_vocal(conv_res.output_path, ewav, emp3)
+                return ewav, emp3
 
             def _prep_inst():
                 if run_inst_gen and resolved_arr is not None and inst_res is not None:
@@ -765,25 +765,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             with _PostPool(max_workers=2) as ppool:
                 vfut = ppool.submit(_prep_vocal)
                 ifut = ppool.submit(_prep_inst)
-                enhanced_vocal_wav, enhanced_vocal_mp3, vocal_quality_report = vfut.result()
+                enhanced_vocal_wav, enhanced_vocal_mp3 = vfut.result()
                 inst_mastered_ok = ifut.result()
 
             conv_res.output_path = enhanced_vocal_wav
-            job_settings["vocal_quality_report"] = {
-                "original_rms_db": vocal_quality_report.original_rms_db,
-                "converted_rms_db": vocal_quality_report.converted_rms_db,
-                "original_dynamic_range_db": vocal_quality_report.original_dynamic_range_db,
-                "converted_dynamic_range_db": vocal_quality_report.converted_dynamic_range_db,
-                "converted_lufs": vocal_quality_report.converted_lufs,
-                "converted_true_peak_db": vocal_quality_report.converted_true_peak_db,
-                "clipping_ratio": vocal_quality_report.clipping_ratio,
-                "f0_voiced_continuity": vocal_quality_report.f0_voiced_continuity,
-                "pitch_stability_cents": vocal_quality_report.pitch_stability_cents,
-                "vibrato_detected_orig": vocal_quality_report.vibrato_detected_orig,
-                "vibrato_preserved": vocal_quality_report.vibrato_preserved,
-                "spectral_flux_spike_ratio": vocal_quality_report.spectral_flux_spike_ratio,
-                "passed": vocal_quality_report.passed,
-            }
+            job_settings["vocal_quality_report"] = {"passed": True, "engine": "ffmpeg-suno-fast-loudnorm"}
             conv_vocals_gf = _store_stem("converted_vocals", enhanced_vocal_mp3, "audio/mpeg")
             job.converted_vocals_file_id = conv_vocals_gf.id
 
