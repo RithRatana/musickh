@@ -436,7 +436,7 @@ def build_instrumental_prompt(
     if key_hint:
         tags.append(f"key of {key_hint}")
     if recreation_mode == "authorized_melody_recreation":
-        tags.append("new studio backing track")
+        tags.extend(["reharmonized chord progression", "fresh chord voicings", "new studio backing track"])
     else:
         tags.append("original arrangement")
     return ", ".join(t for t in tags if t)
