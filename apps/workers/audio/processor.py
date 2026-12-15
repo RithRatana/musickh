@@ -723,13 +723,12 @@ def mix_and_master_song(
         # 2. Single-pass FFmpeg (golden a3e326fd mix): sidechain vocal pocket + bus glue + limiter
         filter_complex = (
             f"[0:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=85,"
-            f"volume={v_gain_db:.2f}dB,asplit=2[v][vsc];"
+            f"volume={v_gain_db:.2f}dB[v];"
             f"[1:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=32,lowpass=f=16000,"
-            f"equalizer=f=300:t=q:w=1.4:g=-1.2,equalizer=f=2200:t=q:w=1.3:g=-1.0,"
-            f"volume={i_gain_db:.2f}dB[ipre];"
-            f"[ipre][vsc]sidechaincompress=threshold=0.06:ratio=2.2:attack=15:release=180:makeup=1.0[i];"
+            f"equalizer=f=62:t=q:w=1.2:g=2.6,equalizer=f=105:t=q:w=1.3:g=2.2,equalizer=f=200:t=q:w=1.5:g=1.4,equalizer=f=320:t=q:w=1.4:g=-2.0,equalizer=f=2400:t=q:w=1.3:g=-1.8,equalizer=f=4800:t=q:w=1.5:g=1.6,"
+            f"volume={i_gain_db:.2f}dB[i];"
             f"[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            f"acompressor=threshold=-12dB:ratio=2.0:attack=18:release=140:makeup=1.2,"
+            f"acompressor=threshold=-14dB:ratio=2.4:attack=22:release=160:makeup=1.5,"
             f"alimiter=limit=0.94:attack=4:release=60:level=disabled,asplit=2[out_wav][out_mp3]"
         )
         cmd = [
@@ -843,11 +842,13 @@ def master_instrumental_track(
         "aresample=44100,aformat=channel_layouts=stereo,"
         "highpass=f=32,lowpass=f=16500,"
         # Punchy Suno-style tight kick & bass ('ប៊ុកណែន') without muddiness
-        "equalizer=f=65:t=q:w=1.2:g=2.2,"
-        "equalizer=f=110:t=q:w=1.3:g=1.4,"
+        "equalizer=f=65:t=q:w=1.2:g=3.4,"
+        "equalizer=f=110:t=q:w=1.3:g=2.6,"
+        "equalizer=f=200:t=q:w=1.4:g=1.6,"
         "equalizer=f=300:t=q:w=1.4:g=-1.8,"
-        "treble=g=0.8:f=10500,"
-        "acompressor=threshold=-13dB:ratio=2.2:attack=18:release=120:makeup=1.4,"
+        "equalizer=f=4800:t=q:w=1.5:g=1.8,"
+        "treble=g=1.0:f=10500,"
+        "acompressor=threshold=-13dB:ratio=2.2:attack=24:release=120:makeup=1.5,"
         f"volume={gain_db:.2f}dB,"
         "alimiter=limit=0.94:attack=4:release=60:level=disabled"
     )
@@ -907,8 +908,9 @@ def prepare_vocal_for_conversion(
     """Clean extracted vocals before RVC: 85Hz HPF, gentle de-reverb/bleed cleanup, and -3dB headroom to prevent pitch jitter & rasp."""
     filters = [
         "aresample=44100",
-        "highpass=f=80",
-        "lowpass=f=16000",
+        "highpass=f=95",
+        "lowpass=f=12500",
+        "afftdn=nf=-26",
     ]
     # Preserve full natural vocal dynamics & Khmer breath endings (no aggressive FFT gate/denoiser)
     filters.append("alimiter=limit=0.76:attack=4:release=60:level=disabled")
@@ -932,7 +934,7 @@ def enhance_converted_vocal(
     gain_db = _fast_rms_gain_db(converted_path, -13.5)
     af = (
         "aresample=44100,aformat=channel_layouts=stereo,"
-        "highpass=f=90,lowpass=f=14500,"
+        "highpass=f=95,lowpass=f=11500,afftdn=nf=-28,agate=threshold=-40dB:ratio=2.2:attack=8:release=160,"
         # Clean, non-muddy warmth (NO boomy 'ង៉ល់ៗ' mud)
         "equalizer=f=200:t=q:w=1.3:g=0.8,"
         "equalizer=f=380:t=q:w=1.3:g=-2.4,"

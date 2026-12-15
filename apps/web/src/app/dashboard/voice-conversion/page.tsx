@@ -1138,111 +1138,6 @@ export default function FullSongVoiceConversionStudioPage() {
                       />
                     </div>
                   </div>
-                </div>
-              ) : (
-                /* Default View: Instrumental Mode + Arrangement + Pitch */
-                <div className="space-y-3">
-                  {/* Instrumental Mode Selector: Original vs AI Original Backing (100% Copyright-Free) */}
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#E5E2F5]">
-                        {isKm ? "ប្រភេទភ្លេង (Instrumental Mode)" : "Instrumental Mode"}
-                      </span>
-                      <span className="text-[10px] font-mono text-[#9D97BC]">
-                        {instrumentalMode === "ai_original" ? "ACE-Step 1.5 Turbo" : "Standard"}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setInstrumentalMode("original")}
-                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                          instrumentalMode === "original"
-                            ? "border-[#A855F7]/70 bg-[#A855F7]/15 text-white"
-                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
-                        }`}
-                      >
-                        <div className="text-xs font-semibold">
-                          {isKm ? "ភ្លេងដើម / Auto Cover" : "Original Instrumental"}
-                        </div>
-                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "រក្សាមុខងារដើម (Auto / Custom)" : "Keep existing Auto / Custom workflow"}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setInstrumentalMode("ai_original")}
-                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                          instrumentalMode === "ai_original"
-                            ? "border-[#EC4899]/80 bg-[#EC4899]/15 text-white"
-                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
-                        }`}
-                      >
-                        <div className="text-xs font-semibold">
-                          {isKm ? "AI ភ្លេងថ្មី 100% (ដាច់ Copyright)" : "AI Original Backing — 100% Copyright-Free"}
-                        </div>
-                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "ACE-Step 1.5 បង្កើតភ្លេងថ្មីទាំងស្រុង" : "Brand-new ACE-Step 1.5 instrumental"}
-                        </div>
-                      </button>
-                    </div>
-
-                    {instrumentalMode === "ai_original" && (
-                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-2 pt-1">
-                        <div>
-                          <label className="block text-[11px] text-[#9D97BC] mb-1">
-                            {isKm ? "Style Prompt ភ្លេងថ្មី (ទុកទទេ = ស្វ័យប្រវត្តិ)" : "Style Prompt (optional — auto if blank)"}
-                          </label>
-                          <input
-                            type="text"
-                            value={stylePrompt}
-                            onChange={(e) => setStylePrompt(e.target.value)}
-                            maxLength={600}
-                            placeholder={
-                              isKm
-                                ? "ឧ. Khmer pop ballad, piano, acoustic guitar, lush strings, live drums"
-                                : "e.g. Emotional Khmer pop ballad, grand piano, acoustic guitar, strings, live drums"
-                            }
-                            className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] text-[#9D97BC] mb-1">
-                            {isKm ? "BPM (ស្វ័យប្រវត្តិ)" : "BPM (Auto)"}
-                          </label>
-                          <input
-                            type="number"
-                            min={50}
-                            max={200}
-                            value={aiBpm}
-                            onChange={(e) => setAiBpm(e.target.value)}
-                            placeholder="Auto"
-                            className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none tabular-nums"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {instrumentalMode === "original" && (
-                    <ArrangementControlsPanel
-                      isKm={isKm}
-                      arrangementMode={arrangementMode}
-                      onArrangementModeChange={setArrangementMode}
-                      recreationMode={recreationMode}
-                      onRecreationModeChange={setRecreationMode}
-                      genre={genre}
-                      onGenreChange={setGenre}
-                      mood={mood}
-                      onMoodChange={setMood}
-                      bpm={bpm}
-                      onBpmChange={setBpm}
-                      instruments={instruments}
-                      onToggleInstrument={toggleInstrument}
-                      arrangement={arrangement}
-                      onArrangementChange={setArrangement}
-                    />
-                  )}
 
                   {caps.pitch_shift !== false && (
                     <StudioAccordion
@@ -1383,6 +1278,112 @@ export default function FullSongVoiceConversionStudioPage() {
                       </div>
                     </div>
                   </StudioAccordion>
+                </div>
+              ) : (
+                /* Default View: Instrumental Mode + Arrangement + Pitch */
+                <div className="space-y-3">
+                  {/* Instrumental Mode Selector: Original vs AI Original Backing (100% Copyright-Free) */}
+                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#E5E2F5]">
+                        {isKm ? "ប្រភេទភ្លេង (Instrumental Mode)" : "Instrumental Mode"}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#9D97BC]">
+                        {instrumentalMode === "ai_original" ? "ACE-Step 1.5 Turbo" : "Standard"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setInstrumentalMode("original")}
+                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                          instrumentalMode === "original"
+                            ? "border-[#A855F7]/70 bg-[#A855F7]/15 text-white"
+                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">
+                          {isKm ? "ភ្លេងដើម / Auto Cover" : "Original Instrumental"}
+                        </div>
+                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
+                          {isKm ? "រក្សាមុខងារដើម (Auto / Custom)" : "Keep existing Auto / Custom workflow"}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInstrumentalMode("ai_original")}
+                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                          instrumentalMode === "ai_original"
+                            ? "border-[#EC4899]/80 bg-[#EC4899]/15 text-white"
+                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">
+                          {isKm ? "AI ភ្លេងថ្មី 100% (ដាច់ Copyright)" : "AI Original Backing — 100% Copyright-Free"}
+                        </div>
+                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
+                          {isKm ? "ACE-Step 1.5 បង្កើតភ្លេងថ្មីទាំងស្រុង" : "Brand-new ACE-Step 1.5 instrumental"}
+                        </div>
+                      </button>
+                    </div>
+
+                    {instrumentalMode === "ai_original" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-2 pt-1">
+                        <div>
+                          <label className="block text-[11px] text-[#9D97BC] mb-1">
+                            {isKm ? "Style Prompt ភ្លេងថ្មី (ទុកទទេ = ស្វ័យប្រវត្តិ)" : "Style Prompt (optional — auto if blank)"}
+                          </label>
+                          <input
+                            type="text"
+                            value={stylePrompt}
+                            onChange={(e) => setStylePrompt(e.target.value)}
+                            maxLength={600}
+                            placeholder={
+                              isKm
+                                ? "ឧ. Khmer pop ballad, piano, acoustic guitar, lush strings, live drums"
+                                : "e.g. Emotional Khmer pop ballad, grand piano, acoustic guitar, strings, live drums"
+                            }
+                            className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-[#9D97BC] mb-1">
+                            {isKm ? "BPM (ស្វ័យប្រវត្តិ)" : "BPM (Auto)"}
+                          </label>
+                          <input
+                            type="number"
+                            min={50}
+                            max={200}
+                            value={aiBpm}
+                            onChange={(e) => setAiBpm(e.target.value)}
+                            placeholder="Auto"
+                            className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none tabular-nums"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {instrumentalMode === "original" && (
+                    <ArrangementControlsPanel
+                      isKm={isKm}
+                      arrangementMode={arrangementMode}
+                      onArrangementModeChange={setArrangementMode}
+                      recreationMode={recreationMode}
+                      onRecreationModeChange={setRecreationMode}
+                      genre={genre}
+                      onGenreChange={setGenre}
+                      mood={mood}
+                      onMoodChange={setMood}
+                      bpm={bpm}
+                      onBpmChange={setBpm}
+                      instruments={instruments}
+                      onToggleInstrument={toggleInstrument}
+                      arrangement={arrangement}
+                      onArrangementChange={setArrangement}
+                    />
+                  )}
+
                 </div>
               )}
             </section>
