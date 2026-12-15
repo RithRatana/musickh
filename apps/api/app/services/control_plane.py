@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import threading
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional
 
@@ -15,6 +17,18 @@ from app.models.all_models import AuditLog, SystemSetting, User
 
 CURRENT_CONFIG_KEY = "studio.control_plane.current"
 HISTORY_CONFIG_KEY = "studio.control_plane.history"
+
+_CP_CACHE_TTL_SECONDS = 15.0
+_CP_CACHE_LOCK = threading.Lock()
+_CP_CACHE_DATA: Optional[Dict[str, Any]] = None
+_CP_CACHE_EXPIRES_AT: float = 0.0
+
+
+def invalidate_control_plane_cache() -> None:
+    global _CP_CACHE_DATA, _CP_CACHE_EXPIRES_AT
+    with _CP_CACHE_LOCK:
+        _CP_CACHE_DATA = None
+        _CP_CACHE_EXPIRES_AT = 0.0
 
 KNOWN_TOOL_IDS = (
     "ai_music_generator",
@@ -126,9 +140,16 @@ def _upsert_setting(db: Session, key: str, value_json: Dict[str, Any]) -> None:
         db.add(SystemSetting(key=key, value_json=value_json))
 
 
-def get_control_plane_state(db: Session) -> Dict[str, Any]:
+def get_control_plane_state(db: Session, *, include_history: bool = True) -> Dict[str, Any]:
+    global _CP_CACHE_DATA, _CP_CACHE_EXPIRES_AT
+    if not include_history:
+        now_mono = time.monotonic()
+        with _CP_CACHE_LOCK:
+            if _CP_CACHE_DATA is not None and now_mono < _CP_CACHE_EXPIRES_AT:
+                return copy.deepcopy(_CP_CACHE_DATA)
+
     current_row = _get_setting(db, CURRENT_CONFIG_KEY)
-    history_row = _get_setting(db, HISTORY_CONFIG_KEY)
+    history_row = _get_setting(db, HISTORY_CONFIG_KEY) if include_history else None
     if current_row and isinstance(current_row.value_json, dict) and "config" in current_row.value_json:
         version = int(current_row.value_json.get("version", 1))
         config = current_row.value_json["config"]
@@ -153,12 +174,17 @@ def get_control_plane_state(db: Session) -> Dict[str, Any]:
     if history_row and isinstance(history_row.value_json, dict):
         history = list(history_row.value_json.get("versions", []))
 
-    return {
+    result = {
         "version": version,
         "updated_at": updated_at,
         "config": config,
         "history": history,
     }
+    if not include_history:
+        with _CP_CACHE_LOCK:
+            _CP_CACHE_DATA = copy.deepcopy(result)
+            _CP_CACHE_EXPIRES_AT = time.monotonic() + _CP_CACHE_TTL_SECONDS
+    return result
 
 
 def effective_tool_availability(tool_cfg: Dict[str, Any], now: Optional[datetime] = None) -> str:
@@ -226,6 +252,7 @@ def update_control_plane_config(
         )
     )
     db.commit()
+    invalidate_control_plane_cache()
     return get_control_plane_state(db)
 
 
@@ -254,7 +281,7 @@ def rollback_control_plane_config(
 
 def enforce_studio_tool_policy(db: Session, tool_id: str) -> Dict[str, Any]:
     """Server-side policy enforcement for Studio tools (never rely on frontend hiding)."""
-    state = get_control_plane_state(db)
+    state = get_control_plane_state(db, include_history=False)
     cfg = state["config"]
     if cfg.get("maintenance_mode"):
         msg = cfg.get("maintenance_message") or "MusicKH AI Studio is currently in scheduled maintenance."

@@ -8,7 +8,10 @@ back cleanly to environment variables (`.env`).
 
 from __future__ import annotations
 
+import copy
 import os
+import threading
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -21,6 +24,18 @@ from app.services.secret_vault import decrypt_secret, encrypt_secret, mask_api_k
 
 VAULT_KEY_PREFIX = "vault_integration:"
 CUSTOM_SERVICE_PREFIX = "vault_custom_service:"
+
+_VAULT_CACHE_TTL_SECONDS = 10.0
+_VAULT_CACHE_LOCK = threading.Lock()
+_VAULT_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
+
+
+def invalidate_integration_vault_cache(provider: Optional[str] = None) -> None:
+    with _VAULT_CACHE_LOCK:
+        if provider:
+            _VAULT_CACHE.pop(provider, None)
+        else:
+            _VAULT_CACHE.clear()
 
 DEFAULT_UI_PROVIDERS = (
     "google_oauth",
@@ -219,18 +234,29 @@ def resolve_integration_runtime_safe(
     settings: Any = None,
 ) -> Dict[str, Any]:
     """Safely resolve active integration credentials with or without an active DB session."""
+    now_mono = time.monotonic()
+    with _VAULT_CACHE_LOCK:
+        cached = _VAULT_CACHE.get(provider)
+        if cached and now_mono < cached[0]:
+            return copy.deepcopy(cached[1])
+
     if db is not None:
         try:
-            return resolve_integration_runtime(db, provider, settings=settings)
+            res = resolve_integration_runtime(db, provider, settings=settings)
         except Exception:
-            return resolve_integration_runtime(None, provider, settings=settings)
-    try:
-        from app.db.session import SessionLocal
+            res = resolve_integration_runtime(None, provider, settings=settings)
+    else:
+        try:
+            from app.db.session import SessionLocal
 
-        with SessionLocal() as session:
-            return resolve_integration_runtime(session, provider, settings=settings)
-    except Exception:
-        return resolve_integration_runtime(None, provider, settings=settings)
+            with SessionLocal() as session:
+                res = resolve_integration_runtime(session, provider, settings=settings)
+        except Exception:
+            res = resolve_integration_runtime(None, provider, settings=settings)
+
+    with _VAULT_CACHE_LOCK:
+        _VAULT_CACHE[provider] = (time.monotonic() + _VAULT_CACHE_TTL_SECONDS, copy.deepcopy(res))
+    return res
 
 
 def get_integration_safe_view(db: Session, provider: str) -> Dict[str, Any]:
@@ -320,6 +346,7 @@ def save_integration_vault(
     else:
         row.value_json = payload
     db.flush()
+    invalidate_integration_vault_cache(provider)
     return get_integration_safe_view(db, provider)
 
 
@@ -328,6 +355,7 @@ def clear_integration_vault(db: Session, provider: str) -> Dict[str, Any]:
     if row:
         db.delete(row)
         db.flush()
+    invalidate_integration_vault_cache(provider)
     return get_integration_safe_view(db, provider)
 
 

@@ -52,7 +52,7 @@ def post_rollback_control_plane_config(
 @router.get("/studio/runtime-config")
 def get_studio_runtime_config(db: Session = Depends(get_db)):
     """Read-only non-secret runtime configuration consumed by Studio."""
-    state = get_control_plane_state(db)
+    state = get_control_plane_state(db, include_history=False)
     config = copy.deepcopy(state["config"])
     for tool_cfg in (config.get("tools") or {}).values():
         tool_cfg["availability"] = effective_tool_availability(tool_cfg)

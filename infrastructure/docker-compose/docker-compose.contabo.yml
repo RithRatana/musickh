@@ -32,6 +32,7 @@ services:
     env_file:
       - ${CUSTOMER_ENV_FILE:-../../.env}
     environment:
+      UVICORN_WORKERS: "4"
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: ""
       RUN_DATABASE_MIGRATIONS: "false"
