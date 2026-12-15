@@ -166,6 +166,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [instrumentalMode, setInstrumentalMode] = useState<"original" | "ai_original">("original");
   const [vocalReverb, setVocalReverb] = useState<"auto" | "off" | "studio" | "lush_hall">("auto");
   const [vocalMixBalance, setVocalMixBalance] = useState<"auto" | "blend" | "balanced" | "lead">("auto");
+  const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("auto");
   const [stylePrompt, setStylePrompt] = useState("");
   const [aiBpm, setAiBpm] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -442,6 +443,7 @@ export default function FullSongVoiceConversionStudioPage() {
           style_prompt: instrumentalMode === "ai_original" && stylePrompt.trim() ? stylePrompt.trim() : undefined,
           vocal_reverb: vocalReverb,
           vocal_mix_balance: vocalMixBalance,
+          vocal_autotune: vocalAutotune,
           arrangement_mode: instrumentalMode === "ai_original" ? "auto" : arrangementMode,
           output_mode: outputMode,
           visibility,
@@ -1350,6 +1352,44 @@ export default function FullSongVoiceConversionStudioPage() {
                             onClick={() => setVocalMixBalance(opt.id)}
                             className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
                               vocalMixBalance === opt.id
+                                ? "border-[#EC4899]/70 bg-[#9333EA]/25 text-white"
+                                : "border-[#252D5C] bg-[#0B0F21] text-[#9D97BC] hover:text-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-white">
+                          {isKm ? "Auto-Tune សំឡេងច្រៀង (Pitch Lock)" : "Vocal Auto-Tune (Key-Locked)"}
+                        </span>
+                        <span className="text-[10px] text-[#A855F7]">
+                          {vocalAutotune === "auto"
+                            ? (isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto (Natural)")
+                            : vocalAutotune === "off"
+                              ? (isKm ? "បិទ (Off)" : "Off")
+                              : vocalAutotune === "strong"
+                                ? (isKm ? "ខ្លាំង (Modern Pop)" : "Strong Pop")
+                                : (isKm ? "ធម្មជាតិ (Natural)" : "Natural")}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {([
+                          { id: "auto", label: "Auto" },
+                          { id: "off", label: "Off" },
+                          { id: "natural", label: "Natural" },
+                          { id: "strong", label: "Strong" },
+                        ] as const).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setVocalAutotune(opt.id)}
+                            className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                              vocalAutotune === opt.id
                                 ? "border-[#EC4899]/70 bg-[#9333EA]/25 text-white"
                                 : "border-[#252D5C] bg-[#0B0F21] text-[#9D97BC] hover:text-white"
                             }`}

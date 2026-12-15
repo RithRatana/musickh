@@ -597,6 +597,8 @@ async def infer_rvc(
     protect_ratio: float = Form(default=0.35),
     rms_mix_rate: float = Form(default=0.25),
     f0_method: str = Form(default="rmvpe"),
+    autotune_mode: str = Form(default="auto"),
+    autotune_key: str = Form(default=""),
     output_format: str = Form(default="wav"),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
@@ -628,18 +630,26 @@ async def infer_rvc(
                     await asyncio.to_thread(_ensure_wav, raw_source, source)
                 else:
                     source = raw_source
-                await asyncio.to_thread(
-                    _run_rvc_hot,
-                    model,
-                    index,
-                    source,
-                    output,
-                    pitch_shift,
-                    f0_method,
-                    index_rate,
-                    rms_mix_rate,
-                    protect_ratio,
-                )
+                at_mode = (autotune_mode or "auto").strip().lower()
+                at_strength = {"off": "0.0", "auto": "0.50", "natural": "0.50", "strong": "0.88"}.get(at_mode, "0.50")
+                os.environ["RVC_AUTOTUNE_STRENGTH"] = at_strength
+                os.environ["RVC_AUTOTUNE_KEY"] = (autotune_key or "").strip()
+                try:
+                    await asyncio.to_thread(
+                        _run_rvc_hot,
+                        model,
+                        index,
+                        source,
+                        output,
+                        pitch_shift,
+                        f0_method,
+                        index_rate,
+                        rms_mix_rate,
+                        protect_ratio,
+                    )
+                finally:
+                    os.environ["RVC_AUTOTUNE_STRENGTH"] = "0.0"
+                    os.environ["RVC_AUTOTUNE_KEY"] = ""
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
                 _loaded_rvc.add(model.name)

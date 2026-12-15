@@ -38,6 +38,8 @@ class RVCAdapter(ABC):
         output_dir: Path,
         reference_path: Optional[Path] = None,
         rms_mix_rate: float = 0.25,
+        autotune_mode: str = "auto",
+        autotune_key: str = "",
     ) -> RVCResult:
         raise NotImplementedError
 
@@ -87,6 +89,8 @@ class RVCRemoteAdapter(RVCAdapter):
         output_dir: Path,
         output_stem: str = "rvc_output",
         rms_mix_rate: float = 0.25,
+        autotune_mode: str = "auto",
+        autotune_key: str = "",
     ) -> RVCResult:
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
         upload_path = source_path
@@ -113,6 +117,8 @@ class RVCRemoteAdapter(RVCAdapter):
                     "protect_ratio": str(protect_ratio),
                     "rms_mix_rate": str(rms_mix_rate),
                     "f0_method": f0_method,
+                    "autotune_mode": autotune_mode,
+                    "autotune_key": autotune_key,
                     "output_format": "mp3",
                 }
                 timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
@@ -145,6 +151,8 @@ class RVCRemoteAdapter(RVCAdapter):
         output_dir: Path,
         reference_path: Optional[Path] = None,
         rms_mix_rate: float = 0.25,
+        autotune_mode: str = "auto",
+        autotune_key: str = "",
     ) -> RVCResult:
         if reference_path is not None and reference_path.exists():
             raise RuntimeError(
@@ -164,6 +172,8 @@ class RVCRemoteAdapter(RVCAdapter):
                 f0_method,
                 output_dir,
                 rms_mix_rate=rms_mix_rate,
+                autotune_mode=autotune_mode,
+                autotune_key=autotune_key,
             )
 
         segments: list[tuple[float, float]] = []
@@ -216,6 +226,8 @@ class RVCRemoteAdapter(RVCAdapter):
                     output_dir,
                     output_stem=f"_rvc_chunk_out_{idx}",
                     rms_mix_rate=rms_mix_rate,
+                    autotune_mode=autotune_mode,
+                    autotune_key=autotune_key,
                 )
                 temp_files.append(res.output_path)
                 chunk_outputs.append(res.output_path)
@@ -277,6 +289,8 @@ class MockRVCAdapter(RVCAdapter):
         output_dir: Path,
         reference_path: Optional[Path] = None,
         rms_mix_rate: float = 0.25,
+        autotune_mode: str = "auto",
+        autotune_key: str = "",
     ) -> RVCResult:
         mp3_out = output_dir / ("zeroshot_mock_output.mp3" if reference_path else "rvc_mock_output.mp3")
         semitones = max(-12, min(12, pitch_shift))

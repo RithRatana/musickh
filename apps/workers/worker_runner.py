@@ -604,6 +604,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_kwargs["auto_shift"] = job.pitch_shift == 0
             else:
                 conv_kwargs["rms_mix_rate"] = float(job_settings.get("rms_mix_rate", 0.20))
+                conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "auto")
+                conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
 
             generated_inst_path: Path | None = None
             generated_inst_gf: GeneratedFile | None = None
