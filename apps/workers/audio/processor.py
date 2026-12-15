@@ -599,6 +599,66 @@ def master_audio_with_pyloudnorm(
     )
 
 
+def _apply_studio_plate_reverb(
+    vocal_wav: Path,
+    output_wav: Path,
+    *,
+    rt60_sec: float = 1.25,
+    pre_delay_ms: float = 20.0,
+    wet_mix: float = 0.20,
+) -> Path:
+    """True stereo studio plate convolution reverb (silky Lexicon/Suno-style tail — ZERO aecho metallic comb-filter or wind)."""
+    try:
+        from scipy.signal import butter, fftconvolve, sosfiltfilt
+
+        with wave.open(str(vocal_wav), "rb") as wf:
+            sr = wf.getframerate()
+            ch = wf.getnchannels()
+            raw = wf.readframes(wf.getnframes())
+        data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        stereo = data.reshape(-1, ch) if ch > 1 else np.stack([data, data], axis=1)
+
+        ir_len = int(sr * min(rt60_sec * 1.15, 1.8))
+        pre_samples = int(sr * (pre_delay_ms / 1000.0))
+        t = np.arange(ir_len, dtype=np.float32) / float(sr)
+        # Smooth exponential decay envelope (-60 dB at rt60_sec)
+        decay = np.exp(-6.907755 * t / max(rt60_sec, 0.3))
+        rng = np.random.default_rng(2026)
+        ir_l = rng.standard_normal(ir_len).astype(np.float32) * decay
+        ir_r = rng.standard_normal(ir_len).astype(np.float32) * decay
+        if pre_samples > 0 and pre_samples < ir_len:
+            ir_l[:pre_samples] = 0.0
+            ir_r[:pre_samples] = 0.0
+        # Warm studio plate damping: band-limit reverb tail strictly to 280 Hz - 4200 Hz (zero wind/hiss, zero mud)
+        sos_bp = butter(3, [280.0 / (sr * 0.5), 4200.0 / (sr * 0.5)], btype="bandpass", output="sos")
+        ir_l = sosfiltfilt(sos_bp, ir_l).astype(np.float32)
+        ir_r = sosfiltfilt(sos_bp, ir_r).astype(np.float32)
+        # Normalize IR energy so wet level is predictable & never clips
+        norm = float(np.sqrt(np.sum(ir_l * ir_l) + np.sum(ir_r * ir_r)) * 0.5) + 1e-8
+        ir_l /= norm
+        ir_r /= norm
+
+        mono_in = (stereo[:, 0] + stereo[:, 1]) * 0.5
+        wet_l = fftconvolve(mono_in, ir_l, mode="full")[: len(mono_in)]
+        wet_r = fftconvolve(mono_in, ir_r, mode="full")[: len(mono_in)]
+        out = np.empty_like(stereo)
+        out[:, 0] = stereo[:, 0] + wet_l * wet_mix
+        out[:, 1] = stereo[:, 1] + wet_r * wet_mix
+        peak = float(np.max(np.abs(out)))
+        if peak > 0.96:
+            out *= 0.96 / peak
+
+        pcm16 = np.int16(np.clip(out, -1.0, 1.0) * 32767.0)
+        with wave.open(str(output_wav), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(pcm16.tobytes())
+        return output_wav
+    except Exception:
+        return vocal_wav
+
+
 def mix_and_master_song(
     converted_vocals_path: Path,
     instrumental_path: Path,
@@ -612,28 +672,24 @@ def mix_and_master_song(
     bitrate: str = "320k",
     reference_master_path: Path | None = None,
 ) -> MasteringReport:
-    """Suno-grade Auto-Mix & Auto-Master: LUFS-balanced vocal/instrumental pocket, glue ambience, EQ & mastering."""
+    """Suno-grade Auto-Mix & Auto-Master: true stereo plate convolution reverb, sidechain vocal pocket, punchy bus glue & mastering."""
     with safe_temp_workspace("kh_master_") as tmp:
-        # 1. Decode both stems to 44.1kHz stereo WAV & auto-match LUFS so vocals are NEVER buried
+        # 1. Decode both stems to 44.1kHz stereo WAV & auto-match LUFS
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
         inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
-        # Tight commercial studio balance: vocal (-13.2 LUFS) glued INSIDE punchy instrumental (-14.0 LUFS)
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-13.2, true_peak_ceiling_db=-1.2)
+        # Apply TRUE stereo studio plate convolution reverb to vocal (silky warm tail, ZERO aecho wind/rasp!)
+        voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.25, pre_delay_ms=20.0, wet_mix=0.22)
+
+        # Tight commercial studio balance: vocal (-13.0 LUFS) glued INSIDE punchy instrumental (-14.0 LUFS)
+        voc_bal = _normalize_wav_to_lufs(voc_reverb, tmp / "voc_bal.wav", target_lufs=-13.0, true_peak_ceiling_db=-1.2)
         inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.0, true_peak_ceiling_db=-1.2)
 
         premix_wav = tmp / "premix.wav"
-        # 2. Pro Suno-grade vocal-to-music glue:
-        #    - Audible warm stereo studio plate/hall reverb on vocal
-        #    - Dynamic sidechain ducking on instrumental (vocal sits INSIDE the mix; instruments bloom between phrases!)
-        #    - Shared bus glue compression so vocal + instruments breathe as one cohesive studio master
+        # 2. Clean studio mix: dynamic sidechain vocal pocket + cohesive master bus glue compression
         filter_complex = (
-            f"[0:a]highpass=f=85,volume={vocal_gain:.2f},asplit=3[vdry][vwet][vsc];"
-            f"[vwet]highpass=f=300,lowpass=f=5200,"
-            f"aecho=0.80:0.88:45|92|160|250|350:0.44|0.34|0.24|0.16|0.10,"
-            f"extrastereo=m=1.35,volume=0.36[vrev];"
-            f"[vdry][vrev]amix=inputs=2:duration=first:normalize=0[v];"
-            f"[1:a]highpass=f=32,lowpass=f=16500,"
+            f"[0:a]highpass=f=85,volume={vocal_gain:.2f},asplit=2[v][vsc];"
+            f"[1:a]highpass=f=32,lowpass=f=16000,"
             f"equalizer=f=300:t=q:w=1.4:g=-1.2,"
             f"equalizer=f=2200:t=q:w=1.3:g=-1.0,"
             f"volume={instrumental_gain:.2f}[ipre];"

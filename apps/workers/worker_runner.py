@@ -620,13 +620,15 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             inst_res = None
 
             def _run_rvc_task():
+                # Keep index_rate <= 0.25 to avoid 1960s archive tape grain/metallic rasp while keeping authentic singer timbre
+                clean_index_rate = min(float(job.index_rate), 0.25)
                 return rvc_adapter.convert(
                     source_path=conditioned_vocal_wav,
                     model_path=voice_model.model_path,
                     index_path=voice_model.index_path,
                     pitch_shift=job.pitch_shift,
-                    index_rate=job.index_rate,
-                    protect_ratio=job.protect_ratio,
+                    index_rate=clean_index_rate,
+                    protect_ratio=max(float(job.protect_ratio), 0.35),
                     f0_method=job.f0_method,
                     output_dir=tmp,
                     reference_path=ref_local,
