@@ -696,8 +696,7 @@ def mix_and_master_song(
     chosen_target = target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS
     rev_key = (reverb_preset or "auto").strip().lower()
     if rev_key == "auto":
-        g_low = (genre or "").lower()
-        rev_key = "lush_hall" if any(k in g_low for k in ("ballad", "slow", "emotional", "acoustic", "bolero")) else "studio"
+        rev_key = "studio"
     bal_key = (mix_balance or "auto").strip().lower()
     if bal_key == "auto":
         bal_key = "balanced"
@@ -714,23 +713,23 @@ def mix_and_master_song(
         elif rev_key == "lush_hall":
             voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.85, pre_delay_ms=26.0, wet_mix=0.35)
         else:
-            voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.35, pre_delay_ms=22.0, wet_mix=0.26)
+            voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.25, pre_delay_ms=20.0, wet_mix=0.22)
         inst_wav = instrumental_path if instrumental_path.suffix.lower() == ".wav" else normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
         # Instant <0.05s RMS gain matching according to user's chosen Mix Balance
         v_gain_db = _fast_rms_gain_db(voc_reverb, voc_target_rms) + (20.0 * math.log10(max(vocal_gain, 0.05)))
         i_gain_db = _fast_rms_gain_db(inst_wav, inst_target_rms) + (20.0 * math.log10(max(instrumental_gain, 0.05)))
 
-        # 2. Single-pass FFmpeg (ZERO slow 192kHz loudnorm!): dynamic sidechain vocal pocket + cohesive bus glue + limiter
+        # 2. Single-pass FFmpeg (golden a3e326fd mix): sidechain vocal pocket + bus glue + limiter
         filter_complex = (
             f"[0:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=85,"
             f"volume={v_gain_db:.2f}dB,asplit=2[v][vsc];"
             f"[1:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=32,lowpass=f=16000,"
-            f"equalizer=f=300:t=q:w=1.4:g=-1.3,equalizer=f=2200:t=q:w=1.3:g=-1.2,"
+            f"equalizer=f=300:t=q:w=1.4:g=-1.2,equalizer=f=2200:t=q:w=1.3:g=-1.0,"
             f"volume={i_gain_db:.2f}dB[ipre];"
-            f"[ipre][vsc]sidechaincompress=threshold=0.05:ratio=2.4:attack=12:release=160:makeup=1.0[i];"
+            f"[ipre][vsc]sidechaincompress=threshold=0.06:ratio=2.2:attack=15:release=180:makeup=1.0[i];"
             f"[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            f"acompressor=threshold=-12dB:ratio=2.1:attack=16:release=135:makeup=1.2,"
+            f"acompressor=threshold=-12dB:ratio=2.0:attack=18:release=140:makeup=1.2,"
             f"alimiter=limit=0.94:attack=4:release=60:level=disabled,asplit=2[out_wav][out_mp3]"
         )
         cmd = [

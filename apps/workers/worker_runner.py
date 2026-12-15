@@ -679,11 +679,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ace_infer_step = 42 if conv_quality == "high" else 30
                 arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
                 if arr_mode == "auto":
-                    cover_ref_strength = 0.32
+                    cover_ref_strength = 0.65
                 elif recreation_mode == "original_composition":
-                    cover_ref_strength = 0.28
+                    cover_ref_strength = 0.62
                 else:
-                    cover_ref_strength = 0.45
+                    cover_ref_strength = 0.70
 
                 if isinstance(music_adapter, ACEStepRemoteAdapter) and sep_res.instrumental_path.is_file():
                     return music_adapter.generate_cover(

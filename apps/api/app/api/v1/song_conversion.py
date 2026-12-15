@@ -131,10 +131,10 @@ class FullSongConversionCreateRequest(BaseModel):
     style_prompt: Optional[str] = Field(default=None, max_length=600)
     vocal_reverb: str = Field(default="auto", pattern="^(auto|off|studio|lush_hall)$")
     vocal_mix_balance: str = Field(default="auto", pattern="^(auto|blend|balanced|lead)$")
-    vocal_autotune: str = Field(default="auto", pattern="^(auto|off|natural|strong)$")
+    vocal_autotune: str = Field(default="off", pattern="^(auto|off|natural|strong)$")
     vocal_reverb: str = Field(default="auto", pattern="^(auto|off|studio|lush_hall)$")
     vocal_mix_balance: str = Field(default="auto", pattern="^(auto|blend|balanced|lead)$")
-    vocal_autotune: str = Field(default="auto", pattern="^(auto|off|natural|strong)$")
+    vocal_autotune: str = Field(default="off", pattern="^(auto|off|natural|strong)$")
     arrangement_mode: str = Field(default="auto", pattern="^(auto|custom)$")
     output_mode: str = Field(
         default="final_mix",
