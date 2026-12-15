@@ -611,6 +611,8 @@ def mix_and_master_song(
     genre: str | None = None,
     bitrate: str = "320k",
     reference_master_path: Path | None = None,
+    reverb_preset: str = "auto",
+    mix_balance: str = "auto",
 ) -> MasteringReport:
     """Suno-grade Auto-Mix & Auto-Master: LUFS-balanced vocal/instrumental pocket, glue ambience, EQ & mastering."""
     with safe_temp_workspace("kh_master_") as tmp:
@@ -622,12 +624,27 @@ def mix_and_master_song(
         voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.0)
         inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.5, true_peak_ceiling_db=-1.2)
 
+        reverb_key = (reverb_preset or "auto").strip().lower()
+        if reverb_key == "off":
+            reverb_filter = ""
+        elif reverb_key == "lush_hall":
+            reverb_filter = "aecho=0.88:0.88:28|56:0.14|0.09,"
+        else:
+            reverb_filter = "aecho=0.88:0.86:16|34:0.07|0.04,"
+
+        balance_key = (mix_balance or "auto").strip().lower()
+        eff_vocal_gain = float(vocal_gain)
+        if balance_key == "blend":
+            eff_vocal_gain *= 0.90
+        elif balance_key == "lead":
+            eff_vocal_gain *= 1.12
+
         premix_wav = tmp / "premix.wav"
         # 2. Clean, transparent mix (NO stacked bass/treble boosts that cause rumble or hiss) + 1-3 kHz vocal pocket
         filter_complex = (
             f"[0:a]highpass=f=80,"
-            f"aecho=0.88:0.86:16|34:0.07|0.04,"
-            f"volume={vocal_gain:.2f}[v];"
+            f"{reverb_filter}"
+            f"volume={eff_vocal_gain:.2f}[v];"
             f"[1:a]highpass=f=36,lowpass=f=15000,"
             f"equalizer=f=320:t=q:w=1.4:g=-1.6,"
             f"equalizer=f=1600:t=q:w=1.2:g=-2.2,"
