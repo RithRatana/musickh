@@ -654,7 +654,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
 
                 # AI Original Instrumental mode: call ACE-Step 1.5 (/infer/music) for a 100% brand-new copyright-free backing track
                 if instrumental_mode == "ai_original":
-                    v15_steps = 12 if conv_quality == "high" else 8
+                    v15_steps = 8 if conv_quality == "high" else 6
                     gen_dur = max(5, int(round(meta.duration_seconds)))
                     return music_adapter.generate(
                         prompt=inst_prompt,
@@ -676,7 +676,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         output_dir=tmp,
                     )
 
-                ace_infer_step = 55 if conv_quality == "high" else 36
+                ace_infer_step = 28 if conv_quality == "high" else 20
                 arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
                 if arr_mode == "auto":
                     cover_ref_strength = 0.45
