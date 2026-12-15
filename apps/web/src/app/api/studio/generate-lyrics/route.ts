@@ -204,6 +204,35 @@ Music Style / Genre: ${style}
 Mood: ${mood}
 Target Length: ${length === "extended" ? "Full-length 3.5-4.5 minute song (40-60 lyric lines)" : "Standard 2.5-3 minute song (24-36 lyric lines)"}`;
 
+  // 0. Admin-First: call backend Gemini Vault (Admin -> AI Management -> Providers -> Google Gemini)
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    const res = await fetch(`${apiBase}/song-conversion/lyrics/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        cookie: request.headers.get("cookie") || "",
+      },
+      body: JSON.stringify({ system_prompt: systemPrompt, user_prompt: userPrompt }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = (await res.json()) as { lyrics?: string; provider?: string };
+      const text = data?.lyrics?.trim();
+      if (text && text.length > 80) {
+        return NextResponse.json({
+          lyrics: text.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/i, "").trim(),
+          provider: data.provider || "gemini-admin",
+        });
+      }
+    }
+  } catch {
+    // Fall through to env Gemini or free fallback
+  }
+
   // 1. Optional Gemini API if configured in environment
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
@@ -211,7 +240,7 @@ Target Length: ${length === "extended" ? "Full-length 3.5-4.5 minute song (40-60
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 18_000);
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

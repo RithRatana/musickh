@@ -820,3 +820,57 @@ def submit_abuse_report(
     db.commit()
     db.refresh(report)
     return {"id": str(report.id), "status": report.status, "message": "Abuse report recorded for review."}
+
+
+class AdminGeminiLyricsRequest(BaseModel):
+    system_prompt: str = Field(..., min_length=10, max_length=2000)
+    user_prompt: str = Field(..., min_length=5, max_length=2000)
+
+
+@router.post("/lyrics/generate")
+def generate_lyrics_from_admin_vault(
+    payload: AdminGeminiLyricsRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import httpx
+    from sqlalchemy import select
+    from app.models.ai_agent_models import AiProvider, AiProviderSecret
+    from app.services.secret_vault import decrypt_secret
+
+    prov = db.scalar(
+        select(AiProvider).where(
+            AiProvider.provider_kind == "google_gemini",
+            AiProvider.is_enabled.is_(True),
+        )
+    )
+    if not prov:
+        raise HTTPException(status_code=503, detail="Google Gemini provider is not enabled in Admin.")
+    secret = db.scalar(select(AiProviderSecret).where(AiProviderSecret.provider_id == prov.id))
+    if not secret:
+        raise HTTPException(status_code=503, detail="Google Gemini API key is not configured in Admin.")
+
+    api_key = decrypt_secret(secret.ciphertext_b64, secret.nonce_b64, secret.key_version)
+    model_id = (prov.default_model_id or "gemini-2.5-flash").strip()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={api_key}"
+    resp = httpx.post(
+        url,
+        json={
+            "contents": [{"parts": [{"text": f"{payload.system_prompt}\n\n{payload.user_prompt}"}]}],
+            "generationConfig": {"temperature": 0.85, "maxOutputTokens": 1800},
+        },
+        timeout=20.0,
+    )
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail=f"Gemini API error ({resp.status_code})")
+    data = resp.json()
+    text = (
+        (data.get("candidates") or [{}])[0]
+        .get("content", {})
+        .get("parts", [{}])[0]
+        .get("text", "")
+        .strip()
+    )
+    if not text:
+        raise HTTPException(status_code=502, detail="Empty response from Gemini")
+    return {"lyrics": text, "provider": "gemini-admin", "model": model_id}
