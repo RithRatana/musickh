@@ -163,7 +163,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [refAsset, setRefAsset] = useState<AnalyzedAudio | null>(null);
 
   // Settings (Suno-tuned defaults for strong belting high notes across ALL models)
-  const [instrumentalMode, setInstrumentalMode] = useState<"original" | "suno_cover" | "ai_original">("suno_cover");
+  const [instrumentalMode, setInstrumentalMode] = useState<"suno_cover" | "ai_original">("suno_cover");
   const [vocalReverb, setVocalReverb] = useState<"auto" | "off" | "studio" | "lush_hall">("auto");
   const [vocalMixBalance, setVocalMixBalance] = useState<"auto" | "blend" | "balanced" | "lead">("auto");
   const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("off");
@@ -1296,23 +1296,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         {instrumentalMode === "ai_original" ? "ACE-Step 1.5 Turbo" : "Standard"}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setInstrumentalMode("original")}
-                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                          instrumentalMode === "original"
-                            ? "border-[#A855F7]/70 bg-[#A855F7]/15 text-white"
-                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
-                        }`}
-                      >
-                        <div className="text-xs font-semibold">
-                          {isKm ? "ភ្លេងដើម 100%" : "Original (100%)"}
-                        </div>
-                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "រក្សាភ្លេងដើមទាំងស្រុង" : "Keep exact original backing"}
-                        </div>
-                      </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setInstrumentalMode("suno_cover")}
@@ -1323,10 +1307,10 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          {isKm ? "Suno Cover (~25% AI)" : "Suno Cover (~25% AI)"}
+                          {isKm ? "Cover ពីភ្លេងដើម (កែ 20–30% ដាច់ Copyright)" : "Copyright-Safe Cover (20–30% AI)"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "កែភ្លេង ~25% ដាច់ Copyright (ស៊ីសម្លេង)" : "75% original + 25% AI copyright-safe"}
+                          {isKm ? "រក្សាភ្លេងដើម ~75% ឱ្យស៊ីសម្លេង ហើយកែថ្មី 20–30%" : "75% original groove synced + 25% AI remix"}
                         </div>
                       </button>
                       <button
@@ -1339,7 +1323,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          {isKm ? "AI ភ្លេងថ្មី 100%" : "New AI Music (100%)"}
+                          {isKm ? "ភ្លេងថ្មី (AI បង្កើតថ្មី)" : "New Instrumental"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
                           {isKm ? "ACE-Step 1.5 បង្កើតភ្លេងថ្មីទាំងស្រុង" : "Brand-new ACE-Step 1.5 instrumental"}
