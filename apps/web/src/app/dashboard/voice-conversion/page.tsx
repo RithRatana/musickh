@@ -1310,7 +1310,7 @@ export default function FullSongVoiceConversionStudioPage() {
                           {isKm ? "Cover ពីភ្លេងដើម (កែ 20–30% ដាច់ Copyright)" : "Copyright-Safe Cover (20–30% AI)"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "រក្សាភ្លេងដើម ~75% ឱ្យស៊ីសម្លេង ហើយកែថ្មី 20–30%" : "75% original groove synced + 25% AI remix"}
+                          {isKm ? "យក Melody ដើម 20–30% + ភ្លេងថ្មី ~75% ដាច់ Copyright" : "25% original melody guide + 75% new AI instrumental"}
                         </div>
                       </button>
                       <button

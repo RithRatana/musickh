@@ -679,7 +679,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ace_infer_step = 42 if conv_quality == "high" else 30
                 arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
                 if arr_mode == "auto":
-                    cover_ref_strength = 0.75
+                    cover_ref_strength = 0.28
                 elif recreation_mode == "original_composition":
                     cover_ref_strength = 0.50
                 else:
@@ -693,7 +693,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         output_dir=tmp,
                         ref_audio_strength=cover_ref_strength,
                         infer_step=ace_infer_step,
-                        guidance_scale=11.0,
+                        guidance_scale=9.0,
                     )
                 return music_adapter.generate(
                     prompt=inst_prompt,
