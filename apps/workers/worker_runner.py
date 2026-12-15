@@ -736,17 +736,37 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_res = _run_rvc_task()
                 inst_res = None
 
-            enhanced_vocal_wav = enhance_converted_vocal(
-                conv_res.output_path,
-                tmp / "enhanced_converted_vocals.wav",
-            )
-            enhanced_vocal_mp3 = transcode_to_mp3(
-                enhanced_vocal_wav,
-                tmp / "enhanced_converted_vocals.mp3",
-                bitrate="256k",
-            )
+            # Run vocal enhancement + instrumental mastering IN PARALLEL on CPU (~2x faster post-GPU!)
+            from concurrent.futures import ThreadPoolExecutor as _PostPool
+
+            mastered_inst_wav = tmp / "mastered_generated_instrumental.wav"
+            mastered_inst_mp3 = tmp / "mastered_generated_instrumental.mp3"
+
+            def _prep_vocal():
+                ewav = enhance_converted_vocal(conv_res.output_path, tmp / "enhanced_converted_vocals.wav")
+                emp3 = transcode_to_mp3(ewav, tmp / "enhanced_converted_vocals.mp3", bitrate="256k")
+                vrep = evaluate_vocal_quality(sep_res.vocals_path, ewav)
+                return ewav, emp3, vrep
+
+            def _prep_inst():
+                if run_inst_gen and resolved_arr is not None and inst_res is not None:
+                    master_instrumental_track(
+                        inst_res.output_path,
+                        mastered_inst_wav,
+                        mastered_inst_mp3,
+                        genre=resolved_arr["genre"],
+                        bitrate="256k",
+                    )
+                    return True
+                return False
+
+            with _PostPool(max_workers=2) as ppool:
+                vfut = ppool.submit(_prep_vocal)
+                ifut = ppool.submit(_prep_inst)
+                enhanced_vocal_wav, enhanced_vocal_mp3, vocal_quality_report = vfut.result()
+                inst_mastered_ok = ifut.result()
+
             conv_res.output_path = enhanced_vocal_wav
-            vocal_quality_report = evaluate_vocal_quality(sep_res.vocals_path, enhanced_vocal_wav)
             job_settings["vocal_quality_report"] = {
                 "original_rms_db": vocal_quality_report.original_rms_db,
                 "converted_rms_db": vocal_quality_report.converted_rms_db,
@@ -764,29 +784,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             }
             conv_vocals_gf = _store_stem("converted_vocals", enhanced_vocal_mp3, "audio/mpeg")
             job.converted_vocals_file_id = conv_vocals_gf.id
-            db.commit()
 
-            if queue.is_cancelled(job_id):
-                return {"status": "cancelled"}
-
-            if run_inst_gen and resolved_arr is not None and inst_res is not None:
-                _record_stage(
-                    db,
-                    job,
-                    "generating_instrumental",
-                    72,
-                    "Mastering new 100% original studio instrumental.",
-                    {"recreation_mode": recreation_mode},
-                )
-                mastered_inst_wav = tmp / "mastered_generated_instrumental.wav"
-                mastered_inst_mp3 = tmp / "mastered_generated_instrumental.mp3"
-                master_instrumental_track(
-                    inst_res.output_path,
-                    mastered_inst_wav,
-                    mastered_inst_mp3,
-                    genre=resolved_arr["genre"],
-                    bitrate="256k",
-                )
+            if inst_mastered_ok and resolved_arr is not None and inst_res is not None:
                 generated_inst_path = mastered_inst_wav if mastered_inst_wav.is_file() else inst_res.output_path
                 inst_engine_used = inst_res.engine_used
                 inst_upload_path = mastered_inst_mp3 if mastered_inst_mp3.is_file() else generated_inst_path
@@ -794,7 +793,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 generated_inst_gf = _store_stem("generated_instrumental", inst_upload_path, inst_upload_mime)
                 job_settings["generated_instrumental_file_id"] = str(generated_inst_gf.id)
                 job_settings["resolved_arrangement"] = resolved_arr
-                db.commit()
+            db.commit()
 
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}

@@ -60,6 +60,7 @@ BS_ROFORMER_ENABLED = os.getenv("BS_ROFORMER_ENABLED", "false").strip().lower() 
 BS_ROFORMER_MODEL = os.getenv("BS_ROFORMER_MODEL", "model_bs_roformer_ep_317_sdr_12.9755.ckpt").strip()
 BS_ROFORMER_MODEL_DIR = Path(os.getenv("BS_ROFORMER_MODEL_DIR", "/opt/bs-roformer-models")).resolve()
 BS_ROFORMER_PYTHON = os.getenv("BS_ROFORMER_PYTHON", sys.executable).strip()
+BS_ROFORMER_DAEMON_URL = os.getenv("BS_ROFORMER_DAEMON_URL", "http://127.0.0.1:8102").strip().rstrip("/")
 ACE_STEP_ENABLED = os.getenv("ACE_STEP_ENABLED", "false").strip().lower() == "true"
 ACE_STEP_ROOT = Path(os.getenv("ACE_STEP_RUNTIME_ROOT", "/opt/ace-step")).resolve()
 ACE_STEP_CLI = Path(os.getenv("ACE_STEP_CLI_PATH", "/opt/ace-step/infer.py")).resolve()
@@ -785,17 +786,35 @@ async def infer_separate(
                 else:
                     source = raw_source
                 if use_roformer:
-                    command = [
-                        BS_ROFORMER_PYTHON, "-c",
-                        "from audio_separator.utils.cli import main; main()",
-                        str(source),
-                        "--model_filename", BS_ROFORMER_MODEL,
-                        "--model_file_dir", str(BS_ROFORMER_MODEL_DIR),
-                        "--output_dir", str(out_dir),
-                        "--output_format", "WAV",
-                        "--use_autocast",
-                    ]
-                    await asyncio.to_thread(_run, command)
+                    roformer_ok = False
+                    if BS_ROFORMER_DAEMON_URL:
+                        try:
+                            import urllib.request
+                            def _call_bsr_daemon() -> bool:
+                                body = json.dumps({"input_path": str(source), "output_dir": str(out_dir)}).encode("utf-8")
+                                req = urllib.request.Request(
+                                    f"{BS_ROFORMER_DAEMON_URL}/separate",
+                                    data=body,
+                                    headers={"Content-Type": "application/json"},
+                                    method="POST",
+                                )
+                                with urllib.request.urlopen(req, timeout=INFERENCE_TIMEOUT_SECONDS) as resp:
+                                    return resp.status == 200
+                            roformer_ok = await asyncio.to_thread(_call_bsr_daemon)
+                        except Exception:
+                            roformer_ok = False
+                    if not roformer_ok:
+                        command = [
+                            BS_ROFORMER_PYTHON, "-c",
+                            "from audio_separator.utils.cli import main; main()",
+                            str(source),
+                            "--model_filename", BS_ROFORMER_MODEL,
+                            "--model_file_dir", str(BS_ROFORMER_MODEL_DIR),
+                            "--output_dir", str(out_dir),
+                            "--output_format", "WAV",
+                            "--use_autocast",
+                        ]
+                        await asyncio.to_thread(_run, command)
                     vocals = next((p for p in out_dir.rglob("*.wav") if "vocal" in p.name.lower()), None)
                     instrumental = next((p for p in out_dir.rglob("*.wav") if "instrumental" in p.name.lower() or "no_vocal" in p.name.lower()), None)
                 else:
@@ -1088,7 +1107,7 @@ async def infer_music_cover(
                         use_cpu_offload = True
 
                 clean_prompt = prompt.strip() or "Warm studio instrumental arrangement"
-                chunk_len = 120.0
+                chunk_len = 210.0
                 overlap = 2.0
                 used_v15_cover = False
 
@@ -1140,7 +1159,7 @@ async def infer_music_cover(
                     _run_ace_step_cover_hot(checkpoint_path, cfg_payload)
                     return False
 
-                if effective_dur <= 135.0:
+                if effective_dur <= 230.0:
                     used_v15_cover = await asyncio.to_thread(_run_cover_segment, ref_wav, out_wav, effective_dur)
                 else:
                     segments: list[tuple[float, float]] = []

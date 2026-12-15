@@ -102,7 +102,7 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         headers = {"X-Worker-Secret": self.shared_secret} if self.shared_secret else {}
         output_dir.mkdir(parents=True, exist_ok=True)
         total_dur = max(5.0, float(duration_seconds))
-        chunk_len = 120.0
+        chunk_len = 220.0
         overlap = 2.0
 
         def _call_chunk(chunk_in: Path, seg_dur: float, out_wav: Path) -> str:
@@ -158,7 +158,7 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
                     temp_mp3.unlink(missing_ok=True)
 
         final_wav = output_dir / "ace_step_cover_instrumental.wav"
-        if total_dur <= 135.0:
+        if total_dur <= 230.0:
             engine = _call_chunk(reference_audio_path, total_dur, final_wav)
         else:
             segments: list[tuple[float, float]] = []
