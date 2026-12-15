@@ -167,8 +167,8 @@ def mix_and_normalize_song(
 
 
 def package_stems_zip(files_map: Dict[str, Path], zip_path: Path) -> Path:
-    """Bundle stems and final mix into a clean downloadable ZIP archive (ZIP_STORED for instant packaging of MP3s)."""
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
+    """Bundle stems and final mix into a clean downloadable ZIP archive."""
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for arc_name, file_path in files_map.items():
             if file_path and file_path.exists():
                 zf.write(file_path, arcname=arc_name)
@@ -599,84 +599,6 @@ def master_audio_with_pyloudnorm(
     )
 
 
-def _apply_studio_plate_reverb(
-    vocal_wav: Path,
-    output_wav: Path,
-    *,
-    rt60_sec: float = 1.25,
-    pre_delay_ms: float = 20.0,
-    wet_mix: float = 0.20,
-) -> Path:
-    """True stereo studio plate convolution reverb (silky Lexicon/Suno-style tail — ZERO aecho metallic comb-filter or wind)."""
-    try:
-        from scipy.signal import butter, fftconvolve, sosfiltfilt
-
-        with wave.open(str(vocal_wav), "rb") as wf:
-            sr = wf.getframerate()
-            ch = wf.getnchannels()
-            raw = wf.readframes(wf.getnframes())
-        data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-        stereo = data.reshape(-1, ch) if ch > 1 else np.stack([data, data], axis=1)
-
-        ir_len = int(sr * min(rt60_sec * 1.15, 1.8))
-        pre_samples = int(sr * (pre_delay_ms / 1000.0))
-        t = np.arange(ir_len, dtype=np.float32) / float(sr)
-        # Smooth exponential decay envelope (-60 dB at rt60_sec)
-        decay = np.exp(-6.907755 * t / max(rt60_sec, 0.3))
-        rng = np.random.default_rng(2026)
-        ir_l = rng.standard_normal(ir_len).astype(np.float32) * decay
-        ir_r = rng.standard_normal(ir_len).astype(np.float32) * decay
-        if pre_samples > 0 and pre_samples < ir_len:
-            ir_l[:pre_samples] = 0.0
-            ir_r[:pre_samples] = 0.0
-        # Warm studio plate damping: band-limit reverb tail strictly to 280 Hz - 4200 Hz (zero wind/hiss, zero mud)
-        sos_bp = butter(3, [280.0 / (sr * 0.5), 4200.0 / (sr * 0.5)], btype="bandpass", output="sos")
-        ir_l = sosfiltfilt(sos_bp, ir_l).astype(np.float32)
-        ir_r = sosfiltfilt(sos_bp, ir_r).astype(np.float32)
-        # Normalize IR energy so wet level is predictable & never clips
-        norm = float(np.sqrt(np.sum(ir_l * ir_l) + np.sum(ir_r * ir_r)) * 0.5) + 1e-8
-        ir_l /= norm
-        ir_r /= norm
-
-        mono_in = (stereo[:, 0] + stereo[:, 1]) * 0.5
-        wet_l = fftconvolve(mono_in, ir_l, mode="full")[: len(mono_in)]
-        wet_r = fftconvolve(mono_in, ir_r, mode="full")[: len(mono_in)]
-        out = np.empty_like(stereo)
-        out[:, 0] = stereo[:, 0] + wet_l * wet_mix
-        out[:, 1] = stereo[:, 1] + wet_r * wet_mix
-        peak = float(np.max(np.abs(out)))
-        if peak > 0.96:
-            out *= 0.96 / peak
-
-        pcm16 = np.int16(np.clip(out, -1.0, 1.0) * 32767.0)
-        with wave.open(str(output_wav), "wb") as wf:
-            wf.setnchannels(2)
-            wf.setsampwidth(2)
-            wf.setframerate(sr)
-            wf.writeframes(pcm16.tobytes())
-        return output_wav
-    except Exception:
-        return vocal_wav
-
-
-def _fast_rms_gain_db(audio_path: Path, target_rms_db: float, *, max_gain_db: float = 16.0) -> float:
-    """Measure RMS level in <0.15s (zero 192kHz loudnorm overhead!) and return exact dB gain to hit target_rms_db."""
-    try:
-        if audio_path.suffix.lower() == ".wav":
-            with wave.open(str(audio_path), "rb") as wf:
-                raw = wf.readframes(wf.getnframes())
-            arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-            # Subsample every 4th sample for ~0.03s exact RMS measurement
-            sub = arr[::4] if arr.size > 40000 else arr
-            rms = float(np.sqrt(np.mean(sub * sub))) if sub.size else 0.0
-            if rms > 1e-6:
-                cur_db = 20.0 * math.log10(rms)
-                return max(-max_gain_db, min(max_gain_db, target_rms_db - cur_db))
-    except Exception:
-        pass
-    return 0.0
-
-
 def mix_and_master_song(
     converted_vocals_path: Path,
     instrumental_path: Path,
@@ -689,72 +611,57 @@ def mix_and_master_song(
     genre: str | None = None,
     bitrate: str = "320k",
     reference_master_path: Path | None = None,
-    reverb_preset: str = "auto",
-    mix_balance: str = "auto",
 ) -> MasteringReport:
-    """Ultra-fast Suno-grade Auto-Mix & Auto-Master: true stereo plate reverb, sidechain pocket, bus glue & fast RMS mastering."""
-    chosen_target = target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS
-    rev_key = (reverb_preset or "auto").strip().lower()
-    if rev_key == "auto":
-        rev_key = "studio"
-    bal_key = (mix_balance or "auto").strip().lower()
-    if bal_key == "auto":
-        bal_key = "balanced"
-    voc_target_rms, inst_target_rms = {
-        "blend": (-13.8, -13.8),
-        "balanced": (-13.0, -14.2),
-        "lead": (-12.0, -14.5),
-    }.get(bal_key, (-13.0, -14.2))
+    """Suno-grade Auto-Mix & Auto-Master: LUFS-balanced vocal/instrumental pocket, glue ambience, EQ & mastering."""
     with safe_temp_workspace("kh_master_") as tmp:
-        # 1. Decode vocal to 44.1kHz stereo WAV and apply TRUE stereo studio plate convolution reverb (~1.5s)
+        # 1. Decode both stems to 44.1kHz stereo WAV & auto-match LUFS so vocals are NEVER buried
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
-        if rev_key == "off":
-            voc_reverb = voc_raw
-        elif rev_key == "lush_hall":
-            voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.85, pre_delay_ms=26.0, wet_mix=0.35)
-        else:
-            voc_reverb = _apply_studio_plate_reverb(voc_raw, tmp / "voc_reverb.wav", rt60_sec=1.25, pre_delay_ms=20.0, wet_mix=0.22)
-        inst_wav = instrumental_path if instrumental_path.suffix.lower() == ".wav" else normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
+        inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
 
-        # Instant <0.05s RMS gain matching according to user's chosen Mix Balance
-        v_gain_db = _fast_rms_gain_db(voc_reverb, voc_target_rms) + (20.0 * math.log10(max(vocal_gain, 0.05)))
-        i_gain_db = _fast_rms_gain_db(inst_wav, inst_target_rms) + (20.0 * math.log10(max(instrumental_gain, 0.05)))
+        # Vocals sit cleanly in front (-11.8 LUFS) over clean studio instrumental (-14.5 LUFS)
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.0)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.5, true_peak_ceiling_db=-1.2)
 
-        # 2. Single-pass FFmpeg (golden a3e326fd mix): sidechain vocal pocket + bus glue + limiter
+        premix_wav = tmp / "premix.wav"
+        # 2. Clean, transparent mix (NO stacked bass/treble boosts that cause rumble or hiss) + 1-3 kHz vocal pocket
         filter_complex = (
-            f"[0:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=85,"
-            f"volume={v_gain_db:.2f}dB[v];"
-            f"[1:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=32,lowpass=f=16000,"
-            f"equalizer=f=62:t=q:w=1.2:g=2.6,equalizer=f=105:t=q:w=1.3:g=2.2,equalizer=f=200:t=q:w=1.5:g=1.4,equalizer=f=320:t=q:w=1.4:g=-2.0,equalizer=f=2400:t=q:w=1.3:g=-1.8,equalizer=f=4800:t=q:w=1.5:g=1.6,"
-            f"volume={i_gain_db:.2f}dB[i];"
-            f"[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            f"acompressor=threshold=-14dB:ratio=2.4:attack=22:release=160:makeup=1.5,"
-            f"alimiter=limit=0.94:attack=4:release=60:level=disabled,asplit=2[out_wav][out_mp3]"
+            f"[0:a]highpass=f=80,"
+            f"aecho=0.88:0.86:16|34:0.07|0.04,"
+            f"volume={vocal_gain:.2f}[v];"
+            f"[1:a]highpass=f=36,lowpass=f=15000,"
+            f"equalizer=f=320:t=q:w=1.4:g=-1.6,"
+            f"equalizer=f=1600:t=q:w=1.2:g=-2.2,"
+            f"equalizer=f=2800:t=q:w=1.3:g=-2.0,"
+            f"volume={instrumental_gain:.2f}[i];"
+            "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
+            "acompressor=threshold=-14dB:ratio=1.5:attack=25:release=180:makeup=1.0,"
+            "alimiter=limit=0.94:attack=4:release=60:level=disabled[out]"
         )
         cmd = [
             "ffmpeg", "-y",
-            "-i", str(voc_reverb),
-            "-i", str(inst_wav),
+            "-i", str(voc_bal),
+            "-i", str(inst_bal),
             "-filter_complex", filter_complex,
-            "-map", "[out_wav]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
-            "-map", "[out_mp3]", "-ar", "44100", "-ac", "2", "-codec:a", "libmp3lame", "-b:a", bitrate, str(output_mp3),
+            "-map", "[out]",
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            str(premix_wav),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-        if proc.returncode != 0 or not output_mp3.is_file():
-            normalize_audio_to_wav(voc_reverb, output_wav, sample_rate=44100, channels=2)
-            transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
+        if proc.returncode != 0 or not premix_wav.exists():
+            normalize_audio_to_wav(voc_bal, premix_wav, sample_rate=44100, channels=2)
 
-        return MasteringReport(
-            engine_used="ffmpeg-suno-sidechain-fast",
-            input_lufs=-14.0,
-            target_lufs=chosen_target,
-            output_lufs=chosen_target,
-            true_peak_db=-1.0,
-            crest_factor_db=10.5,
-            sample_rate=44100,
-            bit_depth=16,
-            matchering_applied=False,
+        # 3. Adaptive tonal + stereo-width match to the Suno reference profile (EQ curve only, no reference audio used)
+        toned_wav = match_tonal_profile(premix_wav, tmp / "premix_toned.wav")
+
+        report = master_audio_with_pyloudnorm(
+            toned_wav,
+            output_wav,
+            target_lufs=target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS,
+            reference_master_path=reference_master_path,
+            genre=genre,
         )
+        transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
+        return report
 
 
 # Octave-band tonal balance (dB relative to band mean) and stereo width measured from the user's
@@ -833,53 +740,58 @@ def master_instrumental_track(
     *,
     genre: str | None = None,
     target_lufs: float | None = None,
-    bitrate: str = "256k",
+    bitrate: str = "320k",
 ) -> MasteringReport:
-    """Ultra-fast single-pass Suno-style studio mastering (~2.5s on 155s song — ZERO 192kHz loudnorm overhead!)."""
-    chosen_target = target_lufs if target_lufs is not None else -14.0
-    gain_db = _fast_rms_gain_db(input_wav, chosen_target)
-    af = (
-        "aresample=44100,aformat=channel_layouts=stereo,"
-        "highpass=f=32,lowpass=f=16500,"
-        # Punchy Suno-style tight kick & bass ('ប៊ុកណែន') without muddiness
-        "equalizer=f=65:t=q:w=1.2:g=3.4,"
-        "equalizer=f=110:t=q:w=1.3:g=2.6,"
-        "equalizer=f=200:t=q:w=1.4:g=1.6,"
-        "equalizer=f=300:t=q:w=1.4:g=-1.8,"
-        "equalizer=f=4800:t=q:w=1.5:g=1.8,"
-        "treble=g=1.0:f=10500,"
-        "acompressor=threshold=-13dB:ratio=2.2:attack=24:release=120:makeup=1.5,"
-        f"volume={gain_db:.2f}dB,"
-        "alimiter=limit=0.94:attack=4:release=60:level=disabled"
-    )
-    if output_mp3 is not None:
+    """Apply Suno-style studio mastering (warm low-end, clean mids, silky stereo air, glue compression) to an instrumental."""
+    with safe_temp_workspace("kh_inst_master_") as tmp:
+        shaped_wav = tmp / "shaped_instrumental.wav"
+        af = (
+            "aresample=48000,aformat=channel_layouts=stereo,"
+            "highpass=f=36,lowpass=f=15000,"
+            # Gentle AI diffusion hiss/wind cleanup
+            "afftdn=nf=-28:tn=1,"
+            # Clean tight low-end without boomy sub rumble ('ង៉ល់ៗ')
+            "equalizer=f=75:t=q:w=1.2:g=1.2,"
+            "equalizer=f=340:t=q:w=1.4:g=-1.5,"
+            "treble=g=0.8:f=10000,"
+            "acompressor=threshold=-14dB:ratio=1.8:attack=20:release=160:makeup=1.0"
+        )
         cmd = [
-            "ffmpeg", "-y", "-i", str(input_wav), "-vn",
-            "-filter_complex", f"[0:a]{af},asplit=2[ow][om]",
-            "-map", "[ow]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
-            "-map", "[om]", "-ar", "44100", "-ac", "2", "-codec:a", "libmp3lame", "-b:a", bitrate, str(output_mp3),
+            "ffmpeg", "-y",
+            "-i", str(input_wav),
+            "-vn",
+            "-af", af,
+            "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
+            str(shaped_wav),
         ]
-    else:
-        cmd = [
-            "ffmpeg", "-y", "-i", str(input_wav), "-vn",
-            "-af", af, "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
-        ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-    if proc.returncode != 0 or not output_wav.is_file():
-        normalize_audio_to_wav(input_wav, output_wav, sample_rate=44100, channels=2)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0 or not shaped_wav.exists():
+            normalize_audio_to_wav(input_wav, shaped_wav, sample_rate=48000, channels=2)
+
+        try:
+            report = master_audio_with_pyloudnorm(
+                shaped_wav,
+                output_wav,
+                target_lufs=target_lufs,
+                genre=genre,
+            )
+        except Exception:
+            shutil.copy2(shaped_wav, output_wav)
+            report = MasteringReport(
+                engine_used="ffmpeg-studio-chain",
+                input_lufs=-16.0,
+                target_lufs=target_lufs or -14.0,
+                output_lufs=-14.0,
+                true_peak_db=-1.0,
+                crest_factor_db=10.0,
+                sample_rate=48000,
+                bit_depth=16,
+                matchering_applied=False,
+            )
+
         if output_mp3 is not None:
             transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
-    return MasteringReport(
-        engine_used="ffmpeg-studio-loudnorm",
-        input_lufs=-16.0,
-        target_lufs=chosen_target,
-        output_lufs=chosen_target,
-        true_peak_db=-1.2,
-        crest_factor_db=10.5,
-        sample_rate=44100,
-        bit_depth=16,
-        matchering_applied=False,
-    )
+        return report
 
 
 @dataclass
@@ -908,12 +820,16 @@ def prepare_vocal_for_conversion(
     """Clean extracted vocals before RVC: 85Hz HPF, gentle de-reverb/bleed cleanup, and -3dB headroom to prevent pitch jitter & rasp."""
     filters = [
         "aresample=44100",
-        "highpass=f=95",
-        "lowpass=f=12500",
-        "afftdn=nf=-26",
+        "highpass=f=85",
+        "lowpass=f=16000",
+        # Gentle noise/bleed cleanup + soft gate to suppress Demucs echo tails that trigger RMVPE pitch wobble
+        "afftdn=nf=-26:tn=1",
+        "agate=threshold=0.008:ratio=2.0:attack=10:release=140",
     ]
-    # Preserve full natural vocal dynamics & Khmer breath endings (no aggressive FFT gate/denoiser)
-    filters.append("alimiter=limit=0.76:attack=4:release=60:level=disabled")
+    if snr_db is not None and snr_db < 14.0:
+        filters.append("afftdn=nf=-30")
+    # Preserve full belting dynamics while keeping -3 dB peak headroom so ContentVec/HiFi-GAN never saturates on screams
+    filters.append("alimiter=limit=0.72:attack=3:release=50:level=disabled")
     cmd = [
         "ffmpeg", "-y", "-i", str(input_path), "-vn",
         "-af", ",".join(filters),
@@ -930,43 +846,48 @@ def enhance_converted_vocal(
     output_wav: Path,
     output_mp3: Path | None = None,
 ) -> Path:
-    """Ultra-fast single-pass Suno-grade vocal chain (~2.5s on 155s song — ZERO 192kHz loudnorm overhead!)."""
-    gain_db = _fast_rms_gain_db(converted_path, -13.5)
-    af = (
-        "aresample=44100,aformat=channel_layouts=stereo,"
-        "highpass=f=95,lowpass=f=11500,afftdn=nf=-28,agate=threshold=-40dB:ratio=2.2:attack=8:release=160,"
-        # Clean, non-muddy warmth (NO boomy 'ង៉ល់ៗ' mud)
-        "equalizer=f=200:t=q:w=1.3:g=0.8,"
-        "equalizer=f=380:t=q:w=1.3:g=-2.4,"
-        # Crystal-clear vocal articulation & intelligibility ('ច្បាស់')
-        "equalizer=f=2400:t=q:w=1.2:g=2.0,"
-        # Strong anti-rasp & de-harshing on RVC HiFi-GAN metallic buzz ('បំបាត់សំឡេងរ៉ែ')
-        "equalizer=f=3600:t=q:w=1.8:g=-2.8,"
-        "equalizer=f=5500:t=q:w=1.8:g=-2.5,"
-        "equalizer=f=7500:t=q:w=2.0:g=-1.8,"
-        # Single smooth studio optical compressor + fast RMS gain + limiter
-        "acompressor=threshold=-16dB:ratio=2.2:attack=14:release=130:makeup=1.5,"
-        f"volume={gain_db:.2f}dB,"
-        "alimiter=limit=0.92:attack=4:release=60:level=disabled"
-    )
+    """Suno-grade post-conversion vocal chain: crystal-clear non-raspy high-note belting, rich chest body, anti-harshness EQ & consistent -12.5 LUFS across ALL models."""
+    with safe_temp_workspace("kh_voc_enh_") as tmp:
+        shaped_wav = tmp / "voc_shaped.wav"
+        af = (
+            "aresample=44100,aformat=channel_layouts=stereo,"
+            "highpass=f=75,lowpass=f=15500,"
+            # Commanding chest body at 150-250 Hz for rich, powerful vocals
+            "equalizer=f=175:t=q:w=1.1:g=2.8,"
+            "equalizer=f=235:t=q:w=1.4:g=1.4,"
+            # Carve boxy low-mid mud so voice sounds clean & solid
+            "equalizer=f=430:t=q:w=1.4:g=-2.2,"
+            # Bold, clear, confident vocal core (1-3 kHz)
+            "equalizer=f=2000:t=q:w=1.2:g=2.6,"
+            # Smooth anti-rasp cut on RVC HiFi-GAN buzz ('មិនលឺរ៉ែ')
+            "equalizer=f=3900:t=q:w=2.0:g=-2.4,"
+            # Smooth de-esser removing harsh high-frequency hiss
+            "equalizer=f=6800:t=q:w=2.0:g=-2.4,"
+            # Gentle silky studio air (never harsh or hissy)
+            "treble=g=1.4:f=11000,"
+            # Stage 1: Strong vocal leveler gives consistent power & confidence across every phrase
+            "acompressor=threshold=-21dB:ratio=3.0:attack=16:release=150:makeup=3.0,"
+            # Stage 2: High-note Vocal Belt Power compressor (10ms attack lets belting peaks soar cleanly)
+            "acompressor=threshold=-9dB:ratio=2.6:attack=10:release=85:makeup=1.4,"
+            # Subtle warm analog harmonic saturation for studio vocal density & authority
+            "asoftclip=type=tanh:threshold=0.86:output=0.94,"
+            "alimiter=limit=0.92:attack=4:release=60:level=disabled"
+        )
+        cmd = [
+            "ffmpeg", "-y", "-i", str(converted_path), "-vn",
+            "-af", af, "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(shaped_wav),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if proc.returncode != 0 or not shaped_wav.exists():
+            normalize_audio_to_wav(converted_path, shaped_wav, sample_rate=44100, channels=2)
+
+        # Level-normalize every model's converted vocal to -11.5 LUFS for bold, confident, zero-rasp power across ALL models
+        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-11.5, true_peak_ceiling_db=-1.0)
+
     if output_mp3 is not None:
-        cmd = [
-            "ffmpeg", "-y", "-i", str(converted_path), "-vn",
-            "-filter_complex", f"[0:a]{af},asplit=2[ow][om]",
-            "-map", "[ow]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
-            "-map", "[om]", "-ar", "44100", "-ac", "2", "-codec:a", "libmp3lame", "-b:a", "256k", str(output_mp3),
-        ]
-    else:
-        cmd = [
-            "ffmpeg", "-y", "-i", str(converted_path), "-vn",
-            "-af", af, "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
-        ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-    if proc.returncode != 0 or not output_wav.is_file():
-        normalize_audio_to_wav(converted_path, output_wav, sample_rate=44100, channels=2)
-        if output_mp3 is not None:
-            transcode_to_mp3(output_wav, output_mp3, bitrate="256k")
-    return output_mp3 if output_mp3 is not None else output_wav
+        transcode_to_mp3(output_wav, output_mp3, bitrate="320k")
+        return output_mp3
+    return output_wav
 
 
 def _extract_f0_series(samples: np.ndarray, sr: int = 16000) -> np.ndarray:
