@@ -792,6 +792,7 @@ async def infer_separate(
                         "--model_file_dir", str(BS_ROFORMER_MODEL_DIR),
                         "--output_dir", str(out_dir),
                         "--output_format", "WAV",
+                        "--use_autocast",
                     ]
                     await asyncio.to_thread(_run, command)
                     vocals = next((p for p in out_dir.rglob("*.wav") if "vocal" in p.name.lower()), None)
