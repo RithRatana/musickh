@@ -10,6 +10,8 @@ interface GenerateLyricsBody {
   mood?: string;
   language?: "km" | "en";
   length?: "standard" | "extended";
+  messages?: Array<{ role: "user" | "assistant"; content: string }>;
+  currentLyrics?: string;
 }
 
 function buildFallbackLyrics(params: {
@@ -193,16 +195,40 @@ export async function POST(request: NextRequest) {
       ? "[Intro], [Verse 1], [Pre-Chorus], [Chorus], [Verse 2], [Pre-Chorus], [Chorus], [Bridge], [Instrumental Break], [Final Chorus], [Outro]"
       : "[Intro], [Verse 1], [Pre-Chorus], [Chorus], [Verse 2], [Chorus], [Outro]";
 
-  const systemPrompt =
-    language === "km"
-      ? `You are an award-winning Cambodian songwriter. Write a complete, poetic, singable, full-length Khmer song in natural Khmer script ready for Suno AI / MusicKH AI. Use exact English section tags in brackets: ${sectionGuide}. Include brief musical cues in parentheses where helpful. Return ONLY the song lyrics with section tags, no commentary or markdown fences.`
-      : `You are a chart-topping songwriter. Write a complete, vivid, singable, full-length English song ready for Suno AI / MusicKH AI. Use exact section tags in brackets: ${sectionGuide}. Include brief musical cues in parentheses where helpful. Return ONLY the song lyrics with section tags, no commentary or markdown fences.`;
+  const chatMsgs = Array.isArray(body.messages)
+    ? body.messages
+        .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+        .slice(-6)
+    : [];
+  const isChatMode = chatMsgs.length > 0;
+  const currentLyrics = typeof body.currentLyrics === "string" ? body.currentLyrics.trim().slice(0, 900) : "";
 
-  const userPrompt = `Song Title: ${title || "(create a fitting title vibe)"}
+  const systemPrompt = (
+    isChatMode
+      ? language === "km"
+        ? `You are a friendly Cambodian AI songwriting assistant in MusicKH Lyrics Studio. Reply naturally in Khmer (or match the user's language). When writing or revising song lyrics, output clean lyrics with English section tags (${sectionGuide}) ready to apply to the editor. No markdown code fences.`
+        : `You are a friendly AI songwriting assistant in MusicKH Lyrics Studio. Help brainstorm, write, or refine lyrics. When writing or revising lyrics, output clean lyrics with section tags (${sectionGuide}) ready to apply to the editor. No markdown code fences.`
+      : language === "km"
+        ? `You are an award-winning Cambodian songwriter. Write a complete, poetic, singable, full-length Khmer song in natural Khmer script ready for Suno AI / MusicKH AI. Use exact English section tags in brackets: ${sectionGuide}. Include brief musical cues in parentheses where helpful. Return ONLY the song lyrics with section tags, no commentary or markdown fences.`
+        : `You are a chart-topping songwriter. Write a complete, vivid, singable, full-length English song ready for Suno AI / MusicKH AI. Use exact section tags in brackets: ${sectionGuide}. Include brief musical cues in parentheses where helpful. Return ONLY the song lyrics with section tags, no commentary or markdown fences.`
+  ).slice(0, 1950);
+
+  const userPrompt = (
+    isChatMode
+      ? [
+          `Style: ${style} | Mood: ${mood} | Language: ${language === "km" ? "Khmer" : "English"} | Title: ${title || "Untitled"}`,
+          currentLyrics ? `Current Editor Lyrics:\n${currentLyrics}` : "",
+          "Conversation:",
+          ...chatMsgs.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content.trim().slice(0, 400)}`),
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      : `Song Title: ${title || "(create a fitting title vibe)"}
 Topic / Story: ${topic}
 Music Style / Genre: ${style}
 Mood: ${mood}
-Target Length: ${length === "extended" ? "Full-length 3.5-4.5 minute song (40-60 lyric lines)" : "Standard 2.5-3 minute song (24-36 lyric lines)"}`;
+Target Length: ${length === "extended" ? "Full-length 3.5-4.5 minute song (40-60 lyric lines)" : "Standard 2.5-3 minute song (24-36 lyric lines)"}`
+  ).slice(0, 1950);
 
   // 0. Admin-First: call backend Gemini Vault (Admin -> AI Management -> Providers -> Google Gemini)
   const apiBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");

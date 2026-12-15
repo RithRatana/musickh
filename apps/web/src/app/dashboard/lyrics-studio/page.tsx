@@ -9,7 +9,9 @@ import {
   Globe,
   Layers,
   Loader2,
+  MessageSquare,
   Music2,
+  Send,
   Sparkles,
   Wand2,
 } from "lucide-react";
@@ -107,6 +109,10 @@ export default function LyricsStudioPage() {
   const [lengthMode, setLengthMode] = useState<"standard" | "extended">("extended");
   const [topicPrompt, setTopicPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [rightTab, setRightTab] = useState<"chat" | "structure">("chat");
+  const [chatMessages, setChatMessages] = useState<Array<{ id: string; role: "user" | "assistant"; content: string }>>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
   const [songTitle, setSongTitle] = useState(
     isKm ? LYRICS_TEMPLATES[0].titleKm : LYRICS_TEMPLATES[0].titleEn
   );
@@ -192,6 +198,48 @@ export default function LyricsStudioPage() {
       );
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleSendChat = async (presetText?: string) => {
+    const text = (presetText ?? chatInput).trim();
+    if (!text || chatLoading) return;
+    const activeTpl = LYRICS_TEMPLATES.find((item) => item.id === templateId);
+    const userMsg = { id: `u-${Date.now()}`, role: "user" as const, content: text };
+    const nextHistory = [...chatMessages, userMsg];
+    setChatMessages(nextHistory);
+    if (!presetText) setChatInput("");
+    setChatLoading(true);
+    try {
+      const res = await fetch("/api/studio/generate-lyrics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: text,
+          title: songTitle.trim(),
+          style: activeTpl?.genre || "Khmer Pop",
+          mood,
+          language: lyricsLang,
+          length: lengthMode,
+          messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+          currentLyrics: lyrics,
+        }),
+      });
+      const data = (await res.json()) as { lyrics?: string; error?: string };
+      if (!res.ok || !data.lyrics) {
+        throw new Error(data.error || "Failed to get AI response");
+      }
+      setChatMessages((prev) => [
+        ...prev,
+        { id: `a-${Date.now()}`, role: "assistant", content: data.lyrics! },
+      ]);
+    } catch (err: unknown) {
+      pushToast(
+        err instanceof Error ? err.message : isKm ? "មិនអាចឆ្លើយតបបានទេ" : "Chat failed",
+        "error"
+      );
+    } finally {
+      setChatLoading(false);
     }
   };
 
@@ -506,52 +554,182 @@ export default function LyricsStudioPage() {
           </div>
         </div>
 
-        {/* Right: Song Structure & Export / Send to AI Music */}
+        {/* Right: AI Lyrics Chatbot & Song Structure */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col rounded-xl border border-white/[0.08] bg-[#0D1124]/85 overflow-hidden">
-          <div className="shrink-0 px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
-            <span className="font-semibold text-xs text-[#F5F3FF] flex items-center gap-2">
-              <Layers className="h-3.5 w-3.5 text-[#A855F7]" />
-              {isKm ? "រចនាសម្ព័ន្ធបទ" : "Song Structure"}
-            </span>
+          <div className="shrink-0 px-3 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#080B1A] p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setRightTab("chat")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                  rightTab === "chat"
+                    ? "bg-[#9333EA] text-white"
+                    : "text-[#8E88AD] hover:text-white"
+                }`}
+              >
+                <MessageSquare className="h-3 w-3" />
+                <span>{isKm ? "AI ជជែកនិពន្ធ" : "AI Chat"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab("structure")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                  rightTab === "structure"
+                    ? "bg-[#9333EA] text-white"
+                    : "text-[#8E88AD] hover:text-white"
+                }`}
+              >
+                <Layers className="h-3 w-3" />
+                <span>{isKm ? "រចនាសម្ព័ន្ធ" : "Structure"}</span>
+              </button>
+            </div>
             <span className="rounded-md bg-[#10B981]/12 border border-[#10B981]/25 px-2 py-0.5 text-[11px] font-medium text-[#6EE7B7] tabular-nums">
               ~{stats.estDuration}
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/75 p-3">
-                <div className="text-[11px] text-[#8E88AD]">{isKm ? "ផ្នែកសរុប" : "Sections"}</div>
-                <div className="text-lg font-bold text-[#F5F3FF] tabular-nums mt-0.5">
-                  {stats.sections.length}
-                </div>
+          {rightTab === "chat" ? (
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-3 space-y-3">
+                {chatMessages.length === 0 ? (
+                  <div className="rounded-xl border border-white/[0.06] bg-[#080B1A]/75 p-3.5 space-y-2.5">
+                    <div className="text-xs font-semibold text-[#E9D5FF] flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[#A855F7]" />
+                      <span>
+                        {isKm ? "ជជែកជាមួយ AI ដើម្បីនិពន្ធ និងកែទំនុកច្រៀង" : "Chat with AI to write & refine lyrics"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#9D97BC] leading-relaxed">
+                      {isKm
+                        ? "សួរ AI ឱ្យជួយសរសេរទំនុកថ្មី កែ Chorus ឬបន្ថែមវគ្គថ្មីៗ រួចចុចដាក់ចូល Editor។"
+                        : "Ask AI to write new lyrics, rewrite a chorus, or add a verse, then apply it straight to the editor."}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {(lyricsLang === "km"
+                        ? [
+                            "សរសេរបទកំសត់អំពីស្នេហាក្រោមភ្លៀង",
+                            "កែ Chorus ឱ្យកាន់តែពិរោះ និងមានអារម្មណ៍",
+                            "បន្ថែមវគ្គ Rap ១ វគ្គចូលបទនេះ",
+                          ]
+                        : [
+                            "Write a heartfelt Khmer Pop chorus",
+                            "Make the chorus catchier and more emotional",
+                            "Add a smooth rap bridge to these lyrics",
+                          ]
+                      ).map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => void handleSendChat(chip)}
+                          className="text-left rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/10 hover:bg-[#9333EA]/20 px-2.5 py-1.5 text-[11px] text-[#E9D5FF] transition"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  chatMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
+                    >
+                      <div
+                        className={`max-w-[92%] rounded-xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
+                          msg.role === "user"
+                            ? "bg-[#9333EA] text-white"
+                            : "border border-white/[0.08] bg-[#080B1A]/90 text-[#E2DCF7]"
+                        }`}
+                      >
+                        {msg.content}
+                      </div>
+                      {msg.role === "assistant" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLyrics(msg.content);
+                            pushToast(
+                              isKm ? "បានដាក់ទំនុកចូល Editor រួចរាល់" : "Applied lyrics to editor!",
+                              "success"
+                            );
+                          }}
+                          className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#A855F7]/35 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 px-2 py-0.5 text-[10px] font-semibold text-[#E9D5FF] transition"
+                        >
+                          <Wand2 className="h-2.5 w-2.5" />
+                          <span>{isKm ? "ដាក់ចូល Editor" : "Apply to Editor"}</span>
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+                {chatLoading && (
+                  <div className="flex items-center gap-2 text-xs text-[#9D97BC] px-1">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A855F7]" />
+                    <span>{isKm ? "AI កំពុងគិត..." : "AI is thinking..."}</span>
+                  </div>
+                )}
               </div>
-              <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/75 p-3">
-                <div className="text-[11px] text-[#8E88AD]">{isKm ? "ជួរទំនុក" : "Lines"}</div>
-                <div className="text-lg font-bold text-[#F5F3FF] tabular-nums mt-0.5">
-                  {stats.lyricCount}
-                </div>
+
+              <div className="shrink-0 p-2.5 border-t border-white/[0.06] bg-[#080B1A]/80 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void handleSendChat();
+                    }
+                  }}
+                  placeholder={isKm ? "សរសេរសំណើទៅ AI..." : "Ask AI to write or edit lyrics..."}
+                  className="flex-1 h-8.5 rounded-lg border border-white/[0.1] bg-[#0D1124] px-3 text-xs text-[#F5F3FF] placeholder:text-[#6E6891] focus:border-[#A855F7] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={chatLoading || !chatInput.trim()}
+                  onClick={() => void handleSendChat()}
+                  className="h-8.5 w-8.5 shrink-0 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-white inline-flex items-center justify-center transition disabled:opacity-40"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
-
-            {stats.sections.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-[11px] font-medium text-[#8E88AD]">
-                  {isKm ? "លំដាប់ផ្នែក" : "Section Flow"}
+          ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-4">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/75 p-3">
+                  <div className="text-[11px] text-[#8E88AD]">{isKm ? "ផ្នែកសរុប" : "Sections"}</div>
+                  <div className="text-lg font-bold text-[#F5F3FF] tabular-nums mt-0.5">
+                    {stats.sections.length}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {stats.sections.map((sec, idx) => (
-                    <span
-                      key={`${sec}-${idx}`}
-                      className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#D8B4FE]"
-                    >
-                      {sec}
-                    </span>
-                  ))}
+                <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/75 p-3">
+                  <div className="text-[11px] text-[#8E88AD]">{isKm ? "ជួរទំនុក" : "Lines"}</div>
+                  <div className="text-lg font-bold text-[#F5F3FF] tabular-nums mt-0.5">
+                    {stats.lyricCount}
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
+
+              {stats.sections.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-medium text-[#8E88AD]">
+                    {isKm ? "លំដាប់ផ្នែក" : "Section Flow"}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {stats.sections.map((sec, idx) => (
+                      <span
+                        key={`${sec}-${idx}`}
+                        className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#D8B4FE]"
+                      >
+                        {sec}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="shrink-0 p-4 border-t border-white/[0.06] bg-[#0A0E1F]/90 space-y-2">
             <button
