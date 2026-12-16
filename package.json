@@ -1,0 +1,21 @@
+{
+  "name": "musickh-ai-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/web"
+  ],
+  "scripts": {
+    "packages:typecheck": "./apps/web/node_modules/.bin/tsc -p tsconfig.packages.json --noEmit",
+    "packages:test": "node --test packages/*/tests/*.test.ts",
+    "web:typecheck": "npm --prefix apps/web run typecheck",
+    "web:lint": "npm --prefix apps/web run lint",
+    "web:build": "npm --prefix apps/web run build",
+    "api:test": "DEBUG=false PYTHONPATH=.:apps/api apps/api/.venv/bin/pytest tests/ -q",
+    "java:test": "mvn -f services/java/pom.xml test -q",
+    "java:build": "mvn -f services/java/pom.xml package -DskipTests -q",
+    "isolation:check": "python3 scripts/check_service_isolation.py",
+    "python:test": "for d in services/python/*/; do (cd \"$d\" && PYTHONPATH=. ../../../apps/api/.venv/bin/pytest tests/ -q) || exit 1; done"
+  }
+}

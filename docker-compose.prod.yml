@@ -1,0 +1,76 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: ""
+      RUN_DATABASE_MIGRATIONS: "false"
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    depends_on:
+      - redis
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/workers/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: ""
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    depends_on:
+      - redis
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.musickh.com/api/v1}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://app.musickh.com}
+      NEXT_PUBLIC_STUDIO_URL: ${NEXT_PUBLIC_STUDIO_URL:-https://studio.musickh.com}
+      NEXT_PUBLIC_ADMIN_URL: ${NEXT_PUBLIC_ADMIN_URL:-https://admin.musickh.com}
+      NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED: ${NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED:-false}
+      NEXT_PUBLIC_ADMIN_JAVA_API_URL: ${NEXT_PUBLIC_ADMIN_JAVA_API_URL:-}
+    depends_on:
+      - api
+
+volumes:
+  caddy_data:
+  caddy_config:
+  redis_data:

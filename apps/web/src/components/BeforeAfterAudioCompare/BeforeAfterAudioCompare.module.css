@@ -1,0 +1,262 @@
+.card {
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(8, 11, 24, 0.78);
+  color: #f8fafc;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.card:hover {
+  border-color: rgba(168, 85, 247, 0.32);
+  background: rgba(12, 16, 34, 0.88);
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.playBtn {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 9999px;
+  border: none;
+  background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.playBtn:hover:not(:disabled) {
+  transform: scale(1.05);
+  filter: brightness(1.1);
+}
+
+.playBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.playBtnActive {
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.trackTitle {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.trackSub {
+  font-size: 0.67rem;
+  color: #8e88ae;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.08rem;
+  line-height: 1.2;
+}
+
+.lufsText {
+  color: #c4b5fd;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.menuWrap {
+  position: relative;
+}
+
+.selectTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.7rem;
+  padding: 0 0.5rem;
+  border-radius: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.selectTrigger:hover {
+  border-color: rgba(168, 85, 247, 0.45);
+  background: rgba(147, 51, 234, 0.14);
+}
+
+.dlTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.7rem;
+  padding: 0 0.55rem;
+  border-radius: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  background: rgba(147, 51, 234, 0.85);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.dlTrigger:hover,
+.dlTriggerOpen {
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+  border-color: rgba(244, 114, 182, 0.45);
+}
+
+.dropdownMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.3rem);
+  min-width: 8.75rem;
+  padding: 0.25rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(168, 85, 247, 0.26);
+  background: rgba(11, 15, 34, 0.98);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.dlMenuWide {
+  min-width: 12.5rem;
+}
+
+.menuItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.36rem 0.5rem;
+  border-radius: 0.4rem;
+  border: none;
+  background: transparent;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #e2e8f0;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.menuItem:hover:not(:disabled) {
+  background: rgba(147, 51, 234, 0.2);
+  color: #ffffff;
+}
+
+.menuItem:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.menuItemActive {
+  background: rgba(147, 51, 234, 0.18);
+  color: #ffffff;
+}
+
+.menuLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.dlBadge {
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0.08rem 0.32rem;
+  border-radius: 0.28rem;
+  background: rgba(255, 255, 255, 0.07);
+  color: #d8b4fe;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.extraActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding-left: 0.2rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.waveRow {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.timeLabel,
+.timeLabelRight {
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  color: #7d76a3;
+  width: 1.95rem;
+  flex-shrink: 0;
+}
+
+.timeLabelRight {
+  text-align: right;
+}
+
+.waveformTrack {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  border-radius: 0.15rem;
+}
+
+.waveformTrack:focus-visible {
+  box-shadow: 0 0 0 2px #a855f7;
+}
+
+.waveformBar {
+  flex: 1;
+  border-radius: 1.5px;
+  background: rgba(148, 163, 184, 0.18);
+  transition: background-color 120ms ease;
+}
+
+.waveformBarPlayed {
+  background: linear-gradient(180deg, #f472b6 0%, #a855f7 100%);
+}

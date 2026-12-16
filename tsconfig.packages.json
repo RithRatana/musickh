@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "typeRoots": ["./apps/web/node_modules/@types"],
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@musickh/types": ["packages/types/src/index.ts"],
+      "@musickh/contracts": ["packages/contracts/src/index.ts"],
+      "@musickh/config": ["packages/config/src/index.ts"],
+      "@musickh/logger": ["packages/logger/src/index.ts"],
+      "@musickh/auth": ["packages/auth/src/index.ts"],
+      "@musickh/database": ["packages/database/src/index.ts"],
+      "@musickh/queue": ["packages/queue/src/index.ts"],
+      "@musickh/storage": ["packages/storage/src/index.ts"],
+      "@musickh/ui": ["packages/ui/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/tests/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "apps/web/.next",
+    "apps/web/.open-next"
+  ]
+}

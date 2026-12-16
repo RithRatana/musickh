@@ -1,0 +1,93 @@
+# Microservices Compose Topology for KH MUSIC AI VOICE
+# Separates: web, api-gateway, music-service, rvc-service, separation-service, postgres, redis
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["local-postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-khmusic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khmusic_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-khmusic_db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: .env.development
+    environment:
+      DATABASE_URL: ""
+      RUN_DATABASE_MIGRATIONS: "false"
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    ports: ["8000:8000"]
+    volumes: [storage_data:/app/storage_data]
+    depends_on: [redis]
+
+  music-service:
+    build:
+      context: .
+      dockerfile: apps/workers/music/Dockerfile
+    env_file: .env.development
+    environment:
+      DATABASE_URL: ""
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    volumes: [storage_data:/app/storage_data]
+    depends_on: [redis]
+
+  rvc-service:
+    build:
+      context: .
+      dockerfile: apps/workers/rvc/Dockerfile
+    env_file: .env.development
+    environment:
+      DATABASE_URL: ""
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    volumes: [storage_data:/app/storage_data]
+    depends_on: [redis]
+
+  separation-service:
+    build:
+      context: .
+      dockerfile: apps/workers/separation/Dockerfile
+    env_file: .env.development
+    environment:
+      DATABASE_URL: ""
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    volumes: [storage_data:/app/storage_data]
+    depends_on: [redis]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports: ["3000:3000"]
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      NEXT_PUBLIC_STUDIO_URL: ${NEXT_PUBLIC_STUDIO_URL:-http://studio.localhost:3000}
+      NEXT_PUBLIC_ADMIN_URL: ${NEXT_PUBLIC_ADMIN_URL:-http://admin.localhost:3000}
+      NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED: ${NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED:-false}
+      NEXT_PUBLIC_ADMIN_JAVA_API_URL: ${NEXT_PUBLIC_ADMIN_JAVA_API_URL:-}
+    depends_on: [api]
+
+volumes:
+  pg_data:
+  storage_data:

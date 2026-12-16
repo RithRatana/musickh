@@ -1,0 +1,113 @@
+.section {
+  padding-top: 4.5rem;
+}
+
+.panel {
+  border-radius: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .panel {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff2bd6;
+}
+
+.title {
+  margin-top: 0.5rem;
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.desc {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.actions {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@keyframes communityDropSlow {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel > *:first-child {
+  animation: communityDropSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.infoGrid {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.infoGrid > * {
+  animation: communityDropSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.infoGrid > *:nth-child(1) { animation-delay: 140ms; }
+.infoGrid > *:nth-child(2) { animation-delay: 280ms; }
+.infoGrid > *:nth-child(3) { animation-delay: 420ms; }
+.infoGrid > *:nth-child(4) { animation-delay: 560ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel > *:first-child,
+  .infoGrid > * {
+    animation: none;
+  }
+}
+
+:global([data-reveal="hidden"]) .panel > *:first-child,
+:global([data-reveal="hidden"]) .infoGrid > * {
+  animation: none;
+  opacity: 0;
+}
+
+.infoCard {
+  border-radius: 0.875rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  padding: 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.infoTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.infoDesc {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}

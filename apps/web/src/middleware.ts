@@ -1,0 +1,574 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+const STUDIO_PREFIXES = [
+  "/studio",
+  "/dashboard",
+  "/music-studio",
+  "/music-generator",
+  "/vocal-separator",
+  "/audio-enhancer",
+  "/audio-converter",
+  "/create",
+  "/library",
+  "/trash",
+  "/separation",
+  "/batch",
+  "/history",
+  "/settings",
+  "/general",
+  "/profile",
+  "/projects",
+  "/conversion-studio",
+  "/voice-conversion",
+  "/lyrics-studio",
+  "/cover-art-studio",
+  "/queue",
+  "/convert-audio",
+  "/credits",
+  "/subscription",
+  "/support",
+];
+
+const STUDIO_ROUTE_ALIASES: Record<string, string> = {
+  "/studio": "/",
+  "/studio/create": "/music-studio",
+  "/studio/lyrics": "/lyrics-studio",
+  "/studio/voice-studio": "/conversion-studio",
+  "/studio/song-conversion": "/conversion-studio",
+  "/studio/cover": "/library",
+  "/studio/audio-tools": "/vocal-separator",
+  "/studio/songs": "/library",
+  "/studio/projects": "/projects",
+  "/studio/favorites": "/library",
+  "/studio/recently-played": "/history",
+  "/studio/credits": "/credits",
+  "/studio/subscription": "/subscription",
+  "/studio/settings": "/settings",
+  "/studio/help": "/support",
+};
+
+function isStudioPath(pathname: string): boolean {
+  return STUDIO_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+const ADMIN_DASHBOARD_SUBPAGES: Record<string, string> = {
+  "/dashboard": "/admin",
+  "/dashboard/system-statistics": "/admin/dashboard/system-statistics",
+  "/dashboard/user-activity": "/admin/dashboard/user-activity",
+  "/dashboard/ai-service-status": "/admin/dashboard/ai-service-status",
+  "/dashboard/server-status": "/admin/dashboard/server-status",
+  "/dashboard/recent-activities": "/admin/dashboard/recent-activities",
+};
+
+const ADMIN_USERS_SUBPAGES: Record<string, string> = {
+  "/users": "/admin/users",
+  "/users/pending-approvals": "/admin/users/pending-approvals",
+  "/users/profiles": "/admin/users/profiles",
+  "/users/accounts": "/admin/users/accounts",
+  "/users/verified": "/admin/users/verified",
+  "/users/suspended": "/admin/users/suspended",
+  "/users/activity": "/admin/users/activity",
+  "/users/sessions": "/admin/users/sessions",
+};
+
+const ADMIN_MANAGEMENT_SUBPAGES: Record<string, string> = {
+  "/admin-management": "/admin/admin-management",
+  "/admin-management/create": "/admin/admin-management/create",
+  "/admin-management/roles": "/admin/admin-management/roles",
+  "/admin-management/permissions": "/admin/admin-management/permissions",
+  "/admin-management/teams": "/admin/admin-management/teams",
+  "/admin-management/activity-logs": "/admin/admin-management/activity-logs",
+  "/admin-management/account-status": "/admin/admin-management/account-status",
+  "/admin-management/social-login": "/admin/admin-management/social-login",
+};
+
+const ADMIN_AI_GOVERNANCE_SUBPAGES: Record<string, string> = {
+  "/ai-governance": "/admin/ai-governance",
+  "/ai-governance/policies": "/admin/ai-governance/policies",
+  "/ai-governance/evaluations": "/admin/ai-governance/evaluations",
+  "/ai-governance/output-quality": "/admin/ai-governance/output-quality",
+  "/ai-governance/monitoring": "/admin/ai-governance/monitoring",
+  "/ai-governance/model-versions": "/admin/ai-governance/model-versions",
+};
+
+const ADMIN_AI_MODELS_SUBPAGES: Record<string, string> = {
+  "/ai-models": "/admin/ai-models",
+  "/ai-models/register": "/admin/ai-models/register",
+  "/ai-models/versions": "/admin/ai-models/versions",
+  "/ai-models/configuration": "/admin/ai-models/configuration",
+  "/ai-models/testing": "/admin/ai-models/testing",
+  "/ai-models/performance": "/admin/ai-models/performance",
+  "/ai-models/licensing": "/admin/ai-models/licensing",
+};
+
+const ADMIN_LEGACY_USER_REDIRECTS: Record<string, string> = {
+  "/admin/user-management": "/users",
+  "/admin/user-management/registration": "/users/pending-approvals",
+  "/admin/user-management/verification": "/users/verified",
+  "/admin/user-management/activity": "/users/activity",
+  "/admin/user-management/sessions": "/users/sessions",
+};
+
+const ADMIN_SESSION_CACHE_TTL_MS = 120_000;
+const ADMIN_SESSION_CACHE_MAX = 200;
+const adminVerifyCache = new Map<string, { valid: boolean; expiresAt: number }>();
+
+type SessionVerifyStatus = "valid" | "unauthorized" | "transient_error";
+
+async function verifySessionWithApi(
+  cookieHeader: string,
+  requireAdmin: boolean,
+  userAgent?: string | null
+): Promise<SessionVerifyStatus> {
+  const configuredInternal = process.env.API_INTERNAL_URL || "";
+  const configuredPublic = process.env.NEXT_PUBLIC_API_URL || "";
+  const javaApiBase = process.env.NEXT_PUBLIC_ADMIN_JAVA_API_URL || "";
+  if (requireAdmin) {
+    if (process.env.NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED !== "true") return "transient_error";
+    try {
+      const javaUrl = new URL(javaApiBase);
+      if (
+        !["http:", "https:"].includes(javaUrl.protocol) ||
+        javaUrl.username ||
+        javaUrl.password
+      ) {
+        return "transient_error";
+      }
+    } catch {
+      return "transient_error";
+    }
+
+    const cacheKey = cookieHeader;
+    const now = Date.now();
+    const cached = adminVerifyCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.valid ? "valid" : "unauthorized";
+    }
+  }
+  const javaAdminApiEnabled = requireAdmin;
+  const fallbackApi =
+    process.env.NODE_ENV === "development"
+      ? "http://127.0.0.1:8000/api/v1"
+      : "https://api.musickh.com/api/v1";
+  const configuredApiBase = javaAdminApiEnabled
+    ? javaApiBase
+    : (configuredInternal.startsWith("http") ? configuredInternal : "")
+      || (configuredPublic.startsWith("http") ? configuredPublic : "")
+      || fallbackApi;
+  const apiBase = configuredApiBase.replace(/\/+$/, "").endsWith("/api/v1")
+    ? configuredApiBase.replace(/\/+$/, "")
+    : `${configuredApiBase.replace(/\/+$/, "")}/api/v1`;
+
+  const endpoint = requireAdmin ? "/admin/auth/me" : "/auth/me";
+  const maxAttempts = requireAdmin ? 2 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    try {
+      const forwardHeaders: Record<string, string> = { Cookie: cookieHeader };
+      if (userAgent) {
+        forwardHeaders["User-Agent"] = userAgent;
+      }
+      const res = await fetch(`${apiBase}${endpoint}`, {
+        method: "GET",
+        headers: forwardHeaders,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.status === 401 || res.status === 403) {
+        return "unauthorized";
+      }
+      if (!res.ok) {
+        if (attempt + 1 < maxAttempts) continue;
+        return "transient_error";
+      }
+      if (requireAdmin) {
+        const data = (await res.json().catch(() => null)) as { role?: string; rbac_role?: string } | null;
+        const role = (data?.rbac_role || data?.role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+        const valid = role === "admin" || role === "super_admin";
+        if (valid) {
+          const cacheKey = cookieHeader;
+          if (adminVerifyCache.size >= ADMIN_SESSION_CACHE_MAX) {
+            const oldestKey = adminVerifyCache.keys().next().value;
+            if (oldestKey) adminVerifyCache.delete(oldestKey);
+          }
+          adminVerifyCache.set(cacheKey, {
+            valid: true,
+            expiresAt: Date.now() + ADMIN_SESSION_CACHE_TTL_MS,
+          });
+          return "valid";
+        }
+        return "unauthorized";
+      }
+      return "valid";
+    } catch {
+      if (attempt + 1 < maxAttempts) continue;
+      return "transient_error";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return "transient_error";
+}
+
+function applyNoStoreHeaders(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
+}
+
+/**
+ * Multi-subdomain boundary & server-side authentication middleware
+ * (Cloudflare Workers & Node.js compatible).
+ *
+ * - Enforces server-side session validation on EVERY Studio route before rendering.
+ * - Enforces independent admin role verification on /admin and admin.musickh.com.
+ * - Preserves intended Studio destination via a validated callbackUrl parameter.
+ * - Sets Cache-Control: no-store on all protected responses to prevent back-button exposure.
+ */
+export async function middleware(request: NextRequest) {
+  const hostHeader = (request.headers.get("host") || "").toLowerCase();
+  const hostname = hostHeader.split(":")[0];
+  const { pathname, search } = request.nextUrl;
+
+  if (
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/api/") ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname.includes(".")
+  ) {
+    return NextResponse.next();
+  }
+
+  const appOrigin = (process.env.NEXT_PUBLIC_APP_URL || "https://app.musickh.com").replace(/\/$/, "");
+  const studioOrigin = (process.env.NEXT_PUBLIC_STUDIO_URL || "https://studio.musickh.com").replace(/\/$/, "");
+  const adminOrigin = (process.env.NEXT_PUBLIC_ADMIN_URL || "https://admin.musickh.com").replace(/\/$/, "");
+
+  const isStudioHost = hostname === "studio.musickh.com" || hostname === "studio.localhost";
+  const isAdminHost = hostname === "admin.musickh.com" || hostname === "admin.localhost";
+  const isLocalSubdomainCapable = hostname === "localhost" || hostname === "app.localhost" || hostname === "127.0.0.1";
+  const isAppHost = hostname === "app.musickh.com" || isLocalSubdomainCapable;
+
+  // The apex and www hosts are intentionally unused. They must not render the
+  // public app and must not redirect to another application host.
+  if (hostname === "musickh.com" || hostname === "www.musickh.com") {
+    return new NextResponse("Not Found", { status: 404 });
+  }
+
+  // Do not allow an unrecognised production hostname to serve an application
+  // surface. Future service hosts remain independently deployable.
+  if (!isAppHost && !isStudioHost && !isAdminHost && !hostname.endsWith("localhost")) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
+
+  const localPort = hostHeader.includes(":") ? `:${hostHeader.split(":")[1]}` : "";
+  const effectiveStudioOrigin = hostname.endsWith("localhost")
+    ? `http://studio.localhost${localPort}`
+    : studioOrigin;
+  const effectiveAdminOrigin = hostname.endsWith("localhost")
+    ? `http://admin.localhost${localPort}`
+    : adminOrigin;
+
+  // 1. Host boundary redirects & bilingual URL routing on app.musickh.com and localhost / app.localhost
+  //    Primary: `/` (English)  |  Khmer: `/kh` and `/kh/*`
+  if (isAppHost) {
+    const isKhPrefix = pathname === "/kh" || pathname.startsWith("/kh/");
+    const effectivePath = isKhPrefix ? (pathname === "/kh" ? "/" : pathname.slice(3)) : pathname;
+    const routeLocale = isKhPrefix ? "km" : "en";
+
+    const HELP_REDIRECTS: Record<string, string> = {
+      "/help": "/support",
+      "/help/contact": "/support",
+      "/help/documentation": "/documentation",
+      "/help/faq": "/faq",
+    };
+    if (effectivePath in HELP_REDIRECTS) {
+      const url = request.nextUrl.clone();
+      const target = HELP_REDIRECTS[effectivePath];
+      url.pathname = isKhPrefix ? `/kh${target}` : target;
+      return NextResponse.redirect(url);
+    }
+
+    if (
+      isStudioPath(effectivePath) &&
+      effectivePath !== "/voice-conversion" &&
+      effectivePath !== "/support"
+    ) {
+      const studioPath =
+        effectivePath === "/dashboard"
+          ? "/"
+          : effectivePath === "/create"
+            ? "/ai-music-generator"
+            : effectivePath;
+      return NextResponse.redirect(`${effectiveStudioOrigin}${studioPath}${search}`);
+    }
+    if (isAdminPath(effectivePath)) {
+      return NextResponse.redirect(`${effectiveAdminOrigin}/dashboard`);
+    }
+    if (
+      hostname.endsWith("localhost") &&
+      (effectivePath === "/login" || effectivePath === "/register")
+    ) {
+      return NextResponse.redirect(`${effectiveStudioOrigin}${effectivePath}${search}`);
+    }
+
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-musickh-locale", routeLocale);
+
+    let response: NextResponse;
+    if (effectivePath === "/voice-conversion") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/public-voice-conversion";
+      response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    } else if (effectivePath === "/support") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/public-support";
+      response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    } else if (isKhPrefix) {
+      const url = request.nextUrl.clone();
+      url.pathname = effectivePath;
+      response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    } else {
+      response = NextResponse.next({ request: { headers: requestHeaders } });
+    }
+
+    const isProdDomain = hostname === "app.musickh.com";
+    response.cookies.set("kh_locale", routeLocale, {
+      path: "/",
+      maxAge: 31536000,
+      sameSite: "lax",
+      ...(isProdDomain ? { domain: ".musickh.com", secure: true } : {}),
+    });
+    return response;
+  }
+
+  // 2. Host boundary redirects on studio.musickh.com / studio.localhost
+  if (isStudioHost && isAdminPath(pathname)) {
+    return NextResponse.redirect(`${effectiveAdminOrigin}/dashboard`);
+  }
+  if (hostname === "studio.musickh.com" && (pathname === "/login" || pathname === "/register")) {
+    return NextResponse.redirect(`${appOrigin}${pathname}${search}`);
+  }
+
+  // Approved `/studio/*` aliases resolve to the existing guarded Studio pages.
+  // This keeps one implementation per feature while presenting the approved IA.
+  const studioAlias = STUDIO_ROUTE_ALIASES[pathname];
+  if (isStudioHost && studioAlias) {
+    const url = request.nextUrl.clone();
+    url.pathname = studioAlias;
+    if (pathname === "/studio/favorites") url.searchParams.set("filter", "favorites");
+    return NextResponse.redirect(url);
+  }
+
+  // 3. Host-based routing on admin.musickh.com / admin.localhost
+  if (isAdminHost) {
+    if (pathname === "/login") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+    if (pathname === "/admin/login" || pathname === "/admin/login/reset-password") {
+      return applyNoStoreHeaders(NextResponse.next());
+    }
+    if (pathname === "/" || pathname === "/admin") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+    if (pathname === "/copyright" || pathname === "/copyright-review") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/copyright";
+      return NextResponse.redirect(url);
+    }
+    if (pathname === "/admin/dashboard/system-overview") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard/system-statistics";
+      return NextResponse.redirect(url);
+    }
+    if (pathname in ADMIN_LEGACY_USER_REDIRECTS) {
+      const url = request.nextUrl.clone();
+      url.pathname = ADMIN_LEGACY_USER_REDIRECTS[pathname];
+      return NextResponse.redirect(url);
+    }
+    if (isStudioPath(pathname) && !(pathname in ADMIN_DASHBOARD_SUBPAGES)) {
+      return NextResponse.redirect(`${effectiveStudioOrigin}${pathname}${search}`);
+    }
+  }
+
+  // 4. Server-side authentication guard for ALL Studio routes
+  const requiresStudioAuth =
+    !isAdminHost &&
+    (isStudioPath(pathname) ||
+      (isStudioHost && (pathname === "/" || pathname === "/ai-music-generator")));
+  if (requiresStudioAuth) {
+    const targetPath = pathname === "/dashboard" ? `/${search}` : `${pathname}${search}`;
+    const khSession = request.cookies.get("kh_session")?.value;
+
+    const buildLoginRedirect = (clearCookie: boolean) => {
+      const callbackTarget =
+        hostname === "studio.musickh.com"
+          ? `${studioOrigin}${targetPath}`
+          : targetPath;
+      const loginDestination =
+        hostname === "studio.musickh.com"
+          ? `${appOrigin}/login?callbackUrl=${encodeURIComponent(callbackTarget)}`
+          : new URL(
+              `/login?callbackUrl=${encodeURIComponent(callbackTarget)}`,
+              `${effectiveStudioOrigin}${pathname}`
+            );
+      const res = NextResponse.redirect(loginDestination);
+      if (clearCookie) {
+        res.cookies.delete("kh_session");
+      }
+      return applyNoStoreHeaders(res);
+    };
+
+    if (!khSession) {
+      return buildLoginRedirect(false);
+    }
+
+    const studioStatus = await verifySessionWithApi(`kh_session=${khSession}`, false, request.headers.get("user-agent"));
+    if (studioStatus !== "valid") {
+      return buildLoginRedirect(studioStatus === "unauthorized");
+    }
+
+    // Canonicalize legacy /dashboard/* and removed tool URLs to clean top-level Studio routes
+    const STUDIO_CANONICAL_REDIRECTS: Record<string, string> = {
+      "/dashboard/song-conversion": "/conversion-studio",
+      "/dashboard/voice-conversion": "/conversion-studio",
+      "/voice-conversion": "/conversion-studio",
+      "/dashboard/lyrics-studio": "/lyrics-studio",
+      "/dashboard/audio-enhancement": "/audio-enhancer",
+      "/convert-audio": "/audio-converter",
+      "/separation": "/vocal-separator",
+      "/dashboard/cover-art-studio": "/library",
+      "/cover-art-studio": "/library",
+      "/batch": "/music-generator",
+      "/dashboard/queue": "/history",
+      "/queue": "/history",
+      "/settings/general": "/settings",
+      "/general": "/settings",
+      "/profile": "/settings",
+      "/create": "/music-studio",
+      "/ai-music-generator": "/music-studio",
+      "/music-generator": "/music-studio",
+      "/dashboard": "/",
+    };
+    if (isStudioHost && pathname in STUDIO_CANONICAL_REDIRECTS) {
+      const url = request.nextUrl.clone();
+      url.pathname = STUDIO_CANONICAL_REDIRECTS[pathname];
+      return applyNoStoreHeaders(NextResponse.redirect(url));
+    }
+
+    // Rewrite clean top-level Studio routes to their underlying Next.js pages
+    const STUDIO_CLEAN_REWRITES: Record<string, string> = {
+      "/": "/dashboard",
+      "/music-studio": "/create",
+      "/vocal-separator": "/separation",
+      "/audio-enhancer": "/dashboard/audio-enhancement",
+      "/audio-converter": "/convert-audio",
+      "/lyrics-studio": "/dashboard/lyrics-studio",
+      "/conversion-studio": "/dashboard/voice-conversion",
+    };
+    if (isStudioHost && pathname in STUDIO_CLEAN_REWRITES) {
+      const url = request.nextUrl.clone();
+      url.pathname = STUDIO_CLEAN_REWRITES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+
+    return applyNoStoreHeaders(NextResponse.next());
+  }
+
+  // 5. Independent server-side authentication & role guard for Admin Console
+  // Strictly requires host-only Admin cookie (NEVER falls back to normal user kh_session!)
+  const isAdminDashboardRoute = isAdminHost && pathname in ADMIN_DASHBOARD_SUBPAGES;
+  const isAdminUsersRoute = isAdminHost && pathname in ADMIN_USERS_SUBPAGES;
+  const isAdminManagementRoute = isAdminHost && pathname in ADMIN_MANAGEMENT_SUBPAGES;
+  const isAdminAiGovernanceRoute = isAdminHost && pathname in ADMIN_AI_GOVERNANCE_SUBPAGES;
+  const isAdminAiModelsRoute = isAdminHost && pathname in ADMIN_AI_MODELS_SUBPAGES;
+  const requiresAdminAuth =
+    (isAdminPath(pathname) &&
+      pathname !== "/admin/login" &&
+      pathname !== "/admin/login/reset-password") ||
+    isAdminDashboardRoute ||
+    isAdminUsersRoute ||
+    isAdminManagementRoute ||
+    isAdminAiGovernanceRoute ||
+    isAdminAiModelsRoute;
+
+  if (requiresAdminAuth) {
+    const hostAdminCookie = request.cookies.get("__Host-kh_admin_session")?.value;
+    const devAdminCookie = request.cookies.get("kh_admin_session")?.value;
+    const cookieHeader = hostAdminCookie
+      ? `__Host-kh_admin_session=${hostAdminCookie}`
+      : devAdminCookie
+      ? `kh_admin_session=${devAdminCookie}`
+      : "";
+
+    if (!cookieHeader) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      return applyNoStoreHeaders(NextResponse.redirect(url));
+    }
+
+    const adminStatus = await verifySessionWithApi(cookieHeader, true, request.headers.get("user-agent"));
+    if (adminStatus === "unauthorized") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      const res = NextResponse.redirect(url);
+      res.cookies.delete("kh_admin_session");
+      res.cookies.delete("__Host-kh_admin_session");
+      return applyNoStoreHeaders(res);
+    }
+    if (adminStatus === "transient_error") {
+      return applyNoStoreHeaders(
+        new NextResponse(
+          "<!doctype html><html><head><meta http-equiv=\"refresh\" content=\"2\"><title>Reconnecting...</title></head><body style=\"background:#080B1A;color:#F5F3FF;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0\"><div>Reconnecting to Admin API...</div></body></html>",
+          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "2" } }
+        )
+      );
+    }
+
+    if (isAdminDashboardRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = ADMIN_DASHBOARD_SUBPAGES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+    if (isAdminUsersRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = ADMIN_USERS_SUBPAGES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+    if (isAdminManagementRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = ADMIN_MANAGEMENT_SUBPAGES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+    if (isAdminAiGovernanceRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = ADMIN_AI_GOVERNANCE_SUBPAGES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+    if (isAdminAiModelsRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = ADMIN_AI_MODELS_SUBPAGES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+
+    return applyNoStoreHeaders(NextResponse.next());
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

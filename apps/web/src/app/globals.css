@@ -1,0 +1,2549 @@
+@import "tailwindcss";
+@import "../styles/neon-tokens.css";
+
+@theme inline {
+  --font-sans: var(--font-active-sans);
+}
+
+@layer base {
+  body {
+    cursor: default;
+  }
+
+  /* Restore semantic hand cursor across Tailwind v4 Preflight */
+  button,
+  [role="button"],
+  a[href],
+  summary,
+  select,
+  label[for],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="tab"],
+  [role="option"],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  input[type="file"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  /* Text entry controls */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="number"],
+  input:not([type]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+
+  /* Draggable controls */
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  [draggable="true"]:active {
+    cursor: grabbing;
+  }
+
+  /* Disabled controls always show not-allowed */
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [disabled],
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+:root {
+  --font-family-en: var(--font-manrope), var(--font-khmer), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-km: var(--font-khmer), var(--font-manrope), sans-serif;
+  --font-active-sans: var(--font-family-km);
+  /* Enterprise Typography Scale (Mobile -> Desktop via clamp) */
+  --type-display-size: clamp(2.375rem, 1.85rem + 2.2vw, 3.5rem);      /* 38px -> 56px */
+  --type-h1-size: clamp(2rem, 1.7rem + 1vw, 2.5rem);                  /* 32px -> 40px */
+  --type-h2-size: clamp(1.625rem, 1.4rem + 0.8vw, 2rem);              /* 26px -> 32px */
+  --type-h3-size: clamp(1.375rem, 1.25rem + 0.4vw, 1.5rem);           /* 22px -> 24px */
+  --type-h4-size: clamp(1.125rem, 1.05rem + 0.25vw, 1.25rem);         /* 18px -> 20px */
+  --type-h5-size: clamp(1.0625rem, 1rem + 0.15vw, 1.125rem);          /* 17px -> 18px */
+  --type-h6-size: 1rem;                                               /* 16px -> 16px */
+  --type-body-lg-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);        /* 16px -> 18px */
+  --type-body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);          /* 15px -> 16px */
+  --type-body-sm-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);   /* 13px -> 14px */
+  --type-caption-size: 0.75rem;                                       /* 12px -> 12px */
+  --type-label-size: clamp(0.6875rem, 0.67rem + 0.08vw, 0.75rem);     /* 11px -> 12px */
+  --type-button-lg-size: clamp(0.9375rem, 0.91rem + 0.12vw, 1rem);    /* 15px -> 16px */
+  --type-button-size: 0.875rem;                                       /* 14px -> 14px */
+  --type-button-sm-size: 0.75rem;                                     /* 12px -> 12px */
+  --type-input-size: 0.875rem;                                        /* 14px -> 14px */
+  --type-nav-size: 0.875rem;                                          /* 14px -> 14px */
+  --type-table-header-size: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem); /* 12px -> 13px */
+  --type-table-body-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);   /* 13px -> 14px */
+}
+
+html,
+body {
+  font-family: var(--font-family-km);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size: 16px;
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[lang="en"] {
+  --font-active-sans: var(--font-family-en);
+}
+
+html[lang="km"] {
+  --font-active-sans: var(--font-family-km);
+}
+
+html[lang="en"] body {
+  font-family: var(--font-family-en);
+  letter-spacing: -0.008em;
+}
+
+html[lang="en"] :is(h1, h2, .text-display, .text-h1, .text-h2) {
+  letter-spacing: -0.02em;
+}
+
+html[lang="km"] body {
+  font-family: var(--font-family-km);
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+/* Protect Khmer diacritics & sub-consonants from negative tracking without shifting card/button heights */
+html[lang="km"] :is(h1, h2, h3, h4, h5, h6, .text-display, .text-h1, .text-h2, .text-h3, .text-h4, .text-h5, .text-h6) {
+  letter-spacing: 0 !important;
+}
+
+html[lang="km"] :is(p, li, td, th, label, button, input, textarea, select) {
+  letter-spacing: 0;
+}
+
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+}
+
+@layer utilities {
+  .text-display { font-size: var(--type-display-size); line-height: 1.2; font-weight: 700; }
+  .text-h1 { font-size: var(--type-h1-size); line-height: 1.25; font-weight: 700; }
+  .text-h2 { font-size: var(--type-h2-size); line-height: 1.25; font-weight: 700; }
+  .text-h3 { font-size: var(--type-h3-size); line-height: 1.3; font-weight: 600; }
+  .text-h4 { font-size: var(--type-h4-size); line-height: 1.3; font-weight: 600; }
+  .text-h5 { font-size: var(--type-h5-size); line-height: 1.35; font-weight: 600; }
+  .text-h6 { font-size: var(--type-h6-size); line-height: 1.35; font-weight: 600; }
+  .text-body-lg { font-size: var(--type-body-lg-size); line-height: 1.6; font-weight: 400; }
+  .text-body { font-size: var(--type-body-size); line-height: 1.6; font-weight: 400; }
+  .text-body-sm { font-size: var(--type-body-sm-size); line-height: 1.55; font-weight: 400; }
+  .text-caption { font-size: var(--type-caption-size); line-height: 1.45; font-weight: 400; }
+  .text-label { font-size: var(--type-label-size); line-height: 1.45; font-weight: 600; }
+  .text-button-lg { font-size: var(--type-button-lg-size); line-height: 1.45; font-weight: 600; }
+  .text-button { font-size: var(--type-button-size); line-height: 1.45; font-weight: 600; }
+  .text-button-sm { font-size: var(--type-button-sm-size); line-height: 1.45; font-weight: 600; }
+  .text-input { font-size: var(--type-input-size); line-height: 1.5; font-weight: 400; }
+  .text-navigation { font-size: var(--type-nav-size); line-height: 1.45; font-weight: 600; }
+  .text-table-header { font-size: var(--type-table-header-size); line-height: 1.45; font-weight: 600; }
+  .text-table-body { font-size: var(--type-table-body-size); line-height: 1.55; font-weight: 400; }
+  .font-sans { font-family: var(--font-active-sans); }
+}
+
+html[lang="en"] .font-sans {
+  font-family: var(--font-family-en);
+}
+
+html {
+  background-color: var(--bg-canvas);
+}
+
+@keyframes appReveal {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+body {
+  animation: appReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Keep consistent line-height across KM & EN so cards and buttons never jump on language switch */
+html[lang="km"] body {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* Complete Responsive Layout System (320px -> 1920px+ Ultra-wide) */
+.site-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 375px) {
+  .site-container {
+    padding-inline: 20px;
+  }
+}
+
+@media (min-width: 768px) {
+  .site-container {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-container {
+    padding-inline: 48px;
+  }
+}
+
+/* Fluid Typography with clamp() */
+.fluid-hero-title {
+  font-size: var(--type-display-size);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.fluid-h2 {
+  font-size: var(--type-h2-size);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.fluid-cta-title {
+  font-size: var(--type-h1-size);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.fluid-body {
+  font-size: var(--type-body-lg-size);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+/* Adaptive Section Vertical Rhythm */
+.section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3.5rem, 2.5rem + 3vw, 6rem);
+}
+
+/* Primary Refined Royal Violet CTA */
+.btn-primary,
+.btn-logo,
+.btn-neon {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border: 1px solid rgba(168, 85, 247, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 16px -3px rgba(139, 92, 246, 0.45),
+    0 1px 3px rgba(8, 11, 26, 0.35);
+  transition:
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    box-shadow 200ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.btn-primary::after,
+.btn-logo::after,
+.btn-neon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgba(236, 72, 153, 0.24) 50%,
+    transparent 76%
+  );
+  transform: translateX(-130%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-primary:hover,
+.btn-logo:hover,
+.btn-neon:hover {
+  background: linear-gradient(135deg, #a855f7 0%, #9333ea 55%, #ec4899 100%);
+  border-color: rgba(236, 72, 153, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 8px 24px -4px rgba(147, 51, 234, 0.5),
+    0 2px 8px rgba(236, 72, 153, 0.24);
+}
+
+.btn-primary:hover::after,
+.btn-logo:hover::after,
+.btn-neon:hover::after {
+  transform: translateX(130%);
+}
+
+.btn-secondary {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f2ff 100%);
+  color: #080b1a;
+  border: 1px solid #ddd6f3;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(8, 11, 26, 0.06);
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.btn-secondary:hover {
+  background: #ece7ff;
+  border-color: rgba(176, 38, 255, 0.55);
+  box-shadow: 0 0 14px -6px rgba(176, 38, 255, 0.3);
+}
+
+/* Midnight Navy Surfaces + Controlled Neon Hover Card System */
+.studio-panel {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--panel-shadow);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 200ms ease-out,
+    background-color 180ms ease-out;
+}
+
+a.studio-panel:hover,
+button.studio-panel:hover,
+.studio-card-hover:hover {
+  border-color: rgba(176, 38, 255, 0.5);
+  box-shadow:
+    0 8px 24px -10px rgba(176, 38, 255, 0.25),
+    0 2px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+a.admin-panel,
+button.admin-panel {
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+a.admin-panel:hover,
+button.admin-panel:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+.studio-workspace-dark a.studio-panel:hover,
+.studio-workspace-dark button.studio-panel:hover,
+.studio-workspace-dark .studio-card-hover:hover {
+  border-color: rgba(236, 22, 140, 0.42);
+  box-shadow: 0 8px 22px -12px rgba(236, 22, 140, 0.22);
+}
+
+.glossy-surface {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8fb 100%);
+  border: 1px solid rgba(236, 22, 140, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 10px 30px -12px rgba(236, 22, 140, 0.12),
+    0 2px 8px -2px rgba(0, 0, 0, 0.04);
+}
+
+.studio-glass {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Subtle Luminous Pink Ambient Lighting for Hero */
+.hero-ambient-glow {
+  background:
+    radial-gradient(
+      ellipse 64% 48% at 50% 0%,
+      rgba(236, 22, 140, 0.09) 0%,
+      rgba(255, 245, 250, 0.72) 42%,
+      rgba(255, 255, 255, 0) 76%
+    ),
+    radial-gradient(
+      circle at 82% 24%,
+      rgba(0, 184, 204, 0.045) 0%,
+      rgba(255, 255, 255, 0) 44%
+    );
+}
+
+.studio-input {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.studio-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.studio-input:hover {
+  border-color: rgba(176, 38, 255, 0.5);
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: #b026ff;
+  box-shadow: 0 0 0 3px rgba(176, 38, 255, 0.22);
+}
+
+/* Subtle Vinyl Grooves & Neutral Architectural Grid */
+.vinyl-grooves {
+  background-image: repeating-radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.12) 0px,
+    rgba(255, 255, 255, 0.12) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* Keep decorative background glows completely clean in Light UI */
+.soundwave-glow,
+.hero-neon-glow {
+  background: transparent;
+}
+
+.studio-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(23, 23, 23, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 23, 23, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spin {
+  animation: vinylSpin 10s linear infinite;
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  72% {
+    transform: scaleY(0.56);
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+/* Instant, rock-steady language switch (zero button/card jump or animation replay) */
+.locale-transition-root {
+  opacity: 1;
+}
+
+html.locale-no-anim *,
+html.locale-no-anim *::before,
+html.locale-no-anim *::after {
+  transition: none !important;
+}
+
+/* Smooth Page & Section Entrances (opacity-only on .page-enter so position:fixed navbar/player always stay pinned to viewport) */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Progressive Native View Transitions API (supported browsers only) */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both fadeOutSoft;
+}
+
+::view-transition-new(root) {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both pageEnter;
+}
+
+@keyframes fadeOutSoft {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.page-enter {
+  animation: pageEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dropCascadeSlow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -20px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dropCascade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sectionEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminRowEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminItemEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminSubtleReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminLayoutEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes siteLayoutEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.public-nav-drop {
+  animation: dropCascade 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.section-enter {
+  animation: dropCascade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Global React CascadeMotionProvider below-the-fold initial state */
+[data-cascade-hidden="1"] {
+  opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cascade-hidden="1"] {
+    opacity: 1 !important;
+  }
+}
+
+/* Smooth, slow one-by-one top-to-bottom drop stagger for sections & cards */
+.cascade-drop > *,
+.cascade-children > * {
+  animation: dropCascadeSlow 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.cascade-drop > *:nth-child(1),
+.cascade-children > *:nth-child(1) { animation-delay: 60ms; }
+.cascade-drop > *:nth-child(2),
+.cascade-children > *:nth-child(2) { animation-delay: 165ms; }
+.cascade-drop > *:nth-child(3),
+.cascade-children > *:nth-child(3) { animation-delay: 270ms; }
+.cascade-drop > *:nth-child(4),
+.cascade-children > *:nth-child(4) { animation-delay: 375ms; }
+.cascade-drop > *:nth-child(5),
+.cascade-children > *:nth-child(5) { animation-delay: 480ms; }
+.cascade-drop > *:nth-child(6),
+.cascade-children > *:nth-child(6) { animation-delay: 585ms; }
+.cascade-drop > *:nth-child(7),
+.cascade-children > *:nth-child(7) { animation-delay: 690ms; }
+.cascade-drop > *:nth-child(8),
+.cascade-children > *:nth-child(8) { animation-delay: 795ms; }
+.cascade-drop > *:nth-child(n + 9),
+.cascade-children > *:nth-child(n + 9) { animation-delay: 900ms; }
+
+/* Snappier, smoother animations inside Studio workspace */
+.app-shell-layout .cascade-drop > *,
+.app-shell-layout .cascade-children > * {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.app-shell-layout .cascade-drop > *:nth-child(1),
+.app-shell-layout .cascade-children > *:nth-child(1) { animation-delay: 15ms; }
+.app-shell-layout .cascade-drop > *:nth-child(2),
+.app-shell-layout .cascade-children > *:nth-child(2) { animation-delay: 50ms; }
+.app-shell-layout .cascade-drop > *:nth-child(3),
+.app-shell-layout .cascade-children > *:nth-child(3) { animation-delay: 85ms; }
+.app-shell-layout .cascade-drop > *:nth-child(4),
+.app-shell-layout .cascade-children > *:nth-child(4) { animation-delay: 120ms; }
+.app-shell-layout .cascade-drop > *:nth-child(5),
+.app-shell-layout .cascade-children > *:nth-child(5) { animation-delay: 155ms; }
+.app-shell-layout .cascade-drop > *:nth-child(6),
+.app-shell-layout .cascade-children > *:nth-child(6) { animation-delay: 190ms; }
+.app-shell-layout .cascade-drop > *:nth-child(7),
+.app-shell-layout .cascade-children > *:nth-child(7) { animation-delay: 225ms; }
+.app-shell-layout .cascade-drop > *:nth-child(n + 8),
+.app-shell-layout .cascade-children > *:nth-child(n + 8) { animation-delay: 260ms; }
+
+/* Reset helper used to cleanly replay all Admin cascade animations on Refresh without remounting */
+.admin-anim-reset,
+.admin-anim-reset * {
+  animation: none !important;
+}
+
+/* Uniform silky-slow top-to-bottom drop for every Admin page section */
+.admin-cascade-root > :not(.fixed):not([role="dialog"]):not(.modal-backdrop) > *:not(.fixed):not([role="dialog"]):not(.modal-backdrop),
+.admin-cascade-root > :not(.fixed):not([role="dialog"]):not(.modal-backdrop) > div[class*="space-y-"] > *:not(.fixed):not([role="dialog"]):not(.modal-backdrop) {
+  animation: dropCascadeSlow 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Never animate pure layout wrapper divs (.space-y-*, .grid, or CSS-module grids) as one lump — let inner cards drop one by one */
+.admin-cascade-root > * > div[class*="space-y-"]:has(> .grid, > .admin-panel, > section, > article, > [class*="kpiGrid"], > [class*="cardGrid"]),
+.admin-cascade-root .grid:has(> .admin-panel),
+.admin-cascade-root .grid:has(> section),
+.admin-cascade-root .grid:has(> article),
+.admin-cascade-root .grid:has(> a[class*="rounded-"]),
+.admin-cascade-root .grid:has(> div[class*="rounded-"][class*="border"]),
+.admin-cascade-root .grid:has(> button[class*="rounded-"][class*="border"]),
+.admin-cascade-root [class*="kpiGrid"],
+.admin-cascade-root [class*="cardGrid"] {
+  animation: none !important;
+  will-change: auto;
+}
+
+.admin-cascade-root > * > *:nth-child(1),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(1) { animation-delay: 60ms; }
+.admin-cascade-root > * > *:nth-child(2),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(2) { animation-delay: 165ms; }
+.admin-cascade-root > * > *:nth-child(3),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(3) { animation-delay: 270ms; }
+.admin-cascade-root > * > *:nth-child(4),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(4) { animation-delay: 375ms; }
+.admin-cascade-root > * > *:nth-child(5),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(5) { animation-delay: 480ms; }
+.admin-cascade-root > * > *:nth-child(6),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(6) { animation-delay: 585ms; }
+.admin-cascade-root > * > *:nth-child(7),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(7) { animation-delay: 690ms; }
+.admin-cascade-root > * > *:nth-child(n + 8),
+.admin-cascade-root > * > div[class*="space-y-"] > *:nth-child(n + 8) { animation-delay: 795ms; }
+
+/* Smooth card-by-card stagger inside Admin grids & CSS-module KPI/card grids */
+.admin-cascade-root .grid:not(.cascade-drop) > .admin-panel,
+.admin-cascade-root .grid:not(.cascade-drop) > section,
+.admin-cascade-root .grid:not(.cascade-drop) > article,
+.admin-cascade-root .grid:not(.cascade-drop) > a[class*="rounded-"],
+.admin-cascade-root .grid:not(.cascade-drop) > div[class*="rounded-"][class*="border"],
+.admin-cascade-root .grid:not(.cascade-drop) > button[class*="rounded-"][class*="border"],
+.admin-cascade-root [class*="kpiGrid"] > *,
+.admin-cascade-root [class*="cardGrid"] > * {
+  animation: dropCascadeSlow 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(1),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(1),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(1) { animation-delay: 70ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(2),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(2),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(2) { animation-delay: 175ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(3),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(3),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(3) { animation-delay: 280ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(4),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(4),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(4) { animation-delay: 385ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(5),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(5),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(5) { animation-delay: 490ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(6),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(6),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(6) { animation-delay: 595ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(7),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(7),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(7) { animation-delay: 700ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(8),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(8),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(8) { animation-delay: 805ms; }
+.admin-cascade-root .grid:not(.cascade-drop) > :nth-child(n + 9),
+.admin-cascade-root [class*="kpiGrid"] > :nth-child(n + 9),
+.admin-cascade-root [class*="cardGrid"] > :nth-child(n + 9) { animation-delay: 910ms; }
+
+/* Nested cards inside .admin-panel / section: smooth staggered cascade */
+.admin-cascade-root .admin-panel .grid > .admin-panel,
+.admin-cascade-root .admin-panel .grid > a,
+.admin-cascade-root .admin-panel .grid > article,
+.admin-cascade-root .admin-panel .grid > div[class*="rounded-"],
+.admin-cascade-root .admin-panel .grid > button[class*="rounded-"],
+.admin-cascade-root section .grid > .admin-panel,
+.admin-cascade-root section .grid > a[class*="rounded-"],
+.admin-cascade-root section .grid > article,
+.admin-cascade-root section .grid > div[class*="rounded-"],
+.admin-cascade-root section .grid > button[class*="rounded-"] {
+  animation: dropCascadeSlow 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.admin-cascade-root .admin-panel .grid > :nth-child(1),
+.admin-cascade-root section .grid > :nth-child(1) { animation-delay: 180ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(2),
+.admin-cascade-root section .grid > :nth-child(2) { animation-delay: 280ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(3),
+.admin-cascade-root section .grid > :nth-child(3) { animation-delay: 380ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(4),
+.admin-cascade-root section .grid > :nth-child(4) { animation-delay: 480ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(5),
+.admin-cascade-root section .grid > :nth-child(5) { animation-delay: 580ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(6),
+.admin-cascade-root section .grid > :nth-child(6) { animation-delay: 680ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(7),
+.admin-cascade-root section .grid > :nth-child(7) { animation-delay: 780ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(8),
+.admin-cascade-root section .grid > :nth-child(8) { animation-delay: 880ms; }
+.admin-cascade-root .admin-panel .grid > :nth-child(n + 9),
+.admin-cascade-root section .grid > :nth-child(n + 9) { animation-delay: 980ms; }
+
+/* Smooth one-by-one table rows stagger across every Admin data table */
+.admin-cascade-root tbody > tr {
+  animation: adminRowEnter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: background-color 160ms ease;
+}
+
+.admin-cascade-root tbody > tr:nth-child(1) { animation-delay: 120ms; }
+.admin-cascade-root tbody > tr:nth-child(2) { animation-delay: 185ms; }
+.admin-cascade-root tbody > tr:nth-child(3) { animation-delay: 250ms; }
+.admin-cascade-root tbody > tr:nth-child(4) { animation-delay: 315ms; }
+.admin-cascade-root tbody > tr:nth-child(5) { animation-delay: 380ms; }
+.admin-cascade-root tbody > tr:nth-child(6) { animation-delay: 445ms; }
+.admin-cascade-root tbody > tr:nth-child(7) { animation-delay: 510ms; }
+.admin-cascade-root tbody > tr:nth-child(8) { animation-delay: 575ms; }
+.admin-cascade-root tbody > tr:nth-child(9) { animation-delay: 640ms; }
+.admin-cascade-root tbody > tr:nth-child(10) { animation-delay: 705ms; }
+.admin-cascade-root tbody > tr:nth-child(n + 11) { animation-delay: 770ms; }
+
+/* Smooth one-by-one list items, divider feeds, stacked cards, and pill strips inside Admin panels */
+.admin-cascade-root .admin-panel ul > li,
+.admin-cascade-root .admin-panel .divide-y > *,
+.admin-cascade-root section .divide-y > *,
+.admin-cascade-root .admin-panel [class*="space-y-"] > div[class*="rounded-"][class*="border"]:not(.fixed):not([role="dialog"]),
+.admin-cascade-root .admin-panel [class*="space-y-"] > a[class*="rounded-"],
+.admin-cascade-root .admin-panel [class*="space-y-"] > article,
+.admin-cascade-root section [class*="space-y-"] > div[class*="rounded-"][class*="border"]:not(.fixed):not([role="dialog"]),
+.admin-cascade-root section [class*="space-y-"] > a[class*="rounded-"],
+.admin-cascade-root section [class*="space-y-"] > article,
+.admin-cascade-root .admin-panel .flex.flex-wrap > a[class*="rounded-"],
+.admin-cascade-root .admin-panel .flex.flex-wrap > div[class*="rounded-"][class*="border"]:not(.inline-flex),
+.admin-cascade-root section .flex.flex-wrap > a[class*="rounded-"],
+.admin-cascade-root section .flex.flex-wrap > div[class*="rounded-"][class*="border"]:not(.inline-flex) {
+  animation: adminItemEnter 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.admin-cascade-root .admin-panel ul > li:nth-child(1),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(1),
+.admin-cascade-root section .divide-y > *:nth-child(1),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(1),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(1),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(1),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(1) { animation-delay: 140ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(2),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(2),
+.admin-cascade-root section .divide-y > *:nth-child(2),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(2),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(2),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(2),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(2) { animation-delay: 220ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(3),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(3),
+.admin-cascade-root section .divide-y > *:nth-child(3),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(3),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(3),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(3),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(3) { animation-delay: 300ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(4),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(4),
+.admin-cascade-root section .divide-y > *:nth-child(4),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(4),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(4),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(4),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(4) { animation-delay: 380ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(5),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(5),
+.admin-cascade-root section .divide-y > *:nth-child(5),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(5),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(5),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(5),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(5) { animation-delay: 460ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(6),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(6),
+.admin-cascade-root section .divide-y > *:nth-child(6),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(6),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(6),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(6),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(6) { animation-delay: 540ms; }
+
+.admin-cascade-root .admin-panel ul > li:nth-child(n + 7),
+.admin-cascade-root .admin-panel .divide-y > *:nth-child(n + 7),
+.admin-cascade-root section .divide-y > *:nth-child(n + 7),
+.admin-cascade-root .admin-panel [class*="space-y-"] > :nth-child(n + 7),
+.admin-cascade-root section [class*="space-y-"] > :nth-child(n + 7),
+.admin-cascade-root .admin-panel .flex.flex-wrap > :nth-child(n + 7),
+.admin-cascade-root section .flex.flex-wrap > :nth-child(n + 7) { animation-delay: 620ms; }
+
+/* Smooth form fields stagger */
+.admin-cascade-root form > *:not(.fixed):not([role="dialog"]) {
+  animation: adminItemEnter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.admin-cascade-root form > *:nth-child(1) { animation-delay: 90ms; }
+.admin-cascade-root form > *:nth-child(2) { animation-delay: 170ms; }
+.admin-cascade-root form > *:nth-child(3) { animation-delay: 250ms; }
+.admin-cascade-root form > *:nth-child(4) { animation-delay: 330ms; }
+.admin-cascade-root form > *:nth-child(5) { animation-delay: 410ms; }
+.admin-cascade-root form > *:nth-child(6) { animation-delay: 490ms; }
+.admin-cascade-root form > *:nth-child(n + 7) { animation-delay: 570ms; }
+
+/* Interactive micro-animations across Admin shell, cards, sidebar & buttons */
+[data-admin-shell="true"] .admin-panel {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+[data-admin-shell="true"] a.admin-panel:hover,
+[data-admin-shell="true"] button.admin-panel:hover,
+[data-admin-shell="true"] .admin-cascade-root .grid > a[class*="rounded-"]:hover {
+  transform: none;
+}
+
+[data-admin-shell="true"] button:not(:disabled),
+[data-admin-shell="true"] a[class*="rounded-"] {
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+[data-admin-shell="true"] button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Standalone Admin Login card & view transitions */
+.admin-login-cascade > * {
+  animation: dropCascadeSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-login-cascade > *:nth-child(1) { animation-delay: 40ms; }
+.admin-login-cascade > *:nth-child(2) { animation-delay: 85ms; }
+
+.admin-login-card > * {
+  animation: dropCascadeSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-login-card > *:nth-child(1) { animation-delay: 40ms; }
+.admin-login-card > *:nth-child(2) { animation-delay: 85ms; }
+.admin-login-card > *:nth-child(3) { animation-delay: 130ms; }
+.admin-login-card > *:nth-child(4) { animation-delay: 175ms; }
+
+.admin-login-form > * {
+  animation: dropCascadeSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-login-form > *:nth-child(1) { animation-delay: 40ms; }
+.admin-login-form > *:nth-child(2) { animation-delay: 85ms; }
+.admin-login-form > *:nth-child(3) { animation-delay: 130ms; }
+.admin-login-form > *:nth-child(4) { animation-delay: 175ms; }
+.admin-login-form > *:nth-child(n + 5) { animation-delay: 220ms; }
+
+/* Admin shell entrance: single synchronized 380ms drop on initial load; stays steady across route clicks */
+[data-admin-shell="true"][data-admin-shell-settled="false"] > aside,
+[data-admin-shell="true"][data-admin-shell-settled="false"] > div > header {
+  animation: dropCascadeSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-admin-shell="true"][data-admin-shell-settled="false"] > aside { animation-delay: 0ms; }
+[data-admin-shell="true"][data-admin-shell-settled="false"] > div > header { animation-delay: 40ms; }
+
+[data-admin-shell="true"][data-admin-shell-settled="true"] > aside,
+[data-admin-shell="true"][data-admin-shell-settled="true"] > div > header {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* Shared top-to-bottom drop entrance for Studio (.app-shell-layout) and Public Website (.public-shell-layout) */
+.app-shell-layout > aside,
+.app-shell-layout > div > header,
+.public-shell-layout > header,
+.public-shell-layout > footer {
+  animation: siteLayoutEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-shell-layout > aside,
+.public-shell-layout > header { animation-delay: 0ms; }
+.app-shell-layout > div > header { animation-delay: 45ms; }
+.public-shell-layout > footer { animation-delay: 180ms; }
+
+/* Stagger Studio sidebar & header items evenly (35ms step) */
+.app-shell-layout > aside > *,
+.app-shell-layout > aside nav > *,
+.app-shell-layout > div > header > div > * {
+  animation: adminItemEnter 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-shell-layout > aside > *:nth-child(1),
+.app-shell-layout > aside nav > *:nth-child(1),
+.app-shell-layout > div > header > div > *:nth-child(1) { animation-delay: 30ms; }
+.app-shell-layout > aside > *:nth-child(2),
+.app-shell-layout > aside nav > *:nth-child(2),
+.app-shell-layout > div > header > div > *:nth-child(2) { animation-delay: 65ms; }
+.app-shell-layout > aside > *:nth-child(3),
+.app-shell-layout > aside nav > *:nth-child(3),
+.app-shell-layout > div > header > div > *:nth-child(3) { animation-delay: 100ms; }
+.app-shell-layout > aside > *:nth-child(4),
+.app-shell-layout > aside nav > *:nth-child(4),
+.app-shell-layout > div > header > div > *:nth-child(4) { animation-delay: 135ms; }
+.app-shell-layout > aside > *:nth-child(5),
+.app-shell-layout > aside nav > *:nth-child(5),
+.app-shell-layout > div > header > div > *:nth-child(5) { animation-delay: 170ms; }
+.app-shell-layout > aside > *:nth-child(n + 6),
+.app-shell-layout > aside nav > *:nth-child(n + 6),
+.app-shell-layout > div > header > div > *:nth-child(n + 6) { animation-delay: 205ms; }
+
+/* Auto-cascade Studio & Public Website main sections and cards evenly (45ms step) */
+.app-shell-layout main section,
+.app-shell-layout main .studio-panel,
+.public-shell-layout main > section,
+.public-shell-layout footer .grid > * {
+  animation: dropCascadeSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.app-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+.app-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+.app-shell-layout main .grid:not(.cascade-drop) > article,
+.app-shell-layout main .grid:not(.cascade-drop) > button[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > article {
+  animation: dropCascadeSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(1),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(1),
+.public-shell-layout footer .grid > :nth-child(1) { animation-delay: 80ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(2),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(2),
+.public-shell-layout footer .grid > :nth-child(2) { animation-delay: 200ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(3),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(3),
+.public-shell-layout footer .grid > :nth-child(3) { animation-delay: 320ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(4),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(4),
+.public-shell-layout footer .grid > :nth-child(4) { animation-delay: 440ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(5),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(5),
+.public-shell-layout footer .grid > :nth-child(5) { animation-delay: 560ms; }
+.app-shell-layout main .grid:not(.cascade-drop) > :nth-child(n + 6),
+.public-shell-layout main .grid:not(.cascade-drop) > :nth-child(n + 6),
+.public-shell-layout footer .grid > :nth-child(n + 6) { animation-delay: 680ms; }
+
+/* Popover & Drawer Motion (GPU transform + opacity only) */
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popover-enter {
+  transform-origin: top right;
+  animation: popoverEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes drawerEnter {
+  from {
+    opacity: 0.6;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-enter {
+  animation: drawerEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth Skeleton Loading Shimmer */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+html.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, #18181b 25%, #27272a 50%, #18181b 75%);
+  background-size: 200% 100%;
+}
+
+html [data-admin-theme="dark"] .skeleton-shimmer,
+html[data-admin-theme-pref="dark"] .admin-loading-shell .skeleton-shimmer,
+html[data-admin-theme-pref="dark"] .admin-skeleton-shimmer {
+  background: #171717 !important;
+  animation: none !important;
+}
+
+html [data-admin-theme="light"] .skeleton-shimmer,
+html[data-admin-theme-pref="light"] .admin-loading-shell .skeleton-shimmer {
+  background: #F4F4F5 !important;
+  animation: none !important;
+}
+
+.admin-loading-shell {
+  background-color: #000000;
+  color: #EDEDED;
+}
+.admin-loading-sidebar,
+.admin-loading-header {
+  background-color: #0A0A0A;
+  border-color: #262626;
+}
+.admin-loading-divider {
+  border-color: #262626;
+}
+.admin-loading-card {
+  background-color: #111111;
+  border-color: #262626;
+}
+
+html[data-admin-theme-pref="light"] .admin-loading-shell {
+  background-color: #FAFAFA;
+  color: #171717;
+}
+html[data-admin-theme-pref="light"] .admin-loading-sidebar,
+html[data-admin-theme-pref="light"] .admin-loading-header,
+html[data-admin-theme-pref="light"] .admin-loading-card {
+  background-color: #FFFFFF;
+  border-color: #EAEAEA;
+}
+html[data-admin-theme-pref="light"] .admin-loading-divider {
+  border-color: #EAEAEA;
+}
+
+.stagger-1 {
+  animation-delay: 45ms;
+}
+
+.stagger-2 {
+  animation-delay: 95ms;
+}
+
+.stagger-3 {
+  animation-delay: 145ms;
+}
+
+.stagger-4 {
+  animation-delay: 195ms;
+}
+
+/* Navbar Dropdown & Menu Motion */
+.nav-dropdown {
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 170ms linear;
+}
+
+.nav-dropdown[data-open="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* Smooth Accordion (Mobile Nav & FAQ) */
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out;
+}
+
+.accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-grid > div {
+  overflow: hidden;
+}
+
+/* Search Modal Motion */
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-backdrop {
+  animation: modalBackdropIn 170ms ease-out both;
+}
+
+.modal-panel {
+  animation: modalPanelIn 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Admin Console surfaces (Khmer Royal Luxury) */
+.admin-panel {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--panel-shadow);
+}
+
+.admin-input {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: #b026ff;
+  box-shadow: 0 0 0 3px rgba(176, 38, 255, 0.22);
+}
+
+/* Admin typography scale: semantic roles, responsive sizing, and Khmer readability. */
+[data-admin-shell="true"] {
+  font-size: var(--admin-text-body);
+  line-height: var(--admin-leading-body);
+  font-weight: var(--admin-weight-body);
+}
+
+[data-admin-shell="true"] button,
+[data-admin-shell="true"] a,
+[data-admin-shell="true"] input,
+[data-admin-shell="true"] select,
+[data-admin-shell="true"] textarea {
+  font-family: inherit;
+}
+
+[data-admin-shell="true"] h1 {
+  font-size: var(--admin-text-page-title);
+  line-height: var(--admin-leading-page-title);
+  font-weight: var(--admin-weight-page-title);
+  overflow-wrap: anywhere;
+}
+
+[data-admin-shell="true"] h2 {
+  font-size: var(--admin-text-section-title);
+  line-height: var(--admin-leading-section-title);
+  font-weight: var(--admin-weight-section-title);
+  overflow-wrap: anywhere;
+}
+
+[data-admin-shell="true"] h3 {
+  font-size: var(--admin-text-card-title);
+  line-height: var(--admin-leading-card-title);
+  font-weight: var(--admin-weight-card-title);
+  overflow-wrap: anywhere;
+}
+
+[data-admin-shell="true"] h4 {
+  font-size: var(--admin-text-subheading);
+  line-height: var(--admin-leading-subheading);
+  font-weight: var(--admin-weight-subheading);
+}
+
+[data-admin-shell="true"] table th {
+  font-size: var(--admin-text-table-header);
+  line-height: var(--admin-leading-table-header);
+  font-weight: var(--admin-weight-table-header);
+}
+
+[data-admin-shell="true"] table td {
+  font-size: var(--admin-text-table-cell);
+  line-height: var(--admin-leading-table-cell);
+  font-weight: var(--admin-weight-table-cell);
+}
+
+[data-admin-shell="true"] label {
+  font-size: var(--admin-text-label);
+  line-height: var(--admin-leading-label);
+}
+
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]),
+[data-admin-shell="true"] select,
+[data-admin-shell="true"] textarea,
+[data-admin-shell="true"] .admin-input {
+  font-size: var(--admin-text-input);
+  line-height: var(--admin-leading-input);
+}
+
+[data-admin-shell="true"] .text-xs,
+[data-admin-shell="true"] .text-\[12px\] {
+  font-size: var(--admin-text-helper) !important;
+  line-height: var(--admin-leading-helper) !important;
+}
+
+[data-admin-shell="true"] .text-\[11px\],
+[data-admin-shell="true"] .text-\[10px\] {
+  font-size: 0.6875rem !important;
+  line-height: 1rem !important;
+}
+
+/* Keep shared Admin actions compact and Vercel-standard across every page. */
+[data-admin-shell="true"] .btn-primary,
+[data-admin-shell="true"] .btn-secondary {
+  min-height: 2rem;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"] .btn-primary::after {
+  display: none !important;
+}
+
+[data-admin-shell="true"] main button:is(.px-4.py-2\.5, .px-5.py-2\.5, .px-4.py-3, .h-10) {
+  min-height: 2rem;
+  height: auto;
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  border-radius: 0.375rem;
+}
+
+/* Khmer Admin Typography (optically matched to Manrope EN across every Admin page) */
+html[lang="km"] [data-admin-shell="true"] {
+  font-family: var(--font-khmer);
+  font-size: var(--kh-body);
+  line-height: var(--kh-leading-body);
+}
+
+html[lang="km"] [data-admin-shell="true"] *:not([data-admin-brand="true"]):not([data-admin-brand="true"] *) {
+  letter-spacing: 0 !important;
+}
+
+html[lang="km"] [data-admin-shell="true"] h1 {
+  font-size: var(--kh-h1);
+  line-height: var(--kh-leading-heading);
+  font-weight: 700;
+}
+
+html[lang="km"] [data-admin-shell="true"] h2 {
+  font-size: var(--kh-h2);
+  line-height: var(--kh-leading-heading);
+  font-weight: 600;
+}
+
+html[lang="km"] [data-admin-shell="true"] h3 {
+  font-size: var(--kh-h3);
+  line-height: var(--kh-leading-subheading);
+  font-weight: 600;
+}
+
+html[lang="km"] [data-admin-shell="true"] h4 {
+  font-size: var(--kh-h4);
+  line-height: var(--kh-leading-subheading);
+  font-weight: 600;
+}
+
+html[lang="km"] [data-admin-shell="true"] table th {
+  font-size: var(--kh-table-header);
+  line-height: var(--kh-leading-ui);
+  text-transform: none;
+}
+
+html[lang="km"] [data-admin-shell="true"] table td {
+  font-size: var(--kh-table-content);
+  line-height: var(--kh-leading-body);
+}
+
+html[lang="km"] [data-admin-shell="true"] label {
+  font-size: var(--kh-label);
+  line-height: var(--kh-leading-ui);
+}
+
+html[lang="km"] [data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]),
+html[lang="km"] [data-admin-shell="true"] select,
+html[lang="km"] [data-admin-shell="true"] textarea,
+html[lang="km"] [data-admin-shell="true"] .admin-input {
+  font-size: var(--kh-input);
+  line-height: var(--kh-leading-ui);
+}
+
+html[lang="km"] [data-admin-shell="true"] .text-xs,
+html[lang="km"] [data-admin-shell="true"] .text-\[12px\] {
+  font-size: var(--kh-helper) !important;
+  line-height: var(--kh-leading-ui) !important;
+}
+
+html[lang="km"] [data-admin-shell="true"] .btn-primary,
+html[lang="km"] [data-admin-shell="true"] .btn-secondary {
+  min-height: 2rem;
+  height: auto;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: var(--kh-button);
+  line-height: var(--kh-leading-ui);
+  font-weight: 500;
+}
+
+[data-admin-shell="true"] .btn-primary:active,
+[data-admin-shell="true"] .btn-secondary:active {
+  transform: translateY(1px);
+}
+
+/* ==========================================================================
+   Public Website Neon Midnight Navy Dark Theme (html.dark via ThemeProvider)
+   Core tokens imported from ../styles/neon-tokens.css
+   ========================================================================== */
+
+html.dark body {
+  background-color: #080b1a !important;
+  color: #f5f3ff !important;
+}
+
+html.dark header:not([class*="navRoot"]) {
+  background-color: #0d1126 !important;
+  border-color: #252d5c !important;
+}
+
+html.dark footer {
+  background-color: #080b1a !important;
+  border-color: #252d5c !important;
+}
+
+html.dark .studio-panel,
+html.dark .glossy-surface,
+html.dark .nav-dropdown {
+  background: #121733 !important;
+  background-image: none !important;
+  border-color: #252d5c !important;
+  box-shadow: 0 10px 30px -12px rgba(4, 5, 14, 0.72) !important;
+}
+
+html.dark .hero-ambient-glow {
+  background: radial-gradient(
+    ellipse 65% 45% at 50% 0%,
+    rgba(176, 38, 255, 0.16),
+    rgba(255, 43, 214, 0.08) 55%,
+    transparent 100%
+  ) !important;
+}
+
+html.dark .studio-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(176, 38, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(176, 38, 255, 0.06) 1px, transparent 1px) !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: #121733 !important;
+}
+
+html.dark .bg-\[\#FAFAFA\],
+html.dark .bg-\[\#F5F5F5\] {
+  background-color: #0d1126 !important;
+}
+
+html.dark .bg-\[\#FFF5FA\] {
+  background-color: rgba(176, 38, 255, 0.14) !important;
+}
+
+html.dark .border-\[\#E5E7EB\],
+html.dark .border-\[\#D4D4D8\] {
+  border-color: #252d5c !important;
+}
+
+html.dark .text-\[\#171717\],
+html.dark .text-\[\#525252\] {
+  color: #f5f3ff !important;
+}
+
+html.dark .text-\[\#737373\] {
+  color: #b8b3d1 !important;
+}
+
+html.dark .text-\[\#A1A1AA\] {
+  color: #9d97bc !important;
+}
+
+html.dark .text-\[\#008C9E\] {
+  color: #ff2bd6 !important;
+}
+
+html.dark .btn-secondary {
+  background: #0d1126 !important;
+  background-image: none !important;
+  border-color: rgba(176, 38, 255, 0.34) !important;
+  color: #f5f3ff !important;
+  box-shadow: none !important;
+}
+
+html.dark .btn-secondary:hover {
+  background: #192044 !important;
+  border-color: #b026ff !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px -6px rgba(176, 38, 255, 0.45) !important;
+}
+
+html.dark .hover\:bg-\[\#F5F5F5\]:hover,
+html.dark .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #192044 !important;
+}
+
+html.dark .hover\:text-\[\#171717\]:hover {
+  color: #f5f3ff !important;
+}
+
+html.dark .card-hover:hover {
+  border-color: rgba(176, 38, 255, 0.5) !important;
+  box-shadow: 0 8px 24px -12px rgba(176, 38, 255, 0.3) !important;
+}
+
+html.dark kbd {
+  background-color: #0d1126 !important;
+  border-color: #252d5c !important;
+  color: #b8b3d1 !important;
+}
+
+html.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, #0d1126 25%, #192044 50%, #0d1126 75%);
+  background-size: 200% 100%;
+}
+
+/* Expose Vercel Admin tokens on <html> so document.body portals (AdminSelect, AdminModal) stay solid & themed */
+html[data-admin-theme-pref="dark"] {
+  --vc-canvas: #000000;
+  --vc-sidebar: #0A0A0A;
+  --vc-card: #111111;
+  --vc-subcard: #171717;
+  --vc-hover: #1A1A1A;
+  --vc-border: #262626;
+  --vc-border-hover: #404040;
+  --vc-text: #EDEDED;
+  --vc-text-strong: #FFFFFF;
+  --vc-muted: #888888;
+}
+
+html[data-admin-theme-pref="light"] {
+  --vc-canvas: #FAFAFA;
+  --vc-sidebar: #FFFFFF;
+  --vc-card: #FFFFFF;
+  --vc-subcard: #F4F4F5;
+  --vc-hover: #F4F4F5;
+  --vc-border: #EAEAEA;
+  --vc-border-hover: #D4D4D4;
+  --vc-text: #171717;
+  --vc-text-strong: #000000;
+  --vc-muted: #666666;
+}
+
+/* Instant SSR Vercel Dark background before React hydrates (zero flash) */
+html[data-admin-theme-pref="dark"] [data-admin-shell="true"] {
+  background-color: #000000;
+  color: #ededed;
+}
+html[data-admin-theme-pref="dark"] [data-admin-shell="true"] aside {
+  background-color: #0A0A0A;
+  border-color: #262626;
+}
+html[data-admin-theme-pref="dark"] [data-admin-shell="true"] header {
+  background-color: #0A0A0A;
+  border-color: #262626;
+}
+
+/* ==========================================================================
+   Admin Console Vercel Dark Theme ([data-admin-theme="dark"])
+   ========================================================================== */
+[data-admin-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-secondary: #09090b;
+  --bg-panel: #0a0a0a;
+  --bg-elevated: #141417;
+  --bg-hover: #18181b;
+  --border-subtle: #222226;
+  --border-strong: #323238;
+  --text-primary: #ededed;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-subtle: #52525b;
+  --panel-shadow: none;
+  background-color: #000000;
+  color: #ededed;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] header {
+  background-color: #0A0A0A !important;
+  border-color: #262626 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] header {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-panel {
+  background-color: #111111 !important;
+  border-color: #262626 !important;
+  box-shadow: none !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-panel:hover {
+  border-color: #404040 !important;
+  box-shadow: none !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .admin-panel {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  box-shadow: none !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .admin-panel:hover {
+  border-color: #D4D4D4 !important;
+  box-shadow: none !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-input,
+html [data-admin-shell="true"][data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html [data-admin-shell="true"][data-admin-theme="dark"] select,
+html [data-admin-shell="true"][data-admin-theme="dark"] textarea {
+  background-color: #111111 !important;
+  border-color: #262626 !important;
+  color: #EDEDED !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .admin-input::placeholder,
+html [data-admin-shell="true"][data-admin-theme="dark"] input::placeholder,
+html [data-admin-shell="true"][data-admin-theme="dark"] textarea::placeholder {
+  color: #888888 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-white,
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-white\/95,
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#0D1126\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#121733\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#FAFAFA\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#F5F5F5\] {
+  background-color: #111111 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#080B1A\] {
+  background-color: #000000 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#192044\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .bg-\[\#FFF5FA\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .hover\:bg-\[\#192044\]:hover,
+html [data-admin-shell="true"][data-admin-theme="dark"] .hover\:bg-\[\#F5F5F5\]:hover,
+html [data-admin-shell="true"][data-admin-theme="dark"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #1A1A1A !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .border-\[\#252D5C\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .border-\[\#E5E7EB\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .border-\[\#D4D4D8\] {
+  border-color: #262626 !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] h1,
+html [data-admin-shell="true"][data-admin-theme="dark"] h2,
+html [data-admin-shell="true"][data-admin-theme="dark"] h3,
+html [data-admin-shell="true"][data-admin-theme="dark"] h4,
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#171717\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#F4F4F5\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#F5F3FF\],
+html [data-admin-shell="true"][data-admin-theme="dark"] table td {
+  color: #EDEDED !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#737373\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#71717A\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#A1A1AA\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#B8B3D1\],
+html [data-admin-shell="true"][data-admin-theme="dark"] .text-\[\#9498B8\] {
+  color: #A1A1AA !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="dark"] pre {
+  background-color: #0A0A0A !important;
+  border-color: #262626 !important;
+  color: #EDEDED !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#0D1126\],
+html [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#121733\],
+html [data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#192044\] {
+  background-color: #FFFFFF !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#252D5C\],
+html [data-admin-shell="true"][data-admin-theme="light"] .border-\[\#E5E7EB\] {
+  border-color: #EAEAEA !important;
+}
+
+html [data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#F5F5F5\]:hover,
+html [data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #F4F4F5 !important;
+}
+
+[data-admin-theme="dark"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+[data-admin-theme="dark"] .border-\[\#252D5C\],
+[data-admin-theme="dark"] .border-\[\#E5E7EB\],
+[data-admin-theme="dark"] .border-\[\#D4D4D8\] {
+  border-color: #262626 !important;
+}
+
+[data-admin-theme="dark"] .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-admin-theme="dark"] .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-admin-theme="dark"] .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#171717\],
+[data-admin-theme="dark"] .text-\[\#525252\],
+[data-admin-theme="dark"] .text-\[\#F5F3FF\] {
+  color: #ededed !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#737373\],
+[data-admin-theme="dark"] .text-\[\#B8B3D1\],
+[data-admin-theme="dark"] .text-\[\#9498B8\] {
+  color: #a1a1aa !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#A1A1AA\] {
+  color: #71717a !important;
+}
+
+[data-admin-theme="dark"] .text-\[\#008C9E\],
+[data-admin-theme="dark"] .text-\[\#D896FF\],
+[data-admin-theme="dark"] .text-\[\#C084FC\] {
+  color: #ededed !important;
+}
+
+[data-admin-theme="dark"] .text-emerald-700,
+[data-admin-theme="dark"] .text-emerald-600 {
+  color: #34d399 !important;
+}
+
+[data-admin-theme="dark"] .text-amber-700,
+[data-admin-theme="dark"] .text-amber-600 {
+  color: #fbbf24 !important;
+}
+
+[data-admin-theme="dark"] .text-rose-700,
+[data-admin-theme="dark"] .text-rose-600 {
+  color: #fb7185 !important;
+}
+
+[data-admin-theme="dark"] .btn-primary {
+  background: #ededed !important;
+  background-image: none !important;
+  border-color: #ededed !important;
+  color: #0a0a0a !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] .btn-primary:hover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] .btn-secondary {
+  background: #0a0a0a !important;
+  background-image: none !important;
+  border-color: #26262a !important;
+  color: #ededed !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] .hover\:bg-\[\#F5F5F5\]:hover,
+[data-admin-theme="dark"] .hover\:bg-\[\#FAFAFA\]:hover,
+[data-admin-theme="dark"] .hover\:bg-\[\#192044\]:hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+[data-admin-theme="dark"] .hover\:bg-\[\#FFF5FA\]:hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+[data-admin-theme="dark"] .hover\:text-\[\#171717\]:hover {
+  color: #ffffff !important;
+}
+
+[data-admin-theme="dark"] .divide-\[\#252D5C\] > :not([hidden]) ~ :not([hidden]),
+[data-admin-theme="dark"] .divide-\[\#E5E7EB\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #222226 !important;
+}
+
+[data-admin-theme="dark"] pre {
+  background-color: #09090b !important;
+  border-color: #222226 !important;
+  color: #ededed !important;
+}
+
+/* ==========================================================================
+   Admin Console Clean Vercel Light Theme ([data-admin-theme="light"])
+   ========================================================================== */
+[data-admin-shell="true"][data-admin-theme="light"] {
+  color-scheme: light;
+  background-color: #FAFAFA !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] > aside,
+[data-admin-shell="true"][data-admin-theme="light"] > div > header {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] > div > main {
+  background-color: #FAFAFA !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .admin-panel {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .admin-panel:hover {
+  border-color: #D4D4D4 !important;
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#080B1A\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#0D1126\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#121733\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#192044\] {
+  background-color: #F4F4F5 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .bg-white,
+[data-admin-shell="true"][data-admin-theme="light"] .bg-white\/95 {
+  background-color: #FFFFFF !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#FAFAFA\],
+[data-admin-shell="true"][data-admin-theme="light"] .bg-\[\#F5F5F5\] {
+  background-color: #F4F4F5 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#252D5C\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#E5E7EB\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-\[\#D4D4D8\],
+[data-admin-shell="true"][data-admin-theme="light"] .border-white\/10 {
+  border-color: #EAEAEA !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#252D5C\] > :not([hidden]) ~ :not([hidden]),
+[data-admin-shell="true"][data-admin-theme="light"] .divide-\[\#E5E7EB\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #EAEAEA !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] h1,
+[data-admin-shell="true"][data-admin-theme="light"] h2,
+[data-admin-shell="true"][data-admin-theme="light"] h3,
+[data-admin-shell="true"][data-admin-theme="light"] h4,
+[data-admin-shell="true"][data-admin-theme="light"] :not(.btn-primary):not([class*="bg-[#B026FF]"]):not([class*="bg-[#FF2BD6]"]):not([class*="bg-gradient-to-"]).text-white,
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#EDEDED\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#F5F3FF\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#F4F4F5\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#FAFAFA\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-100,
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-200,
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#171717\],
+[data-admin-shell="true"][data-admin-theme="light"] table td {
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#525252\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D4D4D8\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#B8B3D1\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-300,
+[data-admin-shell="true"][data-admin-theme="light"] .text-zinc-400 {
+  color: #525252 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#737373\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#71717A\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#A1A1AA\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#9498B8\] {
+  color: #666666 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#D896FF\],
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#C084FC\] {
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-\[\#FF8CE8\] {
+  color: #B91C1C !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-emerald-400,
+[data-admin-shell="true"][data-admin-theme="light"] .text-emerald-500 {
+  color: #059669 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .text-rose-400,
+[data-admin-shell="true"][data-admin-theme="light"] .text-rose-500 {
+  color: #DC2626 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .btn-primary,
+[data-admin-shell="true"][data-admin-theme="light"] .btn-primary *,
+[data-admin-shell="true"][data-admin-theme="light"] [class*="bg-gradient-to-"]:not(.bg-clip-text):not(.text-transparent) {
+  color: #FFFFFF !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .btn-secondary {
+  background: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .btn-secondary:hover {
+  background: #F4F4F5 !important;
+  border-color: #D4D4D4 !important;
+  color: #000000 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#F5F5F5\]:hover,
+[data-admin-shell="true"][data-admin-theme="light"] .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: #F4F4F5 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .hover\:text-\[\#171717\]:hover {
+  color: #000000 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] kbd {
+  background-color: #F4F4F5 !important;
+  border-color: #EAEAEA !important;
+  color: #666666 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] .admin-input,
+[data-admin-shell="true"][data-admin-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+[data-admin-shell="true"][data-admin-theme="light"] select,
+[data-admin-shell="true"][data-admin-theme="light"] textarea {
+  background-color: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+  color: #171717 !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] pre {
+  background-color: #f1eeff !important;
+  border-color: #ddd6f3 !important;
+  color: #080b1a !important;
+}
+
+.card-hover {
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.card-hover:hover {
+  border-color: rgba(8, 11, 26, 0.18);
+  box-shadow: none;
+}
+
+[data-admin-theme="dark"] .card-hover:hover {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .vinyl-spin,
+  .eq-bar,
+  .page-enter,
+  .section-enter,
+  .cascade-children > *,
+  .cascade-drop > *,
+  [data-admin-shell="true"] > aside,
+  [data-admin-shell="true"] > div > header,
+  [data-admin-shell="true"] > div > main,
+  [data-admin-shell="true"] *,
+  .admin-login-cascade *,
+  .modal-backdrop,
+  .modal-panel,
+  .popover-enter,
+  .drawer-enter,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  .route-progress-track {
+    display: none !important;
+  }
+  .btn-primary::after,
+  .btn-logo::after,
+  .btn-neon::after {
+    display: none !important;
+  }
+  body {
+    animation: none !important;
+  }
+  .locale-transition-root,
+  .nav-dropdown,
+  .accordion-grid,
+  .card-hover,
+  .btn-primary,
+  .btn-logo,
+  .btn-neon,
+  .btn-secondary {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .app-shell-layout > aside,
+  .app-shell-layout > div > header,
+  .app-shell-layout > div > main,
+  .public-shell-layout > header,
+  .public-shell-layout > main,
+  .public-shell-layout > footer {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  [data-admin-shell="true"] > aside,
+  [data-admin-shell="true"] > div > header,
+  [data-admin-shell="true"] > div > main {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .card-hover:hover {
+    transform: none !important;
+  }
+}
+
+/* Clean custom scrollbars */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(115, 115, 115, 0.25) transparent;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(115, 115, 115, 0.25);
+  border-radius: 9999px;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(115, 115, 115, 0.4);
+}
+
+/* Calm, single-layer Vercel-style border controls for the Admin Console. */
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]),
+[data-admin-shell="true"] select,
+[data-admin-shell="true"] textarea,
+[data-admin-shell="true"] .admin-input {
+  border-width: 1px;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]):hover,
+[data-admin-shell="true"] select:hover,
+[data-admin-shell="true"] textarea:hover,
+[data-admin-shell="true"] .admin-input:hover {
+  border-color: rgba(8, 11, 26, 0.2);
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"] input:not([type="checkbox"]):not([type="radio"]):focus,
+[data-admin-shell="true"] select:focus,
+[data-admin-shell="true"] textarea:focus,
+[data-admin-shell="true"] .admin-input:focus {
+  outline: none;
+  border-color: rgba(8, 11, 26, 0.35);
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):hover,
+[data-admin-theme="dark"] select:hover,
+[data-admin-theme="dark"] textarea:hover,
+[data-admin-theme="dark"] .admin-input:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):focus,
+[data-admin-theme="dark"] select:focus,
+[data-admin-theme="dark"] textarea:focus,
+[data-admin-theme="dark"] .admin-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow: none !important;
+}
+
+[data-admin-theme="dark"] [class*="hover:border-[#B026FF]"]:hover,
+[data-admin-theme="dark"] [class*="hover:border-[#b026ff]"]:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
+}
+
+[data-admin-shell="true"][data-admin-theme="light"] [class*="hover:border-[#B026FF]"]:hover,
+[data-admin-shell="true"][data-admin-theme="light"] [class*="hover:border-[#b026ff]"]:hover {
+  border-color: rgba(8, 11, 26, 0.2) !important;
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+ * MusicKH AI Studio — Neon Purple × Magenta Theme Tokens
+ * Scoped strictly to .studio-workspace-dark
+ * ============================================================================ */
+.studio-workspace-dark {
+  --studio-bg: #080B1A;
+  --studio-sidebar: #0D1126;
+  --studio-workspace: #0B0F21;
+  --studio-card: #121733;
+  --studio-elevated: #192044;
+  --studio-border: #252D5C;
+  --studio-primary: #9333EA;
+  --studio-secondary: #A855F7;
+  --studio-highlight: #EC4899;
+  --studio-text: #F5F3FF;
+  --studio-text-secondary: #B8B3D1;
+  --studio-text-muted: #8E88AE;
+  --studio-success: #10B981;
+  --studio-warning: #F59E0B;
+  --studio-error: #F43F5E;
+
+  --bg-canvas: var(--studio-bg);
+  --bg-panel: var(--studio-card);
+  --bg-elevated: var(--studio-elevated);
+  --border-subtle: var(--studio-border);
+  --text-primary: var(--studio-text);
+  --text-secondary: var(--studio-text-secondary);
+  --text-muted: var(--studio-text-muted);
+  --accent-primary: var(--studio-primary);
+  color-scheme: dark;
+}
+
+.studio-workspace-dark .studio-ambient-glow {
+  background-image:
+    radial-gradient(640px circle at 12% 0%, rgba(176, 38, 255, 0.14), transparent 58%),
+    radial-gradient(520px circle at 88% 8%, rgba(255, 43, 214, 0.09), transparent 52%);
+}
+
+.studio-workspace-dark .studio-panel {
+  background-color: var(--studio-card);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+  box-shadow: 0 8px 30px -12px rgba(4, 5, 14, 0.7);
+}
+
+.studio-workspace-dark .studio-input,
+.studio-workspace-dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([data-bare-input="true"]),
+.studio-workspace-dark textarea,
+.studio-workspace-dark select {
+  background-color: var(--studio-workspace);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.studio-workspace-dark .studio-input:hover,
+.studio-workspace-dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([data-bare-input="true"]):hover,
+.studio-workspace-dark textarea:hover,
+.studio-workspace-dark select:hover {
+  border-color: rgba(168, 85, 247, 0.38);
+}
+
+.studio-workspace-dark input::placeholder,
+.studio-workspace-dark textarea::placeholder {
+  color: var(--studio-text-muted);
+}
+
+.studio-workspace-dark .studio-input:focus,
+.studio-workspace-dark input:not([data-bare-input="true"]):focus-visible,
+.studio-workspace-dark textarea:focus-visible,
+.studio-workspace-dark select:focus-visible {
+  border-color: rgba(168, 85, 247, 0.65);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.16);
+}
+
+.studio-workspace-dark input[data-bare-input="true"],
+.studio-workspace-dark input[data-bare-input="true"]:hover,
+.studio-workspace-dark input[data-bare-input="true"]:focus,
+.studio-workspace-dark input[data-bare-input="true"]:focus-visible {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.studio-workspace-dark .btn-primary {
+  background: linear-gradient(135deg, #B026FF 0%, #8A12D6 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  border: 1px solid rgba(176, 38, 255, 0.65);
+  box-shadow: 0 6px 20px -6px rgba(176, 38, 255, 0.52);
+}
+
+.studio-workspace-dark .btn-primary:hover {
+  background: linear-gradient(135deg, #C24DFF 0%, #B026FF 55%, #FF2BD6 100%);
+}
+
+.studio-workspace-dark .btn-secondary {
+  background-color: var(--studio-elevated);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+}
+
+.studio-workspace-dark .btn-secondary:hover {
+  background-color: #212A58;
+  border-color: rgba(176, 38, 255, 0.5);
+}
+
+/* Studio shape system: balanced corners for cards and controls across pages. */
+.studio-workspace-dark .rounded-2xl,
+.studio-workspace-dark .rounded-xl,
+.studio-workspace-dark .studio-panel,
+.studio-workspace-dark .glossy-surface {
+  border-radius: 14px !important;
+}
+
+.studio-workspace-dark .rounded-lg,
+.studio-workspace-dark .btn-primary,
+.studio-workspace-dark .btn-secondary {
+  border-radius: 9px !important;
+}
+
+/* Harmonize legacy light utility classes inside existing Studio pages without duplicating markup */
+html.studio-body-dark,
+html.studio-body-dark body {
+  background-color: #080B1A;
+  color: #F5F3FF;
+  color-scheme: dark;
+}
+
+.studio-workspace-dark .bg-white,
+.studio-workspace-dark .bg-white\/90,
+.studio-workspace-dark .bg-white\/95,
+.studio-workspace-dark .bg-white\/80 {
+  background-color: var(--studio-card);
+}
+
+.studio-workspace-dark .bg-\[\#FAFAFA\] {
+  background-color: var(--studio-workspace);
+}
+
+.studio-workspace-dark .bg-\[\#F5F5F5\],
+.studio-workspace-dark .bg-\[\#F4F4F5\] {
+  background-color: var(--studio-elevated);
+}
+
+.studio-workspace-dark .bg-\[\#FFF5FA\],
+.studio-workspace-dark .bg-violet-50,
+.studio-workspace-dark .bg-purple-50,
+.studio-workspace-dark .bg-sky-50,
+.studio-workspace-dark .bg-blue-50 {
+  background-color: rgba(139, 92, 246, 0.14);
+}
+
+.studio-workspace-dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+.studio-workspace-dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+.studio-workspace-dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
+.studio-workspace-dark .hover\:bg-\[\#F5F5F5\]:hover,
+.studio-workspace-dark .hover\:bg-\[\#FAFAFA\]:hover {
+  background-color: var(--studio-elevated);
+}
+
+.studio-workspace-dark .hover\:bg-\[\#FFF5FA\]:hover {
+  background-color: rgba(139, 92, 246, 0.2);
+}
+
+.studio-workspace-dark .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.2);
+}
+
+.studio-workspace-dark .hover\:bg-emerald-50:hover {
+  background-color: rgba(16, 185, 129, 0.2);
+}
+
+.studio-workspace-dark .hover\:bg-amber-50:hover {
+  background-color: rgba(245, 158, 11, 0.2);
+}
+
+.studio-workspace-dark .border-\[\#E5E7EB\],
+.studio-workspace-dark .border-\[\#F4F4F5\] {
+  border-color: var(--studio-border);
+}
+
+.studio-workspace-dark .border-\[\#D4D4D8\],
+.studio-workspace-dark .hover\:border-\[\#D4D4D8\]:hover {
+  border-color: #374385;
+}
+
+.studio-workspace-dark .border-rose-200,
+.studio-workspace-dark .border-rose-50 {
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
+.studio-workspace-dark .border-emerald-200,
+.studio-workspace-dark .border-emerald-50 {
+  border-color: rgba(16, 185, 129, 0.38);
+}
+
+.studio-workspace-dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.38);
+}
+
+.studio-workspace-dark .text-\[\#171717\],
+.studio-workspace-dark .hover\:text-\[\#171717\]:hover {
+  color: var(--studio-text);
+}
+
+.studio-workspace-dark .text-\[\#525252\],
+.studio-workspace-dark .text-\[\#737373\] {
+  color: var(--studio-text-secondary);
+}
+
+.studio-workspace-dark .text-rose-600,
+.studio-workspace-dark .text-rose-700,
+.studio-workspace-dark .text-rose-800 {
+  color: #FB7185;
+}
+
+.studio-workspace-dark .text-amber-600,
+.studio-workspace-dark .text-amber-700 {
+  color: #FBBF24;
+}
+
+.studio-workspace-dark .text-emerald-600,
+.studio-workspace-dark .text-emerald-700 {
+  color: #34D399;
+}
+
+.studio-workspace-dark .text-\[\#008C9E\] {
+  color: #FF2BD6;
+}
+
+.studio-workspace-dark table thead tr {
+  background-color: var(--studio-elevated);
+  color: var(--studio-text-secondary);
+}
+
+.studio-workspace-dark table tbody tr {
+  border-color: var(--studio-border);
+}
+
+.studio-workspace-dark table tbody tr:hover {
+  background-color: rgba(25, 32, 68, 0.65);
+}
+
+.studio-workspace-dark .studio-scroll::-webkit-scrollbar-thumb {
+  background-color: #252D5C;
+}
+
+.studio-workspace-dark .studio-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #B026FF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-workspace-dark *,
+  .studio-workspace-dark *::before,
+  .studio-workspace-dark *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Global Balanced Button Radius (Not too sharp, not too pill-round: 8px)
+   Applies across Public Website, MusicKH AI Studio, and Admin Console
+   while preserving circular avatars, icon circles, and role="switch" toggles.
+   ========================================================================== */
+:root {
+  --btn-radius: 0.5rem;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-logo,
+.btn-neon,
+button.rounded-xl:not([role="switch"]):not(.admin-panel),
+button.rounded-2xl:not([role="switch"]):not(.admin-panel),
+a.rounded-xl.btn-primary,
+a.rounded-xl.btn-secondary,
+a.rounded-2xl.btn-primary,
+a.rounded-2xl.btn-secondary,
+a.rounded-full.btn-primary,
+a.rounded-full.btn-secondary {
+  border-radius: var(--btn-radius) !important;
+}
+
+.admin-workspace-dark button[role="switch"].bg-\[\#D4D4D4\],
+.studio-workspace-dark button[role="switch"].bg-\[\#D4D4D4\] {
+  background-color: #121733 !important;
+  border: 1px solid #252D5C;
+}
+
+
+/* Public website: instant, zero-lag navigation across all pages */
+.public-shell-layout > header,
+.public-shell-layout > footer,
+.public-shell-layout main.cascade-children > *,
+.public-shell-layout main > section,
+.public-shell-layout main .cascade-drop > *,
+.public-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+.public-shell-layout main .grid:not(.cascade-drop) > article,
+.public-shell-layout main .grid:not(.cascade-drop) > button[class*="rounded-"] {
+  animation: none !important;
+  will-change: auto;
+}
+
+@media (max-width: 767px) {
+  .public-shell-layout main.cascade-children > *,
+  .public-shell-layout main > section { animation-duration: 560ms; }
+  .public-shell-layout main .cascade-drop > *,
+  .public-shell-layout main .grid:not(.cascade-drop) > div[class*="rounded-"],
+  .public-shell-layout main .grid:not(.cascade-drop) > a[class*="rounded-"],
+  .public-shell-layout main .grid:not(.cascade-drop) > article {
+    animation-duration: 540ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-shell-layout > header,
+  .public-shell-layout > main,
+  .public-shell-layout > footer,
+  .public-shell-layout main *,
+  .public-shell-layout main *::before,
+  .public-shell-layout main *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+@keyframes studioTabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.studio-tab-enter {
+  animation: studioTabEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}

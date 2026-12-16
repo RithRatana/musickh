@@ -1,0 +1,108 @@
+flowchart TB
+    subgraph EdgeLayer["1. Edge & Frontend Layer (Cloudflare + Next.js 16)"]
+        USER_BROWSER["Browser / Studio / 118-Page Admin Console"]
+        WEB["apps/web (:3000)\nNext.js 16 • React 19 • Zero DB Access"]
+    end
+
+    subgraph GatewayLayer["2. Edge Security & Strangler-Fig Gateway"]
+        GW["api-gateway (:8080)\nSession Isolation • CSRF • CORS • 10MB Cap\nX-Correlation-Id • Redis Rate Limit"]
+        LEGACY["apps/api (:8000)\nLegacy FastAPI Strangler Upstream\n(161 Existing Routes Preserved)"]
+    end
+
+    subgraph JavaDomain["3. Main Business Backend (Java 25+ • Spring Boot 3.5 • X-Internal-Token)"]
+        subgraph IdentitySec["Identity & Governance"]
+            AUTH["auth-service (:8081)\nSessions • MFA • Env Super Admin"]
+            USER["user-service (:8082)\nrole='user' Profiles • IDOR Guard"]
+            ADMIN["admin-service (:8083)\nrole='admin' RBAC • Audit Logs"]
+        end
+
+        subgraph FinancialDomain["Financial & Entitlements"]
+            SUB["subscription-service (:8084)\nPlans • Entitlements"]
+            PAY["payment-service (:8085)\nHMAC-SHA256 • Replay Guard"]
+            CRED["credit-service (:8086)\nSELECT FOR UPDATE • Idempotent Ledger"]
+        end
+
+        subgraph CoreOps["Music, AI & Platform Ops"]
+            MUSIC["music-service (:8087)\nSongs • Metadata • Soft Delete"]
+            ORCH["ai-orchestrator-service (:8088)\nAI MusicKH Studio Policy • $10 Hard Cap"]
+            NOTIF["notification-service (:8089)\nIn-App DB • SMTP Adapter"]
+            ANLYT["analytics-service (:8090)\nStrictly Read-Only Queries"]
+        end
+    end
+
+    subgraph DataLayer["4. Data, Messaging & Object Storage"]
+        DB[("Neon PostgreSQL\n38 Domain Tables • 70 FKs\nFlyway Logical Ownership")]
+        REDIS[("Redis\nRate Limit & Local Dev Queue")]
+        MQ["RabbitMQ Broker\nAsyncAPI v1 • Retry • DLQ • Cancel"]
+        S3[("Cloudflare R2 / S3\nAudio • Stems • Covers")]
+    end
+
+    subgraph PythonAILayer["5. Python 3.11+ FastAPI AI & GPU Workers (Fail-Closed X-Internal-Token)"]
+        PY_ORCH["ai-orchestrator (:8100)\nTask Routing & Validation"]
+        PY_GEN["music-generation (:8101)\nACE-Step • Lazy Loader (GPU)"]
+        PY_SEP["vocal-separation (:8102)\nDemucs / UVR (GPU)"]
+        PY_RVC["voice-conversion (:8103)\nRVC v2 Authorized Models (GPU)"]
+        PY_ENH["audio-enhancement (:8104)\nDenoise • Loudnorm (CPU)"]
+        PY_DSP["audio-processing (:8105)\nFFmpeg Convert/Trim/Mix (CPU)"]
+    end
+
+    USER_BROWSER -->|"HTTPS + Cookie / X-CSRF-Token"| WEB
+    WEB -->|"REST /api/v1/**"| GW
+    GW -->|"Unmigrated Fallback"| LEGACY
+    GW -->|"Rate Limit"| REDIS
+
+    GW --> AUTH
+    GW --> USER
+    GW --> ADMIN
+    GW --> SUB
+    GW --> PAY
+    GW --> CRED
+    GW --> MUSIC
+    GW --> ORCH
+    GW --> NOTIF
+    GW --> ANLYT
+
+    LEGACY --> DB
+    AUTH --> DB
+    USER --> DB
+    ADMIN --> DB
+    SUB --> DB
+    PAY --> DB
+    CRED --> DB
+    MUSIC --> DB
+    ORCH --> DB
+    NOTIF --> DB
+    ANLYT -.->|"Read-Only"| DB
+
+    MUSIC -->|"Publish Async v1"| MQ
+    ORCH -->|"Publish Async v1"| MQ
+    PAY -->|"Payment Events"| MQ
+    MQ --> NOTIF
+    MQ --> PY_ORCH
+
+    PY_ORCH --> PY_GEN
+    PY_ORCH --> PY_SEP
+    PY_ORCH --> PY_RVC
+    PY_ORCH --> PY_ENH
+    PY_ORCH --> PY_DSP
+
+    PY_GEN --> S3
+    PY_SEP --> S3
+    PY_RVC --> S3
+    PY_ENH --> S3
+    PY_DSP --> S3
+    MUSIC -.->|"Signed URLs"| S3
+
+    classDef edge fill:#dbeafe,color:#1e3a8a,stroke:#3b82f6,stroke-width:2px
+    classDef gateway fill:#172554,color:#ffffff,stroke:#3b82f6,stroke-width:2px
+    classDef legacy fill:#fef3c7,color:#92400e,stroke:#f59e0b,stroke-width:2px
+    classDef java fill:#ffedd5,color:#9a3412,stroke:#f97316,stroke-width:2px
+    classDef python fill:#d1fae5,color:#065f46,stroke:#10b981,stroke-width:2px
+    classDef infra fill:#f3e8ff,color:#6b21a8,stroke:#a855f7,stroke-width:2px
+
+    class USER_BROWSER,WEB edge
+    class GW gateway
+    class LEGACY legacy
+    class AUTH,USER,ADMIN,SUB,PAY,CRED,MUSIC,ORCH,NOTIF,ANLYT java
+    class PY_ORCH,PY_GEN,PY_SEP,PY_RVC,PY_ENH,PY_DSP python
+    class DB,REDIS,MQ,S3 infra

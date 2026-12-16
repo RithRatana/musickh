@@ -1,0 +1,41 @@
+asyncapi: 3.0.0
+info:
+  title: MusicKH AI Async Event Contracts
+  version: 1.0.0
+  description: Versioned asynchronous messaging contracts for AI jobs, credits, payments, and notifications with retry & DLQ policies.
+servers:
+  local-rabbitmq:
+    host: localhost:5672
+    protocol: amqp
+    description: Local RabbitMQ broker
+channels:
+  music.generation.requested.v1:
+    address: music.generation.requested.v1
+    messages:
+      MusicGenerationRequested:
+        payload:
+          type: object
+          required: [eventId, eventType, schemaVersion, correlationId, idempotencyKey, occurredAt, producer, payload]
+          properties:
+            eventId: { type: string, format: uuid }
+            eventType: { type: string, const: music.generation.requested.v1 }
+            schemaVersion: { type: string, const: "1.0" }
+            correlationId: { type: string }
+            idempotencyKey: { type: string }
+            occurredAt: { type: string, format: date-time }
+            producer: { type: string, const: music-service }
+            payload: { type: object }
+  music.generation.completed.v1:
+    address: music.generation.completed.v1
+  audio.separation.requested.v1:
+    address: audio.separation.requested.v1
+  voice.conversion.requested.v1:
+    address: voice.conversion.requested.v1
+  audio.enhancement.requested.v1:
+    address: audio.enhancement.requested.v1
+  audio.processing.requested.v1:
+    address: audio.processing.requested.v1
+  musickh.jobs.cancel.v1:
+    address: musickh.jobs.cancel.v1
+  notification.dispatch.v1:
+    address: notification.dispatch.v1

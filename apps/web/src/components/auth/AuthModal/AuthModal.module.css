@@ -1,0 +1,64 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+}
+
+.dialog {
+  position: relative;
+  width: 100%;
+  max-width: 432px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  padding: 1.4rem 1.5rem 1.3rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+  color: var(--text-primary);
+}
+
+@media (min-width: 640px) {
+  .dialog {
+    padding: 1.6rem 1.85rem 1.4rem;
+  }
+}
+
+.closeBtn {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.closeBtn:hover {
+  border-color: rgba(168, 85, 247, 0.42);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.switchBtn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}

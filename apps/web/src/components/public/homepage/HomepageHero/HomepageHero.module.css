@@ -1,0 +1,193 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(176, 38, 255, 0.1), transparent 44%),
+    radial-gradient(circle at 86% 80%, rgba(255, 43, 214, 0.08), transparent 42%);
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1.5rem, 4vw, 3.75rem);
+  color: var(--text-primary);
+}
+
+@keyframes heroItemDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.grid {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.grid > div:first-child > * {
+  animation: heroItemDrop 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.grid > div:first-child > *:nth-child(1) { animation-delay: 80ms; }
+.grid > div:first-child > *:nth-child(2) { animation-delay: 220ms; }
+.grid > div:first-child > *:nth-child(3) { animation-delay: 360ms; }
+.grid > div:first-child > *:nth-child(4) { animation-delay: 500ms; }
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: 1.15fr 0.85fr;
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(176, 38, 255, 0.35);
+  background-color: rgba(176, 38, 255, 0.1);
+  padding: 0.3rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #b026ff;
+}
+
+.title {
+  margin-top: 1.25rem;
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.subtitle {
+  margin-top: 1.125rem;
+  max-width: 36rem;
+  font-size: 1.025rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.ctaRow {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+}
+
+.primaryCta {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(176, 38, 255, 0.55);
+  background-color: #b026ff;
+  padding: 0 1.4rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #ffffff;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.primaryCta:hover {
+  background-color: #9e1fe8;
+  border-color: rgba(176, 38, 255, 0.85);
+}
+
+.secondaryCta {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  padding: 0 1.4rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.secondaryCta:hover {
+  border-color: rgba(176, 38, 255, 0.4);
+}
+
+.visualCard {
+  border-radius: 1rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  padding: 1.5rem;
+  box-shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.35);
+  animation: heroItemDrop 700ms cubic-bezier(0.22, 1, 0.36, 1) 620ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid > div:first-child > *,
+  .visualCard,
+  .waveBar {
+    animation: none;
+  }
+}
+
+@keyframes musicEqualizerBounce {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+    filter: brightness(0.92);
+  }
+  50% {
+    transform: scaleY(1.05);
+    filter: brightness(1.18);
+  }
+}
+
+.visualTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.waveform {
+  margin-top: 2rem;
+  display: flex;
+  height: 8rem;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+
+.waveBar {
+  flex: 1;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ff2bd6 0%, #b026ff 100%);
+  transform-origin: bottom;
+  will-change: transform;
+  animation: musicEqualizerBounce 1.45s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.pillGrid {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.pill {
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  padding: 0.55rem 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
