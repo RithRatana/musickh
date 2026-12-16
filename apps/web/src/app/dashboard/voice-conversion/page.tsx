@@ -654,10 +654,6 @@ export default function FullSongVoiceConversionStudioPage() {
               <h1 className="text-xs font-semibold tracking-tight text-white truncate">
                 {isKm ? "បម្លែងសំឡេង AI" : "AI Voice Conversion"}
               </h1>
-              <Link href="/dashboard/audio-enhancement" className="ml-2 inline-flex items-center gap-1 rounded-md border border-[#A855F7]/30 bg-[#9333EA]/10 px-2 py-1 text-[10px] font-semibold text-[#D8B4FE] hover:bg-[#9333EA]/20 whitespace-nowrap">
-                <Sliders className="h-3 w-3" />
-                {isKm ? "Vocal Studio" : "Vocal Studio"}
-              </Link>
             </div>
 
             <div
@@ -838,14 +834,17 @@ export default function FullSongVoiceConversionStudioPage() {
                 <div className="min-w-0">
                   <h3 className="text-xs font-bold text-white flex items-center gap-2">
                     <Sliders className="h-3.5 w-3.5 text-[#D8B4FE]" />
-                    {isKm ? "Vocal Studio — កែលម្អសំឡេងច្រៀង" : "Vocal Studio — Clean & Polish Audio"}
+                    {isKm ? "Audio Studio — កែលម្អសំឡេងបទចម្រៀង" : "Audio Studio — Clean & Polish Song Audio"}
                   </h3>
                   <p className="mt-1 text-[10px] text-[#9C96B8]">
-                    {isKm ? "កែសំឡេងបទ A ដោយមិនចាំបាច់ចាកចេញពី Voice Conversion" : "Enhance Song A here before continuing with voice conversion."}
+                    {isKm ? "កែសម្រួលសំឡេងបទ A ទាំងមូលនៅក្នុង Voice Conversion" : "Polish the full Song A mix here before continuing with voice conversion."}
                   </p>
                 </div>
                 <span className="rounded-md border border-[#10B981]/25 bg-[#10B981]/10 px-2 py-1 text-[9px] text-[#6EE7B7]">FFmpeg DSP</span>
               </div>
+              <p className="text-[10px] leading-relaxed text-amber-200/80">
+                {isKm ? "ចំណាំ៖ ជំហាននេះដំណើរការលើ Mix ទាំងមូល។ ដើម្បីកែ EQ/De-esser លើ Vocal ដាច់ដោយឡែក ត្រូវបន្ថែម Vocal Separation មុន។" : "Note: This pass processes the full mix. Isolated vocal EQ/de-essing requires a vocal-separation stage first."}
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setVocalStudioMode("auto")} className={`rounded-lg border px-3 py-2 text-[11px] font-semibold ${vocalStudioMode === "auto" ? "border-[#A855F7] bg-[#9333EA]/20 text-white" : "border-white/10 text-[#A8A2C3]"}`}>
                   {isKm ? "ស្វ័យប្រវត្តិ" : "Auto Studio"}
