@@ -22,6 +22,7 @@ import wave
 import numpy as np
 
 from apps.workers.audio.processor import (
+    analyze_audio_quality,
     enhance_converted_vocal,
     mix_and_master_song,
     safe_temp_workspace,
@@ -75,6 +76,20 @@ def _write_test_wav(
 
 class Phase12UnitTests(unittest.TestCase):
     """Category A: Adaptive processing & unit checks."""
+
+    def test_source_upload_quality_analysis_flags_silent_audio(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            quiet_source = _write_test_wav(
+                root / "quiet_source.wav",
+                freq_hz=220.0,
+                duration_sec=3.0,
+                amp=0.0001,
+            )
+            report = analyze_audio_quality(quiet_source, is_reference=False)
+            self.assertFalse(report.is_acceptable)
+            self.assertIn("excessive_silence", report.warnings)
+            self.assertLess(report.rms_db, -42.0)
 
     def test_adaptive_processing_differs_across_voices_genres_and_noise(self):
         with TemporaryDirectory() as tmp:
