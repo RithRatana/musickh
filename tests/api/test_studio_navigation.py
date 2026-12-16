@@ -282,7 +282,8 @@ def test_rollback_is_super_admin_only_and_backend_enforces_maintenance_status(na
         headers=_auth_headers(user_tok, user_csrf),
         json={"title": "Test", "prompt": "Khmer pop test", "duration_seconds": 30},
     )
-    assert job_res.status_code == 403
+    # MAINTENANCE is an operational outage state, so the API returns 503.
+    assert job_res.status_code == 503
 
     # Regular admin CANNOT roll back (403)
     rb_denied = client.post(
