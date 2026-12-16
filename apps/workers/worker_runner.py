@@ -774,7 +774,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 # Prefer Audio2Audio conditioned on the isolated vocal stem (never the original
                 # instrumental). This gives ACE-Step an actual melody/rhythm reference rather than
                 # relying only on note names embedded in a text prompt.
-                v15_steps = 8 if conv_quality == "high" else 6
+                # Match ACE-Step 1.5 Turbo's configured 12-step default for high quality.
+                # Lower-quality mode remains lighter-weight, but never below 8 steps.
+                v15_steps = 12 if conv_quality == "high" else 8
                 gen_dur = max(5, int(round(meta.duration_seconds)))
                 if vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter):
                     return music_adapter.generate_cover(
