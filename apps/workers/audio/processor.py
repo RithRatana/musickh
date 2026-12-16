@@ -1579,8 +1579,13 @@ def detect_possible_vocal_bleed(
 
     band_edges = np.geomspace(180.0, 4200.0, 19)
     window = np.hanning(frame_size)
+    freqs = np.fft.rfftfreq(frame_size, d=1.0 / sr)
+    band_masks = tuple((freqs >= low) & (freqs < high) for low, high in zip(band_edges[:-1], band_edges[1:]))
     min_lag = int(sr / 900.0)
     max_lag = int(sr / 70.0)
+    # Bound CPU work on long tracks while retaining overlapping 128 ms analysis windows.
+    available_samples = n - frame_size + 1
+    hop = max(800, int(math.ceil(available_samples / (3000 * 160))) * 160)
 
     def _frame_pitch(frame: np.ndarray) -> float:
         centered = frame - np.mean(frame)
@@ -1618,13 +1623,8 @@ def detect_possible_vocal_bleed(
 
         ref_mag = np.abs(np.fft.rfft(ref_frame * window))
         inst_mag = np.abs(np.fft.rfft(inst_frame * window))
-        freqs = np.fft.rfftfreq(frame_size, d=1.0 / sr)
-        ref_bands: list[float] = []
-        inst_bands: list[float] = []
-        for low, high in zip(band_edges[:-1], band_edges[1:]):
-            mask = (freqs >= low) & (freqs < high)
-            ref_bands.append(float(np.sqrt(np.sum(ref_mag[mask] ** 2))))
-            inst_bands.append(float(np.sqrt(np.sum(inst_mag[mask] ** 2))))
+        ref_bands = [float(np.sqrt(np.sum(ref_mag[mask] ** 2))) for mask in band_masks]
+        inst_bands = [float(np.sqrt(np.sum(inst_mag[mask] ** 2))) for mask in band_masks]
         ref_vec = np.log1p(np.asarray(ref_bands, dtype=np.float64))
         inst_vec = np.log1p(np.asarray(inst_bands, dtype=np.float64))
         ref_norm = float(np.linalg.norm(ref_vec))
@@ -1649,6 +1649,8 @@ def detect_possible_vocal_bleed(
         "possible_vocal_bleed": bool(possible),
         "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
         "reference_voiced_frame_count": int(reference_voiced),
+        "analysis_frame_count": int(len(range(0, n - frame_size + 1, hop))),
+        "analysis_hop_ms": round(hop * 1000.0 / sr, 1),
         "pitch_match_ratio": round(float(pitch_match_ratio), 4),
         "spectral_profile_similarity": round(mean_similarity, 4),
         "high_similarity_frame_ratio": round(high_similarity_ratio, 4),
