@@ -1,7 +1,14 @@
+# Pull-request validation is enabled for the main integration branch.
 name: CI - KH MUSIC AI VOICE
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/final-audio-quality-engineering
+  pull_request:
+    branches:
+      - main
 
 jobs:
   backend-tests:

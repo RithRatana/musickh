@@ -25,7 +25,12 @@ from apps.workers.audio.processor import (
     probe_audio,
     safe_temp_workspace,
 )
-from apps.workers.music.ace_step_adapter import MockMusicAdapter, build_instrumental_prompt
+from apps.workers.music.ace_step_adapter import (
+    ACEStepRemoteAdapter,
+    MockMusicAdapter,
+    build_instrumental_prompt,
+    merge_instrumental_style_prompt,
+)
 from apps.workers.rvc.rvc_adapter import MockRVCAdapter
 from apps.workers.separation.demucs_adapter import BSRoFormerRemoteAdapter, MockSeparationAdapter
 
@@ -90,9 +95,33 @@ class VoiceRecreationPipelineTests(unittest.TestCase):
                 instruments=["Piano", "Bass Guitar", "Studio Drums"],
                 arrangement={"drums_style": "modern_kit", "bass_style": "warm_sub"},
                 recreation_mode="original_composition",
+                melody_summary={
+                    "estimated_key": melody.estimated_key,
+                    "vocal_melody_guide": "C4@0.00-1.00s; E4@1.00-2.00s",
+                    "chord_progression_guide": "C major@0.0s; F major@2.0s",
+                    "phrase_timing_guide": "0.00s, 2.00s",
+                },
+            )
+            self.assertIn("completely original instrumental composition", prompt.lower())
+            self.assertIn("C4@0.00-1.00s", prompt)
+            self.assertIn("C major@0.0s", prompt)
+            self.assertIn("0.00s, 2.00s", prompt)
+            self.assertIn("preserve the supplied vocal melody contour", prompt.lower())
+            self.assertIn("do not create a competing lead melody", prompt.lower())
+            self.assertNotIn("create a new melody and chord progression", prompt.lower())
+
+            cover_prompt = build_instrumental_prompt(
+                genre="Khmer Pop",
+                mood="Uplifting",
+                bpm=108,
+                instruments=["Piano", "Bass Guitar", "Studio Drums"],
+                arrangement={"drums_style": "modern_kit", "bass_style": "warm_sub"},
+                recreation_mode="authorized_melody_recreation",
                 melody_summary={"estimated_key": melody.estimated_key},
             )
-            self.assertIn("Completely original composition", prompt)
+            self.assertIn("preserve the supplied vocal melody contour", cover_prompt.lower())
+            self.assertIn("compose a fresh backing arrangement", cover_prompt.lower())
+            self.assertNotIn("preserve the source song's recognizable lead melody", cover_prompt.lower())
 
             inst_res = MockMusicAdapter().generate(
                 prompt=prompt,
@@ -114,7 +143,7 @@ class VoiceRecreationPipelineTests(unittest.TestCase):
             )
             self.assertTrue(out_wav.exists())
             self.assertTrue(out_mp3.exists())
-            self.assertEqual(master_report.engine_used, "pyloudnorm+ffmpeg")
+            self.assertEqual(master_report.engine_used, "pyloudnorm+ffmpeg-auto-master")
             self.assertEqual(master_report.sample_rate, 44100)
             self.assertAlmostEqual(master_report.output_lufs, -14.0, delta=2.0)
             self.assertLessEqual(master_report.true_peak_db, -0.5)
@@ -140,6 +169,91 @@ class VoiceRecreationPipelineTests(unittest.TestCase):
                 self.assertIn("final_mixed_song.wav", names)
                 self.assertIn("final_mixed_song.mp3", names)
                 self.assertIn("generated_instrumental.mp3", names)
+
+    def test_vocal_reference_conditioning_requires_a_ready_audio2audio_backend(self):
+        from apps.workers.music.ace_step_adapter import is_vocal_reference_conditioning_ready
+
+        self.assertTrue(is_vocal_reference_conditioning_ready({"ace_step_v15_ready": True, "ace_step_v15_daemon_ready": True}))
+        self.assertFalse(is_vocal_reference_conditioning_ready({"ace_step_v15_daemon_ready": True}))
+        self.assertTrue(is_vocal_reference_conditioning_ready({"ace_step_v1_ready": True}))
+        self.assertFalse(is_vocal_reference_conditioning_ready({"ace_step_v15_ready": True}))
+        self.assertFalse(is_vocal_reference_conditioning_ready({"ace_step_ready": True}))
+        self.assertFalse(is_vocal_reference_conditioning_ready({}))
+        self.assertFalse(is_vocal_reference_conditioning_ready(None))
+
+    def test_audio2audio_cover_uploads_the_isolated_vocal_reference(self):
+        class FakeResponse:
+            content = b"RIFF-test-audio"
+            headers = {"content-type": "audio/wav", "X-Music-Engine": "ace-step-test-cover"}
+
+            def raise_for_status(self):
+                return None
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                self.url = None
+                self.data = None
+                self.upload_name = None
+                self.upload_content = b""
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def post(self, url, *, data, files, headers):
+                self.url = url
+                self.data = dict(data)
+                self.upload_name, upload, _mime = files["audio"]
+                self.upload_content = upload.read()
+                return FakeResponse()
+
+        with safe_temp_workspace("test_vocal_condition_") as tmp:
+            vocal_reference = _write_melody_wav(tmp / "isolated_vocals.wav")
+            fake_client = FakeClient()
+            with patch("apps.workers.music.ace_step_adapter.httpx.Client", return_value=fake_client):
+                result = ACEStepRemoteAdapter("https://gpu.example", "test-secret").generate_cover(
+                    reference_audio_path=vocal_reference,
+                    prompt="instrumental backing, preserve vocal melody timing, no vocals",
+                    duration_seconds=4,
+                    output_dir=tmp,
+                    ref_audio_strength=0.55,
+                    bpm=92,
+                    key_scale="C major",
+                )
+
+            self.assertEqual(fake_client.url, "https://gpu.example/infer/music-cover")
+            self.assertEqual(fake_client.upload_name, "isolated_vocals.wav")
+            self.assertTrue(fake_client.upload_content.startswith(b"RIFF"))
+            self.assertEqual(fake_client.data["ref_audio_strength"], "0.55")
+            self.assertEqual(fake_client.data["bpm"], "92.0")
+            self.assertEqual(result.engine_used, "ace-step-test-cover")
+            self.assertTrue(result.output_path.is_file())
+
+    def test_custom_style_does_not_override_recreation_mode_constraints(self):
+        original_prompt = build_instrumental_prompt(
+            genre="Khmer Pop",
+            mood="Emotional",
+            bpm=92,
+            recreation_mode="original_composition",
+        )
+        merged_original = merge_instrumental_style_prompt(original_prompt, "cinematic piano and strings")
+        self.assertIn("cinematic piano and strings", merged_original)
+        self.assertIn("completely original instrumental composition", merged_original.lower())
+        self.assertIn("preserve the supplied vocal melody contour", merged_original.lower())
+        self.assertIn("do not create a competing lead melody", merged_original.lower())
+        self.assertNotIn("preserve the source song's recognizable lead melody", merged_original.lower())
+
+        cover_prompt = build_instrumental_prompt(
+            genre="Khmer Pop",
+            mood="Emotional",
+            bpm=92,
+            recreation_mode="authorized_melody_recreation",
+        )
+        merged_cover = merge_instrumental_style_prompt(cover_prompt, "cinematic piano and strings")
+        self.assertIn("cinematic piano and strings", merged_cover)
+        self.assertIn("preserve the supplied vocal melody contour", merged_cover.lower())
 
     def test_bs_roformer_adapter_falls_back_to_demucs_on_503(self):
         with safe_temp_workspace("test_roformer_") as tmp:

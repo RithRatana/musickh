@@ -361,19 +361,6 @@ function AdminContent() {
     }
   }, [pushToast]);
 
-  const handleRetryJob = useCallback(async (jobId: string) => {
-    setRetryingJobId(jobId);
-    try {
-      await apiFetch(`/admin/jobs/${jobId}/retry`, { method: "POST" });
-      pushToast(isKm ? "បានបញ្ជូនការងារសាកល្បងម្ដងទៀត" : "Job queued for retry.", "success");
-      void loadAdmin();
-    } catch (err: any) {
-      pushToast(err?.message || "Failed to retry job", "error");
-    } finally {
-      setRetryingJobId(null);
-    }
-  }, [isKm, pushToast]);
-
   const loadAdmin = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -540,6 +527,19 @@ function AdminContent() {
       setRefreshing(false);
     }
   }, [activeTab]);
+
+  const handleRetryJob = useCallback(async (jobId: string) => {
+    setRetryingJobId(jobId);
+    try {
+      await apiFetch(`/admin/jobs/${jobId}/retry`, { method: "POST" });
+      pushToast(isKm ? "បានបញ្ជូនការងារសាកល្បងម្ដងទៀត" : "Job queued for retry.", "success");
+      void loadAdmin();
+    } catch (err: any) {
+      pushToast(err?.message || "Failed to retry job", "error");
+    } finally {
+      setRetryingJobId(null);
+    }
+  }, [isKm, pushToast, loadAdmin]);
 
   useEffect(() => {
     loadAdmin();

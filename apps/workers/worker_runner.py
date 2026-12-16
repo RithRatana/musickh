@@ -42,7 +42,7 @@ from app.services.queue import JobQueueService
 from app.services.storage import get_storage_adapter
 from apps.workers.audio.processor import (
     analyze_audio_quality,
-    build_hybrid_instrumental,
+    detect_possible_vocal_bleed,
     enhance_converted_vocal,
     evaluate_mix_quality,
     evaluate_vocal_quality,
@@ -54,7 +54,6 @@ from apps.workers.audio.processor import (
     mix_and_normalize_song,
     normalize_audio_to_wav,
     package_stems_zip,
-    prepare_instrumental_for_cover,
     prepare_vocal_for_conversion,
     probe_audio,
     resolve_vocal_processing_profile,
@@ -66,6 +65,8 @@ from apps.workers.music.ace_step_adapter import (
     ACEStepRemoteAdapter,
     MockMusicAdapter,
     build_instrumental_prompt,
+    is_vocal_reference_conditioning_ready,
+    merge_instrumental_style_prompt,
     resolve_auto_arrangement,
 )
 from apps.workers.rvc.rvc_adapter import MockRVCAdapter, RVCRemoteAdapter, mix_vocals_and_instrumental
@@ -335,6 +336,35 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
             else:
                 res.output_path = enhanced_wav
                 res.mime_type = "audio/wav"
+
+            # Apply the same structured DSP QA contract to standard RVC and full-remix jobs.
+            job_settings = dict(job.settings_json or {})
+            try:
+                job_settings["qa_report"] = build_structured_quality_report(
+                    source_path=local_src,
+                    vocal_orig_path=vocal_input,
+                    vocal_conv_path=enhanced_wav,
+                    instrumental_path=inst_path if full_remix else None,
+                    final_mix_path=final_wav if full_remix else enhanced_wav,
+                    processing_config={
+                        "workflow": "standard_rvc_conversion",
+                        "full_remix": bool(full_remix),
+                        "human_listening_approved": False,
+                    },
+                    model_provider_used={
+                        "voice_model": voice_model.name,
+                        "voice_engine": res.engine_used,
+                        "separation_engine": sep_engine if full_remix else None,
+                    },
+                    melody_summary={},
+                )
+            except Exception as qa_exc:
+                job_settings["qa_report"] = {
+                    "validation_status": "WARN",
+                    "processing_errors": [f"qa_report_error: {type(qa_exc).__name__}"],
+                    "validation_scope": "qa_execution_failed_not_approved",
+                }
+            job.settings_json = job_settings
             storage_key = f"generated/{job.user_id}/rvc/{job.id}/{res.output_path.name}"
             storage.put_file(storage_key, res.output_path, res.mime_type)
             gen_file = GeneratedFile(
@@ -571,6 +601,29 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             # Stage 3: Extract Vocal & Melody Features (Pitch, Note Events, Tempo, Key)
             _record_stage(db, job, "extracting_features", 38, "Analyzing vocal pitch contour, tempo, and reference features.")
             melody_report = extract_melody_and_tempo(sep_res.vocals_path, instrumental_path=sep_res.instrumental_path)
+            note_names = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+            def _sample_songwide(items: list, limit: int) -> list:
+                values = list(items or [])
+                if len(values) <= limit:
+                    return values
+                return [values[round(i * (len(values) - 1) / (limit - 1))] for i in range(limit)]
+
+            # Keep notes/chords/phrases distributed across the whole song, not only its intro.
+            melody_events = _sample_songwide(melody_report.note_events, 48)
+            vocal_melody_guide = "; ".join(
+                f"{note_names[int(event['midi_note']) % 12]}{int(event['midi_note']) // 12 - 1}"
+                f"@{float(event['start_sec']):.2f}-{float(event['end_sec']):.2f}s"
+                for event in melody_events
+                if isinstance(event, dict) and event.get("midi_note") is not None
+            )
+            chord_events = _sample_songwide(melody_report.chord_progression, 24)
+            chord_progression_guide = "; ".join(
+                f"{str(event.get('chord') or event.get('name') or 'unknown')}@{float(event.get('start_sec') or 0.0):.1f}s"
+                for event in chord_events if isinstance(event, dict)
+            )
+            phrase_times = _sample_songwide(melody_report.phrase_boundaries_sec, 24)
+            phrase_timing_guide = ", ".join(f"{float(t):.2f}s" for t in phrase_times)
             melody_summary = {
                 "estimated_bpm": melody_report.estimated_bpm,
                 "estimated_key": melody_report.estimated_key,
@@ -581,6 +634,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 "downbeat_count": len(melody_report.downbeat_times_sec),
                 "chord_count": len(melody_report.chord_progression),
                 "phrase_count": len(melody_report.phrase_boundaries_sec),
+                "vocal_melody_guide": vocal_melody_guide,
+                "chord_progression_guide": chord_progression_guide,
+                "phrase_timing_guide": phrase_timing_guide,
                 "alignment_status": melody_report.alignment_status,
                 "mode": recreation_mode,
             }
@@ -594,7 +650,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
 
-            # Stage 4 + 5 in PARALLEL: Voice Conversion (RVC) + Original Instrumental (ACE-Step Cover)
+            # Stage 4 + 5: Voice Conversion (RVC) + vocal-melody-conditioned backing generation
             _record_stage(
                 db,
                 job,
@@ -616,10 +672,20 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             instrumental_mode = str(job_settings.get("instrumental_mode") or "original").strip().lower()
             custom_style_prompt = str(job_settings.get("style_prompt") or "").strip()
             ace_step_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("ace_step_ready", False))
-            run_inst_gen = (
+            gpu_checks = ((gpu_status.details or {}).get("ready") or {}).get("checks", {})
+            vocal_reference_conditioning_ready = is_vocal_reference_conditioning_ready(gpu_checks)
+            try:
+                vocal_melody_reference_strength = float(job_settings.get("vocal_melody_reference_strength") or 0.55)
+            except (TypeError, ValueError):
+                vocal_melody_reference_strength = 0.55
+            vocal_melody_reference_strength = max(0.25, min(vocal_melody_reference_strength, 0.85))
+            requested_inst_gen = (
                 instrumental_mode == "ai_original"
-                or recreation_mode in ("authorized_melody_recreation", "original_composition")
-            ) and ace_step_ready
+                or recreation_mode in ("authorized_melody_recreation", "original_composition", "classic_cover")
+            )
+            if requested_inst_gen and not ace_step_ready:
+                raise RuntimeError("ACE-Step is not ready; refusing to silently substitute the original instrumental for the requested AI arrangement.")
+            run_inst_gen = requested_inst_gen and ace_step_ready
             resolved_arr: dict | None = None
             inst_res = None
 
@@ -683,66 +749,32 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     recreation_mode=recreation_mode,
                     melody_summary=melody_summary,
                 )
-                if custom_style_prompt:
-                    inst_prompt = f"{custom_style_prompt}, {round(target_bpm)} bpm, instrumental only, no vocals, studio master"
+                inst_prompt = merge_instrumental_style_prompt(inst_prompt, custom_style_prompt)
                 conv_quality = str(job_settings.get("conversion_quality") or "high").strip().lower()
 
-                # AI Original Instrumental mode: call ACE-Step 1.5 (/infer/music) for a 100% brand-new copyright-free backing track
-                if instrumental_mode == "ai_original":
-                    v15_steps = 8 if conv_quality == "high" else 6
-                    gen_dur = max(5, int(round(meta.duration_seconds)))
-                    return music_adapter.generate(
-                        prompt=inst_prompt,
-                        negative_prompt=None,
-                        duration_seconds=gen_dur,
-                        settings_json={
-                            "bpm": target_bpm,
-                            "key_scale": melody_summary.get("estimated_key", ""),
-                            "genre": arr_cfg["genre"],
-                            "mood": arr_cfg["mood"],
-                            "instruments": arr_cfg["instruments"],
-                            "arrangement": arr_cfg["arrangement"],
-                            "recreation_mode": "original_composition",
-                            "instrumental_only": True,
-                            "thinking": True,
-                            "infer_step": v15_steps,
-                            "guidance_scale": 7.0,
-                        },
-                        output_dir=tmp,
-                    )
-
-                ace_infer_step = 40 if conv_quality == "high" else 28
-                arr_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
-                # ~30% original melody/rhythm/structure conditioning + ~70% fresh AI studio arrangement
-                if job_settings.get("cover_ref_strength") is not None:
-                    cover_ref_strength = max(0.25, min(0.85, float(job_settings["cover_ref_strength"])))
-                elif arr_mode == "auto":
-                    cover_ref_strength = 0.32
-                elif recreation_mode == "original_composition":
-                    cover_ref_strength = 0.32
-                else:
-                    cover_ref_strength = 0.38
-
-                if isinstance(music_adapter, ACEStepRemoteAdapter) and sep_res.instrumental_path.is_file():
-                    conditioned_inst = prepare_instrumental_for_cover(
-                        sep_res.instrumental_path,
-                        tmp / "conditioned_inst_for_cover.wav",
-                    )
+                # Prefer Audio2Audio conditioned on the isolated vocal stem (never the original
+                # instrumental). This gives ACE-Step an actual melody/rhythm reference rather than
+                # relying only on note names embedded in a text prompt.
+                v15_steps = 8 if conv_quality == "high" else 6
+                gen_dur = max(5, int(round(meta.duration_seconds)))
+                if vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter):
                     return music_adapter.generate_cover(
-                        reference_audio_path=conditioned_inst,
-                        prompt=inst_prompt,
-                        duration_seconds=meta.duration_seconds,
+                        reference_audio_path=sep_res.vocals_path,
+                        prompt=f"{inst_prompt}, instrumental backing only, preserve the vocal melody timing and phrase contour, no lead vocal",
+                        duration_seconds=gen_dur,
                         output_dir=tmp,
-                        ref_audio_strength=cover_ref_strength,
-                        infer_step=ace_infer_step,
-                        guidance_scale=7.5,
+                        ref_audio_strength=vocal_melody_reference_strength,
+                        infer_step=27 if conv_quality == "high" else 20,
+                        guidance_scale=7.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),
                     )
+                # Keep the text-only path only when the GPU reports no healthy Audio2Audio
+                # cover backend. The report below records which conditioning path actually ran.
                 return music_adapter.generate(
                     prompt=inst_prompt,
                     negative_prompt=None,
-                    duration_seconds=max(5, int(round(meta.duration_seconds))),
+                    duration_seconds=gen_dur,
                     settings_json={
                         "bpm": target_bpm,
                         "key_scale": melody_summary.get("estimated_key", ""),
@@ -753,26 +785,52 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         "recreation_mode": recreation_mode,
                         "instrumental_only": True,
                         "thinking": True,
-                        "infer_step": 12 if conv_quality == "high" else 8,
+                        "infer_step": v15_steps,
                         "guidance_scale": 7.0,
                     },
                     output_dir=tmp,
                 )
 
 
-
-            # Run RVC and ACE-Step 1.5 Cover IN TRUE PARALLEL (~12.9 GB / 24 GB VRAM — 2x faster!)
+            # Submit RVC and text-conditioned generation concurrently; the shared GPU inference slot serializes model execution.
             if run_inst_gen and resolved_arr is not None:
-                from concurrent.futures import ThreadPoolExecutor
+                if vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter):
+                    # RVC and Audio2Audio cover use the same physical GPU. The cover endpoint
+                    # has its own semaphore, so running both concurrently can exceed VRAM.
+                    conv_res = _run_rvc_task()
+                    inst_res = _run_inst_task(resolved_arr)
+                else:
+                    from concurrent.futures import ThreadPoolExecutor
 
-                with ThreadPoolExecutor(max_workers=2) as pool:
-                    rvc_future = pool.submit(_run_rvc_task)
-                    inst_future = pool.submit(_run_inst_task, resolved_arr)
-                    conv_res = rvc_future.result()
-                    inst_res = inst_future.result()
+                    # Text generation and RVC share the GPU worker's standard inference slot.
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        rvc_future = pool.submit(_run_rvc_task)
+                        inst_future = pool.submit(_run_inst_task, resolved_arr)
+                        conv_res = rvc_future.result()
+                        inst_res = inst_future.result()
             else:
                 conv_res = _run_rvc_task()
                 inst_res = None
+
+            # Check the raw generated backing before mastering can mask or smear residual vocals.
+            instrumental_bleed_report: dict = {
+                "status": "not_run",
+                "possible_vocal_bleed": None,
+                "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
+            }
+            if run_inst_gen and inst_res is not None and Path(inst_res.output_path).is_file():
+                try:
+                    instrumental_bleed_report = detect_possible_vocal_bleed(
+                        sep_res.vocals_path,
+                        Path(inst_res.output_path),
+                    )
+                except Exception as bleed_exc:
+                    instrumental_bleed_report = {
+                        "status": "unavailable",
+                        "possible_vocal_bleed": None,
+                        "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
+                        "error_type": type(bleed_exc).__name__,
+                    }
 
             # Run vocal enhancement + instrumental mastering IN PARALLEL on CPU (~2x faster post-GPU!)
             from concurrent.futures import ThreadPoolExecutor as _PostPool
@@ -786,25 +844,12 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 enhance_converted_vocal(conv_res.output_path, ewav, emp3, profile=vocal_profile)
                 return ewav, emp3
 
-            hybrid_inst_report: dict | None = None
-
             def _prep_inst():
-                nonlocal hybrid_inst_report
                 if run_inst_gen and resolved_arr is not None and inst_res is not None:
-                    inst_for_master = inst_res.output_path
-                    if instrumental_mode != "ai_original" and sep_res.instrumental_path.is_file():
-                        hybrid_wav = tmp / "hybrid_instrumental.wav"
-                        cond_strength = float(job_settings.get("cover_ref_strength") or 0.32)
-                        hybrid_inst_report = build_hybrid_instrumental(
-                            sep_res.instrumental_path,
-                            inst_res.output_path,
-                            hybrid_wav,
-                            conditioning_strength=cond_strength,
-                        )
-                        if hybrid_wav.is_file():
-                            inst_for_master = hybrid_wav
+                    # Use the generated backing only. The source instrumental is not a melody stem;
+                    # blending it back would reintroduce the old arrangement and can mask the vocal.
                     master_instrumental_track(
-                        inst_for_master,
+                        inst_res.output_path,
                         mastered_inst_wav,
                         mastered_inst_mp3,
                         genre=resolved_arr["genre"],
@@ -820,7 +865,23 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 inst_mastered_ok = ifut.result()
 
             conv_res.output_path = enhanced_vocal_wav
-            job_settings["vocal_quality_report"] = {"passed": True, "engine": "ffmpeg-suno-fast-loudnorm"}
+            try:
+                vocal_qc = evaluate_vocal_quality(sep_res.vocals_path, enhanced_vocal_wav)
+                job_settings["vocal_quality_report"] = {
+                    **vars(vocal_qc),
+                    "validation_status": "PASS" if vocal_qc.passed else "WARN",
+                    "engine": "objective_dsp_vocal_qc",
+                    "validation_scope": "objective_metrics_not_human_listening",
+                    "warning": None if vocal_qc.passed else "objective_vocal_quality_threshold_not_met",
+                }
+            except Exception as vocal_qc_exc:
+                # Never publish a hard-coded PASS when vocal QC could not execute.
+                job_settings["vocal_quality_report"] = {
+                    "passed": False,
+                    "validation_status": "WARN",
+                    "engine": "objective_dsp_vocal_qc",
+                    "error": type(vocal_qc_exc).__name__,
+                }
             conv_vocals_gf = _store_stem("converted_vocals", enhanced_vocal_mp3, "audio/mpeg")
             job.converted_vocals_file_id = conv_vocals_gf.id
 
@@ -832,8 +893,27 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 generated_inst_gf = _store_stem("generated_instrumental", inst_upload_path, inst_upload_mime)
                 job_settings["generated_instrumental_file_id"] = str(generated_inst_gf.id)
                 job_settings["resolved_arrangement"] = resolved_arr
-                if hybrid_inst_report is not None:
-                    job_settings["hybrid_instrumental_report"] = hybrid_inst_report
+                used_vocal_audio_conditioning = bool(
+                    vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter)
+                )
+                job_settings["instrumental_generation_report"] = {
+                    "method": (
+                        "audio2audio_vocal_stem_conditioned_backing"
+                        if used_vocal_audio_conditioning
+                        else "text_conditioned_new_backing_from_extracted_vocal_melody"
+                    ),
+                    "reference_source": "separated_vocal_stem" if used_vocal_audio_conditioning else "text_melody_chord_phrase_guides",
+                    "vocal_melody_reference_strength": (
+                        vocal_melody_reference_strength if used_vocal_audio_conditioning else None
+                    ),
+                    "vocal_melody_guide_event_count": len(melody_events),
+                    "phrase_timing_guide_count": len(phrase_times),
+                    "source_instrumental_blended": False,
+                    "vocal_bleed_qa": instrumental_bleed_report,
+                    "possible_vocal_bleed": instrumental_bleed_report.get("possible_vocal_bleed"),
+                    "melody_identity_verified": False,
+                    "synchronization_verified": False,
+                }
             db.commit()
 
             if queue.is_cancelled(job_id):
@@ -875,7 +955,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             job_settings["vocal_processing_profile"] = vocal_profile
             try:
                 job_settings["qa_report"] = build_structured_quality_report(
-                    source_path=source_local,
+                    source_path=local_src,
                     vocal_orig_path=sep_res.vocals_path,
                     vocal_conv_path=conv_res.output_path,
                     instrumental_path=mix_instrumental,
@@ -886,6 +966,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         "instrumental_mode": instrumental_mode,
                         "vocal_reverb": vocal_profile.get("reverb_preset"),
                         "vocal_register": vocal_profile.get("vocal_register"),
+                        "instrumental_generation": job_settings.get("instrumental_generation_report"),
                     },
                     model_provider_used={
                         "voice_model": voice_model.name,
@@ -917,7 +998,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 "instrumental_engine": inst_engine_used,
                 "mastering_engine": master_report.engine_used,
                 "recreation_mode": recreation_mode,
-                "original_instrumental_conditioned": bool(run_inst_gen and instrumental_mode != "ai_original"),
+                "original_instrumental_conditioned": False,
+                "vocal_melody_conditioned_generation": bool(run_inst_gen and bool(vocal_melody_guide)),
+                "instrumental_generation_method": (job_settings.get("instrumental_generation_report") or {}).get("method", "generation_method_unreported") if run_inst_gen else "original_instrumental_passthrough",
             }
             job.settings_json = job_settings
             db.commit()

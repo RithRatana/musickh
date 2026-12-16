@@ -426,6 +426,23 @@ def resolve_auto_arrangement(
     }
 
 
+def is_vocal_reference_conditioning_ready(checks: Dict[str, Any] | None) -> bool:
+    """Audio2Audio cover requires a healthy v1.5 cover daemon or a ready v1.0 fallback."""
+    ready = checks or {}
+    return bool((ready.get("ace_step_v15_ready") and ready.get("ace_step_v15_daemon_ready")) or ready.get("ace_step_v1_ready"))
+
+
+def merge_instrumental_style_prompt(base_prompt: str, custom_style_prompt: str | None) -> str:
+    """Add user style direction without discarding mandatory recreation-mode constraints."""
+    custom = str(custom_style_prompt or "").strip()
+    base = str(base_prompt or "").strip()
+    if not custom:
+        return base
+    if not base:
+        return custom
+    return f"{custom}, {base}"
+
+
 def build_instrumental_prompt(
     *,
     genre: str,
@@ -469,17 +486,49 @@ def build_instrumental_prompt(
     ]
     if key_hint:
         tags.append(f"key of {key_hint}")
-    if recreation_mode == "authorized_melody_recreation":
+    if recreation_mode in ("authorized_melody_recreation", "classic_cover"):
         tags.extend([
-            "follow original melody and chord structure",
-            "fresh modern studio arrangement",
-            "reharmonized chord voicings",
-            "tight rhythm section",
+            "preserve the supplied vocal melody contour, note order, and phrase timing as the lead",
+            "compose a fresh backing arrangement around the converted vocal melody",
+            "harmonize the vocal melody with compatible chords and bass movement",
+            "do not create a competing lead melody or counter-melody",
+            "new rhythm section, bass, chords, textures, and complementary instrumentation",
         ])
-    else:
+        melody_guide = str((melody_summary or {}).get("vocal_melody_guide") or "").strip()
+        if melody_guide:
+            tags.append(f"vocal melody guide: {melody_guide}")
+        chord_guide = str((melody_summary or {}).get("chord_progression_guide") or "").strip()
+        if chord_guide:
+            tags.append(f"harmonic guide: {chord_guide}")
+        phrase_guide = str((melody_summary or {}).get("phrase_timing_guide") or "").strip()
+        if phrase_guide:
+            tags.append(f"vocal phrase timing guide: {phrase_guide}")
+    elif recreation_mode == "original_composition":
+        # The converted vocal still carries the source vocal melody. Compose a new backing
+        # around that melody; generating a competing new lead melody breaks synchronization.
         tags.extend([
-            "follow original melody and rhythm groove",
-            "fresh modern studio backing track",
+            "completely original instrumental composition around the supplied vocal melody",
+            "preserve the supplied vocal melody contour, note order, phrasing, and phrase timing",
+            "support the vocal melody with compatible chords and harmonic movement",
+            "do not create a competing lead melody or counter-melody",
+            "do not reuse or imitate the original instrumental arrangement",
+            "fresh instrumentation, rhythm section, bass, harmony, and production",
+        ])
+        melody_guide = str((melody_summary or {}).get("vocal_melody_guide") or "").strip()
+        if melody_guide:
+            tags.append(f"vocal melody guide: {melody_guide}")
+        chord_guide = str((melody_summary or {}).get("chord_progression_guide") or "").strip()
+        if chord_guide:
+            tags.append(f"harmonic guide: {chord_guide}")
+        phrase_guide = str((melody_summary or {}).get("phrase_timing_guide") or "").strip()
+        if phrase_guide:
+            tags.append(f"vocal phrase timing guide: {phrase_guide}")
+    else:
+        # Unknown modes must not silently claim either source-melody preservation or originality.
+        tags.extend([
+            "instrumental backing track",
+            "follow the supplied genre, mood, tempo, and instrumentation",
+            "coherent original arrangement",
         ])
     return ", ".join(t for t in tags if t)
 
