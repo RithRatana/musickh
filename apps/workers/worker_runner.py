@@ -812,27 +812,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_res = _run_rvc_task()
                 inst_res = None
 
-            # Check the raw generated backing before mastering can mask or smear residual vocals.
-            instrumental_bleed_report: dict = {
-                "status": "not_run",
-                "possible_vocal_bleed": None,
-                "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
-            }
-            if run_inst_gen and inst_res is not None and Path(inst_res.output_path).is_file():
-                try:
-                    instrumental_bleed_report = detect_possible_vocal_bleed(
-                        sep_res.vocals_path,
-                        Path(inst_res.output_path),
-                    )
-                except Exception as bleed_exc:
-                    instrumental_bleed_report = {
-                        "status": "unavailable",
-                        "possible_vocal_bleed": None,
-                        "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
-                        "error_type": type(bleed_exc).__name__,
-                    }
-
-            # Run vocal enhancement + instrumental mastering IN PARALLEL on CPU (~2x faster post-GPU!)
+            # Run CPU post-processing and diagnostic QA concurrently after GPU inference.
             from concurrent.futures import ThreadPoolExecutor as _PostPool
 
             mastered_inst_wav = tmp / "mastered_generated_instrumental.wav"
@@ -858,11 +838,32 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     return True
                 return False
 
-            with _PostPool(max_workers=2) as ppool:
+            def _check_instrumental_bleed():
+                report: dict = {
+                    "status": "not_run",
+                    "possible_vocal_bleed": None,
+                    "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
+                }
+                if run_inst_gen and inst_res is not None and Path(inst_res.output_path).is_file():
+                    try:
+                        return detect_possible_vocal_bleed(
+                            sep_res.vocals_path,
+                            Path(inst_res.output_path),
+                        )
+                    except Exception as bleed_exc:
+                        report.update({
+                            "status": "unavailable",
+                            "error_type": type(bleed_exc).__name__,
+                        })
+                return report
+
+            with _PostPool(max_workers=3) as ppool:
                 vfut = ppool.submit(_prep_vocal)
                 ifut = ppool.submit(_prep_inst)
+                bfut = ppool.submit(_check_instrumental_bleed)
                 enhanced_vocal_wav, enhanced_vocal_mp3 = vfut.result()
                 inst_mastered_ok = ifut.result()
+                instrumental_bleed_report = bfut.result()
 
             conv_res.output_path = enhanced_vocal_wav
             try:
