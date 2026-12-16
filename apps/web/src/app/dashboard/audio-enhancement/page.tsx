@@ -32,6 +32,12 @@ export default function AudioEnhancementPage() {
   const [vocalCleaning, setVocalCleaning] = useState(true);
   const [normalize, setNormalize] = useState(true);
   const [denoiseStrength, setDenoiseStrength] = useState(0.5);
+  const [studioMode, setStudioMode] = useState<"auto" | "manual">("auto");
+  const [compressor, setCompressor] = useState(true);
+  const [reverb, setReverb] = useState(false);
+  const [bassDb, setBassDb] = useState(0);
+  const [presenceDb, setPresenceDb] = useState(1.5);
+  const [exportFormat, setExportFormat] = useState<"mp3" | "wav" | "flac">("wav");
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<DspResult | null>(null);
@@ -56,7 +62,12 @@ export default function AudioEnhancementPage() {
       fd.append("noise_reduction", String(noiseReduction));
       fd.append("vocal_cleaning", String(vocalCleaning));
       fd.append("normalize", String(normalize));
-      fd.append("denoise_strength", String(denoiseStrength));
+      fd.append("denoise_strength", String(studioMode === "auto" ? 0.45 : denoiseStrength));
+      fd.append("compressor", String(studioMode === "auto" ? true : compressor));
+      fd.append("reverb", String(studioMode === "auto" ? false : reverb));
+      fd.append("bass_db", String(studioMode === "auto" ? 0 : bassDb));
+      fd.append("presence_db", String(studioMode === "auto" ? 1.5 : presenceDb));
+      fd.append("export_format", exportFormat);
       const res = await apiFetch<DspResult>("/audio-dsp/enhance", { method: "POST", body: fd });
       setResult(res);
       pushToast(isKm ? "កែលម្អគុណភាពសំឡេងបានជោគជ័យ" : "Audio enhanced and saved to your library!", "success");
@@ -108,6 +119,14 @@ export default function AudioEnhancementPage() {
               />
             </label>
 
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setStudioMode("auto")} className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${studioMode === "auto" ? "border-[#A855F7] bg-[#9333EA]/20 text-white" : "border-white/[0.08] text-[#8E88AD]"}`}>
+                {isKm ? "ស្វ័យប្រវត្តិ" : "Auto Studio"}
+              </button>
+              <button type="button" onClick={() => setStudioMode("manual")} className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${studioMode === "manual" ? "border-[#A855F7] bg-[#9333EA]/20 text-white" : "border-white/[0.08] text-[#8E88AD]"}`}>
+                {isKm ? "កែដោយដៃ" : "Manual Studio"}
+              </button>
+            </div>
             <div className="space-y-2.5">
               <label className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#080B1A]/70 px-3.5 py-3 text-xs cursor-pointer hover:border-white/[0.16] transition">
                 <div className="min-w-0">
@@ -161,6 +180,32 @@ export default function AudioEnhancementPage() {
                 />
               </label>
 
+              {studioMode === "manual" && (
+                <>
+                  <label className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#080B1A]/70 px-3.5 py-3 text-xs">
+                    <span className="font-semibold text-[#F5F3FF]">{isKm ? "Compressor" : "Vocal Compressor"}</span>
+                    <input type="checkbox" checked={compressor} onChange={(e) => setCompressor(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#080B1A]/70 px-3.5 py-3 text-xs">
+                    <span className="font-semibold text-[#F5F3FF]">{isKm ? "Reverb" : "Studio Reverb"}</span>
+                    <input type="checkbox" checked={reverb} onChange={(e) => setReverb(e.target.checked)} className="accent-[#B026FF] h-4 w-4" />
+                  </label>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/50 px-3.5 py-2.5">
+                    <div className="flex justify-between text-[11px] text-[#B8B3D1]"><span>{isKm ? "Bass" : "Bass EQ"}</span><span>{bassDb.toFixed(1)} dB</span></div>
+                    <input aria-label="Bass EQ" type="range" min={-6} max={6} step={0.5} value={bassDb} onChange={(e) => setBassDb(Number(e.target.value))} className="w-full accent-[#B026FF]" />
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/50 px-3.5 py-2.5">
+                    <div className="flex justify-between text-[11px] text-[#B8B3D1]"><span>{isKm ? "ភាពច្បាស់សំឡេង" : "Presence / Clarity"}</span><span>{presenceDb.toFixed(1)} dB</span></div>
+                    <input aria-label="Presence EQ" type="range" min={-4} max={4} step={0.5} value={presenceDb} onChange={(e) => setPresenceDb(Number(e.target.value))} className="w-full accent-[#B026FF]" />
+                  </div>
+                </>
+              )}
+              <div className="rounded-lg border border-white/[0.08] bg-[#080B1A]/70 px-3.5 py-3">
+                <div className="text-xs font-semibold text-[#F5F3FF] mb-2">{isKm ? "ទម្រង់ឯកសារចេញ" : "Export Format"}</div>
+                <select value={exportFormat} onChange={(e) => setExportFormat(e.target.value as "mp3" | "wav" | "flac")} className="w-full rounded-md bg-[#151A31] border border-white/10 px-3 py-2 text-xs text-white">
+                  <option value="wav">WAV · 24-bit</option><option value="flac">FLAC</option><option value="mp3">MP3 · 320 kbps</option>
+                </select>
+              </div>
               <label className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#080B1A]/70 px-3.5 py-3 text-xs cursor-pointer hover:border-white/[0.16] transition">
                 <div className="min-w-0">
                   <div className="font-semibold text-[#F5F3FF]">
@@ -252,7 +297,7 @@ export default function AudioEnhancementPage() {
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] px-4 text-xs font-semibold text-[#F5F3FF] transition"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>{isKm ? "ទាញយក MP3" : "Download MP3"}</span>
+                    <span>{isKm ? `ទាញយក ${exportFormat.toUpperCase()}` : `Download ${exportFormat.toUpperCase()}`}</span>
                   </a>
                 </div>
               </div>
