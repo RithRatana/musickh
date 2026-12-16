@@ -205,7 +205,17 @@ public class AdminIntegrationsVaultController {
             bridgePayload.put("secrets", bridgeSecrets);
 
             try {
-                customerBridge.put("/integrations-vault/" + provider, bridgePayload, actor);
+                Map<String, Object> syncResult = customerBridge.put("/integrations-vault/" + provider, bridgePayload, actor);
+                boolean syncConfigured = Boolean.TRUE.equals(syncResult.get("configured"));
+                String syncSource = String.valueOf(syncResult.getOrDefault("source", "not_configured"));
+                if (!syncConfigured || !"dashboard".equals(syncSource)) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_GATEWAY,
+                            "Customer API did not resolve the saved vault row as dashboard configuration."
+                    );
+                }
+            } catch (ResponseStatusException ex) {
+                throw ex;
             } catch (Exception ex) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_GATEWAY,

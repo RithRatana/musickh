@@ -62,6 +62,37 @@ class StorageQueueGpuTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             rp.ensure_worker_ready()
 
+    def test_customer_vault_save_returns_row_evidence_without_plaintext(self):
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import Session
+
+        from app.models.all_models import SystemSetting
+        from app.services.integrations_vault import save_integration_vault
+
+        engine = create_engine("sqlite:///:memory:", future=True)
+        SystemSetting.__table__.create(engine)
+        with Session(engine) as db:
+            result = save_integration_vault(
+                db,
+                "cloudflare_r2",
+                enabled=True,
+                public_fields={
+                    "account_id": "audit-account",
+                    "bucket_name": "audit-bucket",
+                    "public_url": "",
+                    "access_key_id": "audit-access",
+                },
+                secret_fields={"secret_access_key": "audit-secret"},
+                actor_email="audit@local",
+            )
+            db.commit()
+
+        self.assertTrue(result["configured"])
+        self.assertEqual(result["source"], "dashboard")
+        self.assertEqual(result["vault_key"], "vault_integration:cloudflare_r2")
+        self.assertEqual(result["customer_vault_row"], "present")
+        self.assertNotIn("audit-secret", str(result))
+
     def test_r2_test_endpoint_uses_customer_vault_not_payload_override(self):
         from unittest.mock import patch
 

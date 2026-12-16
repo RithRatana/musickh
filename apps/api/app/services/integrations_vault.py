@@ -347,7 +347,10 @@ def save_integration_vault(
         row.value_json = payload
     db.flush()
     invalidate_integration_vault_cache(provider)
-    return get_integration_safe_view(db, provider)
+    safe_view = get_integration_safe_view(db, provider)
+    safe_view["vault_key"] = _vault_key(provider)
+    safe_view["customer_vault_row"] = "present"
+    return safe_view
 
 
 def clear_integration_vault(db: Session, provider: str) -> Dict[str, Any]:
