@@ -300,7 +300,8 @@ class Settings(BaseSettings):
             if self.AI_MOCK_MODE or effective_provider == "mock":
                 return (
                     f"{service_name} service unavailable: production cannot run in mock mode. "
-                    "Configure GPU Worker in Admin Integrations Vault and set AI_MOCK_MODE=false."
+                    "Configure GPU Worker in Admin Integrations Vault, verify GPU_PROVIDER, "
+                    "set AI_MOCK_MODE=false, and configure RUNPOD_WORKER_URL or GPU_WORKER_URL."
                 )
             vault_worker_url = (gpu_vals.get("worker_url") or "").strip().lower()
             configured_worker_url = self.effective_gpu_worker_url.strip().lower()
