@@ -313,8 +313,8 @@ class Settings(BaseSettings):
             )
             if not worker_url or "localhost" in worker_url or "127.0.0.1" in worker_url:
                 return (
-                    f"{service_name} service unavailable: GPU Worker URL is not configured "
-                    "in Admin Integrations Vault (or GPU_WORKER_URL) for a remote GPU inference worker."
+                    f"{service_name} service unavailable: GPU_WORKER_URL / RUNPOD_WORKER_URL is not configured "
+                    "in Admin Integrations Vault or .env for a remote GPU inference worker."
                 )
         return None
 
