@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   AudioWaveform,
@@ -607,6 +608,10 @@ export default function FullSongVoiceConversionStudioPage() {
               <h1 className="text-xs font-semibold tracking-tight text-white truncate">
                 {isKm ? "បម្លែងសំឡេង AI" : "AI Voice Conversion"}
               </h1>
+              <Link href="/dashboard/audio-enhancement" className="ml-2 inline-flex items-center gap-1 rounded-md border border-[#A855F7]/30 bg-[#9333EA]/10 px-2 py-1 text-[10px] font-semibold text-[#D8B4FE] hover:bg-[#9333EA]/20 whitespace-nowrap">
+                <Sliders className="h-3 w-3" />
+                {isKm ? "Vocal Studio" : "Vocal Studio"}
+              </Link>
             </div>
 
             <div
