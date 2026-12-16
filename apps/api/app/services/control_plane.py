@@ -113,7 +113,7 @@ def default_control_plane_config() -> Dict[str, Any]:
             "instrumental_generator": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 10, "max_duration_seconds": 180, "default_engine": "ace-step-local", "allowed_roles": ["user", "admin"]},
             "song_extension": {"enabled": False, "maintenance": False, "credit_cost": 15, "max_duration_seconds": 240, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
             "music_remix": {"enabled": False, "maintenance": False, "credit_cost": 15, "max_duration_seconds": 240, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
-            "music_cover_generator": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 0, "max_duration_seconds": 180, "default_engine": "upload-attachment", "allowed_roles": ["user", "admin"]},
+            "music_cover_generator": {"availability": "coming_soon", "enabled": False, "maintenance": False, "credit_cost": 0, "max_duration_seconds": 180, "default_engine": "upload-attachment", "allowed_roles": ["user", "admin"]},
             "voice_cloning": {"enabled": False, "maintenance": False, "credit_cost": 25, "max_duration_seconds": 180, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
             "voice_conversion": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 15, "max_duration_seconds": 300, "default_engine": "rvc-v2", "allowed_roles": ["user", "admin"]},
             "text_to_speech": {"enabled": False, "maintenance": False, "credit_cost": 5, "max_duration_seconds": 120, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
