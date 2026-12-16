@@ -237,21 +237,9 @@ def _default_seed_spec() -> List[Dict[str, Any]]:
     """Canonical 7 main menus + 10 submenu items for MusicKH AI Studio."""
     return [
         {
-            "menu_key": "home",
-            "label_en": "Home",
-            "label_km": "ទំព័រដើម",
-            "description_en": "Studio Dashboard",
-            "description_km": "ផ្ទាំងគ្រប់គ្រងស្ទូឌីយោ",
-            "icon": "LayoutDashboard",
-            "route_path": "/dashboard",
-            "display_order": 10,
-            "status": "ACTIVE",
-            "children": [],
-        },
-        {
             "menu_key": "create_music",
-            "label_en": "Create Music",
-            "label_km": "បង្កើតតន្ត្រី",
+            "label_en": "MusicKH AI Studio",
+            "label_km": "MusicKH AI Studio",
             "description_en": "AI Music Creation Suite",
             "description_km": "ឧបករណ៍បង្កើតតន្ត្រី AI",
             "icon": "Sparkles",
@@ -261,8 +249,8 @@ def _default_seed_spec() -> List[Dict[str, Any]]:
             "children": [
                 {
                     "menu_key": "ai_music_generator",
-                    "label_en": "AI Music Generator",
-                    "label_km": "បង្កើតតន្ត្រី AI",
+                    "label_en": "Music Studio",
+                    "label_km": "Music Studio",
                     "description_en": "Generate full tracks from prompts and styles",
                     "description_km": "បង្កើតបទចម្រៀងពេញលេញពីការពណ៌នា និងស្ទីល",
                     "icon": "Sparkles",
@@ -717,6 +705,7 @@ def check_studio_route_access(db: Session, route_path: str, user: User) -> Dict[
         "/dashboard/voice-studio": "ai_voice_studio",
         "/dashboard/voice-studio/song-conversion": "ai_voice_studio",
         "/dashboard/song-conversion": "ai_voice_studio",
+        "/conversion-studio": "ai_voice_studio",
         "/dashboard/voice-conversion": "ai_voice_studio",
         "/dashboard/cover-art-studio": "ai_cover_generator",
         "/studio/cover": "ai_cover_generator",

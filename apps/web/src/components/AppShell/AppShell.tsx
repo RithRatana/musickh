@@ -127,8 +127,104 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const notifMenuRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const normalizeNavNode = useCallback((node: StudioNavNode): StudioNavNode => {
+    const normalizeItem = (item: StudioNavNode): StudioNavNode => {
+      const isMusicStudio =
+        item.menu_key === "ai_music_generator" ||
+        item.route_path === "/music-generator" ||
+        item.route_path === "/ai-music-generator" ||
+        item.route_path === "/music-studio";
+      const isConversionStudio =
+        item.menu_key === "ai_voice_studio" ||
+        item.menu_key === "voice_studio" ||
+        item.route_path === "/voice-conversion" ||
+        item.route_path === "/dashboard/voice-conversion" ||
+        item.route_path === "/conversion-studio";
+      if (isMusicStudio) {
+        return {
+          ...item,
+          route_path: "/music-studio",
+          label_en: "Music Studio",
+          label_km: "Music Studio",
+        };
+      }
+      if (isConversionStudio) {
+        return {
+          ...item,
+          route_path: "/conversion-studio",
+          label_en: "Conversion Studio",
+          label_km: "ស្ទូឌីយោបំប្លែង",
+        };
+      }
+      const isAiStudioGroup =
+        item.menu_key === "create_music" ||
+        item.menu_key === "ai_studio" ||
+        (item.label_en || "").trim().toUpperCase() === "AI STUDIO";
+      if (isAiStudioGroup) {
+        return {
+          ...item,
+          label_en: "MusicKH AI Studio",
+          label_km: "MusicKH AI Studio",
+        };
+      }
+      return item;
+    };
+    const base = normalizeItem(node);
+    return {
+      ...base,
+      children: (node.children || []).map(normalizeItem),
+    };
+  }, []);
+
+  const visibleNavItems = useMemo(
+    () =>
+      navItems
+        .filter((item) => item.menu_key !== "home" && item.route_path !== "/dashboard")
+        .map(normalizeNavNode),
+    [navItems, normalizeNavNode]
+  );
+
   const displayNavLabel = useCallback((item: StudioNavNode): string => {
     if (item.label_en.startsWith("studioNav.approved.")) return t(item.label_en);
+    if (locale === "km") {
+      const kmFallbackByKey: Record<string, string> = {
+        ai_music_generator: "Music Studio",
+        ai_voice_studio: "ស្ទូឌីយោបំប្លែង",
+        voice_studio: "ស្ទូឌីយោបំប្លែង",
+        ai_lyrics_generator: "ស្ទូឌីយោទំនុកច្រៀង",
+        lyrics_studio: "ស្ទូឌីយោទំនុកច្រៀង",
+        audio_tools: "ឧបករណ៍សំឡេង",
+        vocal_separator: "បំបែកសំឡេងច្រៀង",
+        audio_enhancer: "កែលម្អគុណភាពសំឡេង",
+        audio_converter: "បម្លែងឯកសារសំឡេង",
+        my_library: "បណ្ណាល័យរបស់ខ្ញុំ",
+        library: "បទចម្រៀងរបស់ខ្ញុំ",
+        my_songs: "បទចម្រៀងរបស់ខ្ញុំ",
+        projects: "គម្រោង",
+        queue_history: "ជួរការងារ និងប្រវត្តិ",
+        history: "ជួរការងារ និងប្រវត្តិ",
+        trash: "ធុងសំរាម",
+      };
+      const kmFallbackByEn: Record<string, string> = {
+        "Lyrics Studio": "ស្ទូឌីយោទំនុកច្រៀង",
+        "AUDIO TOOLS": "ឧបករណ៍សំឡេង",
+        "Audio Tools": "ឧបករណ៍សំឡេង",
+        "Vocal Separator": "បំបែកសំឡេងច្រៀង",
+        "Audio Enhancer": "កែលម្អគុណភាពសំឡេង",
+        "Audio Converter": "បម្លែងឯកសារសំឡេង",
+        "MY LIBRARY": "បណ្ណាល័យរបស់ខ្ញុំ",
+        "My Library": "បណ្ណាល័យរបស់ខ្ញុំ",
+        "My Songs": "បទចម្រៀងរបស់ខ្ញុំ",
+        "Projects": "គម្រោង",
+        "Queue & History": "ជួរការងារ និងប្រវត្តិ",
+        "Trash": "ធុងសំរាម",
+      };
+      const km = (item.label_km || "").trim();
+      const en = (item.label_en || "").trim();
+      if (km && km !== en) return km;
+      if (item.menu_key && kmFallbackByKey[item.menu_key]) return kmFallbackByKey[item.menu_key];
+      if (en && kmFallbackByEn[en]) return kmFallbackByEn[en];
+    }
     return getLocalizedNavLabel(item, locale);
   }, [locale, t]);
 
@@ -298,7 +394,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const activeBreadcrumb = useMemo(() => {
     const studioSection = locale === "km" ? "ស្ទូឌីយោ" : "Studio";
-    for (const root of navItems) {
+    for (const root of visibleNavItems) {
       const rootLabel = displayNavLabel(root);
       if (isNodeActive(root)) {
         return { section: studioSection, page: rootLabel };
@@ -403,8 +499,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const isSplitPaneWorkspace =
+    pathname === "/music-studio" ||
     pathname === "/ai-music-generator" ||
     pathname === "/create" ||
+    pathname === "/conversion-studio" ||
     pathname === "/voice-conversion" ||
     pathname === "/dashboard/voice-conversion" ||
     pathname === "/studio/voice-studio" ||
@@ -482,14 +580,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {!isCompact && <span>{locale === "km" ? "ព្យាយាមម្តងទៀត" : "Retry"}</span>}
             </button>
           </div>
-        ) : navItems.length === 0 ? (
+        ) : visibleNavItems.length === 0 ? (
           !isCompact && (
             <div className="px-3 py-6 text-center text-xs text-[#71717A]">
               {locale === "km" ? "មិនមានម៉ឺនុយដែលបានបើកដំណើរការទេ។" : "No navigation items published."}
             </div>
           )
         ) : (
-          navItems.map((root) => {
+          visibleNavItems.map((root) => {
             const rootLabel = displayNavLabel(root);
             const children = root.children || [];
             const hasChildren = children.length > 0;
@@ -597,7 +695,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {isCompact ? (
                   <div className="my-1.5 mx-2 border-t border-[#252D5C]/70" />
                 ) : (
-                  <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#7D76A3] select-none">
+                  <div className={`px-2.5 pb-1 text-[10px] font-bold text-[#7D76A3] select-none ${rootLabel === "MusicKH AI Studio" ? "tracking-[0.04em]" : "uppercase tracking-[0.12em]"}`}>
                     {rootLabel}
                   </div>
                 )}

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const STUDIO_PREFIXES = [
   "/studio",
   "/dashboard",
+  "/music-studio",
   "/music-generator",
   "/vocal-separator",
   "/audio-enhancer",
@@ -17,6 +18,7 @@ const STUDIO_PREFIXES = [
   "/general",
   "/profile",
   "/projects",
+  "/conversion-studio",
   "/voice-conversion",
   "/lyrics-studio",
   "/cover-art-studio",
@@ -29,10 +31,10 @@ const STUDIO_PREFIXES = [
 
 const STUDIO_ROUTE_ALIASES: Record<string, string> = {
   "/studio": "/",
-  "/studio/create": "/music-generator",
+  "/studio/create": "/music-studio",
   "/studio/lyrics": "/lyrics-studio",
-  "/studio/voice-studio": "/voice-conversion",
-  "/studio/song-conversion": "/voice-conversion",
+  "/studio/voice-studio": "/conversion-studio",
+  "/studio/song-conversion": "/conversion-studio",
   "/studio/cover": "/library",
   "/studio/audio-tools": "/vocal-separator",
   "/studio/songs": "/library",
@@ -440,8 +442,9 @@ export async function middleware(request: NextRequest) {
 
     // Canonicalize legacy /dashboard/* and removed tool URLs to clean top-level Studio routes
     const STUDIO_CANONICAL_REDIRECTS: Record<string, string> = {
-      "/dashboard/song-conversion": "/voice-conversion",
-      "/dashboard/voice-conversion": "/voice-conversion",
+      "/dashboard/song-conversion": "/conversion-studio",
+      "/dashboard/voice-conversion": "/conversion-studio",
+      "/voice-conversion": "/conversion-studio",
       "/dashboard/lyrics-studio": "/lyrics-studio",
       "/dashboard/audio-enhancement": "/audio-enhancer",
       "/convert-audio": "/audio-converter",
@@ -454,8 +457,9 @@ export async function middleware(request: NextRequest) {
       "/settings/general": "/settings",
       "/general": "/settings",
       "/profile": "/settings",
-      "/create": "/music-generator",
-      "/ai-music-generator": "/music-generator",
+      "/create": "/music-studio",
+      "/ai-music-generator": "/music-studio",
+      "/music-generator": "/music-studio",
       "/dashboard": "/",
     };
     if (isStudioHost && pathname in STUDIO_CANONICAL_REDIRECTS) {
@@ -467,11 +471,12 @@ export async function middleware(request: NextRequest) {
     // Rewrite clean top-level Studio routes to their underlying Next.js pages
     const STUDIO_CLEAN_REWRITES: Record<string, string> = {
       "/": "/dashboard",
-      "/music-generator": "/create",
+      "/music-studio": "/create",
       "/vocal-separator": "/separation",
       "/audio-enhancer": "/dashboard/audio-enhancement",
       "/audio-converter": "/convert-audio",
       "/lyrics-studio": "/dashboard/lyrics-studio",
+      "/conversion-studio": "/dashboard/voice-conversion",
     };
     if (isStudioHost && pathname in STUDIO_CLEAN_REWRITES) {
       const url = request.nextUrl.clone();

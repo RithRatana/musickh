@@ -184,7 +184,7 @@
     "f3Desc": "ទាញយកសំឡេងច្រៀង (Vocals) និងភ្លេងសុទ្ធ (Instrumental) ដោយស្វ័យប្រវត្តិ។"
   },
   "create": {
-    "title": "បង្កើតតន្ត្រី AI",
+    "title": "Music Studio",
     "subtitle": "សរសេរទំនុកច្រៀងខ្មែរ ឬអង់គ្លេស ឬពណ៌នាស្ទីលភ្លេងដើម្បីបង្កើតបទចម្រៀងដើមថ្មី។",
     "simpleMode": "បែបសាមញ្ញ (Prompt)",
     "customMode": "បែបកំណត់ផ្ទាល់ (ទំនុកច្រៀង + ស្ទីល)",
@@ -624,9 +624,9 @@
       },
       "items": {
         "home": "ទំព័រដើម",
-        "aiMusicGenerator": "បង្កើតតន្ត្រី AI",
+        "aiMusicGenerator": "Music Studio",
         "aiLyricsGenerator": "ស្ទូឌីយោទំនុកច្រៀង",
-        "aiVoiceStudio": "បម្លែងសំឡេង AI",
+        "aiVoiceStudio": "ស្ទូឌីយោបំប្លែង",
         "aiCoverGenerator": "ស្ទូឌីយោគម្របបទ",
         "aiAudioTools": "បំបែកសំឡេងច្រៀង",
         "audioEnhancer": "បង្កើនគុណភាពសំឡេង",

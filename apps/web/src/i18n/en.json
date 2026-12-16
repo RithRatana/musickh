@@ -184,7 +184,7 @@
     "f3Desc": "Extract clean vocals and instrumentals with FFmpeg-validated audio pipelines."
   },
   "create": {
-    "title": "AI Music Generator",
+    "title": "Music Studio",
     "subtitle": "Write Khmer or English lyrics or describe instrumentation to synthesize an original track.",
     "simpleMode": "Simple (Prompt)",
     "customMode": "Custom (Lyrics + Style)",
@@ -624,9 +624,9 @@
       },
       "items": {
         "home": "Home",
-        "aiMusicGenerator": "AI Music Generator",
+        "aiMusicGenerator": "Music Studio",
         "aiLyricsGenerator": "Lyrics Studio",
-        "aiVoiceStudio": "Voice Conversion",
+        "aiVoiceStudio": "Conversion Studio",
         "aiCoverGenerator": "Cover Art Studio",
         "aiAudioTools": "Vocal Separator",
         "audioEnhancer": "Audio Enhancer",

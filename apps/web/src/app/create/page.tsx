@@ -360,7 +360,34 @@ export default function CreateMusicPage() {
               onSubmitShortcut={() => formRef.current?.requestSubmit()}
             />
 
-            {mode === "custom" && (
+            {/* Suno-style Instrumental Switch */}
+            <div className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#080B18]/75 px-3.5 py-2">
+              <div className="flex items-center gap-2">
+                <Music2 className="h-3.5 w-3.5 text-[#C084FC]" />
+                <span className="text-xs font-semibold text-[#F5F3FF]">
+                  {isKm ? "ភ្លេងសុទ្ធ (គ្មានសំឡេងច្រៀង)" : "Instrumental"}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={instrumentalOnly}
+                onClick={() => handleInstrumentalChange(!instrumentalOnly)}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                  instrumentalOnly
+                    ? "border-[#A855F7] bg-[#9333EA]"
+                    : "border-white/[0.15] bg-[#192044]"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                    instrumentalOnly ? "translate-x-4" : "translate-x-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+
+            {mode === "custom" && !instrumentalOnly && (
               <LyricsEditor
                 lyrics={lyrics}
                 onChange={setLyrics}
@@ -395,22 +422,24 @@ export default function CreateMusicPage() {
               </div>
             </StudioAccordion>
 
-            <StudioAccordion
-              title={isKm ? "សម្លេងច្រៀង និងភាសា (Vocals & Language)" : "Vocals & Language"}
-              summary={instrumentalOnly ? (isKm ? "ភ្លេងសុទ្ធ" : "Instrumental") : `${vocalType} · ${songLanguage}`}
-              icon={<Mic2 className="h-3.5 w-3.5" />}
-              defaultOpen={false}
-            >
-              <div className="pt-3">
-                <VocalSelector
-                  vocalType={vocalType}
-                  onVocalTypeChange={handleVocalTypeChange}
-                  songLanguage={songLanguage}
-                  onSongLanguageChange={setSongLanguage}
-                  isKm={isKm}
-                />
-              </div>
-            </StudioAccordion>
+            {!instrumentalOnly && (
+              <StudioAccordion
+                title={isKm ? "សម្លេងច្រៀង និងភាសា (Vocals & Language)" : "Vocals & Language"}
+                summary={`${vocalType} · ${songLanguage}`}
+                icon={<Mic2 className="h-3.5 w-3.5" />}
+                defaultOpen={false}
+              >
+                <div className="pt-3">
+                  <VocalSelector
+                    vocalType={vocalType}
+                    onVocalTypeChange={handleVocalTypeChange}
+                    songLanguage={songLanguage}
+                    onSongLanguageChange={setSongLanguage}
+                    isKm={isKm}
+                  />
+                </div>
+              </StudioAccordion>
+            )}
 
             <AdvancedSettings
               title={title}
@@ -463,33 +492,33 @@ export default function CreateMusicPage() {
         {/* RIGHT PANE: Generated Tracks & Live Job Queue */}
         <section className="flex-1 min-w-0 lg:h-full min-h-[360px] rounded-xl border border-white/[0.08] bg-[#0D1124]/85 flex flex-col overflow-hidden">
           <div className="shrink-0 px-4 py-2.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-xl border border-[#252D5C] bg-[#0B0F21] p-1 text-xs">
+            <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#080B1A] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setRightTab("tracks")}
-                className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition ${
+                className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition ${
                   rightTab === "tracks"
-                    ? "bg-[#192044] text-[#FAFAFA]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    ? "bg-[#9333EA]/20 text-white"
+                    : "text-[#9D97BC] hover:text-white"
                 }`}
               >
-                <Disc3 className="h-3.5 w-3.5 text-[#B026FF]" />
+                <Disc3 className="h-3.5 w-3.5 text-[#C084FC]" />
                 <span>{isKm ? "បទដែលបានផលិត" : "Generated Tracks"}</span>
-                <span className="text-[10px] text-[#A1A1AA] tabular-nums">({songs.length})</span>
+                <span className="text-[11px] text-[#9D97BC] tabular-nums">({songs.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setRightTab("queue")}
-                className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition ${
+                className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition ${
                   rightTab === "queue"
-                    ? "bg-[#192044] text-[#FAFAFA]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    ? "bg-[#9333EA]/20 text-white"
+                    : "text-[#9D97BC] hover:text-white"
                 }`}
               >
-                <Music2 className="h-3.5 w-3.5 text-[#B026FF]" />
+                <Music2 className="h-3.5 w-3.5 text-[#C084FC]" />
                 <span>{isKm ? "ជួរផលិតកម្ម" : "Queue"}</span>
                 {activeQueueCount > 0 && (
-                  <span className="rounded-md bg-[#B026FF] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                  <span className="rounded-md bg-[#9333EA] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                     {activeQueueCount}
                   </span>
                 )}
@@ -498,13 +527,13 @@ export default function CreateMusicPage() {
 
             {rightTab === "tracks" && (
               <div className="relative flex-1 sm:flex-none sm:w-56">
-                <Search className="h-3.5 w-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="h-3.5 w-3.5 text-[#6E6891] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                   placeholder={isKm ? "ស្វែងរកបទចម្រៀង..." : "Filter tracks..."}
-                  className="w-full h-8.5 rounded-lg border border-[#252D5C] bg-[#0B0F21] pl-8 pr-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
+                  className="w-full h-8.5 rounded-lg border border-white/[0.08] bg-[#080B1A] pl-8 pr-3 text-xs text-[#F5F3FF] placeholder:text-[#6E6891] focus:border-[#A855F7] focus:outline-none"
                 />
               </div>
             )}

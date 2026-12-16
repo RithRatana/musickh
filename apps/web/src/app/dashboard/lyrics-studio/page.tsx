@@ -1,17 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Clock,
   Copy,
   Download,
   Globe,
-  Layers,
   Loader2,
-  MessageSquare,
   Music2,
-  Send,
   Sparkles,
   Wand2,
 } from "lucide-react";
@@ -22,12 +19,9 @@ import { useI18n } from "@/i18n/I18nProvider";
 
 const SECTION_TAGS = [
   "[Intro]",
-  "[Verse 1]",
-  "[Pre-Chorus]",
+  "[Verse]",
   "[Chorus]",
-  "[Verse 2]",
   "[Bridge]",
-  "[Final Chorus]",
   "[Outro]",
 ];
 
@@ -109,10 +103,7 @@ export default function LyricsStudioPage() {
   const [lengthMode, setLengthMode] = useState<"standard" | "extended">("extended");
   const [topicPrompt, setTopicPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
-  const [rightTab, setRightTab] = useState<"chat" | "structure">("chat");
-  const [chatMessages, setChatMessages] = useState<Array<{ id: string; role: "user" | "assistant"; content: string }>>([]);
-  const [chatInput, setChatInput] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
+
   const [songTitle, setSongTitle] = useState(
     isKm ? LYRICS_TEMPLATES[0].titleKm : LYRICS_TEMPLATES[0].titleEn
   );
@@ -133,6 +124,11 @@ export default function LyricsStudioPage() {
     { value: "chill", label: isKm ? "ស្រទន់ស្ងប់" : "Chill" },
     { value: "energetic", label: isKm ? "ខ្លាំងក្លា" : "Energetic" },
   ];
+
+  const templateOptions: StudioSelectOption[] = LYRICS_TEMPLATES.map((tpl) => ({
+    value: tpl.id,
+    label: `${isKm ? tpl.labelKm : tpl.labelEn} (${tpl.badge})`,
+  }));
 
   const lrcStepOptions: StudioSelectOption[] = [
     { value: "2", label: isKm ? "២ វិនាទី / ជួរ" : "2s / line" },
@@ -156,6 +152,16 @@ export default function LyricsStudioPage() {
     setLyricsLang(lang);
     applyTemplate(templateId, lang);
   };
+
+  useEffect(() => {
+    const nextLang: "km" | "en" = isKm ? "km" : "en";
+    setLyricsLang(nextLang);
+    const tpl = LYRICS_TEMPLATES.find((item) => item.id === templateId);
+    if (tpl && (lyrics === tpl.lyricsKm || lyrics === tpl.lyricsEn)) {
+      setSongTitle(nextLang === "km" ? tpl.titleKm : tpl.titleEn);
+      setLyrics(nextLang === "km" ? tpl.lyricsKm : tpl.lyricsEn);
+    }
+  }, [isKm]);
 
   const handleGenerateAiLyrics = async () => {
     const activeTpl = LYRICS_TEMPLATES.find((item) => item.id === templateId);
@@ -198,48 +204,6 @@ export default function LyricsStudioPage() {
       );
     } finally {
       setGenerating(false);
-    }
-  };
-
-  const handleSendChat = async (presetText?: string) => {
-    const text = (presetText ?? chatInput).trim();
-    if (!text || chatLoading) return;
-    const activeTpl = LYRICS_TEMPLATES.find((item) => item.id === templateId);
-    const userMsg = { id: `u-${chatMessages.length}`, role: "user" as const, content: text };
-    const nextHistory = [...chatMessages, userMsg];
-    setChatMessages(nextHistory);
-    if (!presetText) setChatInput("");
-    setChatLoading(true);
-    try {
-      const res = await fetch("/api/studio/generate-lyrics", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topic: text,
-          title: songTitle.trim(),
-          style: activeTpl?.genre || "Khmer Pop",
-          mood,
-          language: lyricsLang,
-          length: lengthMode,
-          messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
-          currentLyrics: lyrics,
-        }),
-      });
-      const data = (await res.json()) as { lyrics?: string; error?: string };
-      if (!res.ok || !data.lyrics) {
-        throw new Error(data.error || "Failed to get AI response");
-      }
-      setChatMessages((prev) => [
-        ...prev,
-        { id: `a-${nextHistory.length + 1}`, role: "assistant", content: data.lyrics! },
-      ]);
-    } catch (err: unknown) {
-      pushToast(
-        err instanceof Error ? err.message : isKm ? "មិនអាចឆ្លើយតបបានទេ" : "Chat failed",
-        "error"
-      );
-    } finally {
-      setChatLoading(false);
     }
   };
 
@@ -320,7 +284,7 @@ export default function LyricsStudioPage() {
       );
       const params = new URLSearchParams();
       if (activeTpl?.genre) params.set("style", activeTpl.genre);
-      window.location.href = `/ai-music-generator${params.toString() ? `?${params.toString()}` : ""}`;
+      window.location.href = `/music-studio${params.toString() ? `?${params.toString()}` : ""}`;
     }
   };
 
@@ -342,37 +306,57 @@ export default function LyricsStudioPage() {
 
   return (
     <AppShell>
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 lg:h-full lg:overflow-hidden">
-        {/* Left: Full-Height Lyrics Editor Pane */}
-        <div className="w-full lg:w-[66%] flex flex-col min-h-0 rounded-xl border border-white/[0.08] bg-[#0D1124]/85 overflow-hidden">
-          {/* Fixed Header: Style Presets + Full/Standard Length */}
-          <div className="shrink-0 px-4 py-2.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {LYRICS_TEMPLATES.map((tpl) => {
-                const active = tpl.id === templateId;
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => applyTemplate(tpl.id)}
-                    className={`h-7.5 rounded-lg border px-2.5 text-xs font-medium transition inline-flex items-center gap-1.5 ${
-                      active
-                        ? "border-[#A855F7]/60 bg-[#9333EA]/20 text-white"
-                        : "border-white/[0.08] bg-[#080B1A]/70 text-[#9D97BC] hover:text-white hover:border-white/[0.16]"
-                    }`}
-                  >
-                    <span>{isKm ? tpl.labelKm : tpl.labelEn}</span>
-                    <span className="text-[10px] text-[#B8B3D1]/70">{tpl.badge}</span>
-                  </button>
-                );
-              })}
+      <div className="flex-1 min-h-0 flex flex-col lg:h-full lg:overflow-hidden">
+        <div className="flex-1 min-h-0 w-full flex flex-col rounded-xl border border-white/[0.08] bg-[#0D1124]/85 overflow-hidden">
+          {/* Row 1: All Options in One Clean Top Bar */}
+          <div className="shrink-0 px-4 py-2.5 border-b border-white/[0.06] flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={songTitle}
+              onChange={(e) => setSongTitle(e.target.value)}
+              aria-label={isKm ? "ចំណងជើងបទចម្រៀង" : "Song Title"}
+              placeholder={isKm ? "ចំណងជើងបទចម្រៀង..." : "Song title..."}
+              className="flex-1 min-w-[160px] h-9 rounded-lg border border-white/[0.1] bg-[#080B1A] px-3 text-xs font-semibold text-[#F5F3FF] placeholder:text-[#6E6891] focus:border-[#A855F7] focus:outline-none"
+            />
+
+            <div className="w-40">
+              <StudioSelect
+                value={templateId}
+                ariaLabel={isKm ? "ស្ទីលគំរូ" : "Style Preset"}
+                onChange={(val) => applyTemplate(val)}
+                options={templateOptions}
+                triggerClassName="h-9 rounded-lg text-xs"
+                icon={<Sparkles className="h-3.5 w-3.5" />}
+              />
             </div>
 
-            <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#080B1A] p-0.5 text-[11px] font-semibold">
+            <div className="w-36">
+              <StudioSelect
+                value={lyricsLang}
+                ariaLabel={isKm ? "ភាសាទំនុក" : "Language"}
+                onChange={handleLanguageChange}
+                options={languageOptions}
+                triggerClassName="h-9 rounded-lg text-xs"
+                icon={<Globe className="h-3.5 w-3.5" />}
+              />
+            </div>
+
+            <div className="w-36">
+              <StudioSelect
+                value={mood}
+                ariaLabel={isKm ? "អារម្មណ៍បទ" : "Mood"}
+                onChange={setMood}
+                options={moodOptions}
+                triggerClassName="h-9 rounded-lg text-xs"
+                icon={<Music2 className="h-3.5 w-3.5" />}
+              />
+            </div>
+
+            <div className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#080B1A] p-0.5 text-[11px] font-semibold shrink-0">
               <button
                 type="button"
                 onClick={() => setLengthMode("standard")}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`h-full rounded-md px-2.5 transition ${
                   lengthMode === "standard"
                     ? "bg-[#9333EA] text-white"
                     : "text-[#8E88AD] hover:text-white"
@@ -383,56 +367,20 @@ export default function LyricsStudioPage() {
               <button
                 type="button"
                 onClick={() => setLengthMode("extended")}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`h-full rounded-md px-2.5 transition ${
                   lengthMode === "extended"
                     ? "bg-[#9333EA] text-white"
                     : "text-[#8E88AD] hover:text-white"
                 }`}
               >
-                {isKm ? "ពេញបទ (Suno)" : "Full Song"}
+                {isKm ? "ពេញបទ" : "Full Song"}
               </button>
             </div>
           </div>
 
-          {/* Scrollable Editor Body */}
-          <div className="flex-1 min-h-0 flex flex-col p-4 gap-3 overflow-y-auto studio-scroll">
-            {/* Row 1: Song Title | Language Dropdown | Mood Dropdown */}
-            <div className="grid sm:grid-cols-12 gap-3 shrink-0">
-              <div className="sm:col-span-5">
-                <label className="block text-[11px] font-medium text-[#9D97BC] mb-1">
-                  {isKm ? "ចំណងជើងបទចម្រៀង" : "Song Title"}
-                </label>
-                <input
-                  type="text"
-                  value={songTitle}
-                  onChange={(e) => setSongTitle(e.target.value)}
-                  placeholder={isKm ? "រាត្រីមាត់ទន្លេមេគង្គ..." : "Mekong Midnight..."}
-                  className="w-full h-9 rounded-lg border border-white/[0.1] bg-[#080B1A] px-3 text-sm text-[#F5F3FF] placeholder:text-[#6E6891] focus:border-[#A855F7] focus:outline-none"
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <StudioSelect
-                  label={isKm ? "ភាសាទំនុក" : "Language"}
-                  value={lyricsLang}
-                  onChange={handleLanguageChange}
-                  options={languageOptions}
-                  triggerClassName="h-9 rounded-lg text-xs"
-                  icon={<Globe className="h-3.5 w-3.5" />}
-                />
-              </div>
-              <div className="sm:col-span-4">
-                <StudioSelect
-                  label={isKm ? "អារម្មណ៍បទ" : "Mood"}
-                  value={mood}
-                  onChange={setMood}
-                  options={moodOptions}
-                  triggerClassName="h-9 rounded-lg text-xs"
-                  icon={<Music2 className="h-3.5 w-3.5" />}
-                />
-              </div>
-            </div>
-
-            {/* Row 2: AI Topic Generator Bar */}
+          {/* Full-Page Editor Workspace */}
+          <div className="flex-1 min-h-0 flex flex-col p-4 gap-3 overflow-hidden">
+            {/* AI Topic Generator Bar */}
             <div className="flex flex-col sm:flex-row gap-2 shrink-0">
               <input
                 type="text"
@@ -455,7 +403,7 @@ export default function LyricsStudioPage() {
                 type="button"
                 disabled={generating}
                 onClick={() => void handleGenerateAiLyrics()}
-                className="h-9 shrink-0 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] px-3.5 text-xs font-semibold text-white transition disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                className="h-9 shrink-0 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] px-4 text-xs font-semibold text-white transition disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
               >
                 {generating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -474,29 +422,35 @@ export default function LyricsStudioPage() {
               </button>
             </div>
 
-            {/* Section Tags */}
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              {SECTION_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => insertTag(tag)}
-                  className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-[#D8B4FE] hover:border-[#A855F7]/50 hover:bg-[#9333EA]/15 transition"
-                >
-                  + {tag}
-                </button>
-              ))}
+            {/* Section Tags + Stats */}
+            <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SECTION_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => insertTag(tag)}
+                    className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-[#D8B4FE] hover:border-[#A855F7]/50 hover:bg-[#9333EA]/15 transition"
+                  >
+                    + {tag}
+                  </button>
+                ))}
+              </div>
+              <span className="rounded-md bg-[#10B981]/12 border border-[#10B981]/25 px-2 py-0.5 text-[11px] font-medium text-[#6EE7B7] tabular-nums">
+                {stats.lyricCount} {isKm ? "ជួរ" : "lines"} · ~{stats.estDuration}
+              </span>
             </div>
 
+            {/* Full-Height Lyrics Editor */}
             <textarea
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
               placeholder={isKm ? "សរសេរទំនុកច្រៀងនៅទីនេះ..." : "Write your lyrics here..."}
-              className="flex-1 min-h-[220px] w-full rounded-lg border border-white/[0.08] bg-[#080B1A] p-3.5 text-sm text-[#F5F3FF] leading-relaxed focus:border-[#A855F7] focus:outline-none resize-none studio-scroll"
+              className="flex-1 min-h-[280px] w-full rounded-lg border border-white/[0.08] bg-[#080B1A] p-4 text-sm text-[#F5F3FF] leading-relaxed focus:border-[#A855F7] focus:outline-none resize-none studio-scroll"
             />
           </div>
 
-          {/* Fixed Slim Footer Toolbar */}
+          {/* Slim Full-Width Footer Toolbar */}
           <div className="shrink-0 px-4 py-2.5 border-t border-white/[0.06] bg-[#0A0E1F]/90 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -525,10 +479,10 @@ export default function LyricsStudioPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => void copyLyrics(false)}
+                onClick={() => void copyLyrics(true)}
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.03] px-2.5 text-xs font-medium text-[#E2DCF7] hover:border-[#A855F7]/45 transition"
               >
                 <Copy className="h-3.5 w-3.5" />
@@ -545,213 +499,25 @@ export default function LyricsStudioPage() {
               <button
                 type="button"
                 onClick={() => downloadFile("lrc")}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/15 px-2.5 text-xs font-semibold text-[#E9D5FF] hover:bg-[#9333EA]/25 transition"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.03] px-2.5 text-xs font-medium text-[#E2DCF7] hover:border-[#A855F7]/45 transition"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>.LRC</span>
               </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: AI Lyrics Chatbot & Song Structure */}
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col rounded-xl border border-white/[0.08] bg-[#0D1124]/85 overflow-hidden">
-          <div className="shrink-0 px-3 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#080B1A] p-0.5 text-[11px] font-semibold">
               <button
                 type="button"
-                onClick={() => setRightTab("chat")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
-                  rightTab === "chat"
-                    ? "bg-[#9333EA] text-white"
-                    : "text-[#8E88AD] hover:text-white"
-                }`}
+                onClick={sendToMusicGenerator}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg btn-primary px-3.5 text-xs font-semibold"
               >
-                <MessageSquare className="h-3 w-3" />
-                <span>{isKm ? "AI ជជែកនិពន្ធ" : "AI Chat"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("structure")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
-                  rightTab === "structure"
-                    ? "bg-[#9333EA] text-white"
-                    : "text-[#8E88AD] hover:text-white"
-                }`}
-              >
-                <Layers className="h-3 w-3" />
-                <span>{isKm ? "រចនាសម្ព័ន្ធ" : "Structure"}</span>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{isKm ? "បង្កើតបទពីទំនុកនេះ" : "Create Song From Lyrics"}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
-            <span className="rounded-md bg-[#10B981]/12 border border-[#10B981]/25 px-2 py-0.5 text-[11px] font-medium text-[#6EE7B7] tabular-nums">
-              ~{stats.estDuration}
-            </span>
-          </div>
-
-          {rightTab === "chat" ? (
-            <div className="flex-1 min-h-0 flex flex-col">
-              <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-3 space-y-3">
-                {chatMessages.length === 0 ? (
-                  <div className="rounded-xl border border-white/[0.06] bg-[#080B1A]/75 p-3.5 space-y-2.5">
-                    <div className="text-xs font-semibold text-[#E9D5FF] flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-[#A855F7]" />
-                      <span>
-                        {isKm ? "ជជែកជាមួយ AI ដើម្បីនិពន្ធ និងកែទំនុកច្រៀង" : "Chat with AI to write & refine lyrics"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[#9D97BC] leading-relaxed">
-                      {isKm
-                        ? "សួរ AI ឱ្យជួយសរសេរទំនុកថ្មី កែ Chorus ឬបន្ថែមវគ្គថ្មីៗ រួចចុចដាក់ចូល Editor។"
-                        : "Ask AI to write new lyrics, rewrite a chorus, or add a verse, then apply it straight to the editor."}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {(lyricsLang === "km"
-                        ? [
-                            "សរសេរបទកំសត់អំពីស្នេហាក្រោមភ្លៀង",
-                            "កែ Chorus ឱ្យកាន់តែពិរោះ និងមានអារម្មណ៍",
-                            "បន្ថែមវគ្គ Rap ១ វគ្គចូលបទនេះ",
-                          ]
-                        : [
-                            "Write a heartfelt Khmer Pop chorus",
-                            "Make the chorus catchier and more emotional",
-                            "Add a smooth rap bridge to these lyrics",
-                          ]
-                      ).map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => void handleSendChat(chip)}
-                          className="text-left rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/10 hover:bg-[#9333EA]/20 px-2.5 py-1.5 text-[11px] text-[#E9D5FF] transition"
-                        >
-                          {chip}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  chatMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
-                    >
-                      <div
-                        className={`max-w-[92%] rounded-xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
-                          msg.role === "user"
-                            ? "bg-[#9333EA] text-white"
-                            : "border border-white/[0.08] bg-[#080B1A]/90 text-[#E2DCF7]"
-                        }`}
-                      >
-                        {msg.content}
-                      </div>
-                      {msg.role === "assistant" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setLyrics(msg.content);
-                            pushToast(
-                              isKm ? "បានដាក់ទំនុកចូល Editor រួចរាល់" : "Applied lyrics to editor!",
-                              "success"
-                            );
-                          }}
-                          className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#A855F7]/35 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 px-2 py-0.5 text-[10px] font-semibold text-[#E9D5FF] transition"
-                        >
-                          <Wand2 className="h-2.5 w-2.5" />
-                          <span>{isKm ? "ដាក់ចូល Editor" : "Apply to Editor"}</span>
-                        </button>
-                      )}
-                    </div>
-                  ))
-                )}
-                {chatLoading && (
-                  <div className="flex items-center gap-2 text-xs text-[#9D97BC] px-1">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A855F7]" />
-                    <span>{isKm ? "AI កំពុងគិត..." : "AI is thinking..."}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="shrink-0 p-2.5 border-t border-white/[0.06] bg-[#080B1A]/80 flex items-center gap-2">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void handleSendChat();
-                    }
-                  }}
-                  placeholder={isKm ? "សរសេរសំណើទៅ AI..." : "Ask AI to write or edit lyrics..."}
-                  className="flex-1 h-8.5 rounded-lg border border-white/[0.1] bg-[#0D1124] px-3 text-xs text-[#F5F3FF] placeholder:text-[#6E6891] focus:border-[#A855F7] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={chatLoading || !chatInput.trim()}
-                  onClick={() => void handleSendChat()}
-                  className="h-8.5 w-8.5 shrink-0 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-white inline-flex items-center justify-center transition disabled:opacity-40"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-4">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/75 p-3">
-                  <div className="text-[11px] text-[#8E88AD]">{isKm ? "ផ្នែកសរុប" : "Sections"}</div>
-                  <div className="text-lg font-bold text-[#F5F3FF] tabular-nums mt-0.5">
-                    {stats.sections.length}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-white/[0.06] bg-[#080B1A]/75 p-3">
-                  <div className="text-[11px] text-[#8E88AD]">{isKm ? "ជួរទំនុក" : "Lines"}</div>
-                  <div className="text-lg font-bold text-[#F5F3FF] tabular-nums mt-0.5">
-                    {stats.lyricCount}
-                  </div>
-                </div>
-              </div>
-
-              {stats.sections.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-[11px] font-medium text-[#8E88AD]">
-                    {isKm ? "លំដាប់ផ្នែក" : "Section Flow"}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {stats.sections.map((sec, idx) => (
-                      <span
-                        key={`${sec}-${idx}`}
-                        className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#D8B4FE]"
-                      >
-                        {sec}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="shrink-0 p-4 border-t border-white/[0.06] bg-[#0A0E1F]/90 space-y-2">
-            <button
-              type="button"
-              onClick={() => void copyLyrics(true)}
-              className="w-full h-9 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/12 hover:bg-[#9333EA]/22 text-xs font-semibold text-[#E9D5FF] flex items-center justify-center gap-1.5 transition"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>{isKm ? "ចម្លងសម្រាប់ Suno" : "Copy for Suno"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={sendToMusicGenerator}
-              className="w-full h-9.5 rounded-lg btn-primary text-xs font-semibold flex items-center justify-center gap-1.5"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{isKm ? "បង្កើតបទពីទំនុកនេះ" : "Create Song From Lyrics"}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
       </div>
     </AppShell>
   );
 }
+

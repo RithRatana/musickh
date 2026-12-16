@@ -619,7 +619,7 @@ export default function FullSongVoiceConversionStudioPage() {
                 <Mic2 className="h-3.5 w-3.5" />
               </span>
               <h1 className="text-xs font-semibold tracking-tight text-white truncate">
-                {isKm ? "បម្លែងសំឡេង AI" : "AI Voice Conversion"}
+                {isKm ? "ស្ទូឌីយោបំប្លែង" : "Conversion Studio"}
               </h1>
             </div>
 

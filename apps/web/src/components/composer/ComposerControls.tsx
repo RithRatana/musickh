@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, FolderKanban, Loader2, RotateCcw, Sliders, Sparkles, XCircle } from "lucide-react";
-import { StudioAiProviderSelector } from "@/components/StudioAiProviderSelector";
-import { StudioSelect } from "@/components/StudioSelect";
+import { FolderKanban, Loader2, RotateCcw, Sliders, Sparkles, XCircle } from "lucide-react";
+import { StudioAccordion, StudioSelect } from "@/components/StudioSelect";
 import { StatusBadge } from "@/components/StatusBadge";
 
 const DURATION_PRESETS = [30, 60, 120, 180];
@@ -19,9 +18,6 @@ export function AdvancedSettings({
   maxDurationSeconds = 180,
   bpm,
   onBpmChange,
-  selectedEngine,
-  onEngineChange,
-  instrumentalOnly,
   isKm,
 }: {
   title: string;
@@ -34,13 +30,11 @@ export function AdvancedSettings({
   maxDurationSeconds?: number;
   bpm: number;
   onBpmChange: (v: number) => void;
-  selectedEngine: string;
-  onEngineChange: (v: string) => void;
-  instrumentalOnly: boolean;
+  selectedEngine?: string;
+  onEngineChange?: (v: string) => void;
+  instrumentalOnly?: boolean;
   isKm: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-
   const projectOptions = [
     { value: "", label: isKm ? "គម្រោងទូទៅ" : "Default Workspace" },
     ...projects.map((p) => ({
@@ -50,112 +44,89 @@ export function AdvancedSettings({
   ];
 
   return (
-    <div className="rounded-xl border border-[#252D5C] bg-[#121733] overflow-visible">
-      <button
-        type="button"
-        onClick={() => setOpen((p) => !p)}
-        aria-expanded={open}
-        className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[#FAFAFA] hover:bg-[#192044]/60 rounded-xl transition"
-      >
-        <span className="flex items-center gap-2">
-          <Sliders className="h-3.5 w-3.5 text-[#B026FF]" />
-          <span>{isKm ? "ការកំណត់កម្រិតខ្ពស់ និងម៉ាស៊ីន AI" : "Advanced Settings & Engine"}</span>
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="rounded-full bg-[#9333EA]/15 border border-[#A855F7]/30 px-2 py-0.5 text-[11px] font-semibold text-[#D8B4FE] tabular-nums">
-            {duration}s · {bpm} BPM
-          </span>
-          <ChevronDown className={`h-4 w-4 text-[#A1A1AA] transition-transform ${open ? "rotate-180 text-[#EC4899]" : ""}`} />
-        </span>
-      </button>
-
-      {open && (
-        <div className="px-4 sm:px-5 pb-5 pt-1 space-y-4 border-t border-[#252D5C]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1.5">
-                {isKm ? "ចំណងជើងបទ" : "Track Title"}
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => onTitleChange(e.target.value)}
-                placeholder={isKm ? "រាត្រីមាត់ទន្លេ..." : "Mekong Midnight..."}
-                className="w-full h-[42px] rounded-xl border border-[#252D5C] bg-[#0B0F21] px-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
-              />
-            </div>
-            <div>
-              <StudioSelect
-                label={isKm ? "គម្រោងតន្ត្រី" : "Save to Project"}
-                value={projectId}
-                onChange={onProjectIdChange}
-                options={projectOptions}
-                icon={<FolderKanban className="h-3.5 w-3.5" />}
-              />
-            </div>
+    <StudioAccordion
+      title={isKm ? "ការកំណត់បទចម្រៀង (Song Settings)" : "Song Settings"}
+      summary={`${duration}s · ${bpm} BPM`}
+      icon={<Sliders className="h-3.5 w-3.5" />}
+      defaultOpen={false}
+    >
+      <div className="pt-3 space-y-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1.5">
+              {isKm ? "ចំណងជើងបទ" : "Track Title"}
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => onTitleChange(e.target.value)}
+              placeholder={isKm ? "រាត្រីមាត់ទន្លេ..." : "Mekong Midnight..."}
+              className="w-full h-9 rounded-lg border border-white/[0.1] bg-[#080B1A] px-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#A855F7] focus:outline-none"
+            />
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-                {isKm ? "រយៈពេល (វិនាទី)" : "Duration (seconds)"}
-              </label>
-              <div className="flex gap-1.5">
-                {DURATION_PRESETS.map((sec) => {
-                  const exceedsMax = sec > maxDurationSeconds;
-                  return (
-                    <button
-                      key={sec}
-                      type="button"
-                      disabled={exceedsMax}
-                      title={
-                        exceedsMax
-                          ? isKm
-                            ? `ដែនកំណត់អតិបរមា៖ ${maxDurationSeconds} វិនាទី`
-                            : `Admin limit: max ${maxDurationSeconds}s`
-                          : `${sec}s`
-                      }
-                      onClick={() => onDurationChange(sec)}
-                      className={`flex-1 h-8 rounded-lg border text-[11px] font-semibold tabular-nums transition ${
-                        exceedsMax
-                          ? "border-[#252D5C] bg-[#121733] text-[#564F7A] cursor-not-allowed opacity-50"
-                          : duration === sec
-                            ? "border-[#B026FF] bg-[#B026FF]/15 text-[#D896FF]"
-                            : "border-[#252D5C] bg-[#192044] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                      }`}
-                    >
-                      {sec}s
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-                {isKm ? "ល្បឿនចង្វាក់ (BPM)" : "Tempo (BPM)"}
-              </label>
-              <input
-                type="number"
-                min={40}
-                max={220}
-                value={bpm}
-                onChange={(e) => onBpmChange(Number(e.target.value))}
-                className="w-full h-8 rounded-lg border border-[#252D5C] bg-[#0B0F21] px-3 text-xs tabular-nums text-[#FAFAFA]"
-              />
-            </div>
+          <div>
+            <StudioSelect
+              label={isKm ? "គម្រោងតន្ត្រី" : "Save to Project"}
+              value={projectId}
+              onChange={onProjectIdChange}
+              options={projectOptions}
+              triggerClassName="h-9 rounded-lg text-xs"
+              icon={<FolderKanban className="h-3.5 w-3.5" />}
+            />
           </div>
-
-          <StudioAiProviderSelector
-            mode="music"
-            value={selectedEngine}
-            onChange={onEngineChange}
-            instrumental={instrumentalOnly}
-            language={isKm ? "km" : "en"}
-            isKm={isKm}
-          />
         </div>
-      )}
-    </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
+              {isKm ? "រយៈពេល (វិនាទី)" : "Duration"}
+            </label>
+            <div className="flex gap-1.5">
+              {DURATION_PRESETS.map((sec) => {
+                const exceedsMax = sec > maxDurationSeconds;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    disabled={exceedsMax}
+                    title={
+                      exceedsMax
+                        ? isKm
+                          ? `ដែនកំណត់អតិបរមា៖ ${maxDurationSeconds} វិនាទី`
+                          : `Admin limit: max ${maxDurationSeconds}s`
+                        : `${sec}s`
+                    }
+                    onClick={() => onDurationChange(sec)}
+                    className={`flex-1 h-8 rounded-lg border text-[11px] font-semibold tabular-nums transition ${
+                      exceedsMax
+                        ? "border-white/[0.06] bg-[#080B1A] text-[#564F7A] cursor-not-allowed opacity-50"
+                        : duration === sec
+                          ? "border-[#A855F7]/60 bg-[#9333EA]/20 text-white"
+                          : "border-white/[0.08] bg-[#080B1A] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    }`}
+                  >
+                    {sec}s
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
+              {isKm ? "ល្បឿនចង្វាក់ (BPM)" : "Tempo (BPM)"}
+            </label>
+            <input
+              type="number"
+              min={40}
+              max={220}
+              value={bpm}
+              onChange={(e) => onBpmChange(Number(e.target.value))}
+              className="w-full h-8 rounded-lg border border-white/[0.1] bg-[#080B1A] px-3 text-xs tabular-nums text-[#FAFAFA] focus:border-[#A855F7] focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+    </StudioAccordion>
   );
 }
 
