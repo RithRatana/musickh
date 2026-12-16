@@ -118,7 +118,7 @@ def default_control_plane_config() -> Dict[str, Any]:
             "voice_conversion": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 15, "max_duration_seconds": 300, "default_engine": "rvc-v2", "allowed_roles": ["user", "admin"]},
             "text_to_speech": {"enabled": False, "maintenance": False, "credit_cost": 5, "max_duration_seconds": 120, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
             "voice_library": {"enabled": True, "maintenance": False, "credit_cost": 0, "max_duration_seconds": 180, "default_engine": "rvc-v2", "allowed_roles": ["user", "admin"]},
-            "vocal_separation": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 5, "max_duration_seconds": 600, "default_engine": "demucs", "allowed_roles": ["user", "admin"]},
+            "vocal_separation": {"availability": "coming_soon", "enabled": False, "maintenance": False, "credit_cost": 5, "max_duration_seconds": 600, "default_engine": "demucs", "allowed_roles": ["user", "admin"]},
             "stem_separation": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 8, "max_duration_seconds": 600, "default_engine": "demucs", "allowed_roles": ["user", "admin"]},
             "audio_enhancer": {"enabled": True, "maintenance": False, "credit_cost": 2, "max_duration_seconds": 600, "default_engine": "ffmpeg-dsp", "allowed_roles": ["user", "admin"]},
             "audio_converter": {"enabled": True, "maintenance": False, "credit_cost": 0, "max_duration_seconds": 600, "default_engine": "ffmpeg-dsp", "allowed_roles": ["user", "admin"]},
