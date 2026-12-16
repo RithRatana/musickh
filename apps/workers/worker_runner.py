@@ -326,11 +326,30 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
                 reference_path=ref_local,
                 rms_mix_rate=0.40,
             )
+            if not res.output_path.is_file() or res.output_path.stat().st_size == 0:
+                raise RuntimeError("RVC worker returned an empty or missing converted vocal file.")
+
             enhanced_wav = enhance_converted_vocal(res.output_path, tmp / "enhanced_rvc_vocal.wav")
-            if full_remix and inst_path and inst_path.exists():
+            if not enhanced_wav.is_file() or enhanced_wav.stat().st_size == 0:
+                raise RuntimeError("Vocal enhancement returned an empty or missing audio file.")
+
+            if full_remix:
+                # Full-remix requests must never silently degrade to vocal-only output.
+                if inst_path is None or not inst_path.is_file() or inst_path.stat().st_size == 0:
+                    raise RuntimeError(
+                        "Full remix requires a valid separated instrumental stem; refusing vocal-only export."
+                    )
+                instrumental_quality = analyze_audio_quality(inst_path, is_reference=False)
+                if not instrumental_quality.is_acceptable:
+                    raise RuntimeError(
+                        "Separated instrumental is silent or unusable; refusing vocal-only export "
+                        f"(warnings={','.join(instrumental_quality.warnings)})."
+                    )
                 final_wav = tmp / f"full_remix_{res.output_path.stem}.wav"
                 final_mix = tmp / f"full_remix_{res.output_path.stem}.mp3"
                 mix_and_master_song(enhanced_wav, inst_path, final_wav, final_mix, bitrate="320k")
+                if not final_mix.is_file() or final_mix.stat().st_size == 0:
+                    raise RuntimeError("Vocal + instrumental mastering did not produce a valid final mix.")
                 res.output_path = final_mix
                 res.mime_type = "audio/mpeg"
             else:
