@@ -2089,6 +2089,63 @@ def bridge_delete_integration_vault(
     return result
 
 
+@user_mgmt_router.post("/integrations-vault/test-r2")
+def bridge_test_r2(
+    payload: Optional[Dict[str, Any]] = None,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    runtime = resolve_integration_runtime(db, "cloudflare_r2")
+    runtime_vals = runtime.get("values") if isinstance(runtime.get("values"), dict) else {}
+    vals = payload or {}
+    account_id = str(vals.get("account_id") or runtime_vals.get("account_id") or "").strip()
+    bucket_name = str(vals.get("bucket_name") or runtime_vals.get("bucket_name") or "").strip()
+    access_key_id = str(vals.get("access_key_id") or runtime_vals.get("access_key_id") or "").strip()
+    secret_access_key = str(vals.get("secret_access_key") or runtime_vals.get("secret_access_key") or "").strip()
+
+    if not all((account_id, bucket_name, access_key_id, secret_access_key)):
+        return {
+            "connected": False,
+            "configured": False,
+            "source": runtime.get("source", "not_configured"),
+            "detail": "Cloudflare R2 configuration is incomplete.",
+            "objects": [],
+        }
+
+    try:
+        import boto3
+
+        client = boto3.client(
+            "s3",
+            endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
+            aws_access_key_id=access_key_id,
+            aws_secret_access_key=secret_access_key,
+            region_name="auto",
+        )
+        objects: list[Dict[str, Any]] = []
+        paginator = client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=bucket_name, Prefix="models/"):
+            for obj in page.get("Contents", []):
+                key = str(obj.get("Key") or "")
+                if key:
+                    objects.append({"key": key, "size": int(obj.get("Size", 0))})
+        return {
+            "connected": True,
+            "configured": True,
+            "source": runtime.get("source", "dashboard"),
+            "detail": "R2 list_objects_v2 succeeded.",
+            "objects": sorted(objects, key=lambda item: item["key"]),
+        }
+    except Exception as exc:
+        return {
+            "connected": False,
+            "configured": True,
+            "source": runtime.get("source", "dashboard"),
+            "detail": f"R2 connectivity failed: {type(exc).__name__}",
+            "objects": [],
+        }
+
+
 @user_mgmt_router.post("/integrations-vault/test-gpu")
 def bridge_test_gpu_worker(
     payload: Optional[Dict[str, Any]] = None,

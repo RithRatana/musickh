@@ -188,15 +188,63 @@ public class AdminIntegrationsVaultController {
         configs.save(entity);
 
         if (customerBridge.isConfigured()) {
+            Map<String, Object> bridgePayload = new LinkedHashMap<>();
+            bridgePayload.put("enabled", enabled);
+            bridgePayload.put("public", publicFields);
+
+            Map<String, String> bridgeSecrets = new LinkedHashMap<>();
+            for (Map.Entry<String, String> entry : nextEncrypted.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    try {
+                        bridgeSecrets.put(entry.getKey(), crypto.decryptMfaSecret(entry.getValue()));
+                    } catch (Exception ignored) {
+                        // A bridge sync must not serialize or log encrypted ciphertext.
+                    }
+                }
+            }
+            bridgePayload.put("secrets", bridgeSecrets);
+
             try {
-                customerBridge.put("/integrations-vault/" + provider, payload, actor);
-            } catch (Exception ignored) {
-                // Keep Admin DB authoritative while syncing best-effort to Customer API
+                customerBridge.put("/integrations-vault/" + provider, bridgePayload, actor);
+            } catch (Exception ex) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY,
+                        "Saved in Admin vault, but Customer API vault synchronization failed."
+                );
             }
         }
 
         recordAudit(actor, "admin.integration_vault_updated", "integration", provider, request);
         return buildProviderSafeView(provider);
+    }
+
+    @PostMapping("/test-r2")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public Map<String, Object> testR2Storage(
+            @AuthenticationPrincipal AdminPrincipal actor,
+            @RequestBody(required = false) Map<String, Object> payload
+    ) {
+        if (customerBridge.isConfigured()) {
+            try {
+                return customerBridge.post("/integrations-vault/test-r2", payload != null ? payload : Map.of(), actor);
+            } catch (Exception ex) {
+                Map<String, Object> out = new LinkedHashMap<>();
+                out.put("connected", false);
+                out.put("configured", false);
+                out.put("source", "admin_vault_bridge_unavailable");
+                out.put("detail", "Customer API R2 test bridge unavailable.");
+                out.put("objects", List.of());
+                return out;
+            }
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("connected", false);
+        out.put("configured", false);
+        out.put("source", "not_configured");
+        out.put("detail", "Customer API bridge is not configured.");
+        out.put("objects", List.of());
+        return out;
     }
 
     @PostMapping("/test-gpu")
