@@ -146,9 +146,6 @@ class FullSongConversionCreateRequest(BaseModel):
     vocal_reverb: str = Field(default="auto", pattern="^(auto|off|studio|lush_hall)$")
     vocal_mix_balance: str = Field(default="auto", pattern="^(auto|blend|balanced|lead)$")
     vocal_autotune: str = Field(default="off", pattern="^(auto|off|natural|strong)$")
-    vocal_reverb: str = Field(default="auto", pattern="^(auto|off|studio|lush_hall)$")
-    vocal_mix_balance: str = Field(default="auto", pattern="^(auto|blend|balanced|lead)$")
-    vocal_autotune: str = Field(default="off", pattern="^(auto|off|natural|strong)$")
     arrangement_mode: str = Field(default="auto", pattern="^(auto|custom)$")
     output_mode: str = Field(
         default="final_mix",
@@ -349,19 +346,15 @@ async def analyze_and_upload_audio(
             meta = probe_audio(tmp_path, max_duration_seconds=max_dur)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        if role == "reference":
-            quality = analyze_audio_quality(
-                tmp_path,
-                is_reference=True,
-                min_reference_seconds=15.0,
-                max_reference_seconds=60.0,
-            )
-        else:
-            quality = type(
-                "QuickQuality",
-                (),
-                {"rms_db": -16.0, "silence_ratio": 0.0, "snr_db": 20.0, "is_acceptable": True, "warnings": []},
-            )()
+        # Measure the uploaded audio itself for both song and reference roles.
+        # Previously song uploads returned hard-coded "good" metrics, hiding quiet,
+        # clipped, or noisy source recordings from the conversion workflow.
+        quality = analyze_audio_quality(
+            tmp_path,
+            is_reference=(role == "reference"),
+            min_reference_seconds=15.0,
+            max_reference_seconds=60.0,
+        )
         peaks = extract_waveform_peaks(tmp_path, num_bars=64)
 
     storage = get_storage_adapter(settings, db=db)
