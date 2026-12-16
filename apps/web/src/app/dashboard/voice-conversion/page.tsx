@@ -59,6 +59,14 @@ interface AnalyzedAudio {
   };
 }
 
+interface VocalStudioResult {
+  id: string;
+  filename: string;
+  duration_seconds: number;
+  size_bytes: number;
+  download_url: string;
+}
+
 interface AuthorizedVoiceModel {
   id: string;
   name: string;
@@ -159,6 +167,15 @@ export default function FullSongVoiceConversionStudioPage() {
   const [uploadingSong, setUploadingSong] = useState(false);
   const [draggingSong, setDraggingSong] = useState(false);
   const [songAsset, setSongAsset] = useState<AnalyzedAudio | null>(null);
+  const [songOriginalFile, setSongOriginalFile] = useState<File | null>(null);
+  const [vocalStudioMode, setVocalStudioMode] = useState<"auto" | "manual">("auto");
+  const [vocalDenoise, setVocalDenoise] = useState(0.45);
+  const [vocalCompressor, setVocalCompressor] = useState(true);
+  const [vocalReverbFx, setVocalReverbFx] = useState(false);
+  const [vocalPresence, setVocalPresence] = useState(1.5);
+  const [vocalExport, setVocalExport] = useState<"wav" | "flac" | "mp3">("wav");
+  const [vocalEnhancing, setVocalEnhancing] = useState(false);
+  const [vocalStudioResult, setVocalStudioResult] = useState<VocalStudioResult | null>(null);
   const [uploadingRef, setUploadingRef] = useState(false);
   const [draggingRef, setDraggingRef] = useState(false);
   const [refAsset, setRefAsset] = useState<AnalyzedAudio | null>(null);
@@ -381,6 +398,8 @@ export default function FullSongVoiceConversionStudioPage() {
         body: fd,
       });
       if (role === "song") {
+        setSongOriginalFile(file);
+        setVocalStudioResult(null);
         setSongAsset(res);
       } else {
         setRefAsset(res);
@@ -398,6 +417,33 @@ export default function FullSongVoiceConversionStudioPage() {
       pushToast(msg, "error");
     } finally {
       setter(false);
+    }
+  };
+
+  const handleVocalStudioEnhance = async () => {
+    if (!songOriginalFile) {
+      pushToast(isKm ? "សូមបញ្ចូលបទចម្រៀង A ជាមុនសិន" : "Upload Song A before enhancing.", "error");
+      return;
+    }
+    setVocalEnhancing(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", songOriginalFile);
+      fd.append("noise_reduction", "true");
+      fd.append("vocal_cleaning", "true");
+      fd.append("normalize", "true");
+      fd.append("denoise_strength", String(vocalStudioMode === "auto" ? 0.45 : vocalDenoise));
+      fd.append("compressor", String(vocalStudioMode === "auto" ? true : vocalCompressor));
+      fd.append("reverb", String(vocalStudioMode === "auto" ? false : vocalReverbFx));
+      fd.append("presence_db", String(vocalStudioMode === "auto" ? 1.5 : vocalPresence));
+      fd.append("export_format", vocalExport);
+      const result = await apiFetch<VocalStudioResult>("/audio-dsp/enhance", { method: "POST", body: fd });
+      setVocalStudioResult(result);
+      pushToast(isKm ? "បានកែលម្អសំឡេងរួចរាល់" : "Vocal Studio processing completed.", "success");
+    } catch (err: unknown) {
+      pushToast(err instanceof Error ? err.message : (isKm ? "មិនអាចកែលម្អសំឡេងបានទេ" : "Vocal Studio processing failed."), "error");
+    } finally {
+      setVocalEnhancing(false);
     }
   };
 
@@ -782,6 +828,68 @@ export default function FullSongVoiceConversionStudioPage() {
                   </div>
 
                   <audio controls src={resolveFileUrl(songAsset.preview_url)} className="w-full h-9" />
+                </div>
+              )}
+            </section>
+
+            {/* VOCAL STUDIO: Process Song A without leaving Voice Conversion */}
+            <section className="mx-4 mb-3 rounded-xl border border-[#A855F7]/25 bg-[#100D25]/80 p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-xs font-bold text-white flex items-center gap-2">
+                    <Sliders className="h-3.5 w-3.5 text-[#D8B4FE]" />
+                    {isKm ? "Vocal Studio — កែលម្អសំឡេងច្រៀង" : "Vocal Studio — Clean & Polish Audio"}
+                  </h3>
+                  <p className="mt-1 text-[10px] text-[#9C96B8]">
+                    {isKm ? "កែសំឡេងបទ A ដោយមិនចាំបាច់ចាកចេញពី Voice Conversion" : "Enhance Song A here before continuing with voice conversion."}
+                  </p>
+                </div>
+                <span className="rounded-md border border-[#10B981]/25 bg-[#10B981]/10 px-2 py-1 text-[9px] text-[#6EE7B7]">FFmpeg DSP</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setVocalStudioMode("auto")} className={`rounded-lg border px-3 py-2 text-[11px] font-semibold ${vocalStudioMode === "auto" ? "border-[#A855F7] bg-[#9333EA]/20 text-white" : "border-white/10 text-[#A8A2C3]"}`}>
+                  {isKm ? "ស្វ័យប្រវត្តិ" : "Auto Studio"}
+                </button>
+                <button type="button" onClick={() => setVocalStudioMode("manual")} className={`rounded-lg border px-3 py-2 text-[11px] font-semibold ${vocalStudioMode === "manual" ? "border-[#A855F7] bg-[#9333EA]/20 text-white" : "border-white/10 text-[#A8A2C3]"}`}>
+                  {isKm ? "កែដោយដៃ" : "Manual Studio"}
+                </button>
+              </div>
+              {vocalStudioMode === "manual" && (
+                <div className="space-y-2 rounded-lg border border-white/[0.08] bg-[#080B18]/70 p-3">
+                  <div>
+                    <div className="flex justify-between text-[10px] text-[#B8B3D1]"><span>{isKm ? "កម្រិតកាត់សំឡេងរំខាន" : "Noise Reduction"}</span><span>{Math.round(vocalDenoise * 100)}%</span></div>
+                    <input aria-label="Noise reduction strength" type="range" min={0.1} max={1} step={0.05} value={vocalDenoise} onChange={(e) => setVocalDenoise(Number(e.target.value))} className="w-full accent-[#B026FF]" />
+                  </div>
+                  <label className="flex items-center justify-between text-[11px] text-[#D8D3E8]">
+                    {isKm ? "Compressor" : "Vocal Compressor"}
+                    <input type="checkbox" checked={vocalCompressor} onChange={(e) => setVocalCompressor(e.target.checked)} className="accent-[#B026FF]" />
+                  </label>
+                  <label className="flex items-center justify-between text-[11px] text-[#D8D3E8]">
+                    {isKm ? "Reverb" : "Studio Reverb"}
+                    <input type="checkbox" checked={vocalReverbFx} onChange={(e) => setVocalReverbFx(e.target.checked)} className="accent-[#B026FF]" />
+                  </label>
+                  <div>
+                    <div className="flex justify-between text-[10px] text-[#B8B3D1]"><span>{isKm ? "ភាពច្បាស់សំឡេង" : "Vocal Presence"}</span><span>{vocalPresence.toFixed(1)} dB</span></div>
+                    <input aria-label="Vocal presence EQ" type="range" min={-4} max={4} step={0.5} value={vocalPresence} onChange={(e) => setVocalPresence(Number(e.target.value))} className="w-full accent-[#B026FF]" />
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <select aria-label="Vocal Studio export format" value={vocalExport} onChange={(e) => setVocalExport(e.target.value as "wav" | "flac" | "mp3")} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#080B18] px-2.5 py-2 text-[10px] text-white">
+                  <option value="wav">WAV 24-bit</option><option value="flac">FLAC</option><option value="mp3">MP3 320 kbps</option>
+                </select>
+                <button type="button" disabled={!songOriginalFile || vocalEnhancing} onClick={() => void handleVocalStudioEnhance()} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9333EA] to-[#C026D3] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">
+                  <Sparkles className="h-3 w-3" />
+                  {vocalEnhancing ? (isKm ? "កំពុងកែ..." : "Processing...") : (isKm ? "កែលម្អសំឡេង" : "Enhance Audio")}
+                </button>
+              </div>
+              {vocalStudioResult && (
+                <div className="space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-3">
+                  <div className="text-[11px] font-semibold text-emerald-200">{vocalStudioResult.filename}</div>
+                  <audio controls src={resolveFileUrl(vocalStudioResult.download_url)} className="h-9 w-full" />
+                  <a href={resolveFileUrl(vocalStudioResult.download_url)} download className="inline-flex rounded-md border border-white/10 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-white/5">
+                    {isKm ? "ទាញយកសំឡេងដែលបានកែលម្អ" : "Download Enhanced Audio"}
+                  </a>
                 </div>
               )}
             </section>
