@@ -61,6 +61,7 @@ from apps.workers.audio.processor import (
     safe_temp_workspace,
     transcode_to_mp3,
 )
+from apps.workers.audio.quality_assurance import build_structured_quality_report
 from apps.workers.music.ace_step_adapter import (
     ACEStepRemoteAdapter,
     MockMusicAdapter,
@@ -872,6 +873,30 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             job_settings["final_mix_wav_file_id"] = str(final_mix_wav_gf.id)
             job_settings["melody_analysis"] = melody_summary
             job_settings["vocal_processing_profile"] = vocal_profile
+            try:
+                job_settings["qa_report"] = build_structured_quality_report(
+                    source_path=source_local,
+                    vocal_orig_path=sep_res.vocals_path,
+                    vocal_conv_path=conv_res.output_path,
+                    instrumental_path=mix_instrumental,
+                    final_mix_path=mixed_wav,
+                    processing_config={
+                        "genre": effective_genre,
+                        "recreation_mode": recreation_mode,
+                        "instrumental_mode": instrumental_mode,
+                        "vocal_reverb": vocal_profile.get("reverb_preset"),
+                        "vocal_register": vocal_profile.get("vocal_register"),
+                    },
+                    model_provider_used={
+                        "voice_model": voice_model.name,
+                        "voice_engine": conv_res.engine_used,
+                        "separation_engine": sep_res.engine_used,
+                        "instrumental_engine": inst_engine_used,
+                    },
+                    melody_summary=melody_summary,
+                )
+            except Exception as qa_exc:
+                job_settings["qa_report"] = {"validation_status": "WARN", "processing_errors": [f"qa_report_error: {type(qa_exc).__name__}"]}
             job_settings["mastering_report"] = {
                 "engine_used": master_report.engine_used,
                 "input_lufs": master_report.input_lufs,
