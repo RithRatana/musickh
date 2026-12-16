@@ -503,11 +503,13 @@ export default function FullSongVoiceConversionStudioPage() {
   };
 
   const handleCancelJob = async (jobId: string) => {
+    setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: "cancelled" } : j)));
     try {
       await apiFetch(`/song-conversion/jobs/${jobId}/cancel`, { method: "POST" });
       pushToast(isKm ? "បានបោះបង់ការងារ" : "Job cancelled.", "info");
-      void loadJobs();
+      void loadJobs(false, true);
     } catch (err: unknown) {
+      void loadJobs(false, true);
       pushToast(err instanceof Error ? err.message : isKm ? "ការបោះបង់បរាជ័យ" : "Cancel failed", "error");
     }
   };
@@ -536,11 +538,13 @@ export default function FullSongVoiceConversionStudioPage() {
   };
 
   const handleClearSingleTrack = async (jobId: string) => {
+    const prevJobs = jobs;
+    setJobs((prev) => prev.filter((j) => j.id !== jobId));
     try {
       await apiFetch(`/song-conversion/jobs/${jobId}`, { method: "DELETE" });
-      setJobs((prev) => prev.filter((j) => j.id !== jobId));
       pushToast(isKm ? "បានសម្អាតបទចម្រៀងចេញពីបញ្ជី" : "Track cleared from list.", "info");
     } catch (err: unknown) {
+      setJobs(prevJobs);
       pushToast(err instanceof Error ? err.message : isKm ? "មិនអាចសម្អាតបានទេ" : "Failed to clear track", "error");
     }
   };
