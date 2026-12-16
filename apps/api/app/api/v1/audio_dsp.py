@@ -89,10 +89,15 @@ async def enhance_audio(
     vocal_cleaning: bool = Form(default=True),
     normalize: bool = Form(default=True),
     denoise_strength: float = Form(default=0.5),
+    compressor: bool = Form(default=True),
+    reverb: bool = Form(default=False),
+    bass_db: float = Form(default=0.0),
+    presence_db: float = Form(default=1.5),
+    export_format: str = Form(default="mp3"),
     user: User = Depends(require_approved_user),
     db: Session = Depends(get_db),
 ):
-    """Real FFmpeg Audio Enhancement: afftdn denoising, vocal highpass/presence EQ, and EBU R128 loudnorm."""
+    """Non-destructive vocal cleanup and mix polish using FFmpeg DSP."""
     enforce_studio_tool_policy(db, "audio_enhancer")
     settings = get_settings()
     data = await file.read()
@@ -109,22 +114,43 @@ async def enhance_audio(
 
     if not (0.0 <= denoise_strength <= 1.0):
         raise HTTPException(status_code=400, detail="denoise_strength must be between 0.0 and 1.0.")
+    fmt = export_format.lower().strip()
+    codecs = {
+        "mp3": ("libmp3lame", "audio/mpeg", ".mp3"),
+        "wav": ("pcm_s24le", "audio/wav", ".wav"),
+        "flac": ("flac", "audio/flac", ".flac"),
+    }
+    if fmt not in codecs:
+        raise HTTPException(status_code=400, detail="Export format must be mp3, wav, or flac.")
+    bass_db = max(-6.0, min(6.0, bass_db))
+    presence_db = max(-4.0, min(4.0, presence_db))
 
     filters = []
     if vocal_cleaning:
-        filters.append("highpass=f=80")
-        filters.append("equalizer=f=2800:t=q:w=1.2:g=1.8")
-        filters.append("equalizer=f=6500:t=q:w=1.8:g=-1.5")
+        filters.append("highpass=f=75")
+        filters.append("equalizer=f=280:t=q:w=1.1:g=-1.0")
+        filters.append("equalizer=f=420:t=q:w=1.3:g=-1.2")
+        filters.append("equalizer=f=2800:t=q:w=1.2:g=1.2")
+        filters.append("equalizer=f=6500:t=q:w=1.8:g=-1.2")
+    if abs(bass_db) > 0.05:
+        filters.append(f"equalizer=f=120:t=q:w=1.0:g={bass_db:.2f}")
+    if abs(presence_db) > 0.05:
+        filters.append(f"equalizer=f=3500:t=q:w=1.0:g={presence_db:.2f}")
     if noise_reduction:
         nf = max(-60, min(-15, int(-20 - denoise_strength * 30)))
         filters.append(f"afftdn=nf={nf}")
+    if compressor:
+        filters.append("acompressor=threshold=-18dB:ratio=2.0:attack=18:release=150:knee=6:makeup=1.0")
+    if reverb:
+        filters.append("aecho=0.85:0.22:55|90:0.12|0.08")
     if normalize:
-        filters.append("loudnorm=I=-14:TP=-1.0:LRA=11")
+        filters.append("loudnorm=I=-16:TP=-1.0:LRA=11")
         filters.append("alimiter=limit=0.891:attack=2:release=50:level=disabled")
     if not filters:
         filters.append("anull")
 
-    out_filename = f"{Path(safe_name).stem}_enhanced.mp3"
+    codec, mime_type, extension = codecs[fmt]
+    out_filename = f"{Path(safe_name).stem}_studio{extension}"
     with safe_temp_workspace("kh_enh_") as tmp:
         in_path = tmp / safe_name
         out_path = tmp / out_filename
@@ -137,7 +163,8 @@ async def enhance_audio(
         cmd = [
             "ffmpeg", "-y", "-i", str(in_path), "-vn",
             "-af", ",".join(filters),
-            "-acodec", "libmp3lame", "-b:a", "192k",
+            "-acodec", codec,
+            *([ "-b:a", "320k" ] if fmt == "mp3" else []),
             str(out_path),
         ]
         try:
@@ -147,7 +174,7 @@ async def enhance_audio(
         if proc.returncode != 0 or not out_path.exists():
             raise HTTPException(status_code=500, detail="FFmpeg audio enhancement failed.")
         return _save_dsp_output(
-            db, user, out_path, out_filename, "audio/mpeg", "enhanced",
+            db, user, out_path, out_filename, mime_type, "enhanced",
             source_type="audio_enhanced", genre="Audio Enhancer",
         )
 
