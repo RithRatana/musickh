@@ -910,6 +910,7 @@ def mix_and_master_song(
     reference_master_path: Path | None = None,
     reverb_preset: str = "auto",
     mix_balance: str = "auto",
+    target_duration_seconds: float | None = None,
 ) -> MasteringReport:
     """Suno-grade Auto-Mix & Auto-Master: LUFS-balanced vocal/instrumental pocket, glue ambience, EQ & mastering."""
     if not converted_vocals_path.is_file() or converted_vocals_path.stat().st_size == 0:
@@ -1013,7 +1014,34 @@ def mix_and_master_song(
             )
         if report.true_peak_db > -0.1:
             raise RuntimeError(f"Mastered output clipped above ceiling: true_peak_db={report.true_peak_db}")
+
+        if target_duration_seconds is not None:
+            target_duration = max(0.1, float(target_duration_seconds))
+            final_duration = float(out_meta.duration_seconds)
+            duration_diff = final_duration - target_duration
+            if duration_diff > 2.0:
+                trimmed_wav = output_wav.with_name(f"trimmed_{output_wav.name}")
+                proc = subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(output_wav), "-t", f"{target_duration:.3f}", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(trimmed_wav)],
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                )
+                if proc.returncode != 0 or not trimmed_wav.is_file() or trimmed_wav.stat().st_size == 0:
+                    raise RuntimeError("Could not trim final mix to the source duration.")
+                trimmed_wav.replace(output_wav)
+                out_meta = probe_audio(output_wav)
+            elif target_duration - final_duration > 1.0:
+                raise RuntimeError(
+                    f"Final mix ended {target_duration - final_duration:.2f}s shorter than the source; refusing truncated export."
+                )
+
         transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
+        if not output_mp3.is_file() or output_mp3.stat().st_size == 0:
+            raise RuntimeError("MP3 export was not produced or is empty.")
+        mp3_meta = probe_audio(output_mp3)
+        if mp3_meta.duration_seconds <= 0.1:
+            raise RuntimeError("MP3 export is silent or has invalid duration.")
         return report
 
 

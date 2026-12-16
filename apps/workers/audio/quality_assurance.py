@@ -330,6 +330,10 @@ def build_structured_quality_report(
         errors.append("output_clipping_detected")
     if mix_sil["click_discontinuity_count"] > 25:
         errors.append("abrupt_waveform_discontinuities_detected")
+    if src_meta and abs(src_meta.duration_seconds - mix_sil["duration_sec"]) > 2.0:
+        errors.append("final_mix_source_duration_mismatch")
+    if mix_sil["trailing_silence_sec"] > 8.0:
+        errors.append("excessive_trailing_silence")
 
     if errors or not mix_eval.passed or (integration is not None and not integration["integration_passed"]):
         status = "FAIL"

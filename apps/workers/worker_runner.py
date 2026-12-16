@@ -970,6 +970,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 reference_master_path=ref_master_path,
                 reverb_preset=str(vocal_profile["reverb_preset"]),
                 mix_balance=str(job_settings.get("vocal_mix_balance") or "balanced"),
+                target_duration_seconds=float(meta.duration_seconds),
             )
             mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
             if not mix_quality.passed:
