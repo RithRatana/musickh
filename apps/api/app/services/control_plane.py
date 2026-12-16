@@ -109,7 +109,7 @@ def default_control_plane_config() -> Dict[str, Any]:
         },
         "tools": {
             "ai_music_generator": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 10, "max_duration_seconds": 180, "default_engine": "ace-step-local", "allowed_roles": ["user", "admin"]},
-            "lyrics_generator": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 0, "max_duration_seconds": 180, "default_engine": "client-editor", "allowed_roles": ["user", "admin"]},
+            "lyrics_generator": {"availability": "coming_soon", "enabled": False, "maintenance": False, "credit_cost": 0, "max_duration_seconds": 180, "default_engine": "client-editor", "allowed_roles": ["user", "admin"]},
             "instrumental_generator": {"availability": "enabled", "enabled": True, "maintenance": False, "credit_cost": 10, "max_duration_seconds": 180, "default_engine": "ace-step-local", "allowed_roles": ["user", "admin"]},
             "song_extension": {"enabled": False, "maintenance": False, "credit_cost": 15, "max_duration_seconds": 240, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
             "music_remix": {"enabled": False, "maintenance": False, "credit_cost": 15, "max_duration_seconds": 240, "default_engine": "not_configured", "allowed_roles": ["user", "admin"]},
