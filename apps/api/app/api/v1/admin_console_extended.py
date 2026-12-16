@@ -1329,7 +1329,7 @@ def decide_customer_registration(
     db: Session = Depends(get_db),
 ):
     # This endpoint is strictly customer-only: User.role == "user".
-    # The only accepted outcomes are approval_status = "APPROVED" or "REJECTED".
+    # Valid outcomes are approval_status = "APPROVED" and approval_status = "REJECTED".
     if payload.status == "approved":
         return approve_customer_registration(user_id, request, admin, db)
     return reject_customer_registration(
