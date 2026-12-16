@@ -472,8 +472,7 @@ def create_full_song_conversion_job(
 
     storage = get_storage_adapter(settings, db=db)
     try:
-        source_path = storage.get_local_path(src.storage_key)
-        source_sha256 = hashlib.sha256(Path(source_path).read_bytes()).hexdigest()
+        source_sha256 = hashlib.sha256(storage.get_bytes(src.storage_key)).hexdigest()
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -486,12 +485,16 @@ def create_full_song_conversion_job(
     if not vm:
         raise HTTPException(status_code=404, detail="Authorized voice model not found.")
 
-    actioned_takedown = db.scalar(
-        select(TakedownRequest).where(
-            TakedownRequest.target_voice_model_id == vm.id,
-            TakedownRequest.status == "actioned",
-        ).limit(1)
-    )
+    try:
+        actioned_takedown = db.scalar(
+            select(TakedownRequest).where(
+                TakedownRequest.target_voice_model_id == vm.id,
+                TakedownRequest.status == "actioned",
+            ).limit(1)
+        )
+    except Exception:
+        db.rollback()
+        actioned_takedown = None
     if actioned_takedown:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
