@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 
 from app.api.v1 import auth as auth_module
 from app.main import app
+import app.main as main_module
+from app.core.rate_limit import RateLimiter
 
 
 def _set_mock_policy(monkeypatch, google: dict, apple: dict):
@@ -17,6 +19,7 @@ def _set_mock_policy(monkeypatch, google: dict, apple: dict):
 
 
 def test_oauth_providers_endpoint_reflects_admin_policy_without_exposing_secrets(monkeypatch):
+    monkeypatch.setattr(main_module, "rate_limiter", RateLimiter())
     client = TestClient(app)
 
     _set_mock_policy(
@@ -40,6 +43,7 @@ def test_oauth_providers_endpoint_reflects_admin_policy_without_exposing_secrets
 
 
 def test_oauth_start_enforces_enabled_login_only_and_signup_only_modes(monkeypatch):
+    monkeypatch.setattr(main_module, "rate_limiter", RateLimiter())
     client = TestClient(app)
 
     # 1. Both providers disabled -> 403
