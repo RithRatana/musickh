@@ -296,10 +296,35 @@ class MusicInferRequest:
 
 
 def _inside(path: str, root: Path, label: str) -> Path:
-    resolved = (root / path if not Path(path).is_absolute() else Path(path)).resolve()
-    if resolved != root and root not in resolved.parents:
-        raise HTTPException(400, f"{label} must be inside the configured model root.")
-    return resolved
+    raw = Path(path)
+    candidates = [raw if raw.is_absolute() else root / raw]
+    if not raw.is_absolute():
+        candidates.extend([root / raw.name, root / "models" / "rvc" / "weights" / raw.name])
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved == root or root in resolved.parents:
+            return resolved
+    raise HTTPException(400, f"{label} must be inside the configured model root.")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _validate_rvc_assets(model: Path, index: Optional[Path]) -> tuple[str, Optional[str]]:
+    if not model.is_file() or model.stat().st_size < 1024 * 1024:
+        raise HTTPException(503, "RVC checkpoint is missing or too small to be a valid model.")
+    model_sha = _sha256(model)
+    index_sha = None
+    if index:
+        if not index.is_file() or index.stat().st_size < 1024:
+            raise HTTPException(503, "RVC retrieval index is missing or invalid.")
+        index_sha = _sha256(index)
+    return model_sha, index_sha
 
 
 def _auth(secret: Optional[str]) -> None:
@@ -637,8 +662,7 @@ async def infer_rvc(
         raise HTTPException(503, "GPU worker is not ready for RVC inference.")
     model = _inside(model_path, RVC_MODELS, "model_path")
     index = _inside(index_path, RVC_MODELS, "index_path") if index_path else None
-    if not model.is_file() or (index and not index.is_file()):
-        raise HTTPException(503, "Required RVC model files are missing.")
+    model_sha, index_sha = _validate_rvc_assets(model, index)
     if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5 or not 0 <= rms_mix_rate <= 1:
         raise HTTPException(400, "RVC parameters are outside the allowed range.")
     fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
@@ -691,7 +715,12 @@ async def infer_rvc(
                 return Response(
                     final_out.read_bytes(),
                     media_type=media_type,
-                    headers={"X-Inference-Duration-Sec": str(dur), "X-GPU-Name": gpu_name},
+                    headers={
+                        "X-Inference-Duration-Sec": str(dur),
+                        "X-GPU-Name": gpu_name,
+                        "X-RVC-Model-SHA256": model_sha,
+                        "X-RVC-Index-SHA256": index_sha or "",
+                    },
                 )
         finally:
             _active_jobs -= 1

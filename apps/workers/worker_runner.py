@@ -270,11 +270,14 @@ def run_rvc_conversion_job(job_id: str, payload: dict) -> dict:
                 raise ValueError("SoulX-Singer-SVC requires an authorized reference voice file.")
             adapter = SoulXRemoteAdapter(worker_url, worker_secret)
         else:
-            adapter = (
-                RVCRemoteAdapter(worker_url, worker_secret)
-                if use_remote
-                else MockRVCAdapter()
-            )
+            if use_remote:
+                adapter = RVCRemoteAdapter(worker_url, worker_secret)
+            elif settings.APP_ENV.strip().lower() == "development" and settings.AI_MOCK_MODE:
+                adapter = MockRVCAdapter()
+            else:
+                raise RuntimeError(
+                    "Real RVC inference is unavailable: configure a live GPU worker and disable AI_MOCK_MODE."
+                )
 
         bs_roformer_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("bs_roformer_ready", False))
         sep_adapter = (

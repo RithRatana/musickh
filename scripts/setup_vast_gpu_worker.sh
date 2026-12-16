@@ -128,9 +128,18 @@ for obj in resp.get("Contents", []):
     if not fname:
         continue
     target = dest_dir / fname
-    if not target.is_file() or target.stat().st_size != obj["Size"]:
-        print(f"Downloading r2://{bucket}/{key} -> {target}")
-        s3.download_file(bucket, key, str(target))
+    if target.is_file():
+        if target.stat().st_size == obj["Size"]:
+            print(f"Cached RVC asset {fname}; retaining existing file")
+        else:
+            print(f"ERROR: existing {fname} size differs from R2; refusing to overwrite")
+            raise SystemExit(2)
+        continue
+    print(f"Downloading r2://{bucket}/{key} -> {target}")
+    s3.download_file(bucket, key, str(target))
+    if target.stat().st_size != obj["Size"]:
+        target.unlink(missing_ok=True)
+        raise SystemExit(f"ERROR: downloaded size mismatch for {fname}")
 print("R2 Khmer RVC voice sync complete.")
 PY
 else
