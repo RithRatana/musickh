@@ -18,6 +18,8 @@ from app.api.v1 import auth as auth_mod
 from app.core.config import Settings
 from app.db.session import Base, get_db
 from app.main import app
+import app.main as main_module
+from app.core.rate_limit import RateLimiter
 from app.models.all_models import Account, SessionRecord, User, UserProfile
 from app.services import google_oauth as goauth
 
@@ -116,6 +118,8 @@ def _test_settings(app_env: str = "development") -> Settings:
 
 
 def test_google_oauth_full_security_matrix(monkeypatch):
+    # Each test gets an isolated in-memory limiter; production middleware remains unchanged.
+    monkeypatch.setattr(main_module, "rate_limiter", RateLimiter())
     SessionLocal = _make_db()
     db = SessionLocal()
     settings = _test_settings("development")
