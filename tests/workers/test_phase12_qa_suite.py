@@ -22,6 +22,7 @@ import wave
 import numpy as np
 
 from apps.workers.audio.processor import (
+    _normalize_wav_to_lufs,
     analyze_audio_quality,
     enhance_converted_vocal,
     mix_and_master_song,
@@ -90,6 +91,16 @@ class Phase12UnitTests(unittest.TestCase):
             self.assertFalse(report.is_acceptable)
             self.assertIn("excessive_silence", report.warnings)
             self.assertLess(report.rms_db, -42.0)
+
+    def test_loudness_normalizer_does_not_silently_copy_corrupt_wav(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            corrupt = root / "corrupt.wav"
+            output = root / "normalized.wav"
+            corrupt.write_bytes(b"not a valid wav file")
+            with self.assertRaises((wave.Error, EOFError)):
+                _normalize_wav_to_lufs(corrupt, output, target_lufs=-14.0)
+            self.assertFalse(output.exists())
 
     def test_adaptive_processing_differs_across_voices_genres_and_noise(self):
         with TemporaryDirectory() as tmp:
