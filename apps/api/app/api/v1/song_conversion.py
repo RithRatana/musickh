@@ -120,6 +120,7 @@ DEFAULT_MODEL_CAPABILITIES: Dict[str, Any] = {
 
 
 class ArrangementConfig(BaseModel):
+    drum_mode: str = Field(default="auto", pattern="^(auto|off|on)$")
     drums_style: str = Field(default="modern_kit", max_length=64)
     bass_style: str = Field(default="warm_sub", max_length=64)
     chord_progression: str = Field(default="auto_original", max_length=80)

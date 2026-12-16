@@ -969,6 +969,12 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 mix_balance=str(job_settings.get("vocal_mix_balance") or "balanced"),
             )
             mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
+            if not mix_quality.passed:
+                raise RuntimeError(
+                    "Final mix failed objective audio validation "
+                    f"(peak={mix_quality.true_peak_db} dBFS, clipping={mix_quality.clipping_ratio}, "
+                    f"lufs={mix_quality.integrated_lufs})."
+                )
             final_mix_gf = _store_stem("final_mix", mixed_mp3, "audio/mpeg")
             final_mix_wav_gf = _store_stem("final_mix_wav", mixed_wav, "audio/wav") if mixed_wav.is_file() else final_mix_gf
             job.output_file_id = final_mix_gf.id

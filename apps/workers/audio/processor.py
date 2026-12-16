@@ -1779,7 +1779,7 @@ def evaluate_mix_quality(mix_path: Path, *, target_lufs: float | None = None) ->
         stereo = (np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0).reshape(-1, 2)
 
     if len(stereo) < 4410:
-        return MixQualityReport(1.0, 1.0, -24.0, -3.0, 10.0, 0.0, True)
+        return MixQualityReport(1.0, 1.0, -70.0, target_lufs, -70.0, 0.0, 0.0, False)
 
     left = stereo[:, 0]
     right = stereo[:, 1]

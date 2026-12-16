@@ -463,7 +463,12 @@ def build_instrumental_prompt(
     else:
         inst_text = "punchy live drums, deep kick drum, crisp snare, deep electric bass, grand piano, acoustic guitar, lush strings"
 
+    drum_mode = str(arr.get("drum_mode") or "auto").strip().lower()
     drums = arr.get("drums_style") or "punchy live studio drums, deep kick drum, crisp snare, strong rhythmic beat"
+    if drum_mode == "off":
+        drums = "no drums, no snare, no percussion, no drum machine, no 808"
+    elif drum_mode == "on":
+        drums = f"prominent rhythmic drums: {drums}"
     bass = arr.get("bass_style") or "deep punchy electric bass"
     key_hint = (melody_summary or {}).get("estimated_key")
 

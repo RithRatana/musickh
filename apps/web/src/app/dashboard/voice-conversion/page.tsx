@@ -193,6 +193,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [bpm, setBpm] = useState(96);
   const [instruments, setInstruments] = useState<string[]>(["Piano", "Strings", "Bass Guitar", "Studio Drums"]);
   const [arrangement, setArrangement] = useState<ArrangementState>({
+    drum_mode: "auto",
     drums_style: "modern_kit",
     bass_style: "warm_sub",
     chord_progression: "auto_original",

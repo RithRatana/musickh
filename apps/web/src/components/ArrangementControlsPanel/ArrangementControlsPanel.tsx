@@ -9,6 +9,7 @@ export type RecreationMode = "original_composition" | "authorized_melody_recreat
 export type ArrangementMode = "auto" | "custom";
 
 export interface ArrangementState {
+  drum_mode: "auto" | "off" | "on";
   drums_style: string;
   bass_style: string;
   chord_progression: string;
@@ -317,15 +318,33 @@ export function ArrangementControlsPanel({
           >
             <div className={`${styles.grid2} pt-2.5`}>
               <div>
-                <label className={styles.fieldLabel}>{isKm ? "ស្គរ (Drums)" : "Drums"}</label>
-                <StudioSelect
-                  value={arrangement.drums_style}
-                  ariaLabel={isKm ? "ស្គរ (Drums)" : "Drums"}
-                  onChange={(val) => updateArr("drums_style", val)}
-                  triggerClassName="h-8 rounded-lg text-xs"
-                  minMenuWidth={190}
-                  options={DRUM_OPTIONS}
-                />
+                <label className={styles.fieldLabel}>{isKm ? "ស្គរ (Auto / បិទ / បើក)" : "Drums (Auto / Off / On)"}</label>
+                <div className="grid grid-cols-3 gap-1">
+                  {(["auto", "off", "on"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => updateArr("drum_mode", mode)}
+                      className={`h-8 rounded-lg border text-[11px] font-semibold transition ${
+                        arrangement.drum_mode === mode
+                          ? "border-[#A855F7]/50 bg-[#9333EA]/25 text-white"
+                          : "border-white/10 bg-[#090D1F] text-[#CBD5E1] hover:border-[#A855F7]/35"
+                      }`}
+                    >
+                      {mode === "auto" ? (isKm ? "ស្វ័យប្រវត្តិ" : "Auto") : mode === "off" ? (isKm ? "បិទ" : "Off") : (isKm ? "បើក" : "On")}
+                    </button>
+                  ))}
+                </div>
+                {arrangement.drum_mode !== "off" && (
+                  <StudioSelect
+                    value={arrangement.drums_style}
+                    ariaLabel={isKm ? "ស្គរ (Drums)" : "Drums"}
+                    onChange={(val) => updateArr("drums_style", val)}
+                    triggerClassName="mt-1.5 h-8 rounded-lg text-xs"
+                    minMenuWidth={190}
+                    options={DRUM_OPTIONS}
+                  />
+                )}
               </div>
 
               <div>
