@@ -139,10 +139,6 @@ def generate(req: GenerateRequest) -> dict[str, Any]:
         gen_kwargs["keyscale"] = str(req.keyscale)
     if req.timesignature:
         gen_kwargs["timesignature"] = str(req.timesignature)
-    if req.bpm:
-        gen_kwargs["bpm"] = int(round(float(req.bpm)))
-    if req.keyscale:
-        gen_kwargs["keyscale"] = str(req.keyscale)
     if req.seed is not None:
         gen_kwargs["seed"] = int(req.seed)
 
@@ -233,6 +229,10 @@ def cover(req: CoverRequest) -> dict[str, Any]:
         "shift": 3.0 if "turbo" in CONFIG_PATH.lower() else 1.0,
         "guidance_scale": float(req.guidance_scale or 7.0),
     }
+    if req.bpm:
+        gen_kwargs["bpm"] = int(round(float(req.bpm)))
+    if req.keyscale:
+        gen_kwargs["keyscale"] = str(req.keyscale)
     if req.seed is not None:
         gen_kwargs["seed"] = int(req.seed)
 

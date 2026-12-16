@@ -277,6 +277,11 @@ class MelodyAnalysisReport:
     pitch_range_hz: tuple[float, float]
     note_count: int
     note_events: List[Dict[str, float]] = field(default_factory=list)
+    beat_times_sec: List[float] = field(default_factory=list)
+    downbeat_times_sec: List[float] = field(default_factory=list)
+    chord_progression: List[Dict[str, object]] = field(default_factory=list)
+    phrase_boundaries_sec: List[float] = field(default_factory=list)
+    alignment_status: str = "partial"
 
 
 @dataclass
@@ -332,6 +337,162 @@ def _estimate_bpm_from_samples(samples: np.ndarray, sr: int = 16000) -> float:
     elif bpm > 152.0 and bpm * 0.5 >= 68.0:
         bpm *= 0.5
     return round(bpm, 1)
+
+
+def _estimate_beat_grid(samples: np.ndarray, sr: int, bpm: float) -> tuple[List[float], List[float]]:
+    """Estimate beat and 4/4 downbeat timestamps from onset envelope phase alignment."""
+    dur = len(samples) / float(sr)
+    if dur < 1.0 or bpm <= 0.0:
+        return [], []
+    beat_period = 60.0 / float(bpm)
+    hop = 160  # 10ms
+    n_frames = len(samples) // hop
+    if n_frames < 20:
+        return [], []
+    framed = samples[: n_frames * hop].reshape(n_frames, hop)
+    rms_env = np.sqrt(np.mean(framed * framed, axis=1))
+    onset_env = np.maximum(0.0, np.diff(rms_env, prepend=rms_env[0]))
+    frame_dt = hop / float(sr)
+
+    # Search best phase offset in [0, beat_period)
+    best_phase = 0.0
+    best_score = -1.0
+    for step in range(20):
+        phase = (step / 20.0) * beat_period
+        t = phase
+        score = 0.0
+        while t < dur:
+            idx = min(n_frames - 1, int(round(t / frame_dt)))
+            score += float(onset_env[idx])
+            t += beat_period
+        if score > best_score:
+            best_score = score
+            best_phase = phase
+
+    beats: List[float] = []
+    t = best_phase
+    while t < dur:
+        beats.append(round(t, 3))
+        t += beat_period
+
+    # Pick downbeat phase (0..3) with strongest average onset energy
+    best_bar_phase = 0
+    best_bar_score = -1.0
+    for bp in range(4):
+        sc = 0.0
+        for b_t in beats[bp::4]:
+            idx = min(n_frames - 1, int(round(b_t / frame_dt)))
+            sc += float(onset_env[idx])
+        if sc > best_bar_score:
+            best_bar_score = sc
+            best_bar_phase = bp
+    downbeats = beats[best_bar_phase::4]
+    return beats, downbeats
+
+
+def _estimate_chord_progression(
+    inst_samples: np.ndarray | None,
+    sr: int,
+    downbeats: List[float],
+) -> List[Dict[str, object]]:
+    """Partial template-based major/minor triad chord estimation per bar from instrumental audio."""
+    if inst_samples is None or len(inst_samples) < sr * 2 or len(downbeats) < 2:
+        return []
+    chords: List[Dict[str, object]] = []
+    maj_tmpl = np.array([1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0], dtype=np.float64)
+    min_tmpl = np.array([1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0], dtype=np.float64)
+    for i in range(min(len(downbeats) - 1, 64)):
+        t0, t1 = downbeats[i], downbeats[i + 1]
+        s0, s1 = int(t0 * sr), min(len(inst_samples), int(t1 * sr))
+        seg = inst_samples[s0:s1]
+        if len(seg) < 512:
+            continue
+        win = np.hanning(len(seg))
+        spec = np.abs(np.fft.rfft(seg * win))
+        freqs = np.fft.rfftfreq(len(seg), 1.0 / sr)
+        chroma = np.zeros(12, dtype=np.float64)
+        mask = (freqs >= 65.0) & (freqs <= 1200.0)
+        for f, mag in zip(freqs[mask], spec[mask]):
+            midi = int(round(69 + 12 * math.log2(f / 440.0)))
+            chroma[midi % 12] += float(mag)
+        if np.sum(chroma) <= 1e-8:
+            continue
+        chroma = chroma / (np.linalg.norm(chroma) + 1e-9)
+        best_c = "C major"
+        best_sim = -1.0
+        for root in range(12):
+            for m_name, tmpl in (("major", maj_tmpl), ("minor", min_tmpl)):
+                rt = np.roll(tmpl, root)
+                sim = float(np.dot(chroma, rt / np.linalg.norm(rt)))
+                if sim > best_sim:
+                    best_sim = sim
+                    best_c = f"{_NOTE_NAMES[root]} {m_name}"
+        chords.append({
+            "start_sec": round(t0, 2),
+            "end_sec": round(t1, 2),
+            "chord": best_c,
+            "confidence": round(best_sim, 3),
+        })
+    return chords
+
+
+def _detect_phrase_boundaries(samples: np.ndarray, sr: int, min_pause_sec: float = 0.45) -> List[float]:
+    """Detect vocal phrase boundary timestamps separated by pauses >= min_pause_sec."""
+    hop = 320  # 20ms
+    n_frames = len(samples) // hop
+    if n_frames < 10:
+        return []
+    framed = samples[: n_frames * hop].reshape(n_frames, hop)
+    rms = np.sqrt(np.mean(framed * framed, axis=1))
+    active = rms > 0.012
+    min_pause_frames = max(1, int(round(min_pause_sec / (hop / float(sr)))))
+    boundaries: List[float] = []
+    silent_run = 0
+    in_phrase = False
+    for i, is_act in enumerate(active):
+        if is_act:
+            if not in_phrase:
+                boundaries.append(round(i * (hop / float(sr)), 2))
+                in_phrase = True
+            silent_run = 0
+        else:
+            silent_run += 1
+            if in_phrase and silent_run >= min_pause_frames:
+                in_phrase = False
+    return boundaries
+
+
+def measure_vocal_instrumental_alignment(
+    vocal_path: Path,
+    instrumental_path: Path,
+    bpm: float = 100.0,
+) -> Dict[str, float]:
+    """Measure vocal-to-instrumental RMS envelope offset and beat-grid synchronization."""
+    sr = 16000
+    with safe_temp_workspace("kh_align_") as tmp:
+        vw = normalize_audio_to_wav(vocal_path, tmp / "v.wav", sample_rate=sr, channels=1)
+        iw = normalize_audio_to_wav(instrumental_path, tmp / "i.wav", sample_rate=sr, channels=1)
+        with wave.open(str(vw), "rb") as wf:
+            vs = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+        with wave.open(str(iw), "rb") as wf:
+            ins = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    n = min(len(vs), len(ins))
+    if n < sr:
+        return {"duration_diff_sec": round(abs(len(vs) - len(ins)) / float(sr), 3), "envelope_corr": 0.0, "beat_count": 0}
+    hop = 160  # 10ms
+    nf = n // hop
+    ve = np.sqrt(np.mean(vs[: nf * hop].reshape(nf, hop) ** 2, axis=1))
+    ie = np.sqrt(np.mean(ins[: nf * hop].reshape(nf, hop) ** 2, axis=1))
+    ve_c = ve - np.mean(ve)
+    ie_c = ie - np.mean(ie)
+    denom = float(np.linalg.norm(ve_c) * np.linalg.norm(ie_c)) + 1e-9
+    env_corr = float(np.dot(ve_c, ie_c) / denom)
+    beats, _ = _estimate_beat_grid(ins, sr, bpm)
+    return {
+        "duration_diff_sec": round(abs(len(vs) - len(ins)) / float(sr), 3),
+        "envelope_corr": round(env_corr, 3),
+        "beat_count": len(beats),
+    }
 
 
 def extract_melody_and_tempo(
@@ -477,6 +638,11 @@ def extract_melody_and_tempo(
         mode = "major"
     estimated_key = f"{_NOTE_NAMES[tonic_idx]} {mode}"
 
+    beats, downbeats = _estimate_beat_grid(bpm_source, sr, estimated_bpm)
+    chords = _estimate_chord_progression(inst_samples[:max_win] if inst_samples is not None else None, sr, downbeats)
+    phrases = _detect_phrase_boundaries(samples, sr)
+    align_status = "beat_grid_and_chords_estimated" if chords else "partial_vocal_only"
+
     return MelodyAnalysisReport(
         estimated_bpm=estimated_bpm,
         estimated_key=estimated_key,
@@ -484,6 +650,11 @@ def extract_melody_and_tempo(
         pitch_range_hz=pitch_range,
         note_count=len(note_events),
         note_events=note_events[:max_note_events],
+        beat_times_sec=beats[:240],
+        downbeat_times_sec=downbeats[:80],
+        chord_progression=chords[:64],
+        phrase_boundaries_sec=phrases[:64],
+        alignment_status=align_status,
     )
 
 
@@ -676,10 +847,26 @@ def mix_and_master_song(
     mix_balance: str = "auto",
 ) -> MasteringReport:
     """Suno-grade Auto-Mix & Auto-Master: LUFS-balanced vocal/instrumental pocket, glue ambience, EQ & mastering."""
+    if not converted_vocals_path.is_file() or converted_vocals_path.stat().st_size == 0:
+        raise FileNotFoundError(f"Vocal stem is missing or empty: {converted_vocals_path}")
+    if not instrumental_path.is_file() or instrumental_path.stat().st_size == 0:
+        raise FileNotFoundError(f"Instrumental stem is missing or empty: {instrumental_path}")
+    voc_meta_in = probe_audio(converted_vocals_path)
+    inst_meta_in = probe_audio(instrumental_path)
+    if voc_meta_in.duration_seconds <= 0.1 or inst_meta_in.duration_seconds <= 0.1:
+        raise RuntimeError(
+            f"Invalid stem duration (vocal={voc_meta_in.duration_seconds}s, inst={inst_meta_in.duration_seconds}s)."
+        )
+
     with safe_temp_workspace("kh_master_") as tmp:
         # 1. Decode both stems to 44.1kHz stereo WAV & auto-match LUFS so vocals are NEVER buried
         voc_raw = normalize_audio_to_wav(converted_vocals_path, tmp / "voc_raw.wav", sample_rate=44100, channels=2)
         inst_raw = normalize_audio_to_wav(instrumental_path, tmp / "inst_raw.wav", sample_rate=44100, channels=2)
+        with wave.open(str(inst_raw), "rb") as iwf:
+            inst_pcm = np.frombuffer(iwf.readframes(iwf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+        inst_rms = float(np.sqrt(np.mean(inst_pcm * inst_pcm))) if len(inst_pcm) else 0.0
+        if inst_rms < 1e-6:
+            raise RuntimeError("Instrumental stem is completely silent; refusing to produce vocal-only mix.")
 
         # Vocals sit cleanly in front (-12.5 LUFS) over studio instrumental (-15.0 LUFS)
         voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-12.5, true_peak_ceiling_db=-1.5)
@@ -739,8 +926,8 @@ def mix_and_master_song(
             str(premix_wav),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-        if proc.returncode != 0 or not premix_wav.exists():
-            normalize_audio_to_wav(voc_bal, premix_wav, sample_rate=44100, channels=2)
+        if proc.returncode != 0 or not premix_wav.is_file() or premix_wav.stat().st_size == 0:
+            raise RuntimeError(f"FFmpeg vocal+instrumental mixing failed (rc={proc.returncode}): {proc.stderr[-300:]}")
 
         # 3. Adaptive tonal + stereo-width match to the Suno reference profile (EQ curve only, no reference audio used)
         toned_wav = match_tonal_profile(premix_wav, tmp / "premix_toned.wav")
@@ -752,6 +939,15 @@ def mix_and_master_song(
             reference_master_path=reference_master_path,
             genre=genre,
         )
+        if not output_wav.is_file() or output_wav.stat().st_size == 0:
+            raise RuntimeError("Mastered output WAV was not produced.")
+        out_meta = probe_audio(output_wav)
+        if out_meta.sample_rate != 44100 or out_meta.channels != 2 or out_meta.duration_seconds <= 0.1:
+            raise RuntimeError(
+                f"Invalid mastered output format: sr={out_meta.sample_rate}, ch={out_meta.channels}, dur={out_meta.duration_seconds}"
+            )
+        if report.true_peak_db > -0.1:
+            raise RuntimeError(f"Mastered output clipped above ceiling: true_peak_db={report.true_peak_db}")
         transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
         return report
 
@@ -925,6 +1121,113 @@ def prepare_instrumental_for_cover(input_path: Path, output_wav: Path) -> Path:
     return output_wav
 
 
+def build_hybrid_instrumental(
+    original_inst_path: Path,
+    generated_inst_path: Path,
+    output_wav: Path,
+    *,
+    conditioning_strength: float = 0.32,
+    audible_anchor_ratio: float = 0.20,
+) -> Dict[str, object]:
+    """Align generated AI instrumental to original instrumental and apply phase-safe hybrid anchor if correlated.
+
+    Note: conditioning_strength (ACE-Step audio_cover_strength) controls diffusion conditioning during
+    generation—NOT an audible percentage. audible_anchor_ratio controls optional band-limited (120Hz-2.8kHz)
+    original instrumental anchor blend, guarded by Pearson phase correlation to prevent phase cancellation.
+    """
+    output_wav.parent.mkdir(parents=True, exist_ok=True)
+    with safe_temp_workspace("kh_hybrid_") as tmp:
+        orig_w = normalize_audio_to_wav(original_inst_path, tmp / "orig.wav", sample_rate=44100, channels=2)
+        gen_w = normalize_audio_to_wav(generated_inst_path, tmp / "gen.wav", sample_rate=44100, channels=2)
+
+        with wave.open(str(orig_w), "rb") as wf:
+            orig_pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768.0
+        with wave.open(str(gen_w), "rb") as wf:
+            gen_pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768.0
+
+        target_len = len(orig_pcm)
+        if len(gen_pcm) < target_len:
+            pad = np.zeros((target_len - len(gen_pcm), 2), dtype=np.float32)
+            gen_aligned = np.vstack([gen_pcm, pad])
+        elif len(gen_pcm) > target_len:
+            gen_aligned = gen_pcm[:target_len].copy()
+            fade_n = min(1323, target_len)  # 30ms fade-out
+            gen_aligned[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)[:, None]
+        else:
+            gen_aligned = gen_pcm.copy()
+
+        # Check zero-lag phase correlation first; only search envelope/timing lag if not inverted polarity
+        o_mono = np.mean(orig_pcm, axis=1)
+        g_mono = np.mean(gen_aligned, axis=1)
+        zero_corr = float(np.dot(o_mono, g_mono) / (float(np.linalg.norm(o_mono) * np.linalg.norm(g_mono)) + 1e-9))
+        best_lag = 0
+        if zero_corr >= -0.15:
+            max_lag = min(1764, target_len // 10)  # +/- 40ms at 44.1kHz
+            best_corr = zero_corr
+            step = max(1, max_lag // 12)
+            for lag in range(-max_lag, max_lag + 1, step):
+                if lag >= 0:
+                    a, b = o_mono[lag:], g_mono[: len(g_mono) - lag]
+                else:
+                    a, b = o_mono[: len(o_mono) + lag], g_mono[-lag:]
+                denom = float(np.linalg.norm(a) * np.linalg.norm(b)) + 1e-9
+                c = float(np.dot(a, b) / denom)
+                if c > best_corr:
+                    best_corr = c
+                    best_lag = lag
+            if best_lag > 0:
+                gen_aligned = np.vstack([np.zeros((best_lag, 2), dtype=np.float32), gen_aligned[: target_len - best_lag]])
+            elif best_lag < 0:
+                shift = -best_lag
+                gen_aligned = np.vstack([gen_aligned[shift:], np.zeros((shift, 2), dtype=np.float32)])
+
+        # Direct zero-lag correlation after alignment
+        o_m = np.mean(orig_pcm, axis=1)
+        g_m = np.mean(gen_aligned, axis=1)
+        phase_corr = float(np.dot(o_m, g_m) / (float(np.linalg.norm(o_m) * np.linalg.norm(g_m)) + 1e-9))
+
+        hybrid_applied = False
+        actual_anchor = 0.0
+        gen_aligned_wav = tmp / "gen_aligned.wav"
+        gen_i16 = np.clip(np.round(gen_aligned * 32767.0), -32768, 32767).astype(np.int16)
+        with wave.open(str(gen_aligned_wav), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(44100)
+            wf.writeframes(gen_i16.tobytes())
+
+        if phase_corr >= -0.15 and audible_anchor_ratio > 0.0:
+            # Complementary band-limited anchor (120Hz-2.8kHz) so sub-bass and crisp 3kHz+ air remain 100% AI arrangement
+            anchor_gain = max(0.05, min(float(audible_anchor_ratio), 0.30))
+            ai_gain = 1.0 - (anchor_gain * 0.5)
+            fc = (
+                f"[0:a]highpass=f=120,lowpass=f=2800,volume={anchor_gain:.3f}[anc];"
+                f"[1:a]volume={ai_gain:.3f}[ai];"
+                "[ai][anc]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94:attack=5:release=60:level=disabled[out]"
+            )
+            cmd = [
+                "ffmpeg", "-y", "-i", str(orig_w), "-i", str(gen_aligned_wav),
+                "-filter_complex", fc, "-map", "[out]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
+            ]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if proc.returncode == 0 and output_wav.is_file() and output_wav.stat().st_size > 0:
+                hybrid_applied = True
+                actual_anchor = round(anchor_gain, 3)
+
+        if not hybrid_applied:
+            shutil.copy2(gen_aligned_wav, output_wav)
+
+    return {
+        "conditioning_strength": round(float(conditioning_strength), 3),
+        "hybrid_blend_applied": hybrid_applied,
+        "audible_original_anchor_ratio": actual_anchor,
+        "phase_correlation": round(phase_corr, 4),
+        "alignment_offset_ms": round((best_lag / 44100.0) * 1000.0, 2),
+        "sample_rate": 44100,
+        "duration_sec": round(target_len / 44100.0, 3),
+    }
+
+
 def prepare_vocal_for_conversion(
     input_path: Path,
     output_wav: Path,
@@ -965,6 +1268,7 @@ def resolve_vocal_processing_profile(
     requested_protect_ratio: float | None = None,
     requested_rms_mix_rate: float | None = None,
     requested_reverb: str | None = None,
+    is_high_energy: bool | None = None,
 ) -> Dict[str, object]:
     """Select adaptive RVC, EQ, compression, and reverb settings per register (male/female), model, genre, and vintage/noisy audio."""
     meta = voice_model_meta or {}
@@ -987,6 +1291,11 @@ def resolve_vocal_processing_profile(
     is_energetic = any(k in g for k in ("edm", "dance", "rock", "hiphop", "hip-hop", "electronic", "រាំ"))
     is_vintage = (snr_db is not None and snr_db < 14.0) or any(
         k in g for k in ("vintage", "oldies", "classic", "retro", "archive", "ចាស់")
+    )
+    high_energy = (
+        bool(is_high_energy)
+        if is_high_energy is not None
+        else (hi_hz >= 520.0 or is_energetic or any(k in g for k in ("shout", "belt", "scream")))
     )
 
     if register == "male":
@@ -1028,6 +1337,13 @@ def resolve_vocal_processing_profile(
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.0, 18
         default_rms_mix = 0.40
 
+    if high_energy and not is_vintage:
+        deess_gain_db = min(deess_gain_db, -2.5)
+        presence_gain_db = min(presence_gain_db, 1.0)
+        base_protect = max(base_protect, 0.42)
+        comp_ratio = max(comp_ratio, 2.2)
+        comp_attack_ms = min(comp_attack_ms, 15)
+
     eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.45), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
     eff_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
@@ -1041,6 +1357,7 @@ def resolve_vocal_processing_profile(
     return {
         "vocal_register": register,
         "is_vintage_or_noisy": is_vintage,
+        "is_high_energy": high_energy,
         "genre_bucket": "ballad" if is_ballad else ("energetic" if is_energetic else "pop"),
         "highpass_hz": highpass_hz,
         "chest_freq_hz": chest_freq_hz,

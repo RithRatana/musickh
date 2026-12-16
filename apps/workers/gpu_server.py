@@ -178,6 +178,8 @@ def _run_rvc_hot(
 
     with _GPU_LOCK:
         orig_cwd = os.getcwd()
+        prev_autotune_strength = os.environ.get("RVC_AUTOTUNE_STRENGTH")
+        prev_autotune_key = os.environ.get("RVC_AUTOTUNE_KEY")
         try:
             os.chdir(str(RVC_ROOT))
             if str(RVC_ROOT) not in sys.path:
@@ -218,6 +220,14 @@ def _run_rvc_hot(
                 raise RuntimeError(f"RVC in-process returned empty audio: {status}")
             sf.write(str(output_path), result[1], int(result[0]))
         finally:
+            if prev_autotune_strength is None:
+                os.environ.pop("RVC_AUTOTUNE_STRENGTH", None)
+            else:
+                os.environ["RVC_AUTOTUNE_STRENGTH"] = prev_autotune_strength
+            if prev_autotune_key is None:
+                os.environ.pop("RVC_AUTOTUNE_KEY", None)
+            else:
+                os.environ["RVC_AUTOTUNE_KEY"] = prev_autotune_key
             os.chdir(orig_cwd)
             if torch and torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -455,6 +465,20 @@ def _status() -> dict:
             "gpu_name_matches_requirement", "ffprobe_available",
         )
     )
+    if ACE_STEP_V15_DAEMON_URL:
+        daemon_ok = False
+        try:
+            import urllib.request
+            with urllib.request.urlopen(f"{ACE_STEP_V15_DAEMON_URL}/health", timeout=1.5) as resp:
+                if resp.status == 200:
+                    hdata = json.loads(resp.read().decode("utf-8"))
+                    daemon_ok = bool(hdata.get("ready", False))
+        except Exception:
+            daemon_ok = False
+        checks["ace_step_v15_daemon_ready"] = daemon_ok
+    else:
+        checks["ace_step_v15_daemon_ready"] = False
+
     checks["ace_step_v15_ready"] = all(
         checks[key] for key in (
             "shared_secret_configured", "cuda_available", "ace_step_enabled",
@@ -910,7 +934,7 @@ async def infer_music(
         raise HTTPException(400, "Prompt is required for ACE-Step instrumental generation.")
     duration_seconds = max(5, min(int(payload.get("duration_seconds") or 30), MAX_AUDIO_SECONDS))
     guidance = float(payload.get("guidance_scale") or 7.0)
-    use_v15 = bool(status["checks"]["ace_step_v15_ready"])
+    use_v15 = bool(status["checks"].get("ace_step_v15_ready", False))
 
     global _active_jobs
     async with _slots:
@@ -1078,17 +1102,27 @@ async def infer_music_cover(
     """Run Suno-style ACE-Step Audio2Audio cover re-synthesis conditioned on Song A's separated instrumental."""
     _auth(x_worker_secret)
     status = _status()
-    if not status["checks"]["ace_step_v1_ready"]:
-        raise HTTPException(503, "GPU worker is not ready for ACE-Step Audio2Audio cover generation.")
+    checks = status.get("checks") or {}
+    v15_ready = bool(checks.get("ace_step_v15_ready", False))
+    v1_ready = bool(checks.get("ace_step_v1_ready", False))
+    if not v15_ready and not v1_ready:
+        raise HTTPException(503, "GPU worker is not ready for ACE-Step Audio2Audio cover generation (neither v1.5 nor v1.0 is ready).")
 
-    checkpoint_path = _ace_step_checkpoint_path()
-    if checkpoint_path is None:
-        raise HTTPException(503, "ACE-Step model checkpoints are missing.")
+    checkpoint_path = _ace_step_checkpoint_path() if v1_ready else None
+    if not v15_ready and checkpoint_path is None:
+        raise HTTPException(503, "ACE-Step v1.0 model checkpoints are missing.")
 
-    dur_sec = max(5, min(int(duration_seconds), MAX_AUDIO_SECONDS))
-    strength = max(0.25, min(float(ref_audio_strength), 0.85))
-    steps = max(12, min(int(infer_step), 80))
-    guidance = max(5.0, min(float(guidance_scale), 20.0))
+    raw_dur = duration_seconds if isinstance(duration_seconds, (int, float, str)) else 30
+    raw_strength = ref_audio_strength if isinstance(ref_audio_strength, (int, float, str)) else 0.55
+    raw_steps = infer_step if isinstance(infer_step, (int, float, str)) else 22
+    raw_guidance = guidance_scale if isinstance(guidance_scale, (int, float, str)) else 10.0
+    raw_seed = seed if isinstance(seed, (int, float, str)) else 42
+    raw_prompt = prompt if isinstance(prompt, str) else "Warm studio instrumental arrangement"
+    raw_key = key_scale if isinstance(key_scale, str) else ""
+    dur_sec = max(5, min(int(raw_dur), MAX_AUDIO_SECONDS))
+    strength = max(0.25, min(float(raw_strength), 0.85))
+    steps = max(12, min(int(raw_steps), 80))
+    guidance = max(5.0, min(float(raw_guidance), 20.0))
     fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
         fmt = "mp3"
@@ -1122,45 +1156,54 @@ async def infer_music_cover(
                     if free_vram_gb < 15.0:
                         use_cpu_offload = True
 
-                clean_prompt = prompt.strip() or "Warm studio instrumental arrangement"
+                clean_prompt = raw_prompt.strip() or "Warm studio instrumental arrangement"
                 chunk_len = 210.0
                 overlap = 2.0
                 used_v15_cover = False
 
                 def _run_cover_segment(seg_in: Path, seg_out: Path, seg_dur_val: float) -> bool:
-                    """Try ACE-Step 1.5 hot /cover daemon first (48kHz stereo, ~3-5s); fallback to v1.0 if unavailable."""
-                    if ACE_STEP_V15_DAEMON_URL:
-                        try:
-                            import urllib.request
-                            v15_steps = 8 if "turbo" in ACE_STEP_V15_CONFIG.lower() else min(steps, 32)
-                            # Keep cover_noise_strength=0.0 (pure noise start) so Demucs/RoFormer artifacts NEVER cause metallic rasp,
-                            # while audio_cover_strength (~0.28-0.35) synthesizes a 70-80% fresh modern studio arrangement!
-                            v15_cover_strength = max(0.25, min(float(strength), 0.85))
-                            body = json.dumps({
-                                "caption": clean_prompt,
-                                "lyrics": "[inst]",
-                                "instrumental": True,
-                                "src_audio": str(seg_in),
-                                "bpm": float(bpm) if isinstance(bpm, (int, float)) and bpm > 0 else None,
-                                "keyscale": key_scale.strip() if isinstance(key_scale, str) else "",
-                                "audio_cover_strength": v15_cover_strength,
-                                "cover_noise_strength": 0.0,
-                                "inference_steps": v15_steps,
-                                "guidance_scale": min(guidance, 8.0),
-                                "seed": int(seed),
-                                "output_path": str(seg_out),
-                            }).encode("utf-8")
-                            req = urllib.request.Request(
-                                f"{ACE_STEP_V15_DAEMON_URL}/cover",
-                                data=body,
-                                headers={"Content-Type": "application/json"},
-                                method="POST",
-                            )
-                            with urllib.request.urlopen(req, timeout=INFERENCE_TIMEOUT_SECONDS) as resp:
-                                if resp.status == 200 and seg_out.is_file() and seg_out.stat().st_size > 0:
-                                    return True
-                        except Exception:
-                            pass
+                    """Prefer ACE-Step 1.5 hot /cover daemon when ready; fallback to v1.0 only when v1_ready."""
+                    v15_error: Optional[str] = None
+                    if v15_ready:
+                        if ACE_STEP_V15_DAEMON_URL:
+                            try:
+                                import urllib.request
+                                v15_steps = 8 if "turbo" in ACE_STEP_V15_CONFIG.lower() else min(steps, 32)
+                                v15_cover_strength = max(0.25, min(float(strength), 0.85))
+                                body = json.dumps({
+                                    "caption": clean_prompt,
+                                    "lyrics": "[inst]",
+                                    "instrumental": True,
+                                    "src_audio": str(seg_in),
+                                    "bpm": float(bpm) if isinstance(bpm, (int, float)) and bpm > 0 else None,
+                                    "keyscale": raw_key.strip(),
+                                    "audio_cover_strength": v15_cover_strength,
+                                    "cover_noise_strength": 0.0,
+                                    "inference_steps": v15_steps,
+                                    "guidance_scale": min(guidance, 8.0),
+                                    "seed": int(raw_seed),
+                                    "output_path": str(seg_out),
+                                }).encode("utf-8")
+                                req = urllib.request.Request(
+                                    f"{ACE_STEP_V15_DAEMON_URL}/cover",
+                                    data=body,
+                                    headers={"Content-Type": "application/json"},
+                                    method="POST",
+                                )
+                                with urllib.request.urlopen(req, timeout=INFERENCE_TIMEOUT_SECONDS) as resp:
+                                    if resp.status == 200 and seg_out.is_file() and seg_out.stat().st_size > 0:
+                                        return True
+                                v15_error = f"HTTP {resp.status} or empty output"
+                            except Exception as exc:
+                                v15_error = f"{type(exc).__name__}: {exc}"
+                        else:
+                            v15_error = "ACE_STEP_V15_DAEMON_URL is not configured"
+
+                    if not v1_ready or checkpoint_path is None:
+                        raise RuntimeError(
+                            f"ACE-Step 1.5 cover unavailable ({v15_error or 'v1.5 not ready'}) and v1.0 fallback is not ready."
+                        )
+
                     cfg_payload = {
                         "checkpoint_path": str(checkpoint_path),
                         "cpu_offload": use_cpu_offload,
@@ -1169,7 +1212,7 @@ async def infer_music_cover(
                         "lyrics": "[instrumental]",
                         "infer_step": steps,
                         "guidance_scale": guidance,
-                        "seed": int(seed),
+                        "seed": int(raw_seed),
                         "ref_audio_input": str(seg_in),
                         "ref_audio_strength": strength,
                         "output_path": str(seg_out),

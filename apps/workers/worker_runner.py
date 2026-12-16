@@ -42,12 +42,14 @@ from app.services.queue import JobQueueService
 from app.services.storage import get_storage_adapter
 from apps.workers.audio.processor import (
     analyze_audio_quality,
+    build_hybrid_instrumental,
     enhance_converted_vocal,
     evaluate_mix_quality,
     evaluate_vocal_quality,
     extract_melody_and_tempo,
     extract_waveform_peaks,
     master_instrumental_track,
+    measure_vocal_instrumental_alignment,
     mix_and_master_song,
     mix_and_normalize_song,
     normalize_audio_to_wav,
@@ -574,6 +576,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 "voiced_ratio": melody_report.voiced_ratio,
                 "pitch_range_hz": list(melody_report.pitch_range_hz),
                 "note_count": melody_report.note_count,
+                "beat_count": len(melody_report.beat_times_sec),
+                "downbeat_count": len(melody_report.downbeat_times_sec),
+                "chord_count": len(melody_report.chord_progression),
+                "phrase_count": len(melody_report.phrase_boundaries_sec),
+                "alignment_status": melody_report.alignment_status,
                 "mode": recreation_mode,
             }
             ref_local = None
@@ -615,7 +622,19 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             resolved_arr: dict | None = None
             inst_res = None
 
-
+            if run_inst_gen or effective_genre.strip().lower() == "auto":
+                arr_candidate = resolve_auto_arrangement(
+                    arrangement_mode=str(job_settings.get("arrangement_mode") or "auto"),
+                    genre=job_settings.get("genre"),
+                    mood=job_settings.get("mood"),
+                    bpm=job_settings.get("bpm"),
+                    instruments=job_settings.get("instruments"),
+                    arrangement=job_settings.get("arrangement"),
+                    melody_summary=melody_summary,
+                )
+                if run_inst_gen:
+                    resolved_arr = arr_candidate
+                effective_genre = arr_candidate["genre"]
 
             vocal_profile = resolve_vocal_processing_profile(
                 pitch_range_hz=melody_report.pitch_range_hz,
@@ -739,17 +758,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     output_dir=tmp,
                 )
 
-            if run_inst_gen:
-                resolved_arr = resolve_auto_arrangement(
-                    arrangement_mode=str(job_settings.get("arrangement_mode") or "auto"),
-                    genre=job_settings.get("genre"),
-                    mood=job_settings.get("mood"),
-                    bpm=job_settings.get("bpm"),
-                    instruments=job_settings.get("instruments"),
-                    arrangement=job_settings.get("arrangement"),
-                    melody_summary=melody_summary,
-                )
-                effective_genre = resolved_arr["genre"]
+
 
             # Run RVC and ACE-Step 1.5 Cover IN TRUE PARALLEL (~12.9 GB / 24 GB VRAM — 2x faster!)
             if run_inst_gen and resolved_arr is not None:
@@ -776,10 +785,25 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 enhance_converted_vocal(conv_res.output_path, ewav, emp3, profile=vocal_profile)
                 return ewav, emp3
 
+            hybrid_inst_report: dict | None = None
+
             def _prep_inst():
+                nonlocal hybrid_inst_report
                 if run_inst_gen and resolved_arr is not None and inst_res is not None:
+                    inst_for_master = inst_res.output_path
+                    if instrumental_mode != "ai_original" and sep_res.instrumental_path.is_file():
+                        hybrid_wav = tmp / "hybrid_instrumental.wav"
+                        cond_strength = float(job_settings.get("cover_ref_strength") or 0.32)
+                        hybrid_inst_report = build_hybrid_instrumental(
+                            sep_res.instrumental_path,
+                            inst_res.output_path,
+                            hybrid_wav,
+                            conditioning_strength=cond_strength,
+                        )
+                        if hybrid_wav.is_file():
+                            inst_for_master = hybrid_wav
                     master_instrumental_track(
-                        inst_res.output_path,
+                        inst_for_master,
                         mastered_inst_wav,
                         mastered_inst_mp3,
                         genre=resolved_arr["genre"],
@@ -807,6 +831,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 generated_inst_gf = _store_stem("generated_instrumental", inst_upload_path, inst_upload_mime)
                 job_settings["generated_instrumental_file_id"] = str(generated_inst_gf.id)
                 job_settings["resolved_arrangement"] = resolved_arr
+                if hybrid_inst_report is not None:
+                    job_settings["hybrid_instrumental_report"] = hybrid_inst_report
             db.commit()
 
             if queue.is_cancelled(job_id):
@@ -824,6 +850,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 if ref_m_rec:
                     ref_master_path = storage.download_to_path(ref_m_rec.storage_key, tmp / f"ref_master_{ref_m_rec.original_filename}")
 
+            job_settings["alignment_metrics"] = measure_vocal_instrumental_alignment(
+                conv_res.output_path,
+                mix_instrumental,
+                bpm=float(melody_summary.get("estimated_bpm") or 100.0),
+            )
             master_report = mix_and_master_song(
                 conv_res.output_path,
                 mix_instrumental,
