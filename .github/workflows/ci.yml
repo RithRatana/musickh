@@ -76,6 +76,7 @@ jobs:
         run: |
           cp infrastructure/deployment/.env.contabo.example .env.development
           cp infrastructure/deployment/.env.contabo.example .env.production
+          cp infrastructure/deployment/.env.contabo.example .env
       - run: docker compose --env-file .env.development -f docker-compose.yml config >/dev/null
       - run: docker compose --env-file .env.production -f docker-compose.prod.yml config >/dev/null
       - run: docker compose -f infrastructure/docker-compose/docker-compose.contabo.yml config >/dev/null
