@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -242,6 +243,9 @@ def _serialize_job(db: Session, storage, job: ConversionJob) -> Dict[str, Any]:
         "credits_cost": job.credits_cost,
         "settings": settings_json,
         "copyright_governance": settings_json.get("copyright_governance"),
+        "copyright_status": settings_json.get("copyright_status", "pending_review"),
+        "copyright_screening": settings_json.get("copyright_screening", {"flags": []}),
+        "rights_certificate_url": f"/api/v1/song-conversion/jobs/{job.id}/rights-certificate",
         "provenance": settings_json.get("provenance"),
         "melody_analysis": settings_json.get("melody_analysis"),
         "mastering_report": settings_json.get("mastering_report"),
@@ -466,6 +470,16 @@ def create_full_song_conversion_job(
     if not src:
         raise HTTPException(status_code=404, detail="Uploaded source song not found or not owned by user.")
 
+    storage = get_storage_adapter(settings, db=db)
+    try:
+        source_path = storage.get_local_path(src.storage_key)
+        source_sha256 = hashlib.sha256(Path(source_path).read_bytes()).hexdigest()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to verify source-audio integrity for rights provenance. Please retry after storage is available.",
+        ) from exc
+
     vm = db.scalar(
         select(VoiceModel).where(VoiceModel.id == body.voice_model_id, VoiceModel.is_active.is_(True))
     )
@@ -485,6 +499,31 @@ def create_full_song_conversion_job(
         )
 
     capabilities = vm.capabilities_json or {}
+    screening_flags: list[str] = []
+    source_name_lower = src.original_filename.lower()
+    if any(marker in source_name_lower for marker in ("official audio", "official video", "official music", "hit song")):
+        screening_flags.append("official_release_label")
+    if not capabilities.get("rights_evidence_ref"):
+        screening_flags.append("voice_model_evidence_unverified")
+    copyright_status = "pending_review" if screening_flags else "review_required"
+    rights_attestation = {
+        "voice_authorization_confirmed": True,
+        "recording_rights_confirmed": (
+            body.recording_rights_confirmed
+            if body.recording_rights_confirmed is not None
+            else body.original_audio_rights_confirmed
+        ),
+        "composition_rights_confirmed": (
+            body.composition_rights_confirmed
+            if body.composition_rights_confirmed is not None
+            else body.original_audio_rights_confirmed
+        ),
+        "lyrics_rights_confirmed": (
+            body.lyrics_rights_confirmed
+            if body.lyrics_rights_confirmed is not None
+            else body.original_audio_rights_confirmed
+        ),
+    }
     conversion_engine = str(capabilities.get("engine") or vm.model_type or "rvc_v2").strip().lower()
     if conversion_engine in {"soulx", "soulx-svc", "soulx_svc", "soulx-singer-svc"} and not body.reference_file_id:
         raise HTTPException(status_code=400, detail="SoulX-Singer-SVC requires an authorized 15–60 second reference voice.")
@@ -550,6 +589,9 @@ def create_full_song_conversion_job(
         "commercial_use_requested": body.commercial_use_requested,
         "commercial_export_allowed": commercial_export_allowed,
         "copyright_review_status": copyright_review_status,
+        "copyright_status": copyright_status,
+        "source_sha256": source_sha256,
+        "rights_attestation": rights_attestation,
         "source_audio_metadata": {
             "source_file_id": str(src.id),
             "filename": src.original_filename,
@@ -587,6 +629,13 @@ def create_full_song_conversion_job(
         "reference_master_file_id": str(ref_master.id) if ref_master else None,
         "reference_master_rights_confirmed": body.reference_master_rights_confirmed,
         "copyright_governance": copyright_governance,
+        "copyright_status": copyright_status,
+        "copyright_screening": {
+            "flags": screening_flags,
+            "screened_at": datetime.now(timezone.utc).isoformat(),
+        },
+        "source_audio_sha256": source_sha256,
+        "rights_attestation": rights_attestation,
     }
 
     job = ConversionJob(
@@ -650,6 +699,8 @@ def create_full_song_conversion_job(
                 "output_mode": body.output_mode,
                 "recreation_mode": body.recreation_mode,
                 "copyright_review_status": copyright_review_status,
+                "copyright_status": copyright_status,
+                "source_sha256": source_sha256,
                 "commercial_export_allowed": commercial_export_allowed,
                 "credits": cost,
             },
@@ -742,6 +793,49 @@ def get_full_song_conversion_job(
     if not job:
         raise HTTPException(status_code=404, detail="Conversion job not found.")
     return _serialize_job(db, get_storage_adapter(db=db), job)
+
+
+@router.get("/jobs/{job_id}/rights-certificate")
+def get_song_conversion_rights_certificate(
+    job_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    job = db.scalar(
+        select(ConversionJob).where(
+            ConversionJob.id == job_id,
+            ConversionJob.user_id == user.id,
+        )
+    )
+    if not job:
+        raise HTTPException(status_code=404, detail="Conversion job not found.")
+    source = db.get(UploadedFile, job.source_file_id)
+    model = db.get(VoiceModel, job.voice_model_id)
+    settings_json = job.settings_json or {}
+    capabilities = (model.capabilities_json or {}) if model else {}
+    governance = settings_json.get("copyright_governance") or {}
+    return {
+        "job_id": str(job.id),
+        "copyright_status": settings_json.get("copyright_status", "pending_review"),
+        "is_copyright_free_certified": False,
+        "source_audio": {
+            "file_id": str(source.id) if source else None,
+            "filename": source.original_filename if source else None,
+            "sha256": settings_json.get("source_audio_sha256"),
+        },
+        "voice_model": {
+            "id": str(model.id) if model else None,
+            "name": model.name if model else None,
+            "model_version": capabilities.get("model_version"),
+            "rights_evidence_ref": capabilities.get("rights_evidence_ref"),
+        },
+        "attestation": settings_json.get("rights_attestation") or {},
+        "screening": settings_json.get("copyright_screening") or {"flags": []},
+        "disclaimer": (
+            "This rights record documents user attestations and technical provenance only; "
+            "it does not certify that the source recording, composition, lyrics, or voice is copyright-free."
+        ),
+    }
 
 
 @router.post("/jobs/{job_id}/cancel", dependencies=[Depends(verify_csrf)])
