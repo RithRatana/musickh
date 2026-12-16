@@ -1124,20 +1124,15 @@ def master_instrumental_track(
                 target_lufs=target_lufs,
                 genre=genre,
             )
-        except Exception:
-            shutil.copy2(shaped_wav, output_wav)
-            report = MasteringReport(
-                engine_used="ffmpeg-studio-chain",
-                input_lufs=-16.0,
-                target_lufs=target_lufs or -14.0,
-                output_lufs=-14.0,
-                true_peak_db=-1.0,
-                crest_factor_db=10.0,
-                sample_rate=48000,
-                bit_depth=16,
-                matchering_applied=False,
-            )
+        except Exception as exc:
+            # Do not disguise a failed loudness/mastering pass with fabricated LUFS/peak values.
+            output_wav.unlink(missing_ok=True)
+            raise RuntimeError(
+                "Instrumental loudness mastering failed; refusing an unverified mastered export."
+            ) from exc
 
+        if not output_wav.is_file() or output_wav.stat().st_size == 0:
+            raise RuntimeError("Instrumental mastering produced no valid WAV output.")
         if output_mp3 is not None:
             transcode_to_mp3(output_wav, output_mp3, bitrate=bitrate)
         return report
