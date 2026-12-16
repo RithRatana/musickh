@@ -71,14 +71,26 @@ $MAIN_PIP install --quiet \
   "omegaconf==2.3.0"
 
 echo "==> [3/6] Cloning RVC & ACE-Step runtimes..."
-mkdir -p /opt/kh-gpu-worker /opt/demucs-models /opt/rvc/assets/hubert_base /opt/rvc/assets/rmvpe /opt/rvc/assets/weights /opt/ace-step/checkpoints
+mkdir -p /opt/kh-gpu-worker /opt/demucs-models /opt/rvc/assets/hubert_base /opt/rvc/assets/rmvpe /opt/rvc/assets/weights /opt/applio /opt/ace-step/checkpoints
 if [ ! -d /opt/rvc/.git ]; then
   git clone --filter=blob:none https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI /opt/rvc
 fi
+if [ ! -d /opt/applio/.git ]; then
+  git clone --filter=blob:none https://github.com/IAHISPANO/Applio.git /opt/applio
+fi
+git -C /opt/applio checkout a8e5ad43c4c47f6251b696740bb4c1e64410a65d
 if [ ! -d /opt/ace-step/.git ]; then
   git clone --depth 1 https://github.com/ace-step/ACE-Step.git /opt/ace-step
 fi
 $MAIN_PIP install --quiet --no-deps -e /opt/ace-step
+
+if [ ! -x /opt/applio-venv/bin/python ]; then
+  $MAIN_PY -m venv --system-site-packages /opt/applio-venv
+fi
+cd /opt/applio
+awk '!/^torch==|^torchaudio==/' requirements-engine.txt | \
+  /opt/applio-venv/bin/pip install --quiet -r /dev/stdin
+
 
 echo "==> [4/6] Downloading Demucs, RVC base (HuBERT/RMVPE), and ACE-Step v1 weights..."
 if [ ! -f /opt/demucs-models/955717e8-8726e21a.th ]; then
@@ -166,6 +178,9 @@ DEMUCS_MODEL_NAME=htdemucs
 DEMUCS_MODEL_FILE=955717e8-8726e21a.th
 RVC_RUNTIME_ROOT=/opt/rvc
 RVC_MODEL_DIR=/opt/rvc/assets/weights
+APPLIO_RUNTIME_ROOT=/opt/applio
+APPLIO_PYTHON=/opt/applio-venv/bin/python
+APPLIO_CLI=/opt/applio/rvc/infer/infer.py
 SOULX_ENABLED=false
 BS_ROFORMER_ENABLED=false
 GPU_WORKER_MAX_CONCURRENCY=1

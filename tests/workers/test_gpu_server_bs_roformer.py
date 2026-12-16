@@ -49,6 +49,51 @@ class BsRoformerWorkerTests(TestCase):
         with zipfile.ZipFile(io.BytesIO(response.body)) as archive:
             self.assertEqual(set(archive.namelist()), {"vocals.wav", "instrumental.wav"})
 
+    def test_applio_rvc_uses_rmvpe_index_and_model_arguments(self):
+        import tempfile
+
+        captured = {}
+
+        def fake_run(command, **kwargs):
+            captured["command"] = command
+            captured["kwargs"] = kwargs
+            output = Path(command[command.index("--output-path") + 1])
+            output.write_bytes(b"WAVE")
+            return type("Completed", (), {"returncode": 0, "stderr": ""})()
+
+        with tempfile.TemporaryDirectory(prefix="musickh-applio-test-") as tmp:
+            root = Path(tmp)
+            model = root / "keo-sarath.pth"
+            index = root / "keo-sarath.index"
+            source = root / "source.wav"
+            output = root / "output.wav"
+            model.write_bytes(b"model")
+            index.write_bytes(b"index")
+            source.write_bytes(b"source")
+
+            with patch.object(gpu_server.subprocess, "run", side_effect=fake_run):
+                gpu_server._run_rvc_applio(
+                    model_path=model,
+                    index_path=index,
+                    source_path=source,
+                    output_path=output,
+                    pitch_shift=2,
+                    f0_method="rmvpe",
+                    index_rate=0.65,
+                    rms_mix_rate=0.35,
+                    protect_ratio=0.38,
+                    autotune_strength="0.25",
+                )
+
+            command = captured["command"]
+            self.assertEqual(command[command.index("--pth-path") + 1], str(model))
+            self.assertEqual(command[command.index("--index-path") + 1], str(index))
+            self.assertEqual(command[command.index("--f0-method") + 1], "rmvpe")
+            self.assertEqual(command[command.index("--pitch") + 1], "2")
+            self.assertEqual(command[command.index("--index-rate") + 1], "0.65")
+            self.assertEqual(command[command.index("--protect") + 1], "0.38")
+            self.assertIn("--f0-autotune", command)
+
 
 if __name__ == "__main__":
     import unittest

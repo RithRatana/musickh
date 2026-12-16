@@ -37,6 +37,9 @@ RVC_CLI = Path(os.getenv("RVC_CLI_PATH", str(RVC_ROOT / "infer" / "cli.py"))).re
 RVC_MODELS = Path(os.getenv("RVC_MODEL_ROOT", str(RVC_ROOT / "assets" / "weights"))).resolve()
 RVC_HUBERT_ROOT = Path(os.getenv("RVC_HUBERT_ROOT", str(RVC_ROOT / "assets" / "hubert_base"))).resolve()
 RVC_RMVPE_FILE = Path(os.getenv("RVC_RMVPE_FILE", str(RVC_ROOT / "assets" / "rmvpe" / "rmvpe.pt"))).resolve()
+APPLIO_ROOT = Path(os.getenv("APPLIO_RUNTIME_ROOT", "/opt/applio")).resolve()
+APPLIO_PYTHON = os.getenv("APPLIO_PYTHON", "/opt/applio-venv/bin/python").strip()
+APPLIO_CLI = Path(os.getenv("APPLIO_CLI_PATH", str(APPLIO_ROOT / "rvc" / "infer" / "infer.py"))).resolve()
 DEMUCS_MODELS = Path(os.getenv("DEMUCS_MODEL_DIR", "/opt/demucs-models")).resolve()
 DEMUCS_NAME = os.getenv("DEMUCS_MODEL_NAME", "htdemucs").strip()
 DEMUCS_MODEL_FILE = os.getenv("DEMUCS_MODEL_FILE", "955717e8-8726e21a.th").strip()
@@ -157,6 +160,50 @@ def _run_demucs_hot(source_path: Path, out_dir: Path) -> tuple[Path, Path]:
     sf.write(str(vocals_path), voc_np, sr, subtype="PCM_16")
     sf.write(str(inst_path), inst_np, sr, subtype="PCM_16")
     return vocals_path, inst_path
+
+
+def _run_rvc_applio(
+    model_path: Path,
+    index_path: Optional[Path],
+    source_path: Path,
+    output_path: Path,
+    pitch_shift: int,
+    f0_method: str,
+    index_rate: float,
+    rms_mix_rate: float,
+    protect_ratio: float,
+    autotune_strength: str = "0.0",
+    autotune_key: str = "",
+) -> None:
+    """Run the official Applio RVC inference CLI with RMVPE and FAISS retrieval."""
+    command = [
+        APPLIO_PYTHON,
+        str(APPLIO_CLI),
+        "--input-path", str(source_path),
+        "--output-path", str(output_path),
+        "--pth-path", str(model_path),
+        "--index-path", str(index_path) if index_path and index_path.is_file() else "",
+        "--pitch", str(int(pitch_shift)),
+        "--f0-method", f0_method or "rmvpe",
+        "--index-rate", str(float(index_rate)),
+        "--volume-envelope", str(float(rms_mix_rate)),
+        "--protect", str(float(protect_ratio)),
+        "--export-format", "WAV",
+    ]
+    if float(autotune_strength or "0") > 0:
+        command.extend(["--f0-autotune", "--f0-autotune-strength", autotune_strength])
+
+    proc = subprocess.run(
+        command,
+        cwd=str(APPLIO_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=INFERENCE_TIMEOUT_SECONDS,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Applio RVC inference failed (rc={proc.returncode}): {proc.stderr[-800:]}")
+    if not output_path.is_file() or output_path.stat().st_size == 0:
+        raise RuntimeError("Applio RVC runtime returned no output audio.")
 
 
 def _run_rvc_hot(
@@ -445,6 +492,7 @@ def _status() -> dict:
         "gpu_name_matches_requirement": gpu_name_ok,
         "torch_error": torch_error,
         "rvc_runtime": RVC_ROOT.is_dir() and RVC_CLI.is_file(),
+        "applio_runtime": APPLIO_ROOT.is_dir() and APPLIO_CLI.is_file() and Path(APPLIO_PYTHON).is_file(),
         "rvc_model_repository": _has_files(RVC_MODELS, RVC_MARKER),
         "rvc_hubert_assets": _has_files(RVC_HUBERT_ROOT, ""),
         "rvc_rmvpe_asset": RVC_RMVPE_FILE.is_file(),
@@ -534,12 +582,16 @@ def _status() -> dict:
             "gpu_name_matches_requirement", "ffprobe_available",
         )
     )
-    checks["rvc_ready"] = all(
+    checks["rvc_runtime_ready"] = all(
         checks[key] for key in (
-            "shared_secret_configured", "cuda_available", "rvc_runtime",
-            "rvc_model_repository", "rvc_hubert_assets", "rvc_rmvpe_asset",
+            "shared_secret_configured", "cuda_available", "rvc_model_repository",
+            "rvc_hubert_assets", "rvc_rmvpe_asset",
             "gpu_name_matches_requirement", "ffprobe_available",
         )
+    )
+    checks["rvc_ready"] = bool(
+        (checks["applio_runtime"] and checks["rvc_runtime_ready"])
+        or (checks["rvc_runtime"] and checks["rvc_runtime_ready"])
     )
     return {
         "ready": checks["demucs_ready"]
@@ -658,7 +710,8 @@ async def infer_rvc(
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     _auth(x_worker_secret)
-    if not _status()["checks"]["rvc_ready"]:
+    runtime_status = _status()
+    if not runtime_status["checks"]["rvc_ready"]:
         raise HTTPException(503, "GPU worker is not ready for RVC inference.")
     model = _inside(model_path, RVC_MODELS, "model_path")
     index = _inside(index_path, RVC_MODELS, "index_path") if index_path else None
@@ -688,8 +741,9 @@ async def infer_rvc(
                 at_strength = {"off": "0.0", "auto": "0.15", "natural": "0.25", "strong": "0.75"}.get(at_mode, "0.15")
                 at_key = (autotune_key or "").strip()
                 eff_f0 = (f0_method or "rmvpe").strip() or "rmvpe"
+                rvc_runner = _run_rvc_applio if runtime_status["checks"]["applio_runtime"] else _run_rvc_hot
                 await asyncio.to_thread(
-                    _run_rvc_hot,
+                    rvc_runner,
                     model,
                     index,
                     source,
@@ -720,6 +774,7 @@ async def infer_rvc(
                         "X-GPU-Name": gpu_name,
                         "X-RVC-Model-SHA256": model_sha,
                         "X-RVC-Index-SHA256": index_sha or "",
+                        "X-RVC-Runtime": "applio-rvc-v2-rmvpe" if rvc_runner is _run_rvc_applio else "rvc-webui-v2-rmvpe",
                     },
                 )
         finally:
