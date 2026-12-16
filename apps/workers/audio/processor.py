@@ -768,39 +768,44 @@ def _normalize_wav_to_lufs(
     true_peak_ceiling_db: float = -1.2,
     max_boost_db: float = 14.0,
 ) -> Path:
-    """Loudness-match a stereo/mono WAV to a target LUFS with soft true-peak limiting."""
+    """Loudness-match a stereo/mono WAV to a target LUFS with soft true-peak limiting.
+
+    The only permitted passthrough is when the optional loudness library is absent.
+    Invalid WAV data and DSP failures must surface instead of silently exporting an
+    un-normalized file that appears to have passed mastering.
+    """
     try:
         import pyloudnorm as pyln  # type: ignore[import-untyped]
-
-        with wave.open(str(input_wav), "rb") as wf:
-            sr = wf.getframerate()
-            n_channels = wf.getnchannels()
-            raw = wf.readframes(wf.getnframes())
-        data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
-        if n_channels > 1:
-            data = data.reshape(-1, n_channels)
-
-        meter = pyln.Meter(sr)
-        in_lufs = float(meter.integrated_loudness(data))
-        if math.isfinite(in_lufs) and in_lufs > -65.0:
-            eff_target = min(target_lufs, in_lufs + max_boost_db)
-            norm = pyln.normalize.loudness(data, in_lufs, eff_target)
-        else:
-            norm = data
-
-        ceiling_lin = 10.0 ** (true_peak_ceiling_db / 20.0)
-        norm = _soft_knee_limit(norm, ceiling_lin)
-
-        pcm16 = np.int16(np.clip(norm, -1.0, 1.0) * 32767.0)
-        with wave.open(str(output_wav), "wb") as wf:
-            wf.setnchannels(n_channels)
-            wf.setsampwidth(2)
-            wf.setframerate(sr)
-            wf.writeframes(pcm16.tobytes())
-        return output_wav
-    except Exception:
+    except ImportError:
         shutil.copy2(input_wav, output_wav)
         return output_wav
+
+    with wave.open(str(input_wav), "rb") as wf:
+        sr = wf.getframerate()
+        n_channels = wf.getnchannels()
+        raw = wf.readframes(wf.getnframes())
+    data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
+    if n_channels > 1:
+        data = data.reshape(-1, n_channels)
+
+    meter = pyln.Meter(sr)
+    in_lufs = float(meter.integrated_loudness(data))
+    if math.isfinite(in_lufs) and in_lufs > -65.0:
+        eff_target = min(target_lufs, in_lufs + max_boost_db)
+        norm = pyln.normalize.loudness(data, in_lufs, eff_target)
+    else:
+        norm = data
+
+    ceiling_lin = 10.0 ** (true_peak_ceiling_db / 20.0)
+    norm = _soft_knee_limit(norm, ceiling_lin)
+
+    pcm16 = np.int16(np.clip(norm, -1.0, 1.0) * 32767.0)
+    with wave.open(str(output_wav), "wb") as wf:
+        wf.setnchannels(n_channels)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm16.tobytes())
+    return output_wav
 
 
 def master_audio_with_pyloudnorm(
