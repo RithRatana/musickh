@@ -28,6 +28,7 @@ from app.models.all_models import (
     GeneratedFile,
     ProcessingEvent,
     UploadedFile,
+    TakedownRequest,
     User,
     VoiceModel,
     VoiceModelAuthorization,
@@ -45,6 +46,18 @@ from apps.workers.audio.processor import (
 )
 
 router = APIRouter(prefix="/song-conversion", tags=["Full-Song Voice Conversion"])
+
+
+def _require_voice_conversion_services(db: Session, settings) -> Dict[str, Any]:
+    """Require a configured remote inference worker before accepting a paid conversion job."""
+    runtime = resolve_gpu_runtime(settings, db=db)
+    if not runtime.get("use_remote") or not runtime.get("worker_url"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Real RVC/Demucs inference is not configured. Configure a live Vast.ai or RunPod GPU worker in Admin > Integrations.",
+        )
+    return runtime
+
 
 async def _read_upload_limited(file: UploadFile, max_bytes: int) -> bytes:
     """Read uploads in bounded chunks, rejecting oversized content before buffering it all."""
@@ -157,6 +170,9 @@ class FullSongConversionCreateRequest(BaseModel):
     voice_authorization_confirmed: bool = False
     original_audio_rights_confirmed: bool = False
     melody_rights_confirmed: bool = False
+    recording_rights_confirmed: Optional[bool] = None
+    composition_rights_confirmed: Optional[bool] = None
+    lyrics_rights_confirmed: Optional[bool] = None
     commercial_use_requested: bool = False
     reference_master_rights_confirmed: bool = False
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
@@ -392,19 +408,32 @@ def create_full_song_conversion_job(
 ):
     settings = get_settings()
     enforce_studio_tool_policy(db, "voice_conversion")
-    gpu_rt = resolve_gpu_runtime(settings, db=db)
-    if not gpu_rt["use_remote"] or not gpu_rt["worker_url"]:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Real RVC/Demucs inference is not configured. Configure a live Vast.ai or RunPod GPU worker in Admin > Integrations.",
-        )
+    _require_voice_conversion_services(db, settings)
 
     if not body.voice_authorization_confirmed:
         raise HTTPException(
             status_code=400,
             detail="Explicit voice authorization confirmation is required before conversion.",
         )
-    if not body.original_audio_rights_confirmed:
+    granular_rights_provided = any(
+        value is not None
+        for value in (
+            body.recording_rights_confirmed,
+            body.composition_rights_confirmed,
+            body.lyrics_rights_confirmed,
+        )
+    )
+    if granular_rights_provided:
+        if not all((
+            body.recording_rights_confirmed,
+            body.composition_rights_confirmed,
+            body.lyrics_rights_confirmed,
+        )):
+            raise HTTPException(
+                status_code=400,
+                detail="Recording, composition, and lyrics rights confirmation are all required before conversion.",
+            )
+    elif not body.original_audio_rights_confirmed:
         raise HTTPException(
             status_code=400,
             detail="Original source audio rights confirmation is required before conversion.",
@@ -442,6 +471,18 @@ def create_full_song_conversion_job(
     )
     if not vm:
         raise HTTPException(status_code=404, detail="Authorized voice model not found.")
+
+    actioned_takedown = db.scalar(
+        select(TakedownRequest).where(
+            TakedownRequest.target_voice_model_id == vm.id,
+            TakedownRequest.status == "actioned",
+        ).limit(1)
+    )
+    if actioned_takedown:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This voice model is blocked by an actioned copyright takedown and cannot be used for conversion.",
+        )
 
     capabilities = vm.capabilities_json or {}
     conversion_engine = str(capabilities.get("engine") or vm.model_type or "rvc_v2").strip().lower()
