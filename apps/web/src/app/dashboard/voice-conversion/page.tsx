@@ -234,14 +234,24 @@ export default function FullSongVoiceConversionStudioPage() {
     [models],
   );
 
+  const libraryModels = useMemo(
+    () => models.filter((model) => !model.supports_reference_audio),
+    [models],
+  );
+
+  const referenceUploadModel = useMemo(
+    () => models.find((model) => model.supports_reference_audio && model.availability_status !== "maintenance") || null,
+    [models],
+  );
+
   const filteredModels = useMemo(() => {
-    return models.filter((model) => {
+    return libraryModels.filter((model) => {
       if (langFilter !== "ALL" && model.language.toUpperCase() !== langFilter) {
         return false;
       }
       return true;
     });
-  }, [langFilter, models]);
+  }, [langFilter, libraryModels]);
 
   const hasActiveJobs = useMemo(
     () => jobs.some((j) => j.status === "queued" || j.status === "processing"),
@@ -277,8 +287,8 @@ export default function FullSongVoiceConversionStudioPage() {
               return queryModelId;
             }
             const activeItems = mRes.items.filter((m) => m.availability_status !== "maintenance");
-            const refCapable = activeItems.find((m) => m.supports_reference_audio);
-            return (refCapable || activeItems[0])?.id || "";
+            const firstLibrary = activeItems.find((m) => !m.supports_reference_audio);
+            return (firstLibrary || activeItems[0])?.id || "";
           });
         }
         return;
@@ -440,7 +450,7 @@ export default function FullSongVoiceConversionStudioPage() {
         method: "POST",
         body: JSON.stringify({
           source_file_id: songAsset.id,
-          voice_model_id: selectedModelId,
+          voice_model_id: voiceSourceMode === "upload" ? (referenceUploadModel?.id || selectedModelId) : selectedModelId,
           reference_file_id: voiceSourceMode === "upload" && refAsset ? refAsset.id : undefined,
           recreation_mode: instrumentalMode === "ai_original" ? "original_composition" : effectiveRecreationMode,
           instrumental_mode: instrumentalMode === "ai_original" ? "ai_original" : "original",
@@ -917,7 +927,7 @@ export default function FullSongVoiceConversionStudioPage() {
                             : "border-white/10 bg-white/5 text-slate-400 hover:text-white"
                         }`}
                       >
-                        {isKm ? `ទាំងអស់ (${models.length})` : `All (${models.length})`}
+                        {isKm ? `ទាំងអស់ (${libraryModels.length})` : `All (${libraryModels.length})`}
                       </button>
                       {availableLangs.map((lang) => (
                         <button
