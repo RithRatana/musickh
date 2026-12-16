@@ -101,6 +101,9 @@ def submit_music_job(
     user: User = Depends(require_approved_user),
     db: Session = Depends(get_db),
 ):
+    # Enforce authoritative feature availability before request-specific consent checks.
+    # This prevents disabled/Coming Soon tools from returning misleading validation errors.
+    assert_studio_feature_accessible(db, "ai_music_generator", user)
     if not body.copyright_consent_confirmed:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -138,11 +141,6 @@ def submit_music_job(
             raise HTTPException(status_code=409, detail="Idempotency key conflict.")
         return {"job_id": str(existing.id), "status": existing.status, "duplicate": True}
 
-    assert_studio_feature_accessible(
-        db,
-        "instrumental_generator" if body.instrumental else "ai_music_generator",
-        user,
-    )
     tool_policy = enforce_studio_tool_policy(db, "ai_music_generator")
     base_cost = int(tool_policy.get("credit_cost", 10))
     cost = base_cost if body.duration_seconds <= 60 else base_cost * 2
