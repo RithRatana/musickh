@@ -1,0 +1,40 @@
+.vcCard {
+  background-color: var(--vc-card, #111111);
+  border: 1px solid var(--vc-border, #262626);
+  border-radius: 8px;
+  color: var(--vc-text, #EDEDED);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.vcCard:hover {
+  border-color: var(--vc-border-hover, #404040);
+}
+
+.vcSubCard {
+  background-color: var(--vc-subcard, #0A0A0A);
+  border: 1px solid var(--vc-border, #262626);
+  border-radius: 8px;
+  color: var(--vc-text, #EDEDED);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.vcSubCard:hover {
+  border-color: var(--vc-border-hover, #404040);
+}
+
+.vcBtn {
+  background-color: var(--vc-card, #111111);
+  border: 1px solid var(--vc-border, #262626);
+  border-radius: 8px;
+  color: var(--vc-text, #EDEDED);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.vcBtn:hover:not(:disabled) {
+  border-color: var(--vc-border-hover, #404040);
+}
+
+.monoMetric {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}

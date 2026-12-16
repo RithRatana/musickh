@@ -1,0 +1,15 @@
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/AdminServiceApplication.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/config/CorrelationIdFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/controller/AdminGovernanceController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/controller/ServiceStatusController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/dto/ServiceStatusResponse.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/entity/AuditLogEntity.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/entity/DomainAuditRecord.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/exception/GlobalExceptionHandler.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/messaging/DomainEventEnvelope.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/repository/AuditLogRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/repository/DomainAuditRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/security/InternalServiceAuthFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/security/SecurityConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/service/AdminRbacGovernanceService.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/admin-service/src/main/java/com/musickh/admin/service/DomainCoreService.java

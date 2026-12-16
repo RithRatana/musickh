@@ -1,0 +1,4 @@
+-- Non-destructive schema ownership reference for Neon PostgreSQL.
+-- Preserves all 39 existing tables in public schema; prepares least-privilege service roles.
+-- Execute only with DBA approval when splitting database credentials per microservice.
+-- Example roles: musickh_auth_svc, musickh_user_svc, musickh_admin_svc, musickh_credit_svc, musickh_analytics_ro

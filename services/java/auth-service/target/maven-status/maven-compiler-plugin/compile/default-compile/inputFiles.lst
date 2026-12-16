@@ -1,0 +1,17 @@
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/AuthServiceApplication.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/config/CorrelationIdFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/controller/AuthIntrospectionController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/controller/ServiceStatusController.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/dto/ServiceStatusResponse.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/entity/DomainAuditRecord.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/entity/SessionEntity.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/entity/UserEntity.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/exception/GlobalExceptionHandler.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/messaging/DomainEventEnvelope.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/repository/AuthUserRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/repository/DomainAuditRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/repository/SessionRepository.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/security/InternalServiceAuthFilter.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/security/SecurityConfig.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/service/DomainCoreService.java
+/Users/rithpanharatana/rithratana-project/musickh-ai/services/java/auth-service/src/main/java/com/musickh/auth/service/SessionIntrospectionService.java

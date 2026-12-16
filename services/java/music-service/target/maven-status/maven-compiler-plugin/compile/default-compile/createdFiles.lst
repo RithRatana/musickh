@@ -1,0 +1,15 @@
+com/musickh/music/entity/DomainAuditRecord.class
+com/musickh/music/controller/ServiceStatusController.class
+com/musickh/music/entity/SongEntity.class
+com/musickh/music/security/SecurityConfig.class
+com/musickh/music/config/CorrelationIdFilter.class
+com/musickh/music/service/DomainCoreService.class
+com/musickh/music/repository/SongRepository.class
+com/musickh/music/dto/ServiceStatusResponse.class
+com/musickh/music/repository/DomainAuditRepository.class
+com/musickh/music/messaging/DomainEventEnvelope.class
+com/musickh/music/security/InternalServiceAuthFilter.class
+com/musickh/music/controller/MusicLibraryController.class
+com/musickh/music/service/MusicLibraryService.class
+com/musickh/music/exception/GlobalExceptionHandler.class
+com/musickh/music/MusicServiceApplication.class

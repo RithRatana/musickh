@@ -1,0 +1,34 @@
+{
+  "exchanges": [
+    { "name": "musickh.events.v1", "vhost": "/", "type": "topic", "durable": true },
+    { "name": "musickh.dlx.v1", "vhost": "/", "type": "direct", "durable": true }
+  ],
+  "queues": [
+    { "name": "music.generation.q", "vhost": "/", "durable": true, "arguments": { "x-dead-letter-exchange": "musickh.dlx.v1", "x-dead-letter-routing-key": "music.generation.dlq", "x-message-ttl": 600000 } },
+    { "name": "music.generation.dlq", "vhost": "/", "durable": true },
+    { "name": "audio.separation.q", "vhost": "/", "durable": true, "arguments": { "x-dead-letter-exchange": "musickh.dlx.v1", "x-dead-letter-routing-key": "audio.separation.dlq" } },
+    { "name": "audio.separation.dlq", "vhost": "/", "durable": true },
+    { "name": "voice.conversion.q", "vhost": "/", "durable": true, "arguments": { "x-dead-letter-exchange": "musickh.dlx.v1", "x-dead-letter-routing-key": "voice.conversion.dlq" } },
+    { "name": "voice.conversion.dlq", "vhost": "/", "durable": true },
+    { "name": "notifications.dispatch.q", "vhost": "/", "durable": true, "arguments": { "x-dead-letter-exchange": "musickh.dlx.v1", "x-dead-letter-routing-key": "notifications.dlq" } },
+    { "name": "notifications.dlq", "vhost": "/", "durable": true },
+    { "name": "audio.enhancement.q", "vhost": "/", "durable": true, "arguments": { "x-dead-letter-exchange": "musickh.dlx.v1", "x-dead-letter-routing-key": "audio.enhancement.dlq" } },
+    { "name": "audio.enhancement.dlq", "vhost": "/", "durable": true },
+    { "name": "audio.processing.q", "vhost": "/", "durable": true, "arguments": { "x-dead-letter-exchange": "musickh.dlx.v1", "x-dead-letter-routing-key": "audio.processing.dlq" } },
+    { "name": "audio.processing.dlq", "vhost": "/", "durable": true }
+  ],
+  "bindings": [
+    { "vhost": "/", "source": "musickh.events.v1", "destination": "music.generation.q", "destination_type": "queue", "routing_key": "music.generation.requested.v1" },
+    { "vhost": "/", "source": "musickh.events.v1", "destination": "audio.separation.q", "destination_type": "queue", "routing_key": "audio.separation.requested.v1" },
+    { "vhost": "/", "source": "musickh.events.v1", "destination": "voice.conversion.q", "destination_type": "queue", "routing_key": "voice.conversion.requested.v1" },
+    { "vhost": "/", "source": "musickh.events.v1", "destination": "audio.enhancement.q", "destination_type": "queue", "routing_key": "audio.enhancement.requested.v1" },
+    { "vhost": "/", "source": "musickh.events.v1", "destination": "audio.processing.q", "destination_type": "queue", "routing_key": "audio.processing.requested.v1" },
+    { "vhost": "/", "source": "musickh.events.v1", "destination": "notifications.dispatch.q", "destination_type": "queue", "routing_key": "notification.dispatch.v1" },
+    { "vhost": "/", "source": "musickh.dlx.v1", "destination": "music.generation.dlq", "destination_type": "queue", "routing_key": "music.generation.dlq" },
+    { "vhost": "/", "source": "musickh.dlx.v1", "destination": "audio.separation.dlq", "destination_type": "queue", "routing_key": "audio.separation.dlq" },
+    { "vhost": "/", "source": "musickh.dlx.v1", "destination": "voice.conversion.dlq", "destination_type": "queue", "routing_key": "voice.conversion.dlq" },
+    { "vhost": "/", "source": "musickh.dlx.v1", "destination": "audio.enhancement.dlq", "destination_type": "queue", "routing_key": "audio.enhancement.dlq" },
+    { "vhost": "/", "source": "musickh.dlx.v1", "destination": "audio.processing.dlq", "destination_type": "queue", "routing_key": "audio.processing.dlq" },
+    { "vhost": "/", "source": "musickh.dlx.v1", "destination": "notifications.dlq", "destination_type": "queue", "routing_key": "notifications.dlq" }
+  ]
+}

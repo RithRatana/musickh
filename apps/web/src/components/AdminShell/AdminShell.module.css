@@ -1,0 +1,184 @@
+:global([data-admin-shell="true"][data-admin-theme="dark"]) {
+  --vc-canvas: #000000;
+  --vc-sidebar: #0A0A0A;
+  --vc-card: #111111;
+  --vc-subcard: #0A0A0A;
+  --vc-hover: #1A1A1A;
+  --vc-border: #262626;
+  --vc-border-hover: #404040;
+  --vc-text: #EDEDED;
+  --vc-text-strong: #FFFFFF;
+  --vc-muted: #888888;
+}
+
+:global([data-admin-shell="true"][data-admin-theme="light"]) {
+  --vc-canvas: #FAFAFA;
+  --vc-sidebar: #FFFFFF;
+  --vc-card: #FFFFFF;
+  --vc-subcard: #FAFAFA;
+  --vc-hover: #F4F4F5;
+  --vc-border: #EAEAEA;
+  --vc-border-hover: #D4D4D4;
+  --vc-text: #171717;
+  --vc-text-strong: #000000;
+  --vc-muted: #666666;
+}
+
+.shellDark {
+  background-color: var(--vc-canvas);
+  color: var(--vc-text);
+}
+
+.shellLight {
+  background-color: var(--vc-canvas);
+  color: var(--vc-text);
+}
+
+.sidebarDark {
+  border-color: var(--vc-border);
+  background-color: var(--vc-sidebar);
+}
+
+.sidebarLight {
+  border-color: var(--vc-border);
+  background-color: var(--vc-sidebar);
+}
+
+:global([data-admin-shell="true"]),
+:global([data-admin-shell="true"] *) {
+  animation: none !important;
+}
+
+:global([data-admin-shell="true"]) {
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+:global([data-admin-shell="true"] .accordion-grid) {
+  transition: grid-template-rows 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+:global([data-admin-shell="true"] .admin-panel) {
+  background-color: var(--vc-card) !important;
+  border: 1px solid var(--vc-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+:global([data-admin-shell="true"] .admin-panel:hover) {
+  border-color: var(--vc-border-hover) !important;
+}
+
+:global([data-admin-shell="true"] button),
+:global([data-admin-shell="true"] a) {
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 120ms ease;
+}
+
+:global([data-admin-shell="true"] button:active:not(:disabled)) {
+  transform: scale(0.988);
+}
+
+:global([data-admin-shell="true"][data-admin-theme="dark"] .btn-primary) {
+  background: #EDEDED !important;
+  color: #0A0A0A !important;
+  border: 1px solid #EDEDED !important;
+  box-shadow: none !important;
+}
+
+:global([data-admin-shell="true"][data-admin-theme="dark"] .btn-primary:hover:not(:disabled)) {
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+
+:global([data-admin-shell="true"][data-admin-theme="light"] .btn-primary) {
+  background: #171717 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #171717 !important;
+  box-shadow: none !important;
+}
+
+:global([data-admin-shell="true"][data-admin-theme="light"] .btn-primary:hover:not(:disabled)) {
+  background: #000000 !important;
+  border-color: #000000 !important;
+}
+
+:global([data-admin-shell="true"] .btn-secondary) {
+  background: var(--vc-card) !important;
+  color: var(--vc-text) !important;
+  border: 1px solid var(--vc-border) !important;
+  box-shadow: none !important;
+}
+
+:global([data-admin-shell="true"] .btn-secondary:hover:not(:disabled)) {
+  border-color: var(--vc-border-hover) !important;
+}
+
+.brandBadge {
+  background: #EDEDED;
+  color: #0A0A0A;
+  box-shadow: none;
+}
+
+.sidebarGroupBtn {
+  font-size: var(--admin-text-sidebar);
+  line-height: var(--admin-leading-sidebar);
+  font-weight: var(--admin-weight-sidebar);
+}
+
+.sidebarGroupBtnActive {
+  font-weight: var(--admin-weight-sidebar-active);
+}
+
+.sidebarItemLink {
+  font-size: var(--admin-text-sidebar);
+  line-height: var(--admin-leading-sidebar);
+  font-weight: var(--admin-weight-sidebar);
+}
+
+.sidebarItemLinkActive {
+  font-weight: var(--admin-weight-sidebar-active);
+}
+
+.sidebarCountBadge {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.breadcrumbNav {
+  font-size: var(--admin-text-body);
+  line-height: var(--admin-leading-body);
+}
+
+:global(html[lang="km"]) .sidebarGroupBtn {
+  font-size: var(--kh-sidebar);
+  line-height: var(--kh-leading-ui);
+  font-weight: 500;
+}
+
+:global(html[lang="km"]) .sidebarGroupBtnActive {
+  font-weight: 600;
+}
+
+:global(html[lang="km"]) .sidebarItemLink {
+  font-size: var(--kh-submenu);
+  line-height: var(--kh-leading-ui);
+  font-weight: 400;
+}
+
+:global(html[lang="km"]) .sidebarItemLinkActive {
+  font-weight: 500;
+}
+
+:global(html[lang="km"]) .sidebarCountBadge {
+  font-size: var(--kh-micro);
+  line-height: 1rem;
+  font-weight: 500;
+}
+
+:global(html[lang="km"]) .breadcrumbNav {
+  font-size: var(--kh-breadcrumb);
+  line-height: var(--kh-leading-ui);
+  font-weight: 500;
+}

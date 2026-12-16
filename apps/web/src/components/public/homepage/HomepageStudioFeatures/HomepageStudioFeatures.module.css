@@ -1,0 +1,149 @@
+.section {
+  padding-top: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.header {
+  max-width: 44rem;
+  margin: 0 auto;
+  text-align: center;
+  animation: cardDropSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff2bd6;
+}
+
+.title {
+  margin-top: 0.6rem;
+  font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.desc {
+  margin-top: 0.65rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.125rem;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@keyframes cardDropSlow {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.grid > * {
+  animation: cardDropSlow 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.grid > *:nth-child(1) { animation-delay: 100ms; }
+.grid > *:nth-child(2) { animation-delay: 240ms; }
+.grid > *:nth-child(3) { animation-delay: 380ms; }
+.grid > *:nth-child(4) { animation-delay: 520ms; }
+.grid > *:nth-child(5) { animation-delay: 660ms; }
+.grid > *:nth-child(6) { animation-delay: 800ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .header,
+  .grid > * {
+    animation: none;
+  }
+}
+
+:global([data-reveal="hidden"]) .header,
+:global([data-reveal="hidden"]) .grid > * {
+  animation: none;
+  opacity: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 1rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-panel);
+  padding: 1.35rem;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.card:hover {
+  border-color: rgba(176, 38, 255, 0.3);
+}
+
+.iconBox {
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(176, 38, 255, 0.35);
+  background-color: rgba(176, 38, 255, 0.12);
+  color: #b026ff;
+}
+
+.cardTitle {
+  margin-top: 1rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cardDesc {
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.cardFooter {
+  margin-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.learnLink {
+  color: #b026ff;
+}
+
+.studioLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-secondary);
+}

@@ -1,0 +1,16 @@
+com/musickh/user/repository/UserProfileRepository.class
+com/musickh/user/security/InternalServiceAuthFilter.class
+com/musickh/user/controller/UserProfileController$ProfileUpdateRequest.class
+com/musickh/user/security/SecurityConfig.class
+com/musickh/user/exception/GlobalExceptionHandler.class
+com/musickh/user/controller/UserProfileController.class
+com/musickh/user/controller/ServiceStatusController.class
+com/musickh/user/repository/DomainAuditRepository.class
+com/musickh/user/service/UserProfileBusinessService.class
+com/musickh/user/messaging/DomainEventEnvelope.class
+com/musickh/user/config/CorrelationIdFilter.class
+com/musickh/user/entity/DomainAuditRecord.class
+com/musickh/user/UserServiceApplication.class
+com/musickh/user/dto/ServiceStatusResponse.class
+com/musickh/user/entity/UserProfileEntity.class
+com/musickh/user/service/DomainCoreService.class

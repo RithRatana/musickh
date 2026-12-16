@@ -1,0 +1,39 @@
+server:
+  port: ${PORT:8083}
+
+spring:
+  application:
+    name: admin-service
+  datasource:
+    url: ${JAVA_DATABASE_JDBC_URL:${DATABASE_URL}}
+    username: ${JAVA_DATABASE_USERNAME:${DATABASE_USERNAME}}
+    password: ${JAVA_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    table: flyway_schema_history_admin
+
+musickh:
+  security:
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized

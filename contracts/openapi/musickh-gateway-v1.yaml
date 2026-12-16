@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: MusicKH AI Platform API Gateway
+  version: 1.0.0
+  description: Unified versioned REST API contract for MusicKH AI microservices.
+servers:
+  - url: http://localhost:8080
+    description: Local Java API Gateway
+  - url: http://localhost:8000
+    description: Legacy FastAPI Strangler-Fig Upstream
+paths:
+  /api/v1/gateway/status:
+    get:
+      summary: API Gateway health & status
+      responses:
+        "200":
+          description: Service is UP
+  /api/v1/auth/status:
+    get:
+      summary: Auth service health & status
+      responses:
+        "200":
+          description: Auth service UP
+  /api/v1/users/status:
+    get:
+      summary: Customer User service status (role='user' domain)
+      responses:
+        "200":
+          description: User service UP
+  /api/v1/admin/status:
+    get:
+      summary: Internal Admin service status (role='admin' domain)
+      responses:
+        "200":
+          description: Admin service UP
+  /api/v1/subscriptions/status:
+    get:
+      summary: Subscription & Plans service status
+      responses:
+        "200":
+          description: Subscription service UP
+  /api/v1/payments/status:
+    get:
+      summary: Payment & HMAC Webhook service status
+      responses:
+        "200":
+          description: Payment service UP
+  /api/v1/credits/status:
+    get:
+      summary: Immutable Credit Ledger service status
+      responses:
+        "200":
+          description: Credit service UP
+  /api/v1/music/status:
+    get:
+      summary: Music Generation & Job Lifecycle service status
+      responses:
+        "200":
+          description: Music service UP
+  /api/v1/ai-orchestrator/status:
+    get:
+      summary: AI Orchestrator & Studio Visibility Policy service status
+      responses:
+        "200":
+          description: AI Orchestrator service UP
+  /api/v1/notifications/status:
+    get:
+      summary: Notification delivery service status
+      responses:
+        "200":
+          description: Notification service UP
+  /api/v1/analytics/status:
+    get:
+      summary: Read-only Platform Analytics service status
+      responses:
+        "200":
+          description: Analytics service UP

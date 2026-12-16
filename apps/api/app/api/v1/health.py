@@ -1,0 +1,48 @@
+"""API, Database, Redis, Storage, and GPU Worker Health Monitoring."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.db.session import get_db
+from app.services.gpu_manager import get_gpu_manager
+from app.services.queue import JobQueueService
+
+router = APIRouter(prefix="/health", tags=["Health"])
+
+
+@router.get("")
+def liveness():
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "service": settings.APP_NAME,
+        "environment": settings.APP_ENV,
+        "mock_mode": settings.AI_MOCK_MODE,
+    }
+
+
+@router.get("/ready")
+def readiness(db: Session = Depends(get_db)):
+    db_ok = False
+    try:
+        db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+
+    redis_ok = JobQueueService().is_healthy()
+    gpu = get_gpu_manager(db=db).health_check()
+    return {
+        "status": "ready" if db_ok else "degraded",
+        "database": db_ok,
+        "redis": redis_ok,
+        "gpu_worker": {
+            "provider": gpu.provider,
+            "online": gpu.online,
+            "active_jobs": gpu.active_jobs,
+        },
+    }

@@ -1,0 +1,103 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["local-postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-khmusic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khmusic_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-khmusic_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-khmusic} -d ${POSTGRES_DB:-khmusic_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.development
+    environment:
+      PYTHON_DATABASE_URL: ${PYTHON_DATABASE_URL:?Set PYTHON_DATABASE_URL using --env-file .env.development}
+      DATABASE_URL: ""
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_PATH: /app/storage_data
+      AI_MOCK_MODE: "true"
+      GPU_PROVIDER: mock
+      RUN_DATABASE_MIGRATIONS: "false"
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    ports:
+      - "8000:8000"
+    volumes:
+      - storage_data:/app/storage_data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/workers/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.development
+    environment:
+      PYTHON_DATABASE_URL: ${PYTHON_DATABASE_URL:?Set PYTHON_DATABASE_URL using --env-file .env.development}
+      DATABASE_URL: ""
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_PATH: /app/storage_data
+      AI_MOCK_MODE: "true"
+      GPU_PROVIDER: mock
+      ADMIN_DATABASE_JDBC_URL: ""
+      ADMIN_DATABASE_USERNAME: ""
+      ADMIN_DATABASE_PASSWORD: ""
+      ADMIN_REDIS_URL: ""
+    volumes:
+      - storage_data:/app/storage_data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      NEXT_PUBLIC_STUDIO_URL: ${NEXT_PUBLIC_STUDIO_URL:-http://studio.localhost:3000}
+      NEXT_PUBLIC_ADMIN_URL: ${NEXT_PUBLIC_ADMIN_URL:-http://admin.localhost:3000}
+      NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED: ${NEXT_PUBLIC_ADMIN_JAVA_API_ENABLED:-false}
+      NEXT_PUBLIC_ADMIN_JAVA_API_URL: ${NEXT_PUBLIC_ADMIN_JAVA_API_URL:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pg_data:
+  storage_data:

@@ -1,0 +1,1 @@
+export { HomepageFaq } from "./HomepageFaq";

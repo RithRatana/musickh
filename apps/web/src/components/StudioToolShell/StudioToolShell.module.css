@@ -1,0 +1,52 @@
+.iconBox {
+  height: 2.25rem;
+  width: 2.25rem;
+  border-radius: 0.75rem;
+  background-color: rgba(176, 38, 255, 0.14);
+  border: 1px solid rgba(176, 38, 255, 0.38);
+  color: #D896FF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--studio-text, var(--text-primary));
+}
+
+@media (min-width: 640px) {
+  .title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+.description {
+  font-size: 0.75rem;
+  max-width: 48rem;
+  line-height: 1.625;
+  color: var(--studio-text-secondary, var(--text-secondary));
+}
+
+@media (min-width: 640px) {
+  .description {
+    font-size: 0.875rem;
+  }
+}
+
+.badgeLive {
+  background-color: rgba(176, 38, 255, 0.16);
+  border-color: rgba(176, 38, 255, 0.42);
+  color: #D896FF;
+}
+
+.badgeRoadmap {
+  background-color: rgba(255, 43, 214, 0.14);
+  border-color: rgba(255, 43, 214, 0.38);
+  color: #FF8CE8;
+}

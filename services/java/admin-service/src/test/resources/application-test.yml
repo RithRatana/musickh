@@ -1,0 +1,21 @@
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+musickh:
+  security:
+    internal-service-token: test-internal-token
+  isolation:
+    database-name: isolated-admin-test
+    redis-url: ""
+
+ADMIN_MFA_ENCRYPTION_KEY: dGVzdC1hZG1pbi1tZmEta2V5LWZvci10ZXN0cw==
