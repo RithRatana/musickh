@@ -205,7 +205,7 @@ export default function LyricsStudioPage() {
     const text = (presetText ?? chatInput).trim();
     if (!text || chatLoading) return;
     const activeTpl = LYRICS_TEMPLATES.find((item) => item.id === templateId);
-    const userMsg = { id: `u-${Date.now()}`, role: "user" as const, content: text };
+    const userMsg = { id: `u-${chatMessages.length}`, role: "user" as const, content: text };
     const nextHistory = [...chatMessages, userMsg];
     setChatMessages(nextHistory);
     if (!presetText) setChatInput("");
@@ -231,7 +231,7 @@ export default function LyricsStudioPage() {
       }
       setChatMessages((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, role: "assistant", content: data.lyrics! },
+        { id: `a-${nextHistory.length + 1}`, role: "assistant", content: data.lyrics! },
       ]);
     } catch (err: unknown) {
       pushToast(

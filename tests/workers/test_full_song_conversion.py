@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 import sys
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 import wave
 import zipfile
 from pathlib import Path
@@ -17,6 +19,7 @@ sys.path.insert(0, str(ROOT_DIR / "apps" / "api"))
 
 from apps.workers.audio.processor import (
     analyze_audio_quality,
+    build_hybrid_instrumental,
     extract_waveform_peaks,
     mix_and_normalize_song,
     normalize_audio_to_wav,
@@ -108,6 +111,42 @@ class FullSongConversionPipelineTests(unittest.TestCase):
                     names,
                     {"final_mixed_song.mp3", "converted_vocals.mp3", "original_vocals.mp3", "original_instrumental.mp3"},
                 )
+
+    def test_mix_failure_never_falls_back_to_vocal_only(self):
+        with safe_temp_workspace("test_mix_fail_closed_") as tmp:
+            vocal = _write_test_wav(tmp / "vocal.wav", duration_sec=2.0, freq=330.0)
+            instrumental = _write_test_wav(tmp / "instrumental.wav", duration_sec=2.0, freq=110.0)
+            output = tmp / "failed_mix.mp3"
+
+            def fail_mix(cmd, *args, **kwargs):
+                if isinstance(cmd, (list, tuple)) and "-filter_complex" in cmd:
+                    return SimpleNamespace(returncode=1, stderr="simulated mix failure")
+                raise AssertionError("A vocal-only fallback must never be attempted")
+
+            with patch("apps.workers.audio.processor.subprocess.run", side_effect=fail_mix):
+                with self.assertRaisesRegex(RuntimeError, "mixing failed"):
+                    mix_and_normalize_song(vocal, instrumental, output)
+
+            self.assertFalse(output.exists())
+
+    def test_mix_requires_both_stems(self):
+        with safe_temp_workspace("test_mix_missing_stem_") as tmp:
+            vocal = _write_test_wav(tmp / "vocal.wav", duration_sec=2.0)
+            with self.assertRaisesRegex(FileNotFoundError, "Instrumental stem"):
+                mix_and_normalize_song(vocal, tmp / "missing_instrumental.wav", tmp / "out.mp3")
+
+    def test_hybrid_report_does_not_claim_musical_identity_from_band_blend(self):
+        with safe_temp_workspace("test_hybrid_identity_") as tmp:
+            original = _write_test_wav(tmp / "original.wav", duration_sec=3.0, freq=220.0)
+            generated = _write_test_wav(tmp / "generated.wav", duration_sec=3.0, freq=330.0)
+            output = tmp / "hybrid.wav"
+
+            report = build_hybrid_instrumental(original, generated, output)
+
+            self.assertTrue(output.is_file())
+            self.assertGreater(output.stat().st_size, 1000)
+            self.assertFalse(report["musical_identity_verified"])
+            self.assertEqual(report["hybrid_method"], "band_limited_audio_blend_not_melody_identity")
 
     def test_song_conversion_request_schema_and_routes_registered(self):
         from app.main import app

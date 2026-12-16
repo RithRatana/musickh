@@ -268,7 +268,7 @@ def _default_seed_spec() -> List[Dict[str, Any]]:
                     "icon": "Sparkles",
                     "route_path": "/create",
                     "display_order": 10,
-                    "status": "ACTIVE",
+                    "status": "COMING_SOON",
                     "required_feature_key": "ai_music_generator",
                 },
                 {
@@ -328,7 +328,7 @@ def _default_seed_spec() -> List[Dict[str, Any]]:
                     "icon": "Image",
                     "route_path": "/dashboard/cover-art-studio",
                     "display_order": 60,
-                    "status": "ACTIVE",
+                    "status": "COMING_SOON",
                     "required_feature_key": "ai_cover_generator",
                 },
             ],

@@ -141,6 +141,10 @@ class Phase12ObjectiveDspTests(unittest.TestCase):
             integ = check_vocal_instrumental_integration(voc, inst, out_wav, bpm=108.0)
             self.assertTrue(integ["integration_passed"])
             self.assertGreater(integ["vocal_center_focus_ratio"], 0.65)
+            # Phrase-to-beat proximity is a heuristic diagnostic, never a pass/fail proof.
+            self.assertGreaterEqual(integ["alignment"]["phrase_count"], 1)
+            self.assertIn("phrase_beat_alignment_ratio", integ["alignment"])
+            self.assertFalse(integ["synchronization_verified"])
 
             report = build_structured_quality_report(
                 source_path=src,
@@ -167,6 +171,17 @@ class Phase12ObjectiveDspTests(unittest.TestCase):
             ):
                 self.assertIn(req_key, report)
             self.assertIn(report["validation_status"], ("PASS", "WARN"))
+            self.assertEqual(report["validation_status"], "WARN")
+            self.assertFalse(report["musical_synchronization_verified"])
+            self.assertEqual(
+                report["synchronization_assessment"],
+                "diagnostic_only_requires_phrase_level_or_human_qa",
+            )
+            # DSP envelope/duration checks are not proof of musical phrase synchronization.
+            self.assertIn(
+                "musical_synchronization_not_verified_by_dsp_metrics",
+                report["noise_artifact_indicators"]["integration_warnings"],
+            )
             # Privacy check: no local temp path leaked in serialized report
             serialized = json.dumps(report)
             self.assertNotIn(str(root), serialized)

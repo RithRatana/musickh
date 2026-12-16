@@ -27,7 +27,11 @@ def _write_test_wav(path: Path, duration_sec: float = 2.0, freq: float = 440.0) 
     return path
 
 
-def test_production_blocks_mock_ai_fallback():
+def test_production_blocks_mock_ai_fallback(monkeypatch):
+    # Keep this unit test independent from cached Admin Vault state in the test DB.
+    from app.services import integrations_vault
+
+    monkeypatch.setattr(integrations_vault, "resolve_integration_runtime_safe", lambda *args, **kwargs: {})
     prod_mock = Settings(APP_ENV="production", AI_MOCK_MODE=True, GPU_PROVIDER="mock")
     err = prod_mock.check_ai_provider_available("ACE-Step")
     assert err is not None

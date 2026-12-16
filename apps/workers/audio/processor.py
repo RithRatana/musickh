@@ -137,11 +137,19 @@ def mix_and_normalize_song(
     instrumental_gain: float = 0.94,
     bitrate: str = "192k",
 ) -> Path:
-    """Align converted vocals onto original instrumental and apply dynamic normalization."""
+    """Mix both stems; fail closed rather than silently exporting vocal-only audio."""
+    for label, stem_path in (
+        ("converted vocal", converted_vocals_path),
+        ("instrumental", original_instrumental_path),
+    ):
+        if not stem_path.is_file() or stem_path.stat().st_size == 0:
+            raise FileNotFoundError(f"{label.capitalize()} stem is missing or empty: {stem_path}")
+
     filter_complex = (
         f"[0:a]volume={vocal_gain:.2f}[v];"
         f"[1:a]volume={instrumental_gain:.2f}[i];"
-        "[v][i]amix=inputs=2:duration=longest:dropout_transition=2,dynaudnorm=f=150:g=15[out]"
+        "[v][i]amix=inputs=2:duration=longest:dropout_transition=2,"
+        "dynaudnorm=f=150:g=15[out]"
     )
     cmd = [
         "ffmpeg",
@@ -161,8 +169,11 @@ def mix_and_normalize_song(
         str(output_mp3),
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-    if proc.returncode != 0 or not output_mp3.exists():
-        transcode_to_mp3(converted_vocals_path, output_mp3, bitrate=bitrate)
+    if proc.returncode != 0 or not output_mp3.is_file() or output_mp3.stat().st_size == 0:
+        # Never disguise a failed two-stem mix as a successful vocal-only export.
+        output_mp3.unlink(missing_ok=True)
+        detail = (proc.stderr or "FFmpeg produced no output file")[-500:]
+        raise RuntimeError(f"Vocal + instrumental mixing failed; no fallback export was created: {detail}")
     return output_mp3
 
 
@@ -466,8 +477,12 @@ def measure_vocal_instrumental_alignment(
     vocal_path: Path,
     instrumental_path: Path,
     bpm: float = 100.0,
-) -> Dict[str, float]:
-    """Measure vocal-to-instrumental RMS envelope offset and beat-grid synchronization."""
+) -> Dict[str, object]:
+    """Return diagnostic envelope and vocal-phrase proximity to the instrumental beat grid.
+
+    Phrase/onset measurements are heuristics, not proof of musical fit. They are
+    intentionally diagnostic-only: this function never time-stretches or shifts audio.
+    """
     sr = 16000
     with safe_temp_workspace("kh_align_") as tmp:
         vw = normalize_audio_to_wav(vocal_path, tmp / "v.wav", sample_rate=sr, channels=1)
@@ -476,9 +491,22 @@ def measure_vocal_instrumental_alignment(
             vs = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
         with wave.open(str(iw), "rb") as wf:
             ins = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+
+    duration_diff = round(abs(len(vs) - len(ins)) / float(sr), 3)
     n = min(len(vs), len(ins))
     if n < sr:
-        return {"duration_diff_sec": round(abs(len(vs) - len(ins)) / float(sr), 3), "envelope_corr": 0.0, "beat_count": 0}
+        return {
+            "duration_diff_sec": duration_diff,
+            "envelope_corr": 0.0,
+            "beat_count": 0,
+            "phrase_count": 0,
+            "phrase_beat_alignment_ratio": None,
+            "median_phrase_grid_offset_ms": None,
+            "phrase_grid_alignment_assessment": "insufficient_phrase_or_beat_data",
+            "phrase_onsets_sec": [],
+            "synchronization_verified": False,
+        }
+
     hop = 160  # 10ms
     nf = n // hop
     ve = np.sqrt(np.mean(vs[: nf * hop].reshape(nf, hop) ** 2, axis=1))
@@ -487,11 +515,43 @@ def measure_vocal_instrumental_alignment(
     ie_c = ie - np.mean(ie)
     denom = float(np.linalg.norm(ve_c) * np.linalg.norm(ie_c)) + 1e-9
     env_corr = float(np.dot(ve_c, ie_c) / denom)
+
     beats, _ = _estimate_beat_grid(ins, sr, bpm)
+    phrase_onsets = _detect_phrase_boundaries(vs, sr)
+    offsets_ms: List[float] = []
+    if beats and phrase_onsets and bpm > 0.0:
+        # Allow eighth-note pickups: phrases need not begin exactly on a quarter-note beat.
+        subdivision = 60.0 / float(bpm) / 2.0
+        grid_origin = beats[0]
+        for onset in phrase_onsets:
+            phase = (onset - grid_origin) % subdivision
+            distance = min(phase, subdivision - phase)
+            offsets_ms.append(distance * 1000.0)
+
+    alignment_ratio = (
+        round(sum(offset <= 120.0 for offset in offsets_ms) / len(offsets_ms), 3)
+        if offsets_ms else None
+    )
+    median_offset = round(float(np.median(offsets_ms)), 1) if offsets_ms else None
+    if not phrase_onsets or not beats:
+        phrase_assessment = "insufficient_phrase_or_beat_data"
+    elif len(phrase_onsets) < 3:
+        phrase_assessment = "limited_phrase_sample"
+    elif alignment_ratio is not None and alignment_ratio < 0.35:
+        phrase_assessment = "low_heuristic_grid_proximity_review_required"
+    else:
+        phrase_assessment = "heuristic_grid_proximity_only_not_verified"
+
     return {
-        "duration_diff_sec": round(abs(len(vs) - len(ins)) / float(sr), 3),
+        "duration_diff_sec": duration_diff,
         "envelope_corr": round(env_corr, 3),
         "beat_count": len(beats),
+        "phrase_count": len(phrase_onsets),
+        "phrase_beat_alignment_ratio": alignment_ratio,
+        "median_phrase_grid_offset_ms": median_offset,
+        "phrase_grid_alignment_assessment": phrase_assessment,
+        "phrase_onsets_sec": phrase_onsets[:120],
+        "synchronization_verified": False,
     }
 
 
@@ -1221,6 +1281,9 @@ def build_hybrid_instrumental(
         "conditioning_strength": round(float(conditioning_strength), 3),
         "hybrid_blend_applied": hybrid_applied,
         "audible_original_anchor_ratio": actual_anchor,
+        # A frequency-band amplitude blend is not a measurable percentage of retained melody.
+        "musical_identity_verified": False,
+        "hybrid_method": "band_limited_audio_blend_not_melody_identity",
         "phase_correlation": round(phase_corr, 4),
         "alignment_offset_ms": round((best_lag / 44100.0) * 1000.0, 2),
         "sample_rate": 44100,
@@ -1473,6 +1536,131 @@ def _has_natural_vibrato(f0: np.ndarray, hop_sec: float = 0.02) -> bool:
     vib_energy = float(np.max(fft_mag[vib_band]))
     total_energy = float(np.sum(fft_mag[1:])) + 1e-9
     return (vib_energy / total_energy) > 0.12
+
+
+def detect_possible_vocal_bleed(
+    reference_vocal_path: Path,
+    generated_instrumental_path: Path,
+    *,
+    spectral_similarity_threshold: float = 0.94,
+    high_similarity_frame_ratio_threshold: float = 0.55,
+    pitch_match_ratio_threshold: float = 0.65,
+) -> Dict[str, object]:
+    """Conservatively flag possible vocal leakage in generated backing.
+
+    This compares time-aligned, voiced-frame pitch and normalized spectral-envelope
+    profiles. It is a heuristic warning only: instruments that closely imitate a
+    vocal timbre can trigger it, while processed/shifted vocals can evade it.
+    """
+    sr = 16000
+    with safe_temp_workspace("kh_vocal_bleed_") as tmp:
+        ref_wav = normalize_audio_to_wav(reference_vocal_path, tmp / "reference.wav", sample_rate=sr, channels=1)
+        inst_wav = normalize_audio_to_wav(generated_instrumental_path, tmp / "instrumental.wav", sample_rate=sr, channels=1)
+        loaded: list[np.ndarray] = []
+        for path in (ref_wav, inst_wav):
+            with wave.open(str(path), "rb") as wf:
+                raw = wf.readframes(wf.getnframes())
+                loaded.append(np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0)
+    reference, instrumental = loaded
+    n = min(len(reference), len(instrumental))
+    frame_size = 2048
+    pitch_size = 1024
+    hop = 320  # 20 ms
+    if n < sr or not reference.any() or not instrumental.any():
+        return {
+            "status": "insufficient_data",
+            "possible_vocal_bleed": False,
+            "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
+            "reference_voiced_frame_count": 0,
+            "pitch_match_ratio": 0.0,
+            "spectral_profile_similarity": 0.0,
+            "high_similarity_frame_ratio": 0.0,
+        }
+
+    band_edges = np.geomspace(180.0, 4200.0, 19)
+    window = np.hanning(frame_size)
+    freqs = np.fft.rfftfreq(frame_size, d=1.0 / sr)
+    band_masks = tuple((freqs >= low) & (freqs < high) for low, high in zip(band_edges[:-1], band_edges[1:]))
+    min_lag = int(sr / 900.0)
+    max_lag = int(sr / 70.0)
+    # Bound CPU work on long tracks while retaining overlapping 128 ms analysis windows.
+    available_samples = n - frame_size + 1
+    hop = max(800, int(math.ceil(available_samples / (3000 * 160))) * 160)
+
+    def _frame_pitch(frame: np.ndarray) -> float:
+        centered = frame - np.mean(frame)
+        if float(np.sqrt(np.mean(centered * centered))) < 0.008:
+            return 0.0
+        # FFT autocorrelation keeps this per-frame check practical on full-length songs.
+        fft_size = 1 << (2 * len(centered) - 1).bit_length()
+        spectrum = np.fft.rfft(centered, n=fft_size)
+        corr = np.fft.irfft(spectrum * np.conjugate(spectrum), n=fft_size)[:len(centered)]
+        if corr[0] <= 1e-10 or max_lag >= len(corr):
+            return 0.0
+        segment = corr[min_lag:max_lag + 1] / corr[0]
+        peak_index = int(np.argmax(segment))
+        if float(segment[peak_index]) < 0.32:
+            return 0.0
+        return sr / float(min_lag + peak_index)
+
+    similarities: list[float] = []
+    pitch_matches = 0
+    reference_voiced = 0
+    for start in range(0, n - frame_size + 1, hop):
+        ref_frame = reference[start:start + frame_size]
+        inst_frame = instrumental[start:start + frame_size]
+        ref_pitch = _frame_pitch(ref_frame[:pitch_size])
+        if ref_pitch <= 0.0:
+            continue
+        reference_voiced += 1
+        inst_pitch = _frame_pitch(inst_frame[:pitch_size])
+        if inst_pitch <= 0.0:
+            continue
+        cents_delta = abs(1200.0 * math.log2(inst_pitch / ref_pitch))
+        if cents_delta > 100.0:
+            continue
+        pitch_matches += 1
+
+        ref_mag = np.abs(np.fft.rfft(ref_frame * window))
+        inst_mag = np.abs(np.fft.rfft(inst_frame * window))
+        ref_bands = [float(np.sqrt(np.sum(ref_mag[mask] ** 2))) for mask in band_masks]
+        inst_bands = [float(np.sqrt(np.sum(inst_mag[mask] ** 2))) for mask in band_masks]
+        ref_vec = np.log1p(np.asarray(ref_bands, dtype=np.float64))
+        inst_vec = np.log1p(np.asarray(inst_bands, dtype=np.float64))
+        ref_norm = float(np.linalg.norm(ref_vec))
+        inst_norm = float(np.linalg.norm(inst_vec))
+        if ref_norm > 1e-9 and inst_norm > 1e-9:
+            similarities.append(float(np.dot(ref_vec, inst_vec) / (ref_norm * inst_norm)))
+
+    pitch_match_ratio = pitch_matches / max(1, reference_voiced)
+    mean_similarity = float(np.mean(similarities)) if similarities else 0.0
+    high_similarity_ratio = (
+        float(np.mean(np.asarray(similarities) >= spectral_similarity_threshold))
+        if similarities else 0.0
+    )
+    possible = (
+        reference_voiced >= 20
+        and pitch_match_ratio >= pitch_match_ratio_threshold
+        and mean_similarity >= spectral_similarity_threshold
+        and high_similarity_ratio >= high_similarity_frame_ratio_threshold
+    )
+    return {
+        "status": "possible_vocal_bleed" if possible else "not_detected",
+        "possible_vocal_bleed": bool(possible),
+        "analysis_method": "time_aligned_harmonic_spectral_similarity_heuristic",
+        "reference_voiced_frame_count": int(reference_voiced),
+        "analysis_frame_count": int(len(range(0, n - frame_size + 1, hop))),
+        "analysis_hop_ms": round(hop * 1000.0 / sr, 1),
+        "pitch_match_ratio": round(float(pitch_match_ratio), 4),
+        "spectral_profile_similarity": round(mean_similarity, 4),
+        "high_similarity_frame_ratio": round(high_similarity_ratio, 4),
+        "thresholds": {
+            "spectral_similarity": spectral_similarity_threshold,
+            "high_similarity_frame_ratio": high_similarity_frame_ratio_threshold,
+            "pitch_match_ratio": pitch_match_ratio_threshold,
+        },
+        "limitation": "Diagnostic only; similar lead instruments may false-positive and transformed vocal leakage may false-negative.",
+    }
 
 
 def evaluate_vocal_quality(original_vocal: Path, converted_vocal: Path) -> VocalQualityComparisonReport:

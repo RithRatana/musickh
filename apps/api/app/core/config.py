@@ -215,10 +215,12 @@ class Settings(BaseSettings):
                 self.R2_ENDPOINT_URL
                 or (f"https://{r2_account}.r2.cloudflarestorage.com" if r2_account else "")
             ).strip()
-            if not r2_account or not r2_access or not r2_secret:
-                errors.append(
-                    "Cloudflare R2 credentials (account_id, access_key_id, secret_access_key) must be configured in Admin Integrations Vault or .env when STORAGE_BACKEND=r2."
-                )
+            if not r2_account:
+                errors.append("R2_ACCOUNT_ID must be configured in Admin Integrations Vault or .env when STORAGE_BACKEND=r2.")
+            if not r2_access:
+                errors.append("R2_ACCESS_KEY_ID must be configured in Admin Integrations Vault or .env when STORAGE_BACKEND=r2.")
+            if not r2_secret:
+                errors.append("R2_SECRET_ACCESS_KEY must be configured in Admin Integrations Vault or .env when STORAGE_BACKEND=r2.")
             if r2_endpoint and not r2_endpoint.startswith("https://"):
                 errors.append("R2 endpoint must start with https:// when STORAGE_BACKEND=r2.")
 
@@ -231,7 +233,17 @@ class Settings(BaseSettings):
                 gpu_vals = gpu_rt["values"]
         except Exception:
             gpu_vals = {}
-        worker_url = (gpu_vals.get("worker_url") or self.effective_gpu_worker_url or "").strip().lower()
+        vault_worker_url = (gpu_vals.get("worker_url") or "").strip().lower()
+        configured_worker_url = self.effective_gpu_worker_url.strip().lower()
+        # Ignore stale/local placeholder values from the vault when an explicit remote
+        # endpoint is configured in the environment.
+        worker_url = (
+            vault_worker_url
+            if vault_worker_url.startswith(("https://", "http://"))
+            and "localhost" not in vault_worker_url
+            and "127.0.0.1" not in vault_worker_url
+            else configured_worker_url
+        )
         effective_gpu_provider = (gpu_vals.get("provider") or self.GPU_PROVIDER or "").strip().lower()
         is_vast = effective_gpu_provider == "vast_ai"
         has_vast_api = bool(
@@ -245,7 +257,7 @@ class Settings(BaseSettings):
                 )
         elif not worker_url.startswith(("https://", "http://")) or "localhost" in worker_url or "127.0.0.1" in worker_url:
             errors.append(
-                "GPU Worker URL must be configured as a remote endpoint in Admin Integrations Vault (or GPU_WORKER_URL) in production."
+                "GPU_WORKER_URL (or RUNPOD_WORKER_URL) must be configured as a remote endpoint in Admin Integrations Vault or .env in production."
             )
         return errors
 
@@ -288,13 +300,22 @@ class Settings(BaseSettings):
             if self.AI_MOCK_MODE or effective_provider == "mock":
                 return (
                     f"{service_name} service unavailable: production cannot run in mock mode. "
-                    "Configure GPU Worker in Admin Integrations Vault and set AI_MOCK_MODE=false."
+                    "Configure GPU Worker in Admin Integrations Vault, verify GPU_PROVIDER, "
+                    "set AI_MOCK_MODE=false, and configure RUNPOD_WORKER_URL or GPU_WORKER_URL."
                 )
-            worker_url = (gpu_vals.get("worker_url") or self.effective_gpu_worker_url or "").strip().lower()
+            vault_worker_url = (gpu_vals.get("worker_url") or "").strip().lower()
+            configured_worker_url = self.effective_gpu_worker_url.strip().lower()
+            worker_url = (
+                vault_worker_url
+                if vault_worker_url.startswith(("https://", "http://"))
+                and "localhost" not in vault_worker_url
+                and "127.0.0.1" not in vault_worker_url
+                else configured_worker_url
+            )
             if not worker_url or "localhost" in worker_url or "127.0.0.1" in worker_url:
                 return (
-                    f"{service_name} service unavailable: GPU Worker URL is not configured "
-                    "in Admin Integrations Vault (or GPU_WORKER_URL) for a remote GPU inference worker."
+                    f"{service_name} service unavailable: GPU_WORKER_URL / RUNPOD_WORKER_URL is not configured "
+                    "in Admin Integrations Vault or .env for a remote GPU inference worker."
                 )
         return None
 

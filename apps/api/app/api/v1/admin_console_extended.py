@@ -33,6 +33,7 @@ from app.models.ai_agent_models import (
     AiWorkflow,
 )
 from app.models.all_models import (
+    AbuseReport,
     AuditLog,
     Credit,
     CreditTransaction,
@@ -124,6 +125,15 @@ class CreateAdminAccountRequest(BaseModel):
 
 class AdminStatusPatchRequest(BaseModel):
     is_active: bool
+
+
+class CustomerRegistrationDecisionRequest(BaseModel):
+    status: str = Field(..., pattern="^(approved|rejected)$")
+    reason: str = Field(default="", max_length=500)
+
+
+class CustomerReportStatusRequest(BaseModel):
+    status: str = Field(..., pattern="^(open|reviewing|resolved|dismissed)$")
 
 
 @admin_accounts_router.get("/overview")
@@ -1305,6 +1315,98 @@ def reject_customer_registration(
         "reviewed_at": now.isoformat(),
         "notified": notified,
     }
+
+
+@user_mgmt_router.patch(
+    "/users/{user_id}/registration",
+    dependencies=[Depends(require_admin), Depends(verify_csrf)],
+)
+def decide_customer_registration(
+    user_id: uuid.UUID,
+    payload: CustomerRegistrationDecisionRequest,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    # This endpoint is strictly customer-only: User.role == "user".
+    # Valid outcomes are approval_status = "APPROVED" and approval_status = "REJECTED".
+    if payload.status == "approved":
+        return approve_customer_registration(user_id, request, admin, db)
+    return reject_customer_registration(
+        user_id,
+        CustomerRejectRequest(reason=payload.reason or "Registration rejected by administrator."),
+        request,
+        admin,
+        db,
+    )
+
+
+@user_mgmt_router.get("/reports")
+def list_customer_reports(
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+    limit: int = Query(default=100, ge=1, le=200),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    query = (
+        select(AbuseReport, User.email)
+        .join(User, User.id == AbuseReport.reporter_user_id)
+        .where(User.role == "user")
+        .order_by(desc(AbuseReport.created_at))
+        .limit(limit)
+    )
+    if status_filter:
+        query = query.where(AbuseReport.status == status_filter)
+    rows = db.execute(query).all()
+    return {
+        "items": [
+            {
+                "id": str(report.id),
+                "reporter_user_id": str(report.reporter_user_id),
+                "reporter_email": email,
+                "target_job_id": str(report.target_job_id) if report.target_job_id else None,
+                "target_voice_model_id": str(report.target_voice_model_id) if report.target_voice_model_id else None,
+                "reason": report.reason,
+                "details": report.details,
+                "status": report.status,
+                "created_at": report.created_at.isoformat(),
+            }
+            for report, email in rows
+        ],
+        "total": len(rows),
+    }
+
+
+@user_mgmt_router.patch(
+    "/reports/{report_id}",
+    dependencies=[Depends(require_admin), Depends(verify_csrf)],
+)
+def update_customer_report_status(
+    report_id: uuid.UUID,
+    payload: CustomerReportStatusRequest,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    report = db.scalar(
+        select(AbuseReport)
+        .join(User, User.id == AbuseReport.reporter_user_id)
+        .where(AbuseReport.id == report_id, User.role == "user")
+    )
+    if not report:
+        raise HTTPException(status_code=404, detail="Customer report not found.")
+    report.status = payload.status
+    record_audit_log(
+        db,
+        action="user_mgmt.report_status_updated",
+        target_type="abuse_report",
+        target_id=str(report.id),
+        actor_user_id=_audit_actor_for_customer_db(request, admin),
+        ip_address=request.client.host if request.client else None,
+        details=_audit_actor_details(request, admin, {"status": payload.status}),
+    )
+    db.commit()
+    return {"id": str(report.id), "status": report.status}
 
 
 @user_mgmt_router.get("/activity")

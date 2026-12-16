@@ -216,16 +216,24 @@ def check_vocal_instrumental_integration(
         corrective["recommended_vocal_gain_db"] = round(max(-4.0, 4.0 - lufs_diff), 2)
     if vocal_center_focus < 0.65:
         warnings.append("vocal_stereo_focus_wide")
+    if align.get("phrase_grid_alignment_assessment") == "low_heuristic_grid_proximity_review_required":
+        warnings.append("vocal_phrase_onsets_have_low_beat_grid_proximity")
     if not mix_eval.passed:
         warnings.append("mix_stereo_or_peak_check_failed")
 
+    # These checks assess duration, level, and stereo/mix integrity only.
+    # They do NOT prove phrase-level musical synchronization; that requires a
+    # dedicated alignment model and/or human listening against the generated arrangement.
     passed = (
         align["duration_diff_sec"] <= 2.0
         and mix_eval.passed
         and (-1.5 <= lufs_diff <= 8.5)
     )
+    warnings.append("musical_synchronization_not_verified_by_dsp_metrics")
     return {
         "alignment": align,
+        "synchronization_verified": False,
+        "synchronization_assessment": "diagnostic_only_requires_phrase_level_or_human_qa",
         "vocal_lufs": round(voc_lufs, 2),
         "instrumental_lufs": round(inst_lufs, 2),
         "vocal_to_inst_lufs_diff_db": lufs_diff,
@@ -325,7 +333,12 @@ def build_structured_quality_report(
 
     if errors or not mix_eval.passed or (integration is not None and not integration["integration_passed"]):
         status = "FAIL"
-    elif (vocal_qc and vocal_qc["warnings"]) or (integration and integration["warnings"]):
+    elif (
+        (vocal_qc and vocal_qc["warnings"])
+        or (integration and integration["warnings"])
+        or not bool(processing_config.get("human_listening_approved", False))
+    ):
+        # Objective DSP checks alone cannot certify musical coherence or perceived vocal blend.
         status = "WARN"
     else:
         status = "PASS"
@@ -347,6 +360,11 @@ def build_structured_quality_report(
             "alignment_status": melody_summary.get("alignment_status", "partial"),
         },
         "vocal_instrumental_alignment": integration["alignment"] if integration else None,
+        "musical_synchronization_verified": bool(integration and integration.get("synchronization_verified", False)),
+        "synchronization_assessment": (
+            integration.get("synchronization_assessment")
+            if integration else "unavailable_missing_stems"
+        ),
         "integrated_lufs": mix_eval.integrated_lufs,
         "true_peak_db": mix_eval.true_peak_db,
         "clipping_detected": clipping_detected,

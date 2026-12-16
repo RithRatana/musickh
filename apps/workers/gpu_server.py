@@ -364,7 +364,7 @@ def _ace_step_checkpoint_path() -> Optional[Path]:
 def _ace_step_input_params(payload: dict, prompt: str, duration: int, guidance: float) -> dict:
     try:
         seed = int(payload["seed"]) if payload.get("seed") is not None else 0
-        infer_step = max(15, min(int(payload.get("infer_step", 27)), 100))
+        infer_step = max(15, min(int(payload.get("infer_step", 27)), 120))
     except (TypeError, ValueError) as exc:
         raise HTTPException(400, "ACE-Step seed and inference steps must be integers.") from exc
 
@@ -1099,7 +1099,7 @@ async def infer_music_cover(
     output_format: str = Form(default="mp3"),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
-    """Run Suno-style ACE-Step Audio2Audio cover re-synthesis conditioned on Song A's separated instrumental."""
+    """Generate an instrumental backing conditioned on an isolated vocal or instrumental reference stem."""
     _auth(x_worker_secret)
     status = _status()
     checks = status.get("checks") or {}
