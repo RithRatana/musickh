@@ -62,6 +62,53 @@ class StorageQueueGpuTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             rp.ensure_worker_ready()
 
+    def test_r2_test_endpoint_uses_customer_vault_not_payload_override(self):
+        from unittest.mock import patch
+
+        from app.api.v1.admin_console_extended import bridge_test_r2
+
+        class FakePaginator:
+            def paginate(self, **kwargs):
+                self.kwargs = kwargs
+                return [{"Contents": [{"Key": "models/rvc/weights/a.pth", "Size": 1024}]}]
+
+        class FakeClient:
+            def __init__(self):
+                self.paginator = FakePaginator()
+
+            def get_paginator(self, name):
+                self.assert_name = name
+                return self.paginator
+
+        fake_runtime = {
+            "configured": True,
+            "source": "dashboard",
+            "values": {
+                "account_id": "vault-account",
+                "bucket_name": "vault-bucket",
+                "access_key_id": "vault-access",
+                "secret_access_key": "vault-secret",
+            },
+        }
+
+        with (
+            patch("app.api.v1.admin_console_extended.resolve_integration_runtime", return_value=fake_runtime),
+            patch("boto3.client", return_value=FakeClient()),
+        ):
+            result = bridge_test_r2(
+                payload={
+                    "account_id": "payload-account",
+                    "bucket_name": "payload-bucket",
+                    "access_key_id": "payload-access",
+                    "secret_access_key": "payload-secret",
+                },
+                admin=None,
+                db=object(),
+            )
+
+        self.assertTrue(result["connected"])
+        self.assertEqual(result["objects"][0]["key"], "models/rvc/weights/a.pth")
+
     def test_r2_configuration_fails_closed_and_rejects_unsafe_keys(self):
         from unittest.mock import patch
 

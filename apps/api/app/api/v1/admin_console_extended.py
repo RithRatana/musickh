@@ -2097,11 +2097,11 @@ def bridge_test_r2(
 ):
     runtime = resolve_integration_runtime(db, "cloudflare_r2")
     runtime_vals = runtime.get("values") if isinstance(runtime.get("values"), dict) else {}
-    vals = payload or {}
-    account_id = str(vals.get("account_id") or runtime_vals.get("account_id") or "").strip()
-    bucket_name = str(vals.get("bucket_name") or runtime_vals.get("bucket_name") or "").strip()
-    access_key_id = str(vals.get("access_key_id") or runtime_vals.get("access_key_id") or "").strip()
-    secret_access_key = str(vals.get("secret_access_key") or runtime_vals.get("secret_access_key") or "").strip()
+    vals: Dict[str, Any] = {}
+    account_id = str(runtime_vals.get("account_id") or "").strip()
+    bucket_name = str(runtime_vals.get("bucket_name") or "").strip()
+    access_key_id = str(runtime_vals.get("access_key_id") or "").strip()
+    secret_access_key = str(runtime_vals.get("secret_access_key") or "").strip()
 
     if not all((account_id, bucket_name, access_key_id, secret_access_key)):
         return {

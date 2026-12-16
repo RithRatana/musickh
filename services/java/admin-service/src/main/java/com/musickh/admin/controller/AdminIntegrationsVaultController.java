@@ -215,7 +215,9 @@ public class AdminIntegrationsVaultController {
         }
 
         recordAudit(actor, "admin.integration_vault_updated", "integration", provider, request);
-        return buildProviderSafeView(provider);
+        Map<String, Object> safeView = new LinkedHashMap<>(buildProviderSafeView(provider));
+        safeView.put("customer_vault_sync", customerBridge.isConfigured() ? "verified" : "not_configured");
+        return safeView;
     }
 
     @PostMapping("/test-r2")
@@ -226,7 +228,7 @@ public class AdminIntegrationsVaultController {
     ) {
         if (customerBridge.isConfigured()) {
             try {
-                return customerBridge.post("/integrations-vault/test-r2", payload != null ? payload : Map.of(), actor);
+                return customerBridge.post("/integrations-vault/test-r2", Map.of(), actor);
             } catch (Exception ex) {
                 Map<String, Object> out = new LinkedHashMap<>();
                 out.put("connected", false);
