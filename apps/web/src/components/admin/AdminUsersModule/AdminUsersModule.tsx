@@ -610,7 +610,7 @@ function AdminUsersModuleInner({ section }: { section: AdminUsersSection }) {
             ? isKm ? "អនុម័តគណនីអតិថិជន" : "Approve Customer Registration"
             : isKm ? "បដិសេធគណនីអតិថិជន" : "Reject Customer Registration"
         }
-        subtitle={decisionTarget?.user.email}
+        subtitle={decisionTarget?.user?.email}
         footer={
           <>
             <button type="button" onClick={() => setDecisionTarget(null)} className="btn-secondary">

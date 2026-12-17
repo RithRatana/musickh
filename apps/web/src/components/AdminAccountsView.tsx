@@ -1101,7 +1101,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                       onClick={() => setStatusFilter(key)}
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                         statusFilter === key
-                          ? "bg-[var(--vc-text)] text-white"
+                          ? "bg-[var(--vc-text)] text-[var(--vc-canvas)]"
                           : "border border-[var(--vc-border)] bg-[var(--vc-card)] text-[#A1A1AA] hover:text-white"
                       }`}
                     >
@@ -1328,10 +1328,10 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
           <>
             <div className="cascade-drop grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Website Admins", value: securityData?.posture.total_admins ?? 0, Icon: Shield, color: "text-[var(--vc-muted)]" },
-                { label: isKm ? "បានបើក MFA" : "MFA Enrolled", value: securityData?.posture.mfa_enabled_admins ?? 0, Icon: KeyRound, color: "text-[var(--vc-muted)]" },
-                { label: isKm ? "សម័យអ្នកគ្រប់គ្រងសកម្ម" : "Active Admin Sessions", value: securityData?.posture.active_admin_sessions ?? 0, Icon: MonitorSmartphone, color: "text-[var(--vc-muted)]" },
-                { label: isKm ? "ចូលបរាជ័យ (២៤ ម៉ោង)" : "Failed Admin Logins (24h)", value: securityData?.posture.failed_logins_24h ?? 0, Icon: ShieldAlert, color: "text-rose-500" },
+                { label: isKm ? "អ្នកគ្រប់គ្រងសរុប" : "Website Admins", value: securityData?.posture?.total_admins ?? 0, Icon: Shield, color: "text-[var(--vc-muted)]" },
+                { label: isKm ? "បានបើក MFA" : "MFA Enrolled", value: securityData?.posture?.mfa_enabled_admins ?? 0, Icon: KeyRound, color: "text-[var(--vc-muted)]" },
+                { label: isKm ? "សម័យអ្នកគ្រប់គ្រងសកម្ម" : "Active Admin Sessions", value: securityData?.posture?.active_admin_sessions ?? 0, Icon: MonitorSmartphone, color: "text-[var(--vc-muted)]" },
+                { label: isKm ? "ចូលបរាជ័យ (២៤ ម៉ោង)" : "Failed Admin Logins (24h)", value: securityData?.posture?.failed_logins_24h ?? 0, Icon: ShieldAlert, color: "text-rose-500" },
               ].map(({ label, value, Icon, color }, idx) => (
                 <section key={idx} className="admin-panel rounded-xl p-3.5">
                   <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
@@ -1352,15 +1352,15 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                   {isKm ? "គោលនយោបាយសុវត្ថិភាពផ្ទាំង Admin" : "Admin Portal Security Controls"}
                 </h2>
                 <span className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--vc-muted)]">
-                  {securityData?.posture.app_env || "local"}
+                  {securityData?.posture?.app_env || "local"}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-[11px]">
                 {[
-                  [isKm ? "Host-only Admin Cookie" : "Host-only Admin Cookie", securityData?.posture.admin_cookie_host_only ? "ON" : "OFF"],
-                  [isKm ? "ការការពារ CSRF" : "CSRF Protection", securityData?.posture.csrf_enabled ? "ON" : "OFF"],
-                  [isKm ? "កម្រិត Rate Limit" : "Rate Limiting", securityData?.posture.rate_limit_enabled ? "ON" : "OFF"],
-                  ["Cookie SameSite", String(securityData?.posture.cookie_samesite || "lax").toUpperCase()],
+                  [isKm ? "Host-only Admin Cookie" : "Host-only Admin Cookie", securityData?.posture?.admin_cookie_host_only ? "ON" : "OFF"],
+                  [isKm ? "ការការពារ CSRF" : "CSRF Protection", securityData?.posture?.csrf_enabled ? "ON" : "OFF"],
+                  [isKm ? "កម្រិត Rate Limit" : "Rate Limiting", securityData?.posture?.rate_limit_enabled ? "ON" : "OFF"],
+                  ["Cookie SameSite", String(securityData?.posture?.cookie_samesite || "lax").toUpperCase()],
                 ].map(([label, val], idx) => (
                   <div key={idx} className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3 py-2">
                     <div className="text-[10px] text-[#A1A1AA]">{label}</div>
@@ -1632,7 +1632,7 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                     onClick={() => setLoginFilter(key)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                       loginFilter === key
-                        ? "bg-[var(--vc-text)] text-white"
+                        ? "bg-[var(--vc-text)] text-[var(--vc-canvas)]"
                         : "border border-[var(--vc-border)] bg-[var(--vc-card)] text-[#A1A1AA] hover:text-white"
                     }`}
                   >

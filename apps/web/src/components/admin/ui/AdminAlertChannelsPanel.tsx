@@ -171,7 +171,7 @@ export function AdminAlertChannelsPanel() {
               value={telegramToken}
               onChange={(e) => setTelegramToken(e.target.value)}
               placeholder={
-                data?.telegram.configured
+                data?.telegram?.configured
                   ? `Token: ${data.telegram.bot_token_masked}`
                   : isKm
                     ? "Bot Token (ពី @BotFather)"
@@ -189,8 +189,8 @@ export function AdminAlertChannelsPanel() {
           </div>
 
           <div className="text-[10px] text-[#71717A] flex items-center gap-1.5">
-            <CheckCircle2 className={`h-3 w-3 ${data?.telegram.configured ? "text-[var(--vc-muted)]" : "text-zinc-600"}`} />
-            {data?.telegram.configured
+            <CheckCircle2 className={`h-3 w-3 ${data?.telegram?.configured ? "text-[var(--vc-muted)]" : "text-zinc-600"}`} />
+            {data?.telegram?.configured
               ? isKm ? "បានកំណត់រួចរាល់" : "Configured"
               : isKm ? "មិនទាន់កំណត់ (Not Configured)" : "Not Configured"}
           </div>
@@ -219,7 +219,7 @@ export function AdminAlertChannelsPanel() {
             value={webhookUrl}
             onChange={(e) => setWebhookUrl(e.target.value)}
             placeholder={
-              data?.webhook.configured
+              data?.webhook?.configured
                 ? `Webhook: ${data.webhook.url_masked}`
                 : "https://hooks.slack.com/services/... or Discord Webhook"
             }
@@ -248,8 +248,8 @@ export function AdminAlertChannelsPanel() {
           </div>
 
           <div className="text-[10px] text-[#71717A] flex items-center gap-1.5">
-            <CheckCircle2 className={`h-3 w-3 ${data?.webhook.configured ? "text-[var(--vc-muted)]" : "text-zinc-600"}`} />
-            {data?.webhook.configured
+            <CheckCircle2 className={`h-3 w-3 ${data?.webhook?.configured ? "text-[var(--vc-muted)]" : "text-zinc-600"}`} />
+            {data?.webhook?.configured
               ? isKm ? "បានកំណត់រួចរាល់" : "Configured"
               : isKm ? "មិនទាន់កំណត់ (Not Configured)" : "Not Configured"}
           </div>

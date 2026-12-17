@@ -130,6 +130,13 @@ function getDirectUploadApiBase(path: string, isFormData: boolean): string {
   return getApiBase();
 }
 
+const ADMIN_GET_CACHE_TTL_MS = 15_000;
+const adminGetCache = new Map<string, { at: number; data: unknown }>();
+
+export function clearAdminGetCache(): void {
+  adminGetCache.clear();
+}
+
 export async function apiFetch<T = any>(
   path: string,
   options: RequestInit = {}
@@ -178,6 +185,24 @@ export async function apiFetch<T = any>(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   const url = `${apiBase}${path}`;
+  const isAdminCacheableGet =
+    method === "GET" &&
+    path.startsWith("/admin/") &&
+    !path.includes("/auth/me") &&
+    !path.includes("/export") &&
+    !options.signal;
+  const cacheKey = isAdminCacheableGet ? `${locale}:${url}` : "";
+
+  if (method !== "GET" && method !== "HEAD" && path.startsWith("/admin/")) {
+    adminGetCache.clear();
+  }
+  if (isAdminCacheableGet) {
+    const cached = adminGetCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < ADMIN_GET_CACHE_TTL_MS) {
+      clearTimeout(timeoutId);
+      return cached.data as T;
+    }
+  }
   try {
     res = await fetch(url, {
       ...options,
@@ -257,7 +282,15 @@ export async function apiFetch<T = any>(
     }
     throw new Error(localizeApiError(message, res.status, locale));
   }
-  return res.json();
+  const data = await res.json();
+  if (isAdminCacheableGet) {
+    adminGetCache.set(cacheKey, { at: Date.now(), data });
+    if (adminGetCache.size > 120) {
+      const oldestKey = adminGetCache.keys().next().value;
+      if (oldestKey) adminGetCache.delete(oldestKey);
+    }
+  }
+  return data;
 }
 
 export function resolveFileUrl(relativeOrAbsoluteUrl: string): string {

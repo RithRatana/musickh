@@ -834,7 +834,7 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
           ? "សកម្មភាពនេះនឹងបិទសម័យ Admin បច្ចុប្បន្ន និងលុប Cookie Admin ដោយមិនប៉ះពាល់សម័យ User Studio ផ្សេងឡើយ។"
           : "This revokes your current Admin session and clears the host-only Admin cookie without affecting normal User sessions."}
       </p>
-      <button type="button" onClick={doSignOut} className="rounded-lg bg-[var(--vc-text)] hover:bg-[var(--vc-text)] text-white px-4 py-2 text-xs font-semibold">
+      <button type="button" onClick={doSignOut} className="rounded-lg bg-[var(--vc-text)] hover:bg-[var(--vc-text)] text-[var(--vc-canvas)] px-4 py-2 text-xs font-semibold">
         {isKm ? "បញ្ជាក់ការចាកចេញ" : "Confirm Sign Out"}
       </button>
     </section>

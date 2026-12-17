@@ -255,56 +255,56 @@ export function AdminVoiceJobsView({ mode }: { mode: AdminVoiceJobsMode }) {
                 : isKm ? "មិនទាន់មានការងារបម្លែងសំឡេងនៅឡើយទេ។" : "No jobs recorded yet."}
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {visibleJobs.map((j) => (
-                <div
-                  key={j.id}
-                  className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 space-y-2 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--vc-muted)] shrink-0">
-                        {j.job_type}
-                      </span>
-                      <span className="font-bold text-[#171717] truncate">{j.title || j.id}</span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <StatusBadge status={j.status} progress={j.progress} tone="admin" />
-                      {(j.status === "queued" || j.status === "processing") && (
-                        <button
-                          type="button"
-                          onClick={() => void handleCancel(j.id)}
-                          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 text-[11px] font-semibold text-rose-500 hover:bg-[var(--vc-subcard)] transition"
-                        >
-                          <XCircle className="h-3 w-3" />
-                          <span>{isKm ? "បោះបង់" : "Cancel"}</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {(j.status === "queued" || j.status === "processing") && typeof j.progress === "number" && (
-                    <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden">
-                      <div
-                        className="h-full bg-[var(--vc-text)] transition-all duration-300"
-                        style={{ width: `${Math.max(5, j.progress)}%` }}
-                      />
-                    </div>
-                  )}
-
-                  {j.error_message && (
-                    <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 py-2 text-[11px] text-rose-500">
-                      {j.error_message}
-                    </div>
-                  )}
-
-                  <div className="text-[11px] text-[#737373] flex flex-wrap items-center gap-2">
-                    {j.user_email && <span>{j.user_email}</span>}
-                    {j.user_email && <span>·</span>}
-                    <span>{j.created_at ? new Date(j.created_at).toLocaleString() : ""}</span>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto rounded-lg border border-[var(--vc-border)]">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[10px] font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                    <th className="w-10 px-3 py-2 text-center">#</th>
+                    <th className="w-32 px-3 py-2">{isKm ? "ប្រភេទ" : "Type"}</th>
+                    <th className="px-3 py-2">{isKm ? "ឈ្មោះ / សកម្មភាព" : "Title / Action"}</th>
+                    <th className="w-40 px-3 py-2">{isKm ? "អ្នកប្រើ" : "User"}</th>
+                    <th className="w-40 px-3 py-2 whitespace-nowrap">{isKm ? "កាលបរិច្ឆេទ" : "Created"}</th>
+                    <th className="w-28 px-3 py-2 text-right">{isKm ? "ស្ថានភាព" : "Status"}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--vc-border)]">
+                  {visibleJobs.map((j, idx) => (
+                    <tr key={j.id} className="hover:bg-[var(--vc-hover)] transition-colors">
+                      <td className="px-3 py-2 text-center font-mono text-[11px] text-[var(--vc-muted)] tabular-nums">{idx + 1}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <span className="inline-flex rounded border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--vc-muted)]">
+                          {j.job_type}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 max-w-[300px]">
+                        <div className="truncate font-medium text-[var(--vc-text)]" title={String(j.title || j.id)}>{j.title || j.id}</div>
+                        {j.error_message && (
+                          <div className="truncate text-[10px] text-rose-400" title={String(j.error_message)}>{j.error_message}</div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-[11px] text-[var(--vc-muted)] truncate max-w-[160px]">{j.user_email || "—"}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-[var(--vc-muted)] whitespace-nowrap tabular-nums">
+                        {j.created_at ? new Date(j.created_at).toLocaleString() : "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <StatusBadge status={j.status} progress={j.progress} tone="admin" />
+                          {(j.status === "queued" || j.status === "processing") && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancel(j.id)}
+                              className="inline-flex h-6 items-center gap-1 rounded border border-rose-500/30 bg-rose-500/10 px-2 text-[10px] font-semibold text-rose-400 hover:bg-rose-500/20 transition"
+                            >
+                              <XCircle className="h-3 w-3" />
+                              <span>{isKm ? "បោះបង់" : "Cancel"}</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

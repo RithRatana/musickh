@@ -1480,42 +1480,50 @@ function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPa
               : "No records match the current search or status filter."}
           </div>
         ) : (
-          <div className="space-y-2">
-            {filteredList.slice(0, 80).map((item: any, idx: number) => {
-              const badge = getItemBadge(item);
-              const warn = isWarningBadge(badge);
-              return (
-                <div
-                  key={item.id || item.key || item.slug || idx}
-                  className="rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 text-xs flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[#171717] truncate">
-                      {item.name || item.display_name || item.title || item.action || item.email || item.key || item.provider_slug || item.id}
-                    </div>
-                    <div className="text-[11px] text-[#737373] truncate mt-0.5">
-                      {item.description || item.message || item.model_id || item.ip_address || item.job_type || item.category || item.owner_email || item.domain || ""}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {item.created_at && (
-                      <span className="hidden md:inline text-[10px] font-mono text-[#737373]">
-                        {new Date(item.created_at).toLocaleDateString()}
-                      </span>
-                    )}
-                    <span
-                      className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
-                        warn
-                          ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500"
-                          : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
-                      }`}
+          <div className="overflow-x-auto rounded-lg border border-[var(--vc-border)]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[10px] font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
+                  <th className="w-10 px-3 py-2 text-center">#</th>
+                  <th className="px-3 py-2">{isKm ? "ឈ្មោះ / សកម្មភាព" : "Name / Action"}</th>
+                  <th className="px-3 py-2">{isKm ? "ប្រភេទ / ព័ត៌មាន" : "Type / Detail"}</th>
+                  <th className="w-28 px-3 py-2 whitespace-nowrap">{isKm ? "កាលបរិច្ឆេទ" : "Date"}</th>
+                  <th className="w-28 px-3 py-2 text-right">{isKm ? "ស្ថានភាព" : "Status"}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--vc-border)]">
+                {filteredList.slice(0, 80).map((item: any, idx: number) => {
+                  const badge = getItemBadge(item);
+                  const warn = isWarningBadge(badge);
+                  const title = item.name || item.display_name || item.title || item.action || item.email || item.key || item.provider_slug || item.id;
+                  const detail = item.description || item.message || item.model_id || item.ip_address || item.job_type || item.category || item.owner_email || item.domain || "—";
+                  return (
+                    <tr
+                      key={item.id || item.key || item.slug || idx}
+                      className="hover:bg-[var(--vc-hover)] transition-colors"
                     >
-                      {badge}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+                      <td className="px-3 py-2 text-center font-mono text-[11px] text-[var(--vc-muted)] tabular-nums">{idx + 1}</td>
+                      <td className="px-3 py-2 font-medium text-[var(--vc-text)] max-w-[320px] truncate" title={String(title)}>{title}</td>
+                      <td className="px-3 py-2 text-[11px] text-[var(--vc-muted)] max-w-[240px] truncate" title={String(detail)}>{detail}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-[var(--vc-muted)] whitespace-nowrap tabular-nums">
+                        {item.created_at ? new Date(item.created_at).toLocaleDateString() : "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <span
+                          className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            warn
+                              ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
+                              : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                          }`}
+                        >
+                          {badge}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

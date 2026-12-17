@@ -155,7 +155,7 @@ function getAdminItemIcon(id: string, href: string): React.ComponentType<{ class
   return FileText;
 }
 
-const ADMIN_CLIENT_CACHE_TTL_MS = 60_000;
+const ADMIN_CLIENT_CACHE_TTL_MS = 300_000;
 let cachedAdminProfile: any = null;
 let cachedDbNavGroups: AdminNavGroup[] | null = null;
 let cachedAdminCheckedAt = 0;
@@ -960,7 +960,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               >
                 <Bell className="h-3.5 w-3.5" />
                 {alerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-md bg-[var(--vc-text)] text-[10px] font-bold text-white flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-md bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center">
                     {alerts.length}
                   </span>
                 )}

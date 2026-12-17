@@ -204,7 +204,7 @@ export function AdminAiAgentAccessView() {
               onClick={() => setShowCreate(true)}
               disabled={!data?.enabled}
               title={!data?.enabled ? (isKm ? "សូមបើកការចូលប្រើជាមុនសិន" : "Enable access first") : undefined}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-3.5 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
               {isKm ? "បង្កើត API Key" : "Create API Key"}
@@ -258,7 +258,7 @@ export function AdminAiAgentAccessView() {
               <button
                 type="button"
                 onClick={() => void copyToken()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--vc-text)] px-3 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--vc-text)] px-3 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90"
               >
                 <Copy className="h-3.5 w-3.5" />
                 {copied ? (isKm ? "បានចម្លង" : "Copied") : isKm ? "ចម្លង" : "Copy"}
@@ -590,7 +590,7 @@ export function AdminAiAgentAccessView() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-50"
                 >
                   {busy ? (isKm ? "កំពុងបង្កើត..." : "Creating...") : isKm ? "បង្កើត Key" : "Create Key"}
                 </button>
@@ -621,7 +621,7 @@ export function AdminAiAgentAccessView() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleRevoke()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--vc-text)] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:bg-[var(--vc-text)] disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {isKm ? "ដកសិទ្ធិ" : "Revoke"}

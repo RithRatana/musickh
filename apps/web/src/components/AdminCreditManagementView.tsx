@@ -393,7 +393,7 @@ export function AdminCreditManagementView({ section }: { section: AdminCreditSec
               <button
                 type="submit"
                 disabled={submitting || !selectedUserId}
-                className="btn-primary inline-flex h-10 items-center gap-1.5 rounded-lg px-5 text-xs font-semibold disabled:opacity-50"
+                className="btn-primary inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>{submitting ? (isKm ? "កំពុងរក្សាទុក..." : "Applying...") : isKm ? "បញ្ជាក់ការកែក្រេឌីត" : "Apply Adjustment"}</span>

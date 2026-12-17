@@ -526,7 +526,7 @@ export function AdminStudioNavigationManager() {
           <button
             type="button"
             onClick={() => setPublishModalOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--vc-text)] hover:bg-[#8A12D6] px-3 text-[11px] font-semibold text-white whitespace-nowrap shadow-sm transition"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--vc-text)] hover:bg-[#8A12D6] px-3 text-[11px] font-semibold text-[var(--vc-canvas)] whitespace-nowrap shadow-sm transition"
           >
             <Send className="h-3.5 w-3.5" />
             Publish
@@ -768,7 +768,7 @@ export function AdminStudioNavigationManager() {
                   type="button"
                   onClick={() => setPreviewLocale("en")}
                   className={`px-2 py-1 rounded-md text-[10px] font-bold ${
-                    previewLocale === "en" ? "bg-[var(--vc-text)] text-white" : "bg-zinc-900 text-zinc-400"
+                    previewLocale === "en" ? "bg-[var(--vc-text)] text-[var(--vc-canvas)]" : "bg-zinc-900 text-zinc-400"
                   }`}
                 >
                   EN
@@ -777,7 +777,7 @@ export function AdminStudioNavigationManager() {
                   type="button"
                   onClick={() => setPreviewLocale("km")}
                   className={`px-2 py-1 rounded-md text-[10px] font-bold ${
-                    previewLocale === "km" ? "bg-[var(--vc-text)] text-white" : "bg-zinc-900 text-zinc-400"
+                    previewLocale === "km" ? "bg-[var(--vc-text)] text-[var(--vc-canvas)]" : "bg-zinc-900 text-zinc-400"
                   }`}
                 >
                   KH
@@ -1047,7 +1047,7 @@ export function AdminStudioNavigationManager() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-[var(--vc-canvas)] disabled:opacity-60"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save to Draft"}
@@ -1090,7 +1090,7 @@ export function AdminStudioNavigationManager() {
                 type="button"
                 disabled={publishing}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-[var(--vc-canvas)] disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 {publishing ? "Publishing..." : "Confirm & Publish"}
