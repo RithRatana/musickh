@@ -417,6 +417,7 @@ public class AdminControlPlaneController {
     }
 
     @PutMapping("/control-plane/config")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN') and hasAuthority('ROLE_SUPER_ADMIN')")
     public Map<String, Object> updateControlPlaneConfig(
             @AuthenticationPrincipal AdminPrincipal actor,
             @RequestBody Map<String, Object> payload) {
