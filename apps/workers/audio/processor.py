@@ -499,9 +499,14 @@ def analyze_percussion_presence(instrumental_path: Path) -> Dict[str, object]:
         return {"percussion_detected": False, "missing_percussion_bands": ["2-6kHz snare", "6-14kHz hi-hat/cymbal"], "analysis_status": "insufficient_frames"}
     freqs = np.fft.rfftfreq(frame, d=1.0 / sr)
     flux = np.maximum(np.log(mag[1:]) - np.log(mag[:-1]), 0.0).sum(axis=1)
-    transient_mag = mag[1:][flux >= float(np.percentile(flux, 75))]
+    threshold = float(np.percentile(flux, 75))
+    transient_mag = mag[1:][flux >= threshold]
     if transient_mag.shape[0] == 0:
         transient_mag = mag
+    flux_p50 = float(np.percentile(flux, 50))
+    flux_p95 = float(np.percentile(flux, 95))
+    flux_contrast = flux_p95 / (flux_p50 + 1e-9)
+    transient_count = int(np.count_nonzero(flux >= threshold))
 
     def ratio(lo: float, hi: float) -> float:
         band = (freqs >= lo) & (freqs <= hi)
@@ -512,8 +517,9 @@ def analyze_percussion_presence(instrumental_path: Path) -> Dict[str, object]:
 
     snare_ratio = ratio(2000.0, 6000.0)
     hat_ratio = ratio(6000.0, 14000.0)
-    snare_detected = snare_ratio >= 0.020
-    hat_detected = hat_ratio >= 0.010
+    transient_contrast_detected = flux_contrast >= 1.12
+    snare_detected = snare_ratio >= 0.020 and transient_contrast_detected and transient_count >= 8
+    hat_detected = hat_ratio >= 0.010 and transient_contrast_detected and transient_count >= 8
     missing = []
     if not snare_detected:
         missing.append("2-6kHz snare")
@@ -526,6 +532,10 @@ def analyze_percussion_presence(instrumental_path: Path) -> Dict[str, object]:
         "missing_percussion_bands": missing,
         "snare_band_transient_ratio": round(snare_ratio, 5),
         "hi_hat_band_transient_ratio": round(hat_ratio, 5),
+        "transient_frame_count": transient_count,
+        "transient_flux_p50": round(flux_p50, 5),
+        "transient_flux_p95": round(flux_p95, 5),
+        "transient_flux_contrast": round(flux_contrast, 5),
         "analysis_status": "measured",
     }
 
@@ -536,34 +546,67 @@ def ensure_audible_percussion(
     *,
     bpm: float,
 ) -> Dict[str, object]:
-    """Add deterministic studio-style transient reinforcement when spectral QA is missing."""
+    """Add deterministic synthesized one-shot reinforcement when spectral QA is missing.
+
+    This is a last-resort safety net, not a substitute for generated drums. Hits use
+    shaped attack/decay envelopes, filtered noise/tones, and decorrelated stereo placement.
+    """
     sr = 44100
     norm = normalize_audio_to_wav(instrumental_path, output_wav.with_name("_percussion_source.wav"), sample_rate=sr, channels=2)
     with wave.open(str(norm), "rb") as wf:
         pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32).reshape(-1, 2)
     n = len(pcm)
-    t = np.arange(n, dtype=np.float64) / sr
     beat = 60.0 / max(50.0, min(float(bpm), 180.0))
     rng = np.random.default_rng(424242)
-    noise = rng.uniform(-1.0, 1.0, n)
+    left = np.zeros(n, dtype=np.float64)
+    right = np.zeros(n, dtype=np.float64)
 
-    hat_phase = t % (beat / 2.0)
-    hat_gate = (hat_phase < 0.055).astype(np.float64)
-    hat = np.diff(np.pad(noise, (1, 0), mode="constant"))[:n]
-    hat *= hat_gate * np.exp(-55.0 * hat_phase)
+    hat_len = int(0.12 * sr)
+    hat_env = np.exp(-np.linspace(0.0, 6.0, hat_len))
+    hat_noise = rng.uniform(-1.0, 1.0, hat_len)
+    hat_hit = np.diff(np.pad(hat_noise, (1, 0), mode="constant"))[:hat_len] * hat_env
 
-    snare_phase = t % (beat * 2.0)
-    snare_gate = (snare_phase < 0.105).astype(np.float64)
-    snare_noise = noise - np.convolve(noise, np.ones(31) / 31.0, mode="same")
-    snare = (
-        0.75 * snare_noise
-        + 0.18 * np.sin(2 * np.pi * 220.0 * snare_phase)
-        + 0.12 * np.sin(2 * np.pi * 1850.0 * snare_phase)
+    snare_len = int(0.22 * sr)
+    snare_env = np.exp(-np.linspace(0.0, 8.0, snare_len))
+    snare_noise = rng.uniform(-1.0, 1.0, snare_len)
+    snare_smooth = np.convolve(snare_noise, np.ones(9) / 9.0, mode="same")
+    snare_hit = (
+        (snare_noise - snare_smooth) * 0.55
+        + 0.18 * np.sin(2 * np.pi * 190.0 * np.arange(snare_len) / sr)
+    ) * snare_env
+
+    kick_len = int(0.18 * sr)
+    kick_t = np.arange(kick_len) / sr
+    kick_hit = (
+        np.sin(2 * np.pi * (52.0 + 65.0 * np.exp(-32.0 * kick_t)) * kick_t)
+        * np.exp(-18.0 * kick_t)
     )
-    snare *= snare_gate * np.exp(-24.0 * snare_phase)
 
-    perc = np.column_stack([hat + snare, hat + snare]).astype(np.float64)
-    mix = pcm.astype(np.float64) + perc * 900.0
+    hat_times = np.arange(beat / 2.0, n / sr, beat / 2.0)
+    kick_times = np.arange(0.0, n / sr, beat)
+    snare_times = np.arange(beat, n / sr, beat * 2.0)
+    for hit_idx, hit_time in enumerate(hat_times):
+        start = int(hit_time * sr)
+        count = min(hat_len, n - start)
+        if count > 0:
+            pan = 0.72 if hit_idx % 2 else 0.28
+            left[start:start + count] += hat_hit[:count] * pan
+            right[start:start + count] += hat_hit[:count] * (1.0 - pan)
+    for hit_time in kick_times:
+        start = int(hit_time * sr)
+        count = min(kick_len, n - start)
+        if count > 0:
+            left[start:start + count] += kick_hit[:count] * 0.78
+            right[start:start + count] += kick_hit[:count] * 0.78
+    for hit_time in snare_times:
+        start = int(hit_time * sr)
+        count = min(snare_len, n - start)
+        if count > 0:
+            left[start:start + count] += snare_hit[:count] * 0.72
+            right[start:start + count] += snare_hit[:count] * 0.72
+
+    perc = np.column_stack([left, right]) * 9000.0
+    mix = pcm.astype(np.float64) + perc
     mix = np.clip(mix, -32768.0, 32767.0).astype(np.int16)
     output_wav.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(output_wav), "wb") as wf:

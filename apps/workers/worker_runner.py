@@ -699,18 +699,13 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             gpu_checks = ((gpu_status.details or {}).get("ready") or {}).get("checks", {})
             vocal_reference_conditioning_ready = is_vocal_reference_conditioning_ready(gpu_checks)
             try:
-                vocal_melody_reference_strength = float(job_settings.get("vocal_melody_reference_strength") or 0.55)
-            except (TypeError, ValueError):
-                vocal_melody_reference_strength = 0.55
-            vocal_melody_reference_strength = max(0.25, min(vocal_melody_reference_strength, 0.85))
-            try:
                 instrumental_template_strength = float(
                     job_settings.get("instrumental_template_strength")
                     or job_settings.get("instrumental_reference_strength")
-                    or 0.40
+                    or 0.45
                 )
             except (TypeError, ValueError):
-                instrumental_template_strength = 0.40
+                instrumental_template_strength = 0.45
             instrumental_template_strength = max(0.25, min(instrumental_template_strength, 0.55))
             requested_inst_gen = (
                 instrumental_mode == "ai_original"
@@ -800,7 +795,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         output_dir=tmp,
                         ref_audio_strength=instrumental_template_strength,
                         infer_step=27 if conv_quality == "high" else 20,
-                        guidance_scale=7.0,
+                        guidance_scale=8.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),
                     )
@@ -864,9 +859,18 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     # Use the generated backing only. The source instrumental is not a melody stem;
                     # blending it back would reintroduce the old arrangement and can mask the vocal.
                     percussion_source = inst_res.output_path
+                    fallback_report = {
+                        "triggered": False,
+                        "initial_ai_percussion_qa": None,
+                        "reason": None,
+                        "percussion_synthesized_fallback_used": False,
+                    }
                     try:
                         percussion_qa = analyze_percussion_presence(percussion_source)
+                        fallback_report["initial_ai_percussion_qa"] = percussion_qa
                         if not percussion_qa.get("percussion_detected"):
+                            fallback_report["triggered"] = True
+                            fallback_report["reason"] = "ai_percussion_bands_not_detected"
                             reinforced = tmp / "percussion_reinforced_generated_instrumental.wav"
                             ensure_audible_percussion(
                                 percussion_source,
@@ -874,7 +878,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                                 bpm=float(resolved_arr["bpm"]),
                             )
                             percussion_source = reinforced
-                    except Exception:
+                            fallback_report["percussion_synthesized_fallback_used"] = True
+                    except Exception as percussion_exc:
+                        fallback_report["triggered"] = True
+                        fallback_report["reason"] = f"percussion_qa_error:{type(percussion_exc).__name__}"
+                        fallback_report["percussion_synthesized_fallback_used"] = True
                         reinforced = tmp / "percussion_reinforced_generated_instrumental.wav"
                         ensure_audible_percussion(
                             percussion_source,
@@ -889,8 +897,13 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         genre=resolved_arr["genre"],
                         bitrate="256k",
                     )
-                    return True
-                return False
+                    return True, fallback_report
+                return False, {
+                    "triggered": False,
+                    "initial_ai_percussion_qa": None,
+                    "reason": "instrumental_generation_not_run",
+                    "percussion_synthesized_fallback_used": False,
+                }
 
             def _check_instrumental_bleed():
                 report: dict = {
@@ -916,7 +929,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ifut = ppool.submit(_prep_inst)
                 bfut = ppool.submit(_check_instrumental_bleed)
                 enhanced_vocal_wav, enhanced_vocal_mp3 = vfut.result()
-                inst_mastered_ok = ifut.result()
+                inst_mastered_ok, percussion_fallback_report = ifut.result()
                 instrumental_bleed_report = bfut.result()
 
             conv_res.output_path = enhanced_vocal_wav
@@ -988,11 +1001,15 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     "original_template_target_ratio": 0.40,
                     "new_arrangement_target_ratio": 0.60,
                     "instrumental_template_strength": instrumental_template_strength if used_vocal_audio_conditioning else None,
-                    "vocal_melody_reference_strength": vocal_melody_reference_strength,
                     "vocal_melody_guide_event_count": len(melody_events),
                     "phrase_timing_guide_count": len(phrase_times),
                     "source_instrumental_blended": False,
                     "percussion_qa": percussion_report,
+                    "percussion_fallback": percussion_fallback_report,
+                    "percussion_fallback_triggered": bool(percussion_fallback_report.get("triggered")),
+                    "percussion_synthesized_fallback_used": bool(
+                        percussion_fallback_report.get("percussion_synthesized_fallback_used")
+                    ),
                     "percussion_detected": percussion_report.get("percussion_detected"),
                     "missing_percussion_bands": percussion_report.get("missing_percussion_bands", []),
                     "cross_correlation_qa": cross_correlation_report,
