@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
   Bell,
+  Camera,
   Check,
   Eye,
   EyeOff,
@@ -82,15 +83,52 @@ export function StudioSettingsView({ section: initialSection }: { section: Studi
   const [savingPassword, setSavingPassword] = useState(false);
   const [sessions, setSessions] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
-  const [profile, setProfile] = useState<{ display_name?: string; email?: string; role?: string; credits_balance?: number } | null>(null);
+  const [profile, setProfile] = useState<{ display_name?: string; email?: string; role?: string; credits_balance?: number; avatar_url?: string | null } | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (section === "profile" && !profile) {
-      apiFetch<any>("/auth/me")
-        .then((res) => setProfile(res))
+      Promise.allSettled([apiFetch<any>("/auth/me"), apiFetch<any>("/users/profile")])
+        .then(([meRes, profRes]) => {
+          const me = meRes.status === "fulfilled" ? meRes.value : {};
+          const prof = profRes.status === "fulfilled" ? profRes.value : {};
+          setProfile({ ...me, avatar_url: prof?.avatar_url || me?.avatar_url || null });
+        })
         .catch(() => {});
     }
   }, [profile, section]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      pushToast(isKm ? "សូមជ្រើសរើសឯកសាររូបភាព (PNG, JPG, WebP)" : "Please select an image file.", "error");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      pushToast(isKm ? "ទំហំរូបភាពមិនត្រូវលើស 10MB ទេ" : "Image must be 10MB or smaller.", "error");
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await apiFetch<{ avatar_url?: string }>("/users/profile/avatar", {
+        method: "POST",
+        body: form,
+      });
+      if (res?.avatar_url) {
+        setProfile((prev) => ({ ...(prev || {}), avatar_url: res.avatar_url }));
+      }
+      pushToast(isKm ? "បានអាប់ដេតរូបភាព Profile រួចរាល់" : "Profile photo updated!", "success");
+    } catch (err: any) {
+      pushToast(err?.message || (isKm ? "មិនអាចផ្ទុករូបភាពបានទេ" : "Failed to upload photo."), "error");
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
 
   const savePreferences = async (lang: "en" | "km", th: ThemeMode) => {
     setLocale(lang);
@@ -240,6 +278,53 @@ export function StudioSettingsView({ section: initialSection }: { section: Studi
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+          <div className="flex flex-wrap items-center gap-4 pb-2">
+            <div className="relative h-16 w-16 rounded-full border border-white/[0.1] bg-white/[0.04] overflow-hidden flex items-center justify-center shrink-0">
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.display_name || "Profile"}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-base font-bold text-[#D8B4FE]">
+                  {(profile?.display_name || profile?.email || "MK").slice(0, 2).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-xs font-medium text-white hover:border-white/[0.2] hover:bg-white/[0.06] transition-colors disabled:opacity-50"
+                >
+                  <Camera className="h-3.5 w-3.5 text-[#C084FC]" />
+                  <span>
+                    {uploadingAvatar
+                      ? isKm
+                        ? "កំពុងផ្ទុកឡើង..."
+                        : "Uploading..."
+                      : isKm
+                      ? "ប្តូររូបភាព Profile"
+                      : "Upload Photo"}
+                  </span>
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                {isKm ? "គាំទ្រ JPG, PNG ឬ WebP (អតិបរមា 10MB)" : "JPG, PNG, or WebP · max 10MB"}
+              </p>
+            </div>
+          </div>
+
           <div className="grid sm:grid-cols-3 gap-4 text-xs">
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
               <div className="text-[var(--text-muted)]">{isKm ? "ឈ្មោះបង្ហាញ" : "Display Name"}</div>

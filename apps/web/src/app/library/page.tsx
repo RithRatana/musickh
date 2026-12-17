@@ -355,7 +355,7 @@ export default function ProjectLibraryPage() {
                     value={newProjName}
                     onChange={(e) => setNewProjName(e.target.value)}
                     placeholder={isKm ? "ឧ. Album 2026..." : "e.g. Summer Album 2026"}
-                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:outline-none"
+                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white placeholder:text-slate-500 hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -367,7 +367,7 @@ export default function ProjectLibraryPage() {
                     value={newProjDesc}
                     onChange={(e) => setNewProjDesc(e.target.value)}
                     placeholder={isKm ? "ព័ត៌មានបន្ថែម..." : "Short notes about this project"}
-                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:outline-none"
+                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white placeholder:text-slate-500 hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                   />
                 </div>
               </div>
@@ -430,7 +430,7 @@ export default function ProjectLibraryPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={isKm ? "ស្វែងរក..." : "Search..."}
-                  className="h-8 w-36 sm:w-44 rounded-lg border border-white/[0.08] bg-white/[0.02] pl-8 pr-2.5 text-xs text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:outline-none"
+                  className="h-8 w-36 sm:w-44 rounded-lg border border-white/[0.08] bg-white/[0.02] pl-8 pr-2.5 text-xs text-white placeholder:text-slate-500 hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                 />
               </div>
             )}
@@ -453,7 +453,7 @@ export default function ProjectLibraryPage() {
                   onChange={(v) => setSortMode(v as SortMode)}
                   options={sortOptions}
                   className="w-auto shrink-0"
-                  triggerClassName="h-8 text-[11px] whitespace-nowrap"
+                  triggerClassName="!h-8 !min-h-0 !py-0 text-[11px] whitespace-nowrap"
                   minMenuWidth={0}
                 />
               </>
@@ -722,7 +722,7 @@ export default function ProjectLibraryPage() {
                     required
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white focus:border-[#A855F7] focus:outline-none"
+                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -731,7 +731,7 @@ export default function ProjectLibraryPage() {
                     type="text"
                     value={editGenre}
                     onChange={(e) => setEditGenre(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white focus:border-[#A855F7] focus:outline-none"
+                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                   />
                 </div>
               </div>
@@ -776,7 +776,7 @@ export default function ProjectLibraryPage() {
                     required
                     value={editProjName}
                     onChange={(e) => setEditProjName(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white focus:border-[#A855F7] focus:outline-none"
+                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -785,7 +785,7 @@ export default function ProjectLibraryPage() {
                     type="text"
                     value={editProjDesc}
                     onChange={(e) => setEditProjDesc(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white focus:border-[#A855F7] focus:outline-none"
+                    className="w-full h-9 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-white hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none"
                   />
                 </div>
               </div>

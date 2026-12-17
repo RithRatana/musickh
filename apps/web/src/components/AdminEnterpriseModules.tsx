@@ -667,37 +667,65 @@ export function AdminWorkersModule({
   const [workerId, setWorkerId] = useState("");
   const [workerName, setWorkerName] = useState("");
   const [hostRef, setHostRef] = useState("");
-  const [workerProvider, setWorkerProvider] = useState("vast_ai");
+  const [workerProvider, setWorkerProvider] = useState("kaggle_gpu");
   const [testing, setTesting] = useState(false);
+  const [probe, setProbe] = useState<any | null>(null);
+  const [probeLatencyMs, setProbeLatencyMs] = useState<number | null>(null);
 
-  const primary = data?.primary_worker;
+  const primary = data?.primary_worker || null;
   const registered = data?.registered_workers || [];
 
   const isPrimaryOnline =
-    String(primary?.status || "").toLowerCase() === "online" ||
-    String(primary?.status || "").toLowerCase() === "healthy";
-  const activeJobs = Number(primary?.active_jobs || 0);
-  const maxJobs = Math.max(1, Number(primary?.max_concurrent_jobs || 1));
+    probe != null
+      ? Boolean(probe.online && !probe.is_mock)
+      : String(primary?.status || "").toLowerCase() === "online" ||
+        String(primary?.status || "").toLowerCase() === "healthy";
+
+  const activeJobs = Number(primary?.active_jobs ?? 0);
+  const maxJobs = Math.max(1, Number(primary?.max_concurrent_jobs ?? 1));
   const concurrencyPct = Math.min(100, Math.round((activeJobs / maxJobs) * 100));
-  const dailySpend = Number(primary?.daily_spend_usd || 0);
-  const dailyLimit = Math.max(0.01, Number(primary?.daily_spend_limit_usd || 25));
+  const dailySpend = Number(primary?.daily_spend_usd ?? 0);
+  const dailyLimit = Math.max(0.01, Number(primary?.daily_spend_limit_usd ?? 25));
   const spendPct = Math.min(100, Math.round((dailySpend / dailyLimit) * 100));
+
+  const readyChecks = probe?.details?.checks || primary?.checks || null;
+  const gpuLabel =
+    readyChecks?.gpu_name ||
+    probe?.details?.gpu_name ||
+    primary?.gpu_info ||
+    (primary ? "—" : isKm ? "ចុច Test ពិនិត្យ" : "Click Test");
+  const workerTitle =
+    primary?.name ||
+    (probe?.provider
+      ? `Primary GPU (${String(probe.provider).replace(/_/g, " ")})`
+      : "Primary GPU Worker");
 
   const runHeartbeat = async () => {
     setTesting(true);
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
       const res = await apiFetch<any>("/admin/workers/heartbeat", { method: "POST" });
+      const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
+      setProbe(res);
+      setProbeLatencyMs(elapsed);
       pushToast(
         res.is_mock
-          ? "Dev Mock mode active (connect RunPod for production GPU heartbeat)"
+          ? isKm
+            ? "Dev Mock mode (សូមភ្ជាប់ GPU ពិតក្នុង Vault)"
+            : "Dev Mock mode active (connect GPU in Vault)"
           : res.online
-          ? "GPU Worker heartbeat OK"
+          ? isKm
+            ? `GPU ដើរល្អ (${elapsed}ms)`
+            : `GPU Worker heartbeat OK (${elapsed}ms)`
+          : isKm
+          ? "GPU មិនឆ្លើយតប (Offline / Unreachable)"
           : "GPU Worker offline / unreachable",
         res.online && !res.is_mock ? "success" : "info"
       );
       onRefresh();
     } catch (err: any) {
-      pushToast(err.message || "Heartbeat failed", "error");
+      setProbe({ online: false, error: err?.message || "Heartbeat failed" });
+      pushToast(err?.message || "Heartbeat failed", "error");
     } finally {
       setTesting(false);
     }
@@ -727,209 +755,268 @@ export function AdminWorkersModule({
     }
   };
 
+  const engineBadges = [
+    { label: "Demucs htdemucs", desc: isKm ? "បំបែកភ្លេង" : "Stems", ready: readyChecks ? Boolean(readyChecks.demucs_ready) : isPrimaryOnline },
+    { label: "RVC v2", desc: isKm ? "ប្តូរសំឡេង" : "Voices", ready: readyChecks ? Boolean(readyChecks.rvc_ready) : isPrimaryOnline },
+    { label: "CUDA", desc: readyChecks?.torch_cuda_version ? `v${readyChecks.torch_cuda_version}` : "GPU", ready: readyChecks ? Boolean(readyChecks.cuda_available) : isPrimaryOnline },
+    { label: "SoulX-SVC", desc: isKm ? "ជម្រើស A" : "Zero-Shot", ready: Boolean(readyChecks?.soulx_ready) },
+  ];
+
   return (
-    <div className="space-y-6">
-      {primary && (
-        <section className="admin-panel rounded-xl p-6 space-y-5">
-          {/* Primary Worker Header */}
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div
-                className={`h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 ${
-                  isPrimaryOnline
-                    ? "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
-                    : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-rose-500"
-                }`}
-              >
-                <Cpu className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="font-bold text-base text-[#171717] truncate">
-                    {primary.name}
-                  </h2>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
-                      isPrimaryOnline
-                        ? "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
-                        : "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isPrimaryOnline ? "bg-[var(--vc-text)] animate-pulse" : "bg-[var(--vc-text)]"
-                      }`}
-                    />
-                    {isPrimaryOnline
-                      ? isKm
-                        ? "កំពុងដំណើរការ (ONLINE)"
-                        : "ONLINE"
-                      : String(primary.status || "OFFLINE").toUpperCase()}
-                  </span>
-                </div>
-                <p className="text-xs text-[#737373] mt-1">
-                  {isKm
-                    ? "ម៉ាស៊ីន GPU មេដែលកំពុងភ្ជាប់ជាមួយ Studio សម្រាប់បំបែកភ្លេង Demucs, SoulX-SVC និង RVC v2"
-                    : "Primary active GPU node serving Studio jobs (Demucs stem separation, SoulX-SVC & RVC v2)"}
-                </p>
-              </div>
+    <div className="space-y-5">
+      {/* Primary GPU Worker Card — ALWAYS visible, fixed heights & widths to prevent KM/EN layout shift */}
+      <section className="admin-panel rounded-xl border border-[var(--vc-border)] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0 flex-1">
+            <div
+              className={`h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 ${
+                isPrimaryOnline
+                  ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                  : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
+              }`}
+            >
+              <Cpu className="h-5 w-5" />
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Link
-                href="/admin/settings/integrations"
-                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] px-3 text-xs font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
-              >
-                <span>{isKm ? "កំណត់ Vault GPU" : "Configure Vault"}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
-              </Link>
-              <button
-                type="button"
-                onClick={runHeartbeat}
-                disabled={testing}
-                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg btn-secondary px-3 text-xs font-semibold"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 text-[var(--vc-muted)] ${testing ? "animate-spin" : ""}`} />
-                <span>{isKm ? "តេស្តការតភ្ជាប់" : "Test Heartbeat"}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 4 Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
-                <span>{isKm ? "ស្ថានភាពតភ្ជាប់" : "Connection Status"}</span>
-                <Activity className={`h-3.5 w-3.5 ${isPrimaryOnline ? "text-[var(--vc-muted)]" : "text-rose-500"}`} />
-              </div>
-              <div className={`text-lg font-extrabold ${isPrimaryOnline ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
-                {isPrimaryOnline ? (isKm ? "ភ្ជាប់ល្អ" : "Online & Ready") : isKm ? "ដាច់ការតភ្ជាប់" : "Offline"}
-              </div>
-              <div className="text-[11px] text-[#737373]">
-                {isPrimaryOnline
-                  ? isKm
-                    ? "រួចរាល់ទទួលការងារពី Studio"
-                    : "Accepting live inference jobs"
-                  : isKm
-                  ? "សូមពិនិត្យ Vault ឬម៉ាស៊ីន GPU"
-                  : "Check GPU host or Vault config"}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2 min-w-0">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
-                <span>{isKm ? "ម៉ាស៊ីន GPU" : "GPU Hardware"}</span>
-                <Cpu className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
-              </div>
-              <div className="text-base font-extrabold text-[#171717] truncate" title={String(primary.gpu_info || "")}>
-                {primary.gpu_info || "—"}
-              </div>
-              <div className="text-[11px] text-[#737373]">
-                {isKm ? "ដំណើរការលើ CUDA ពិត" : "Dedicated NVIDIA CUDA compute"}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
-                <span>{isKm ? "ការងារកំពុងរត់" : "Active Concurrency"}</span>
-                <Layers className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
-              </div>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-lg font-extrabold text-[#171717] tabular-nums">
-                  {activeJobs} / {maxJobs}
-                </span>
-                <span className="text-[11px] font-semibold text-[#737373] tabular-nums">
-                  {concurrencyPct}%
-                </span>
-              </div>
-              <div className="space-y-1">
-                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[var(--vc-text)] transition-all"
-                    style={{ width: `${Math.max(concurrencyPct, activeJobs > 0 ? 8 : 0)}%` }}
-                  />
-                </div>
-                <div className="text-[11px] text-[#737373]">
-                  {isKm ? `អាចបម្លែងព្រមគ្នាបាន ${maxJobs} បទ` : `Up to ${maxJobs} parallel jobs`}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#737373]">
-                <span>{isKm ? "កម្រិតចំណាយប្រចាំថ្ងៃ" : "Daily Spend Cap"}</span>
-                <DollarSign className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
-              </div>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-lg font-extrabold text-[var(--vc-muted)] tabular-nums">
-                  ${dailySpend.toFixed(2)}
-                </span>
-                <span className="text-[11px] font-medium text-[#737373] tabular-nums">
-                  / ${dailyLimit.toFixed(2)}
-                </span>
-              </div>
-              <div className="space-y-1">
-                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[var(--vc-text)] transition-all"
-                    style={{ width: `${spendPct}%` }}
-                  />
-                </div>
-                <div className="text-[11px] text-[#737373]">
-                  {isKm ? `ប្រើប្រាស់អស់ ${spendPct}% នៃកម្រិតថ្ងៃនេះ` : `${spendPct}% of daily budget used`}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Supported AI Engines Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 text-xs">
-            <span className="text-[11px] font-semibold text-[#737373]">
-              {isKm ? "AI Models ដែលដំណើរការលើ GPU នេះ៖" : "AI Pipelines Served by This GPU:"}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { label: "Demucs htdemucs", desc: isKm ? "បំបែកភ្លេង" : "Stems" },
-                { label: "SoulX-Singer-SVC", desc: isKm ? "ជម្រើស A (15s+)" : "Zero-Shot" },
-                { label: "RVC v2 48kHz", desc: isKm ? "ជម្រើស B (.pth)" : "Trained Voices" },
-              ].map((eng) => (
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5 min-h-[26px]">
+                <h2 className="font-bold text-base leading-6 text-[var(--vc-text)] truncate">
+                  {workerTitle}
+                </h2>
                 <span
-                  key={eng.label}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px]"
+                  className={`inline-flex h-6 min-w-[132px] items-center justify-center gap-1.5 rounded-md border px-2.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${
+                    isPrimaryOnline
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                      : "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                  }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${isPrimaryOnline ? "bg-[var(--vc-text)]" : "bg-zinc-400"}`} />
-                  <span className="font-semibold text-[#171717]">{eng.label}</span>
-                  <span className="text-[#737373]">· {eng.desc}</span>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                      isPrimaryOnline ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                    }`}
+                  />
+                  {isPrimaryOnline
+                    ? isKm
+                      ? "ដំណើរការ"
+                      : "ONLINE"
+                    : primary
+                    ? String(primary.status || "STANDBY").toUpperCase()
+                    : isKm
+                    ? "រង់ចាំតេស្ត"
+                    : "STANDBY"}
                 </span>
-              ))}
+                {probeLatencyMs != null && (
+                  <span className="inline-flex h-6 items-center rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 text-[11px] font-mono text-[var(--vc-muted)] tabular-nums whitespace-nowrap">
+                    {probeLatencyMs}ms
+                  </span>
+                )}
+              </div>
+              <p className="text-xs leading-5 text-[var(--vc-muted)] mt-1 min-h-[20px] truncate">
+                {isKm
+                  ? "ម៉ាស៊ីន GPU មេភ្ជាប់ជាមួយ Studio (Kaggle T4 / Vast.ai / RunPod) សម្រាប់ Demucs & RVC v2"
+                  : "Primary active GPU node serving Studio jobs (Demucs stem separation, SoulX-SVC & RVC v2)"}
+              </p>
             </div>
           </div>
-        </section>
-      )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/admin/settings/integrations"
+              className="inline-flex h-9 w-[148px] items-center justify-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 text-xs font-semibold text-[var(--vc-text)] hover:border-[var(--vc-border-hover)] transition whitespace-nowrap"
+            >
+              <span className="truncate">{isKm ? "កំណត់ Vault GPU" : "Configure Vault"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
+            </Link>
+            <button
+              type="button"
+              onClick={runHeartbeat}
+              disabled={testing}
+              className="inline-flex h-9 w-[148px] items-center justify-center gap-1.5 rounded-lg btn-primary px-3 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${testing ? "animate-spin" : ""}`} />
+              <span className="truncate">
+                {testing
+                  ? isKm
+                    ? "កំពុងតេស្ត..."
+                    : "Testing..."
+                  : isKm
+                  ? "តេស្ត GPU"
+                  : "Test Heartbeat"}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Fixed-Height Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 min-h-[116px] flex flex-col justify-between gap-2 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-4 font-medium text-[var(--vc-muted)] min-h-[18px]">
+              <span className="truncate">{isKm ? "ស្ថានភាពតភ្ជាប់" : "Connection Status"}</span>
+              <Activity className={`h-3.5 w-3.5 shrink-0 ${isPrimaryOnline ? "text-emerald-400" : "text-amber-400"}`} />
+            </div>
+            <div className={`text-lg leading-7 font-extrabold truncate ${isPrimaryOnline ? "text-emerald-400" : "text-amber-400"}`}>
+              {isPrimaryOnline
+                ? isKm
+                  ? "ភ្ជាប់ល្អ"
+                  : "Online & Ready"
+                : probe?.error
+                ? isKm
+                  ? "មិនអាចភ្ជាប់"
+                  : "Unreachable"
+                : isKm
+                ? "រង់ចាំតេស្ត"
+                : "Standby"}
+            </div>
+            <div className="text-[11px] leading-4 text-[var(--vc-muted)] truncate">
+              {isPrimaryOnline
+                ? isKm
+                  ? "រួចរាល់ទទួលការងារពី Studio"
+                  : "Accepting live inference jobs"
+                : isKm
+                ? "ចុច «តេស្ត GPU» ដើម្បីពិនិត្យ"
+                : "Click Test Heartbeat to check"}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 min-h-[116px] flex flex-col justify-between gap-2 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-4 font-medium text-[var(--vc-muted)] min-h-[18px]">
+              <span className="truncate">{isKm ? "ម៉ាស៊ីន GPU" : "GPU Hardware"}</span>
+              <Cpu className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
+            </div>
+            <div className="text-base leading-7 font-extrabold text-[var(--vc-text)] truncate" title={String(gpuLabel)}>
+              {gpuLabel}
+            </div>
+            <div className="text-[11px] leading-4 text-[var(--vc-muted)] truncate">
+              {readyChecks?.vram_total_mb
+                ? `${(Number(readyChecks.vram_total_mb) / 1024).toFixed(1)} GB VRAM`
+                : isKm
+                ? "ដំណើរការលើ CUDA"
+                : "NVIDIA CUDA compute"}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 min-h-[116px] flex flex-col justify-between gap-2 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-4 font-medium text-[var(--vc-muted)] min-h-[18px]">
+              <span className="truncate">{isKm ? "ការងារកំពុងរត់" : "Active Concurrency"}</span>
+              <Layers className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
+            </div>
+            <div className="flex items-baseline justify-between gap-2 min-h-[28px]">
+              <span className="text-lg leading-7 font-extrabold text-[var(--vc-text)] tabular-nums">
+                {activeJobs} / {maxJobs}
+              </span>
+              <span className="text-[11px] font-semibold text-[var(--vc-muted)] tabular-nums">
+                {concurrencyPct}%
+              </span>
+            </div>
+            <div className="space-y-1">
+              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-400 transition-all"
+                  style={{ width: `${Math.max(concurrencyPct, activeJobs > 0 ? 8 : 0)}%` }}
+                />
+              </div>
+              <div className="text-[11px] leading-4 text-[var(--vc-muted)] truncate">
+                {isKm ? `អាចបម្លែងព្រមគ្នាបាន ${maxJobs} បទ` : `Up to ${maxJobs} parallel jobs`}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 min-h-[116px] flex flex-col justify-between gap-2 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-4 font-medium text-[var(--vc-muted)] min-h-[18px]">
+              <span className="truncate">{isKm ? "កម្រិតចំណាយប្រចាំថ្ងៃ" : "Daily Spend Cap"}</span>
+              <DollarSign className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
+            </div>
+            <div className="flex items-baseline justify-between gap-2 min-h-[28px]">
+              <span className="text-lg leading-7 font-extrabold text-[var(--vc-text)] tabular-nums">
+                ${dailySpend.toFixed(2)}
+              </span>
+              <span className="text-[11px] font-medium text-[var(--vc-muted)] tabular-nums">
+                / ${dailyLimit.toFixed(2)}
+              </span>
+            </div>
+            <div className="space-y-1">
+              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#A855F7] transition-all"
+                  style={{ width: `${spendPct}%` }}
+                />
+              </div>
+              <div className="text-[11px] leading-4 text-[var(--vc-muted)] truncate">
+                {isKm ? `ប្រើអស់ ${spendPct}% ថ្ងៃនេះ` : `${spendPct}% of daily budget used`}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Supported AI Engines Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-4 py-2.5 min-h-[48px] text-xs">
+          <span className="text-[11px] font-semibold text-[var(--vc-muted)] whitespace-nowrap">
+            {isKm ? "AI Pipelines លើ GPU នេះ៖" : "AI Pipelines Served by This GPU:"}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {engineBadges.map((eng) => (
+              <span
+                key={eng.label}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--vc-border)] bg-white/[0.03] px-2.5 text-[11px] whitespace-nowrap"
+              >
+                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${eng.ready ? "bg-emerald-400" : "bg-zinc-500"}`} />
+                <span className="font-semibold text-[var(--vc-text)]">{eng.label}</span>
+                <span className="text-[var(--vc-muted)]">· {eng.desc}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {probe && (
+          <div className="rounded-lg border border-[var(--vc-border)] bg-white/[0.02] px-4 py-2.5 min-h-[40px] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 min-w-0">
+              {probe.online && !probe.is_mock ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+              )}
+              <span className="text-[var(--vc-text)] font-medium truncate">
+                {probe.online && !probe.is_mock
+                  ? isKm
+                    ? "លទ្ធផលតេស្តចុងក្រោយ៖ ភ្ជាប់ជោគជ័យ"
+                    : "Last Probe: Connected & Healthy"
+                  : probe.error
+                  ? `${isKm ? "បរាជ័យ៖" : "Failed:"} ${probe.error}`
+                  : isKm
+                  ? "លទ្ធផលតេស្តចុងក្រោយ៖ មិនឆ្លើយតប"
+                  : "Last Probe: Unreachable"}
+              </span>
+            </div>
+            <span className="text-[var(--vc-muted)] font-mono whitespace-nowrap shrink-0">
+              {probe.checked_at ? new Date(probe.checked_at).toLocaleTimeString() : ""}
+              {probeLatencyMs != null ? ` · ${probeLatencyMs}ms` : ""}
+            </span>
+          </div>
+        )}
+      </section>
 
       {/* Secondary / Cluster Workers Card */}
-      <section className="admin-panel rounded-xl p-6 space-y-4">
+      <section className="admin-panel rounded-xl border border-[var(--vc-border)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-              <Server className="h-4 w-4 text-[var(--vc-muted)]" />
-              <span>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-bold text-sm leading-5 text-[var(--vc-text)] flex items-center gap-2 min-h-[22px]">
+              <Server className="h-4 w-4 text-[var(--vc-muted)] shrink-0" />
+              <span className="truncate">
                 {isKm ? "ម៉ាស៊ីន GPU បន្ថែម (Multi-GPU Cluster)" : "Additional Cluster GPU Workers"} ({registered.length})
               </span>
             </h3>
-            <p className="text-xs text-[#737373] mt-0.5">
+            <p className="text-xs leading-5 text-[var(--vc-muted)] mt-0.5 min-h-[20px] truncate">
               {isKm
-                ? "សម្រាប់បន្ថែមម៉ាស៊ីន GPU ទី២ ឬទី៣ ពេលមានអ្នកប្រើច្រើន (មិនចាំបាច់បន្ថែមទេ បើម៉ាស៊ីនមេខាងលើគ្រប់គ្រាន់)"
+                ? "សម្រាប់បន្ថែមម៉ាស៊ីន GPU ទី២ ឬទី៣ ពេលមានអ្នកប្រើច្រើន"
                 : "Optional extra GPU nodes for horizontal scaling when Studio traffic grows"}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="btn-primary inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold shrink-0"
+            className="btn-primary inline-flex h-9 w-[160px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold shrink-0 whitespace-nowrap"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{isKm ? "បន្ថែម Worker ថ្មី" : "Register Worker"}</span>
+            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{isKm ? "បន្ថែម Worker ថ្មី" : "Register Worker"}</span>
           </button>
         </div>
 
@@ -944,15 +1031,15 @@ export function AdminWorkersModule({
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="rounded-lg border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/10"
+                className="h-9 min-w-[96px] rounded-lg border border-white/10 bg-white/5 px-4 text-xs font-semibold text-zinc-300 hover:bg-white/10 whitespace-nowrap"
               >
                 {isKm ? "បោះបង់" : "Cancel"}
               </button>
               <button
                 type="submit"
-                className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold"
+                className="btn-primary inline-flex h-9 min-w-[148px] items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 shrink-0" />
                 <span>{isKm ? "បន្ថែម Worker" : "Register Worker"}</span>
               </button>
             </div>
@@ -968,6 +1055,7 @@ export function AdminWorkersModule({
                 onChange={setWorkerProvider}
                 ariaLabel="GPU Provider"
                 options={[
+                  { value: "kaggle_gpu", label: "Kaggle GPU (T4 x2 / Tunnel)", dot: "bg-emerald-400" },
                   { value: "vast_ai", label: "Vast.ai GPU Instance", dot: "bg-[var(--vc-text)]" },
                   { value: "runpod_pod", label: "RunPod Dedicated Pod", dot: "bg-[var(--vc-text)]" },
                   { value: "self_hosted", label: "Self-Hosted NVIDIA Server", dot: "bg-[var(--vc-text)]" },
@@ -976,30 +1064,30 @@ export function AdminWorkersModule({
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Worker ID</label>
-              <input type="text" required autoFocus value={workerId} onChange={(e) => setWorkerId(e.target.value)} placeholder="worker-rtx4090-02" className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]" />
+              <input type="text" required autoFocus value={workerId} onChange={(e) => setWorkerId(e.target.value)} placeholder="worker-kaggle-t4-02" className="w-full h-9 rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">{isKm ? "ឈ្មោះ Worker" : "Worker Name"}</label>
-              <input type="text" required value={workerName} onChange={(e) => setWorkerName(e.target.value)} placeholder="Vast.ai JP RTX 4090 #2" className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs text-white outline-none focus:border-[var(--vc-border-hover)]" />
+              <input type="text" required value={workerName} onChange={(e) => setWorkerName(e.target.value)} placeholder="Kaggle T4 Worker #2" className="w-full h-9 rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 text-xs text-white outline-none focus:border-[var(--vc-border-hover)]" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Host / Endpoint URL</label>
-              <input type="text" required value={hostRef} onChange={(e) => setHostRef(e.target.value)} placeholder="http://175.155.64.164:19910" className="w-full rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]" />
+              <input type="text" required value={hostRef} onChange={(e) => setHostRef(e.target.value)} placeholder="https://gpu.musickh.com" className="w-full h-9 rounded-lg border border-[var(--vc-border)] bg-[#0D1126] px-3 text-xs font-mono text-white outline-none focus:border-[var(--vc-border-hover)]" />
             </div>
           </div>
         </AdminModal>
 
         {registered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] px-4 py-6 text-center space-y-1.5">
-            <div className="text-xs font-semibold text-[#171717]">
+          <div className="rounded-xl border border-dashed border-[var(--vc-border)] bg-[var(--vc-subcard)] px-4 py-6 min-h-[96px] flex flex-col items-center justify-center text-center space-y-1.5">
+            <div className="text-xs leading-5 font-semibold text-[var(--vc-text)]">
               {isKm
                 ? "មិនទាន់មានម៉ាស៊ីន GPU បន្ថែមទេ — កំពុងប្រើម៉ាស៊ីនមេខាងលើតែមួយ"
                 : "No additional cluster workers registered"}
             </div>
-            <p className="text-[11px] text-[#737373] max-w-md mx-auto">
+            <p className="text-[11px] leading-4 text-[var(--vc-muted)] max-w-md mx-auto">
               {isKm
-                ? "ម៉ាស៊ីន Primary GPU Worker ខាងលើកំពុងដំណើរការការងារ Studio ទាំងអស់រួចរាល់ហើយ។ ចុច «+ បន្ថែម Worker ថ្មី» នៅពេលបងចង់បន្ថែមម៉ាស៊ីន GPU ទី២។"
-                : "Your Primary GPU Worker above is already handling all Studio jobs. Register extra workers here only when scaling to multiple GPU servers."}
+                ? "ម៉ាស៊ីន Primary GPU Worker ខាងលើកំពុងដំណើរការការងារ Studio ទាំងអស់រួចរាល់ហើយ។"
+                : "Your Primary GPU Worker above is already handling all Studio jobs."}
             </p>
           </div>
         ) : (
@@ -1007,13 +1095,13 @@ export function AdminWorkersModule({
             {registered.map((w: any) => (
               <div
                 key={w.worker_id}
-                className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3 flex items-center justify-between gap-3"
+                className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-4 py-3 min-h-[64px] flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#171717] truncate">{w.name}</div>
+                  <div className="font-semibold text-[var(--vc-text)] truncate">{w.name}</div>
                   <div className="font-mono text-[11px] text-[var(--vc-muted)] truncate mt-0.5">{w.host_ref}</div>
                 </div>
-                <span className="shrink-0 rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] text-[var(--vc-muted)] px-2.5 py-0.5 uppercase font-bold text-[10px]">
+                <span className="shrink-0 inline-flex h-6 min-w-[72px] items-center justify-center rounded-md bg-white/[0.04] border border-[var(--vc-border)] text-[var(--vc-muted)] px-2.5 uppercase font-bold text-[10px] whitespace-nowrap">
                   {w.status}
                 </span>
               </div>

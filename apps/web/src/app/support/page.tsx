@@ -39,10 +39,38 @@ export default function SupportPage() {
   );
 
   const quickLinks = [
-    { href: "/documentation", icon: HelpCircle, labelEn: "Help Center", labelKm: "មជ្ឈមណ្ឌលជំនួយ" },
-    { href: "/documentation", icon: FileText, labelEn: "Documentation", labelKm: "ឯកសារណែនាំ" },
-    { href: "/tutorials", icon: BookOpen, labelEn: "Tutorials & Guides", labelKm: "មេរៀន និងការណែនាំ" },
-    { href: "/faq", icon: LifeBuoy, labelEn: "FAQ", labelKm: "សំណួរញឹកញាប់" },
+    {
+      href: "/documentation",
+      icon: HelpCircle,
+      labelEn: "Help Center",
+      labelKm: "មជ្ឈមណ្ឌលជំនួយ",
+      descEn: "Get quick answers on accounts, credits, and studio basics.",
+      descKm: "ស្វែងរកដំណោះស្រាយរហ័សអំពីគណនី ក្រេឌីត និងការប្រើប្រាស់ Studio។",
+    },
+    {
+      href: "/documentation",
+      icon: FileText,
+      labelEn: "Documentation",
+      labelKm: "ឯកសារណែនាំ",
+      descEn: "Detailed guides for AI Music, Song Cover, and audio tools.",
+      descKm: "ការណែនាំលម្អិតសម្រាប់ AI Music, AI Song Cover និងឧបករណ៍សំឡេង។",
+    },
+    {
+      href: "/tutorials",
+      icon: BookOpen,
+      labelEn: "Tutorials & Guides",
+      labelKm: "មេរៀន និងការណែនាំ",
+      descEn: "Step-by-step workflows for vocal covers, stems, and mastering.",
+      descKm: "មេរៀនជាជំហានៗសម្រាប់ Cover ចម្រៀង បំបែកភ្លេង និង Mastering។",
+    },
+    {
+      href: "/faq",
+      icon: LifeBuoy,
+      labelEn: "FAQ",
+      labelKm: "សំណួរញឹកញាប់",
+      descEn: "Common questions about audio quality, formats, and billing.",
+      descKm: "ចម្លើយសំណួរញឹកញាប់អំពីគុណភាពសំឡេង ទម្រង់ឯកសារ និងការទូទាត់។",
+    },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,9 +113,9 @@ export default function SupportPage() {
         </div>
 
         {/* 2-Column Layout: Left 4 Quick Links | Right Support Form */}
-        <div className="grid lg:grid-cols-[320px_1fr] xl:grid-cols-[350px_1fr] gap-6 items-start">
-          <div className="space-y-2 lg:border-r lg:border-white/[0.06] lg:pr-6">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400 pb-1">
+        <div className="grid lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-6 items-start">
+          <div className="space-y-3 lg:border-r lg:border-white/[0.06] lg:pr-6">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400 pb-0.5">
               {isKm ? "ឯកសារ និងជំនួយរហ័ស" : "Resources & Guides"}
             </div>
             {quickLinks.map((item) => {
@@ -96,15 +124,22 @@ export default function SupportPage() {
                 <a
                   key={item.labelEn}
                   href={item.href}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 hover:border-white/[0.16] hover:bg-white/[0.04] transition-colors"
+                  className="group flex items-start justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 min-h-[84px] hover:border-white/[0.18] hover:bg-white/[0.04] transition-colors"
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon className="h-4 w-4 text-[#C084FC] shrink-0" />
-                    <span className="text-xs font-medium text-slate-200 truncate">
-                      {isKm ? item.labelKm : item.labelEn}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="h-9 w-9 rounded-lg border border-white/[0.08] bg-[#9333EA]/12 text-[#C084FC] inline-flex items-center justify-center shrink-0 mt-0.5">
+                      <Icon className="h-4 w-4" />
                     </span>
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {isKm ? item.labelKm : item.labelEn}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-400">
+                        {isKm ? item.descKm : item.descEn}
+                      </p>
+                    </div>
+                  </div>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-500 group-hover:text-slate-300 shrink-0 mt-1 transition-colors" />
                 </a>
               );
             })}
@@ -145,7 +180,7 @@ export default function SupportPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full h-9 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-xs text-white focus:border-white/[0.22] focus:outline-none transition-colors"
+                className="w-full h-9 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-xs text-white hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none transition-colors"
               />
             </div>
             <div>
@@ -155,7 +190,7 @@ export default function SupportPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-9 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-xs text-white focus:border-white/[0.22] focus:outline-none transition-colors"
+                className="w-full h-9 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-xs text-white hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -179,7 +214,7 @@ export default function SupportPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={isKm ? "សង្ខេបបញ្ហារបស់អ្នក..." : "Brief summary of your issue"}
-                className="w-full h-9 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-xs text-white placeholder:text-slate-500 focus:border-white/[0.22] focus:outline-none transition-colors"
+                className="w-full h-9 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-xs text-white placeholder:text-slate-500 hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -188,11 +223,11 @@ export default function SupportPage() {
             <label className="block text-[11px] text-slate-400 mb-1">{isKm ? "សារលម្អិត *" : "Message *"}</label>
             <textarea
               required
-              rows={4}
+              rows={8}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={isKm ? "សូមរៀបរាប់ពីបញ្ហា ឬលេខ Job ID..." : "Include Job ID or reproduction steps if applicable"}
-              className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] p-3 text-xs text-white placeholder:text-slate-500 focus:border-white/[0.22] focus:outline-none transition-colors"
+              className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] p-3 text-xs text-white placeholder:text-slate-500 hover:border-white/[0.16] focus:border-white/[0.26] focus:outline-none transition-colors"
             />
           </div>
 
