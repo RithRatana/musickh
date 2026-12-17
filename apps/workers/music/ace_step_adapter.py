@@ -93,10 +93,13 @@ class ACEStepRemoteAdapter(MusicEngineAdapter):
         bpm: float | None = None,
         key_scale: str = "",
     ) -> MusicGenResult:
-        """Suno-style Audio2Audio cover re-synthesis conditioned on Song A's instrumental.
+        """Suno-style Audio2Audio cover re-synthesis conditioned on an original template.
 
-        Preserves exact key, chord progression, tempo, and song structure while synthesizing
-        a brand-new studio instrumental waveform. Automatically chunks songs > 200s with
+        The worker supplies the separated original instrumental as template conditioning.
+        Its default strength represents approximately 40% original harmonic/tempo identity;
+        prompt freedom represents the remaining approximately 60% new arrangement. The model
+        strength scalar is deliberately not represented as an exact measurable audio percentage.
+        Automatically chunks songs > 200s with
         seamless crossfade so 5-6 minute Khmer songs cover the full duration.
         """
         import subprocess
@@ -488,6 +491,10 @@ def build_instrumental_prompt(
         "ultra clean lossless studio recording",
         "zero background noise",
         "crisp high frequencies",
+        "prominent audible eighth-note hi-hats and bright 6-14kHz cymbal transients",
+        "clear snare backbeat with audible 2-6kHz noise-band crack",
+        "full professionally produced drum kit, punchy kick, crisp snare, continuous hi-hats",
+        "percussion must remain audible throughout every section",
     ]
     if key_hint:
         tags.append(f"key of {key_hint}")
