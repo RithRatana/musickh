@@ -616,7 +616,7 @@ export function AdminRolesModule({
                       <span
                         className={`inline-flex h-4 w-4 items-center justify-center rounded-md border ${
                           isEnabled
-                            ? "border-[var(--vc-border)] bg-[var(--vc-text)] text-white"
+                            ? "border-[var(--vc-border)] bg-[var(--vc-text)] text-[var(--vc-canvas)]"
                             : "border-zinc-600"
                         }`}
                       >
@@ -1147,31 +1147,37 @@ export function AdminSecurityCenterModule({
       )}
 
       <section className="admin-panel rounded-xl p-6 space-y-4">
-        <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
+        <h2 className="font-bold text-base flex items-center gap-2 text-[var(--vc-text)]">
           <Shield className="h-4 w-4 text-[var(--vc-muted)]" />
           <span>{isKm ? "សម័យប្រើប្រាស់សកម្ម (Active Sessions)" : "Active Platform Sessions"} ({sessions.length})</span>
         </h2>
-        <div className="divide-y divide-[#E5E7EB] text-xs">
-          {sessions.map((s: any) => (
-            <div key={s.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="font-semibold text-[#171717]">
-                  {s.user_email} <span className="uppercase text-[10px] text-[var(--vc-muted)] ml-1">{s.user_role}</span>
+        {sessions.length === 0 ? (
+          <p className="py-4 text-xs text-[var(--vc-muted)]">
+            {isKm ? "មិនមានសម័យប្រើប្រាស់សកម្មទេ។" : "No active platform sessions found."}
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--vc-border)] text-xs">
+            {sessions.map((s: any) => (
+              <div key={s.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-[var(--vc-text)]">
+                    {s.user_email} <span className="uppercase text-[10px] text-[var(--vc-muted)] ml-1">{s.user_role}</span>
+                  </div>
+                  <div className="text-[var(--vc-muted)] truncate">
+                    IP: {s.ip_address || "n/a"} • {new Date(s.created_at).toLocaleString()}
+                  </div>
                 </div>
-                <div className="text-[#737373] truncate">
-                  IP: {s.ip_address || "n/a"} • {new Date(s.created_at).toLocaleString()}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => revokeSession(s.id)}
+                  className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 font-semibold text-rose-500 transition hover:bg-[var(--vc-hover)] hover:border-rose-500/40"
+                >
+                  Revoke
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => revokeSession(s.id)}
-                className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 font-semibold text-rose-500 hover:bg-[var(--vc-subcard)]"
-              >
-                Revoke
-              </button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
@@ -1204,11 +1210,11 @@ export function AdminBackupModule({
     <section className="admin-panel rounded-xl p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-base flex items-center gap-2 text-[#171717]">
+          <h2 className="font-bold text-base flex items-center gap-2 text-[var(--vc-text)]">
             <DatabaseBackup className="h-4 w-4 text-[var(--vc-muted)]" />
-            <span>{isKm ? "ការបម្រុងទុក និងស្តារឡើងវិញ" : "Backup & Disaster Recovery"}</span>
+            <span>{isKm ? "ការបម្រុងទុក និងស្តារឡើងវិញ" : "Backups & Recovery"}</span>
           </h2>
-          <p className="text-xs text-[#737373] mt-0.5">{data?.database_pitr_provider}</p>
+          <p className="text-xs text-[var(--vc-muted)] mt-0.5">{data?.database_pitr_provider}</p>
         </div>
         <button
           type="button"
@@ -1222,20 +1228,20 @@ export function AdminBackupModule({
       </div>
 
       {snapshots.length === 0 ? (
-        <p className="text-xs text-[#737373] py-4">
+        <p className="text-xs text-[var(--vc-muted)] py-4">
           {isKm ? "មិនទាន់មាន Snapshot ដែលបានផ្ទៀងផ្ទាត់នៅឡើយទេ។" : "No verified metadata snapshots created yet."}
         </p>
       ) : (
-        <div className="divide-y divide-[#E5E7EB] text-xs">
+        <div className="divide-y divide-[var(--vc-border)] text-xs">
           {snapshots.map((s: any) => (
             <div key={s.snapshot_id} className="py-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-mono font-bold text-[#171717]">{s.snapshot_id}</div>
-                <div className="text-[#737373] font-mono text-[11px]">
+                <div className="font-mono font-bold text-[var(--vc-text)]">{s.snapshot_id}</div>
+                <div className="text-[var(--vc-muted)] font-mono text-[11px]">
                   SHA-256: {String(s.sha256 || "").slice(0, 20)}... • {s.size_bytes} bytes • {new Date(s.created_at).toLocaleString()}
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-md bg-[var(--vc-subcard)] border border-[var(--vc-border)] px-2 py-0.5 font-semibold text-[var(--vc-muted)]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 font-semibold text-emerald-500">
                 <CheckCircle2 className="h-3 w-3" /> Verified
               </span>
             </div>
@@ -1312,7 +1318,7 @@ export function AdminCommandCenterSection({
             type="button"
             onClick={toggleMaintenance}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-              maintEnabled ? "bg-[var(--vc-text)] text-white border-[var(--vc-border)]" : "bg-white border-[#E5E7EB] text-[#171717]"
+              maintEnabled ? "bg-[var(--vc-text)] text-[var(--vc-canvas)] border-[var(--vc-border)]" : "bg-[var(--vc-card)] border-[var(--vc-border)] text-[var(--vc-text)]"
             }`}
           >
             {maintEnabled ? "Maintenance: ON" : "Maintenance: OFF"}

@@ -972,7 +972,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               <button
                 type="button"
                 onClick={() => setShowAddMusic(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--vc-text)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--vc-text)] px-3.5 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isKm ? "បន្ថែម Music AI" : "Add Music AI"}
@@ -982,7 +982,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               <button
                 type="button"
                 onClick={() => setShowAddOther(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--vc-text)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--vc-text)] px-3.5 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isKm ? "បន្ថែម AI Provider" : "Add AI Provider"}
@@ -1086,7 +1086,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   type="button"
                   onClick={() => void handleSaveAiTools()}
                   disabled={!controlPlane || savingAiTools || loading}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingAiTools ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុកការកំណត់ AI" : "Save AI Settings"}
@@ -1194,7 +1194,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 <button
                   type="submit"
                   disabled={savingRouting}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingRouting
@@ -1436,7 +1436,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
-                                    isAvail ? "bg-[var(--vc-text)]" : isErr ? "bg-[var(--vc-text)]" : "bg-zinc-500"
+                                    isAvail ? "bg-emerald-500" : isErr ? "bg-rose-500" : "bg-zinc-500"
                                   }`}
                                 />
                                 {label}
@@ -1494,15 +1494,15 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               onClick={() => void handleToggleMusic(engine)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 ${
                                 engine.enabled
-                                  ? "border-[var(--vc-border)] bg-[var(--vc-text)]"
-                                  : "border-[var(--vc-border)] bg-[#192044]"
+                                  ? "border-emerald-500/60 bg-emerald-500"
+                                  : "border-[var(--vc-border)] bg-[var(--vc-subcard)]"
                               }`}
                             >
                               <span
                                 className={`inline-block h-3.5 w-3.5 transform rounded-full shadow transition-transform ${
                                   engine.enabled
                                     ? "translate-x-[17px] bg-white"
-                                    : "translate-x-[2px] bg-[#A1A1AA]"
+                                    : "translate-x-[2px] bg-[var(--vc-muted)]"
                                 }`}
                               />
                             </button>
@@ -1628,12 +1628,12 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               disabled={busyId === v.slug}
                               onClick={() => void handleToggleVideo(v.slug, v.name)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                                isOn ? "border-[var(--vc-border)] bg-[var(--vc-text)]" : "border-[var(--vc-border)] bg-[#192044]"
+                                isOn ? "border border-emerald-500/60 bg-emerald-500" : "border border-[var(--vc-border)] bg-[var(--vc-subcard)]"
                               }`}
                             >
                               <span
-                                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                  isOn ? "translate-x-4" : "translate-x-0.5"
+                                className={`inline-block h-3.5 w-3.5 transform rounded-full shadow transition-transform ${
+                                  isOn ? "translate-x-[17px] bg-white" : "translate-x-[2px] bg-[var(--vc-muted)]"
                                 }`}
                               />
                             </button>
@@ -1755,12 +1755,12 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                               disabled={busyId === prov.id}
                               onClick={() => void handleToggleOther(prov)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                                prov.enabled ? "border-[var(--vc-border)] bg-[var(--vc-text)]" : "border-[var(--vc-border)] bg-[#192044]"
+                                prov.enabled ? "border border-emerald-500/60 bg-emerald-500" : "border border-[var(--vc-border)] bg-[var(--vc-subcard)]"
                               }`}
                             >
                               <span
-                                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                  prov.enabled ? "translate-x-4" : "translate-x-0.5"
+                                className={`inline-block h-3.5 w-3.5 transform rounded-full shadow transition-transform ${
+                                  prov.enabled ? "translate-x-[17px] bg-white" : "translate-x-[2px] bg-[var(--vc-muted)]"
                                 }`}
                               />
                             </button>
@@ -1818,7 +1818,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                   type="button"
                   disabled={deleting}
                   onClick={() => void handleConfirmDelete()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--vc-text)] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {deleting ? (isKm ? "កំពុងលុប..." : "Deleting...") : isKm ? "លុប" : "Delete"}
@@ -1873,7 +1873,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 <button
                   type="submit"
                   disabled={savingKey}
-                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-50"
                 >
                   {savingKey ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក API Key" : "Save API Key"}
                 </button>
@@ -1947,7 +1947,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white"
+                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90"
                 >
                   {isKm ? "បង្កើត" : "Create"}
                 </button>
@@ -2027,7 +2027,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-white"
+                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90"
                 >
                   {isKm ? "បង្កើត" : "Create"}
                 </button>
