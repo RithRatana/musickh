@@ -40,9 +40,9 @@ export interface AdminNavDomainInfo {
 }
 
 export const ADMIN_NAV_DOMAINS: readonly AdminNavDomainInfo[] = [
-  { id: "admin-console", label: "Command & Governance", labelKm: "មជ្ឈមណ្ឌលបញ្ជា និងអភិបាលកិច្ច" },
-  { id: "studio", label: "AI & Music Studio", labelKm: "ស្ទូឌីយោ AI និងតន្ត្រី" },
-  { id: "website", label: "Business & Platform", labelKm: "អាជីវកម្ម និងប្រព័ន្ធ" },
+  { id: "admin-console", label: "Overview", labelKm: "ទិដ្ឋភាពទូទៅ" },
+  { id: "studio", label: "Studio & AI", labelKm: "ស្ទូឌីយោ និង AI" },
+  { id: "website", label: "Business", labelKm: "អាជីវកម្ម" },
   { id: "owner-only", label: "System", labelKm: "ប្រព័ន្ធ", superAdminOnly: true },
 ];
 
@@ -107,147 +107,147 @@ export interface JavaNavGroupDto {
 export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
   {
     id: "executive-dashboard",
-    label: "Dashboard & Telemetry",
+    label: "Dashboard",
     labelKm: "ផ្ទាំងគ្រប់គ្រង និង Telemetry",
     icon: "executive-dashboard",
     domain: "admin-console",
     items: [
       { id: "overview", label: "Overview", labelKm: "ទិដ្ឋភាពទូទៅ", href: "/dashboard", description: "Live KPIs, active jobs, API/DB/GPU status." },
-      { id: "system-statistics", label: "System & Server Status", labelKm: "ស្ថានភាពប្រព័ន្ធ និង Server", href: "/dashboard/system-statistics", description: "Tabs: System Stats | Server Status | AI Service Status." },
-      { id: "recent-activities", label: "Recent Activities", labelKm: "សកម្មភាពថ្មីៗ", href: "/dashboard/recent-activities", description: "Live admin and system events." },
+      { id: "system-statistics", label: "Server Status", labelKm: "ស្ថានភាព Server", href: "/dashboard/system-statistics", description: "Tabs: System Stats | Server Status | AI Service Status." },
+      { id: "recent-activities", label: "Activity Log", labelKm: "សកម្មភាពថ្មីៗ", href: "/dashboard/recent-activities", description: "Live admin and system events." },
     ],
   },
   {
     id: "user-management",
-    label: "Users & Customers",
+    label: "Users",
     labelKm: "អ្នកប្រើប្រាស់ និងអតិថិជន",
     icon: "user-management",
     domain: "admin-console",
     items: [
-      { id: "all-users", label: "User Directory", labelKm: "បញ្ជីអ្នកប្រើប្រាស់", href: "/users", description: "Tabs: All Users | Pending Approvals | Verified | Suspended." },
-      { id: "user-profiles", label: "User Profiles & Accounts", labelKm: "ប្រវត្តិរូប និងគណនី", href: "/users/profiles", description: "Inspect profile, credit balance, and account lifecycle." },
-      { id: "user-sessions", label: "Devices & Sessions", labelKm: "ឧបករណ៍ និងសម័យចូលប្រើ", href: "/users/sessions", description: "Active sessions and force revoke." },
+      { id: "all-users", label: "All Users", labelKm: "អ្នកប្រើប្រាស់ទាំងអស់", href: "/users", description: "Tabs: All Users | Pending Approvals | Verified | Suspended." },
+      { id: "user-profiles", label: "User Profiles", labelKm: "ប្រវត្តិរូប", href: "/users/profiles", description: "Inspect profile, credit balance, and account lifecycle." },
+      { id: "user-sessions", label: "Active Sessions", labelKm: "សម័យចូលប្រើ", href: "/users/sessions", description: "Active sessions and force revoke." },
     ],
   },
   {
     id: "admin-rbac",
-    label: "Admin & RBAC",
+    label: "Admins & Roles",
     labelKm: "គ្រប់គ្រង Admin និង RBAC",
     icon: "admin-rbac",
     domain: "admin-console",
     items: [
-      { id: "all-admins", label: "Admin Directory", labelKm: "បញ្ជី Admin", href: "/admin-management", description: "Tabs: Admin List | Create Admin | Account Status." },
+      { id: "all-admins", label: "Admins", labelKm: "បញ្ជី Admin", href: "/admin-management", description: "Tabs: Admin List | Create Admin | Account Status." },
       { id: "admin-roles", label: "Roles & Permissions", labelKm: "តួនាទី និងសិទ្ធិ", href: "/admin-management/roles", description: "Tabs: Roles | Permissions | Admin Teams." },
-      { id: "admin-activity-logs", label: "Admin Activity Logs", labelKm: "កំណត់ត្រាសកម្មភាព Admin", href: "/admin-management/activity-logs", description: "Immutable RBAC audit log." },
+      { id: "admin-activity-logs", label: "Audit Logs", labelKm: "កំណត់ត្រាសកម្មភាព", href: "/admin-management/activity-logs", description: "Immutable RBAC audit log." },
     ],
   },
   {
     id: "website-content",
-    label: "Website Control",
+    label: "Website",
     labelKm: "គ្រប់គ្រងវេបសាយ",
     icon: "website-content",
     domain: "website",
     items: [
-      { id: "general-settings", label: "General & Localization", labelKm: "ការកំណត់ទូទៅ និងភាសា", href: "/admin/settings/general", description: "Tabs: General | Language (KM/EN) | Maintenance Mode." },
-      { id: "social-login-providers", label: "Social Login Providers", labelKm: "ការចូលប្រើតាមបណ្ដាញសង្គម", href: "/admin-management/social-login", description: "Toggle/configure Google, Apple, Facebook, Discord OAuth." },
-      { id: "announcements", label: "Announcements & Notices", labelKm: "សេចក្ដីជូនដំណឹង", href: "/admin/support/announcements", description: "Website and Studio banners." },
+      { id: "general-settings", label: "General", labelKm: "ការកំណត់ទូទៅ", href: "/admin/settings/general", description: "Tabs: General | Language (KM/EN) | Maintenance Mode." },
+      { id: "social-login-providers", label: "Social Login", labelKm: "ចូលប្រើសង្គម", href: "/admin-management/social-login", description: "Toggle/configure Google, Apple, Facebook, Discord OAuth." },
+      { id: "announcements", label: "Announcements", labelKm: "សេចក្ដីជូនដំណឹង", href: "/admin/support/announcements", description: "Website and Studio banners." },
     ],
   },
   {
     id: "studio-features",
-    label: "Studio Control",
+    label: "Studio",
     labelKm: "គ្រប់គ្រង Studio",
     icon: "studio-features",
     domain: "studio",
     items: [
-      { id: "studio-management-overview", label: "Studio Overview & Navigation", labelKm: "ទិដ្ឋភាព និងម៉ឺនុយ Studio", href: "/admin/studio-management", description: "Tabs: Overview | Menu Management." },
-      { id: "studio-production-overview", label: "Studio Production Tools", labelKm: "ឧបករណ៍ផលិតកម្ម Studio", href: "/admin/studio-production", description: "Enable/disable Voice Conversion, Vocal Separation, Instrumental, Remix, Enhancer." },
+      { id: "studio-management-overview", label: "Overview", labelKm: "ទិដ្ឋភាពទូទៅ", href: "/admin/studio-management", description: "Tabs: Overview | Menu Management." },
+      { id: "studio-production-overview", label: "Production Tools", labelKm: "ឧបករណ៍ផលិតកម្ម", href: "/admin/studio-production", description: "Enable/disable Voice Conversion, Vocal Separation, Instrumental, Remix, Enhancer." },
       { id: "feature-flags", label: "Feature Flags", labelKm: "បើក/បិទមុខងារប្រព័ន្ធ", href: "/admin/settings/feature-flags", description: "Safe feature toggles." },
     ],
   },
   {
     id: "voice-conversion",
-    label: "Khmer Voices & Models",
+    label: "Voices & Models",
     labelKm: "សំឡេងខ្មែរ និង Models",
     icon: "voice-conversion",
     domain: "studio",
     items: [
-      { id: "voice-models", label: "Khmer Voice Models", labelKm: "ម៉ូដែលសំឡេងខ្មែរ", href: "/admin/music-ops/voices", description: "Protected heritage voices (Keo Sarath, Pen Ran, Sinn Sisamouth, In Yeng)." },
-      { id: "ai-models", label: "AI Model Registry", labelKm: "បញ្ជី AI Models", href: "/ai-models", description: "Tabs: Model List | Register | Versions | Configuration | Testing | Licensing." },
+      { id: "voice-models", label: "Voice Models", labelKm: "ម៉ូដែលសំឡេង", href: "/admin/music-ops/voices", description: "Protected heritage voices (Keo Sarath, Pen Ran, Sinn Sisamouth, In Yeng)." },
+      { id: "ai-models", label: "Model Registry", labelKm: "បញ្ជី AI Models", href: "/ai-models", description: "Tabs: Model List | Register | Versions | Configuration | Testing | Licensing." },
     ],
   },
   {
     id: "ai-governance",
-    label: "AI Governance & Quality",
+    label: "AI Governance",
     labelKm: "អភិបាលកិច្ច និងគុណភាព AI",
     icon: "ai-governance",
     domain: "studio",
     items: [
-      { id: "ai-governance", label: "AI Governance", labelKm: "អភិបាលកិច្ច AI", href: "/ai-governance", description: "Tabs: Overview | Policies & Guardrails | Evaluations | Output Quality | Monitoring." },
-      { id: "khmer-benchmark", label: "Khmer Audio Benchmark", labelKm: "ការវាយតម្លៃសំឡេងខ្មែរ", href: "/admin/music-engines/khmer-benchmark", description: "Tabs: Khmer Benchmark | Engine Testing." },
+      { id: "ai-governance", label: "Policies & Quality", labelKm: "គោលការណ៍ និងគុណភាព", href: "/ai-governance", description: "Tabs: Overview | Policies & Guardrails | Evaluations | Output Quality | Monitoring." },
+      { id: "khmer-benchmark", label: "Khmer Benchmark", labelKm: "តេស្តសំឡេងខ្មែរ", href: "/admin/music-engines/khmer-benchmark", description: "Tabs: Khmer Benchmark | Engine Testing." },
     ],
   },
   {
     id: "music-ops",
-    label: "Music Operations",
+    label: "Jobs & Queue",
     labelKm: "ប្រតិបត្តិការតន្ត្រី",
     icon: "music-ops",
     domain: "studio",
     items: [
-      { id: "music-ops-overview", label: "Jobs & Queue", labelKm: "ការងារ និងជួររង់ចាំ", href: "/admin/music-ops/jobs", description: "Tabs: Ops Overview | Active & Completed Jobs | Generation Queue | Failed Jobs." },
-      { id: "audio-processing-jobs", label: "Audio Processing Pipeline", labelKm: "ដំណើរការកែសម្រួលសំឡេង", href: "/admin/music-ops/audio-processing", description: "DSP & separation job status." },
+      { id: "music-ops-overview", label: "Generation Queue", labelKm: "ជួរបង្កើតតន្ត្រី", href: "/admin/music-ops/jobs", description: "Tabs: Ops Overview | Active & Completed Jobs | Generation Queue | Failed Jobs." },
+      { id: "audio-processing-jobs", label: "Audio Pipeline", labelKm: "ដំណើរការអូឌីយ៉ូ", href: "/admin/music-ops/audio-processing", description: "DSP & separation job status." },
     ],
   },
   {
     id: "music-library",
-    label: "Music Library & Rights",
+    label: "Library & Rights",
     labelKm: "បណ្ណាល័យ និងសិទ្ធិ",
     icon: "music-library",
     domain: "studio",
     items: [
       { id: "library-management", label: "Music Library", labelKm: "បណ្ណាល័យតន្ត្រី", href: "/admin/library-management", description: "Tabs: Library Management | Music Catalog." },
-      { id: "copyright-takedown-review", label: "Copyright & Moderation", labelKm: "សិទ្ធិអ្នកនិពន្ធ និងការត្រួតពិនិត្យ", href: "/admin/copyright", description: "Tabs: Copyright Takedown Review | Content Moderation." },
+      { id: "copyright-takedown-review", label: "Copyright", labelKm: "សិទ្ធិអ្នកនិពន្ធ", href: "/admin/copyright", description: "Tabs: Copyright Takedown Review | Content Moderation." },
     ],
   },
   {
     id: "credits-usage",
-    label: "Credits & Usage",
+    label: "Credits",
     labelKm: "ក្រេឌីត និងការប្រើប្រាស់",
     icon: "credits-usage",
     domain: "website",
     items: [
-      { id: "credit-management", label: "Credit Management", labelKm: "គ្រប់គ្រងក្រេឌីត", href: "/admin/credit-management", description: "Customer credit balances, manual grants, Personal-use Studio mode." },
-      { id: "credit-packages", label: "Credit Packages & AI Costs", labelKm: "កញ្ចប់ក្រេឌីត និងថ្លៃ AI", href: "/admin/subscriptions/credit-packages", description: "Tabs: Credit Packages | AI Usage & Costs." },
+      { id: "credit-management", label: "Balances", labelKm: "សមតុល្យក្រេឌីត", href: "/admin/credit-management", description: "Customer credit balances, manual grants, Personal-use Studio mode." },
+      { id: "credit-packages", label: "Packages & Costs", labelKm: "កញ្ចប់ និងថ្លៃ AI", href: "/admin/subscriptions/credit-packages", description: "Tabs: Credit Packages | AI Usage & Costs." },
     ],
   },
   {
     id: "plans-subscriptions",
-    label: "Plans & Billing",
+    label: "Billing & Plans",
     labelKm: "គម្រោង និងវិក្កយបត្រ",
     icon: "plans-subscriptions",
     domain: "website",
     items: [
-      { id: "subscriptions-overview", label: "Subscriptions & Plans", labelKm: "គម្រោង និងការជាវ", href: "/admin/subscriptions", description: "Tabs: Overview | Plans & Pricing | Active Subscriptions | Promotions & Coupons." },
+      { id: "subscriptions-overview", label: "Subscriptions", labelKm: "ការជាវ និងគម្រោង", href: "/admin/subscriptions", description: "Tabs: Overview | Plans & Pricing | Active Subscriptions | Promotions & Coupons." },
     ],
   },
   {
     id: "analytics-bi",
-    label: "Analytics & Reports",
+    label: "Analytics",
     labelKm: "វិភាគ និងរបាយការណ៍",
     icon: "analytics-bi",
     domain: "website",
     items: [
-      { id: "platform-analytics", label: "Platform Analytics", labelKm: "វិភាគប្រព័ន្ធសរុប", href: "/admin/analytics/platform", description: "Tabs: Platform | Users | Music | Revenue | Export Reports (JSON/CSV)." },
+      { id: "platform-analytics", label: "Platform Reports", labelKm: "របាយការណ៍ប្រព័ន្ធ", href: "/admin/analytics/platform", description: "Tabs: Platform | Users | Music | Revenue | Export Reports (JSON/CSV)." },
     ],
   },
   {
     id: "support-feedback",
-    label: "Support & Community",
+    label: "Support",
     labelKm: "ជំនួយ និងសហគមន៍",
     icon: "support-feedback",
     domain: "website",
     items: [
-      { id: "support-tickets", label: "Support Center", labelKm: "មជ្ឈមណ្ឌលជំនួយ", href: "/admin/support/tickets", description: "Tabs: Support Tickets | User Reports | Community Moderation." },
+      { id: "support-tickets", label: "Tickets", labelKm: "សំណើជំនួយ", href: "/admin/support/tickets", description: "Tabs: Support Tickets | User Reports | Community Moderation." },
     ],
   },
   {
@@ -537,8 +537,8 @@ export function mergeJavaNavigationGroups(
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((g) => {
       const baseGroup = staticGroupMap.get(g.groupKey);
-      const labelEn = g.translations?.en?.label || baseGroup?.label || g.groupKey;
-      const labelKm = g.translations?.km?.label || baseGroup?.labelKm || ADMIN_GROUP_KM_LABELS[g.groupKey];
+      const labelEn = baseGroup?.label || g.translations?.en?.label || g.groupKey;
+      const labelKm = baseGroup?.labelKm || g.translations?.km?.label || ADMIN_GROUP_KM_LABELS[g.groupKey];
       const items: AdminNavItem[] = [...(g.items || [])]
         .filter((i) => i.isActive && staticItemMap.has(i.itemKey))
         .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -546,8 +546,8 @@ export function mergeJavaNavigationGroups(
           const baseItem = staticItemMap.get(i.itemKey);
           return {
             id: i.itemKey,
-            label: i.translations?.en?.label || baseItem?.label || i.itemKey,
-            labelKm: i.translations?.km?.label || baseItem?.labelKm || ADMIN_ITEM_KM_LABELS[i.itemKey],
+            label: baseItem?.label || i.translations?.en?.label || i.itemKey,
+            labelKm: baseItem?.labelKm || i.translations?.km?.label || ADMIN_ITEM_KM_LABELS[i.itemKey],
             href: baseItem?.href || i.route,
             description: i.translations?.en?.description || baseItem?.description || "",
             descriptionKm: i.translations?.km?.description || "",
