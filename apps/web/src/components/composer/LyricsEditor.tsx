@@ -55,7 +55,7 @@ export function LyricsEditor({
           )}
 
           <textarea
-            rows={4}
+            rows={8}
             maxLength={maxLength}
             value={lyrics}
             onChange={(e) => onChange(e.target.value)}
@@ -64,7 +64,7 @@ export function LyricsEditor({
                 ? "[Verse 1]\nសរសេរទំនុកច្រៀងភាសាខ្មែរ ឬអង់គ្លេសនៅទីនេះ...\n\n[Chorus]\n..."
                 : "[Verse 1]\nWrite your Khmer or English lyrics here...\n\n[Chorus]\n..."
             }
-            className="w-full h-[112px] rounded-xl border border-white/[0.10] bg-[#080B18]/80 px-3.5 py-2.5 text-xs text-[#FAFAFA] placeholder:text-[#7E78A3] leading-relaxed resize-y hover:border-white/[0.18] focus:border-[#A855F7]/40 focus:outline-none transition"
+            className="w-full min-h-[200px] rounded-xl border border-white/[0.10] bg-[#080B18]/80 px-3.5 py-2.5 text-xs text-[#FAFAFA] placeholder:text-[#7E78A3] leading-relaxed resize-y hover:border-white/[0.18] focus:border-[#A855F7]/40 focus:outline-none transition"
           />
 
           <div className="flex items-center justify-between text-[10px] text-[#7E78A3]">

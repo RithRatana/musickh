@@ -74,11 +74,11 @@ export default function CreditsUsagePage() {
 
   const metrics = useMemo(() => {
     const txs = credits?.transactions || [];
-    const totalSpent = txs
+    const txTotalSpent = txs
       .filter((tx) => tx.amount < 0)
       .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
     const now = new Date();
-    const monthSpent = txs
+    const txMonthSpent = txs
       .filter((tx) => {
         if (tx.amount >= 0) return false;
         const d = new Date(tx.created_at);
@@ -87,12 +87,25 @@ export default function CreditsUsagePage() {
       .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
 
     const byTool: Record<string, { count: number; credits: number }> = {};
+    let jobTotalSpent = 0;
+    let jobMonthSpent = 0;
     for (const j of jobs) {
       const key = j.job_type || "music";
+      const cost = Number(j.credits_cost || 0);
       if (!byTool[key]) byTool[key] = { count: 0, credits: 0 };
       byTool[key].count += 1;
-      byTool[key].credits += Number(j.credits_cost || 0);
+      byTool[key].credits += cost;
+      jobTotalSpent += cost;
+      if (j.created_at) {
+        const d = new Date(j.created_at);
+        if (d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth()) {
+          jobMonthSpent += cost;
+        }
+      }
     }
+
+    const totalSpent = txTotalSpent > 0 ? txTotalSpent : jobTotalSpent;
+    const monthSpent = txMonthSpent > 0 ? txMonthSpent : jobMonthSpent;
 
     return { totalSpent, monthSpent, byTool: Object.entries(byTool) };
   }, [credits, jobs]);
@@ -123,7 +136,7 @@ export default function CreditsUsagePage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#B026FF] hover:bg-[#8A12D6] px-3.5 text-xs font-semibold text-white transition"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{isKm ? "បង្កើតតន្ត្រី" : "Create Music"}</span>
+                <span>{isKm ? "តន្ត្រី AI" : "AI Music"}</span>
               </Link>
             </div>
           }

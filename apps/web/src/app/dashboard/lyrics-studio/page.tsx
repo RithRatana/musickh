@@ -349,9 +349,9 @@ export default function LyricsStudioPage() {
                       )
                     }
                     options={MODEL_OPTIONS}
-                    className="w-auto shrink-0"
+                    className="w-[152px] shrink-0"
                     triggerClassName="!h-7 !px-2.5 text-[11px] whitespace-nowrap"
-                    minMenuWidth={0}
+                    minMenuWidth={180}
                   />
 
                   <div className="flex items-center gap-1">

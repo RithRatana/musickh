@@ -193,8 +193,8 @@ export default function DashboardPage() {
     {
       key: "ai_music_generator",
       href: "/ai-music-generator",
-      label: t("studioNav.approved.items.aiMusicGenerator"),
-      description: t("studioNav.approved.descriptions.aiMusicGenerator"),
+      label: isKm ? "តន្ត្រី AI" : "AI Music",
+      description: isKm ? "បង្កើតបទចម្រៀងដើមពី prompt ឬទំនុកច្រៀង" : "Generate original songs from prompt or lyrics",
       Icon: Music2,
       accent: "bg-gradient-to-br from-[#9333EA] to-[#EC4899] text-white",
       primary: true,
@@ -202,8 +202,8 @@ export default function DashboardPage() {
     {
       key: "ai_voice_studio",
       href: "/voice-conversion",
-      label: t("studioNav.approved.items.aiVoiceStudio"),
-      description: t("studioNav.approved.descriptions.aiVoiceStudio"),
+      label: isKm ? "ចម្រៀង Cover" : "AI Song Cover",
+      description: isKm ? "បំប្លែងសំឡេងចម្រៀងជាមួយសំឡេង AI" : "Convert vocals with authorized AI voices",
       Icon: Mic2,
       accent: "bg-[#9333EA]/20 border border-[#A855F7]/35 text-[#D8B4FE]",
       primary: false,
@@ -211,8 +211,8 @@ export default function DashboardPage() {
     {
       key: "ai_lyrics_generator",
       href: "/lyrics-studio",
-      label: t("studioNav.approved.items.aiLyricsGenerator"),
-      description: t("studioNav.approved.descriptions.aiLyricsGenerator"),
+      label: isKm ? "ទំនុកច្រៀង AI" : "AI Lyrics",
+      description: isKm ? "សរសេរ និងកែសម្រួលទំនុកច្រៀងខ្មែរ/អង់គ្លេស" : "Write and refine Khmer or English lyrics",
       Icon: FileText,
       accent: "bg-[#06B6D4]/15 border border-[#06B6D4]/30 text-[#67E8F9]",
       primary: false,
@@ -220,6 +220,10 @@ export default function DashboardPage() {
   ];
 
   const unreadNotifs = notifications.filter((n) => !n.is_read).length;
+  const readyToolsCount = studioTools.filter((tool) => {
+    const st = toolAvailability[tool.key] || "enabled";
+    return st !== "disabled" && st !== "maintenance";
+  }).length;
 
   return (
     <AppShell>
@@ -228,11 +232,7 @@ export default function DashboardPage() {
         <section className={styles.heroCanvas}>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D8B4FE]">
-                <Sparkles className="h-3 w-3" />
-                <span>{isKm ? "ស្ទូឌីយោផលិតតន្ត្រី MusicKH AI" : "MusicKH AI Creative Studio"}</span>
-              </div>
-              <h1 className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F3FF]">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F3FF]">
                 {isKm
                   ? `សូមស្វាគមន៍ ${profile?.display_name || "សិល្បករ"}`
                   : `Create something unforgettable${profile?.display_name ? `, ${profile.display_name}` : ""}`}
@@ -257,7 +257,7 @@ export default function DashboardPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#252D5C] bg-[#0B0F23]/90 px-3 text-xs font-medium text-[#F5F3FF] hover:border-[#A855F7]/50 transition"
               >
                 <Mic2 className="h-3.5 w-3.5 text-[#D8B4FE]" />
-                <span>{isKm ? "បំប្លែងសំឡេង" : "Voice Studio"}</span>
+                <span>{isKm ? "ចម្រៀង Cover" : "AI Song Cover"}</span>
               </Link>
             </div>
           </div>
@@ -308,8 +308,10 @@ export default function DashboardPage() {
             </div>
           </form>
 
-          {/* Compact Live Workspace Stats */}
-          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 cascade-children">
+        </section>
+
+        {/* Compact Live Workspace Stats */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 cascade-children">
             <Link href="/library" className={`${styles.statTile} ${styles.statTileInteractive} block`}>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-[#9D97BC]">{isKm ? "បទចម្រៀងរបស់ខ្ញុំ" : "My Songs"}</span>
@@ -338,17 +340,18 @@ export default function DashboardPage() {
               </div>
               <div className="mt-1.5 text-lg font-bold text-[#F5F3FF] tabular-nums">{unreadNotifs}</div>
             </Link>
-          </div>
         </section>
 
-        {/* All 5 Live Studio Workspaces */}
+        {/* Create Tools (synced with Sidebar) */}
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9D97BC]">
-              {isKm ? "ឧបករណ៍ស្ទូឌីយោទាំងអស់" : "Studio Workspaces"}
+              {isKm ? "បង្កើត" : "Create"}
             </h2>
-            <span className="text-[11px] text-[#6EE7B7] font-medium">
-              {isKm ? "● ប្រើប្រាស់បានទាំងអស់" : "● All Tools Ready"}
+            <span className={`text-[11px] font-medium ${readyToolsCount === studioTools.length ? "text-[#6EE7B7]" : "text-amber-300"}`}>
+              {readyToolsCount === studioTools.length
+                ? (isKm ? "● ប្រើប្រាស់បានទាំងអស់" : "● All Ready")
+                : (isKm ? `● ប្រើបាន ${readyToolsCount}/${studioTools.length}` : `● ${readyToolsCount}/${studioTools.length} Ready`)}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 cascade-children">
@@ -416,14 +419,14 @@ export default function DashboardPage() {
                   href="/ai-music-generator"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#D8B4FE] hover:underline shrink-0"
                 >
-                  <span>{isKm ? "បង្កើតតន្ត្រី" : "AI Music Studio"}</span>
+                  <span>{isKm ? "តន្ត្រី AI" : "AI Music"}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   href="/voice-conversion"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#67E8F9] hover:underline shrink-0"
                 >
-                  <span>{isKm ? "បំប្លែងសំឡេង" : "Voice Studio"}</span>
+                  <span>{isKm ? "ចម្រៀង Cover" : "AI Song Cover"}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>

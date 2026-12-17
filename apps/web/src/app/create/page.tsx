@@ -371,9 +371,10 @@ export default function CreateMusicPage() {
               value={selectedEngine}
               onChange={setSelectedEngine}
               ariaLabel={isKm ? "ជ្រើសរើស Model" : "Model"}
-              className="w-auto shrink-0"
+              className="w-[132px] shrink-0"
               triggerClassName="!h-7.5 !py-0 !px-2.5 text-[11px] whitespace-nowrap"
-              minMenuWidth={200}
+              minMenuWidth={240}
+              align="right"
               options={[
                 { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto (Best)", description: isKm ? "ជ្រើស Model ល្អបំផុតស្វ័យប្រវត្តិ" : "Automatically picks best engine" },
                 { value: "suno_v3", label: "Suno V3", description: isKm ? "សំឡេងច្បាស់ និងភ្លេងសម្បូរបែប" : "Crisp vocals & rich arrangement" },
@@ -454,6 +455,8 @@ export default function CreateMusicPage() {
                   "EDM / Club",
                   "R&B / Soul",
                   "Cinematic",
+                  "Hip-Hop / Rap",
+                  "Rock / Indie",
                 ].map((g) => {
                   const active = genre === g;
                   return (

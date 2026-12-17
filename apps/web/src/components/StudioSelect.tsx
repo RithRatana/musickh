@@ -25,6 +25,7 @@ export interface StudioSelectProps {
   className?: string;
   triggerClassName?: string;
   minMenuWidth?: number;
+  align?: "left" | "right";
 }
 
 export function StudioSelect({
@@ -39,6 +40,7 @@ export function StudioSelect({
   className = "",
   triggerClassName = "",
   minMenuWidth = 220,
+  align = "left",
 }: StudioSelectProps) {
   const [open, setOpen] = useState(false);
   const [isDark, setIsDark] = useState(true);
@@ -73,15 +75,16 @@ export function StudioSelect({
     const maxHeight = Math.max(96, Math.min(260, spaceBelow));
     const width = minMenuWidth > 0 ? Math.max(rect.width, minMenuWidth) : rect.width;
     const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const rawLeft = align === "right" ? rect.right - width : rect.left;
     setPos({
       top: rect.bottom + 5,
       bottom: undefined,
-      left: Math.min(rect.left, maxLeft),
+      left: Math.max(8, Math.min(rawLeft, maxLeft)),
       width,
       maxHeight,
       openUp: false,
     });
-  }, [minMenuWidth]);
+  }, [minMenuWidth, align]);
 
   const toggle = () => {
     if (disabled) return;
