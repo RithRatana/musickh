@@ -159,6 +159,9 @@ const ADMIN_CLIENT_CACHE_TTL_MS = 60_000;
 let cachedAdminProfile: any = null;
 let cachedDbNavGroups: AdminNavGroup[] | null = null;
 let cachedAdminCheckedAt = 0;
+let cachedAdminAlerts: any[] = [];
+let cachedAdminGpuPill: { online: boolean; label: string } | null = null;
+let cachedAdminChromeAt = 0;
 let hasAnimatedAdminShell = false;
 
 function AdminShellInner({ children }: { children: React.ReactNode }) {
@@ -188,8 +191,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [searchResults, setSearchResults] = useState<any>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [alerts, setAlerts] = useState<any[]>([]);
-  const [gpuPill, setGpuPill] = useState<{ online: boolean; label: string } | null>(null);
+  const [alerts, setAlerts] = useState<any[]>(() => cachedAdminAlerts);
+  const [gpuPill, setGpuPill] = useState<{ online: boolean; label: string } | null>(() => cachedAdminGpuPill);
   const [clearingAlerts, setClearingAlerts] = useState(false);
   const [notificationError, setNotificationError] = useState<string | null>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -334,6 +337,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           cachedAdminProfile = null;
           cachedDbNavGroups = null;
           cachedAdminCheckedAt = 0;
+          cachedAdminAlerts = [];
+          cachedAdminGpuPill = null;
+          cachedAdminChromeAt = 0;
           router.replace("/login");
           return;
         }
@@ -351,27 +357,33 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             })
             .catch(() => {});
         }
-        apiFetch<{ alerts: any[] }>("/admin/notifications")
-          .then((n) => {
-            if (!cancelled) setAlerts(n.alerts || []);
-          })
-          .catch(() => {});
-        apiFetch<any>("/admin/overview")
-          .then((ov) => {
-            if (cancelled || !ov) return;
-            const gpu = ov?.infrastructure?.gpu_worker;
-            const isMock = Boolean(ov?.infrastructure?.is_mock_mode);
-            const online = Boolean(gpu?.online) && !isMock;
-            const label = isMock
-              ? "Mock"
-              : online
-                ? typeof gpu?.latency_ms === "number"
-                  ? `${gpu.latency_ms}ms`
-                  : "Online"
-                : "Standby";
-            setGpuPill({ online, label });
-          })
-          .catch(() => {});
+        if (Date.now() - cachedAdminChromeAt > ADMIN_CLIENT_CACHE_TTL_MS) {
+          cachedAdminChromeAt = Date.now();
+          apiFetch<{ alerts: any[] }>("/admin/notifications")
+            .then((n) => {
+              const nextAlerts = n.alerts || [];
+              cachedAdminAlerts = nextAlerts;
+              if (!cancelled) setAlerts(nextAlerts);
+            })
+            .catch(() => {});
+          apiFetch<any>("/admin/overview")
+            .then((ov) => {
+              if (!ov) return;
+              const gpu = ov?.infrastructure?.gpu_worker;
+              const isMock = Boolean(ov?.infrastructure?.is_mock_mode);
+              const online = Boolean(gpu?.online) && !isMock;
+              const label = isMock
+                ? "Mock"
+                : online
+                  ? typeof gpu?.latency_ms === "number"
+                    ? `${gpu.latency_ms}ms`
+                    : "Online"
+                  : "Standby";
+              cachedAdminGpuPill = { online, label };
+              if (!cancelled) setGpuPill(cachedAdminGpuPill);
+            })
+            .catch(() => {});
+        }
       } catch (err: any) {
         if (cancelled) return;
         const status = typeof err?.status === "number" ? err.status : 0;
@@ -379,6 +391,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           cachedAdminProfile = null;
           cachedDbNavGroups = null;
           cachedAdminCheckedAt = 0;
+          cachedAdminAlerts = [];
+          cachedAdminGpuPill = null;
+          cachedAdminChromeAt = 0;
           router.replace("/login");
           return;
         }
@@ -473,6 +488,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     cachedAdminProfile = null;
     cachedDbNavGroups = null;
     cachedAdminCheckedAt = 0;
+    cachedAdminAlerts = [];
+    cachedAdminGpuPill = null;
+    cachedAdminChromeAt = 0;
     setAccessToken("");
     window.location.replace("/login");
   };
@@ -755,8 +773,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                               key={item.id}
                               href={item.href}
                               prefetch={true}
-                              onMouseEnter={() => router.prefetch(item.href)}
-                              onFocus={() => router.prefetch(item.href)}
                               onClick={() => {
                                 if (item.href !== pathname) setPendingHref(item.href);
                                 onNavigate?.();

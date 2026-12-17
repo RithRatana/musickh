@@ -884,9 +884,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={node.id}
                   href={node.route_path || "/dashboard"}
                   prefetch={true}
-                  onMouseEnter={() => {
-                    if (node.route_path) router.prefetch(node.route_path);
-                  }}
                   onClick={onNavigate}
                   title={label}
                   className={itemClass}
