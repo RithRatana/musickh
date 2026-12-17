@@ -230,6 +230,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       (node.children || []).some((c) =>
         ["/separation", "/vocal-separator", "/convert-audio", "/audio-converter"].includes(c.route_path || "")
       );
+    const isCreateGroup =
+      base.menu_key === "create_music" ||
+      base.menu_key === "ai_studio" ||
+      (base.label_en || "").trim().toUpperCase() === "CREATE";
+    if (isCreateGroup) {
+      const normalizedChildren = (node.children || []).map(normalizeItem);
+      const hasAiVideo = normalizedChildren.some(
+        (c) => c.menu_key === "ai_video" || c.route_path === "/ai-video"
+      );
+      if (!hasAiVideo) {
+        normalizedChildren.push({
+          id: "create-tool-ai-video",
+          menu_key: "ai_video",
+          parent_id: base.id,
+          label_en: "AI Video",
+          label_km: "បង្កើតវីដេអូ AI",
+          description_en: "Generate AI music videos & lyric visuals",
+          description_km: "បង្កើតវីដេអូចម្រៀង និងវីដេអូទំនុកច្រៀងដោយ AI",
+          icon: "Video",
+          route_path: "/ai-video",
+          is_external: false,
+          display_order: 4,
+          is_visible: true,
+          visibility_scope: "authenticated",
+          status: "ACTIVE",
+          clickable: true,
+          required_feature_key: null,
+          required_permission: null,
+          required_plan: null,
+          allowed_roles: ["user", "admin"],
+        });
+      }
+      return { ...base, children: normalizedChildren };
+    }
     if (isAudioToolsGroup) {
       const fiveAudioTools: StudioNavNode[] = [
         {
@@ -418,6 +452,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const kmFallbackByEn: Record<string, string> = {
         "Lyrics Studio": "សរសេរទំនុកច្រៀង",
         "AI Lyrics": "សរសេរទំនុកច្រៀង",
+        "AI Video": "បង្កើតវីដេអូ AI",
         "AI Music": "បង្កើតតន្ត្រី AI",
         "AI Song Cover": "ប្តូរសំឡេង AI Cover",
         "Stem Splitter": "បំបែកសំឡេង & ភ្លេង",

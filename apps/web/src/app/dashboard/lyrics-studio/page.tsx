@@ -349,8 +349,8 @@ export default function LyricsStudioPage() {
                       )
                     }
                     options={MODEL_OPTIONS}
-                    className="w-[152px] shrink-0"
-                    triggerClassName="!h-7 !px-2.5 text-[11px] whitespace-nowrap"
+                    className="w-fit shrink-0"
+                    triggerClassName="!h-7 !px-2.5 !gap-1.5 text-[11px] whitespace-nowrap"
                     minMenuWidth={0}
                   />
 
