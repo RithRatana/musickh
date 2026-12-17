@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Bell,
   ChevronRight,
+  CreditCard,
   Clock,
   ExternalLink,
   Globe,
@@ -1124,15 +1125,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <div className="text-[11px] text-[#B8B3D1] truncate">{user.email}</div>
                   </div>
                   <Link
+                    href="/credits"
+                    role="menuitem"
+                    onClick={() => setAvatarMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
+                  >
+                    <CreditCard className="h-3.5 w-3.5 text-[#C084FC]" />
+                    <span>{locale === "km" ? "ក្រេឌីត & ការទូទាត់" : "Credits & Billing"}</span>
+                  </Link>
+                  <Link
                     href="/profile"
                     role="menuitem"
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
                   >
-                    <UserRound className="h-[18px] w-[18px] text-[#B8B3D1]" strokeWidth={1.9} />
-                    <span>{t("studioNav.items.userProfile")}</span>
+                    <UserRound className="h-3.5 w-3.5 text-[#B8B3D1]" />
+                    <span>{locale === "km" ? "គណនី Profile" : "Profile"}</span>
                   </Link>
-
                   <Link
                     href="/settings"
                     role="menuitem"
@@ -1148,8 +1157,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
                   >
-                    <LifeBuoy className="h-[18px] w-[18px] text-[#B8B3D1]" strokeWidth={1.9} />
-                    <span>{t("studioNav.items.helpSupport")}</span>
+                    <LifeBuoy className="h-3.5 w-3.5 text-[#B8B3D1]" />
+                    <span>{locale === "km" ? "ជំនួយ" : "Support"}</span>
                   </Link>
                   <a
                     href={publicHomeHref}
