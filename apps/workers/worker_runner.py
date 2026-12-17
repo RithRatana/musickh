@@ -42,12 +42,14 @@ from app.services.queue import JobQueueService
 from app.services.storage import get_storage_adapter
 from apps.workers.audio.processor import (
     analyze_audio_quality,
+    analyze_percussion_presence,
     detect_possible_vocal_bleed,
     enhance_converted_vocal,
     evaluate_mix_quality,
     evaluate_vocal_quality,
     extract_melody_and_tempo,
     extract_waveform_peaks,
+    ensure_audible_percussion,
     master_instrumental_track,
     measure_vocal_instrumental_alignment,
     mix_and_master_song,
@@ -697,10 +699,14 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             gpu_checks = ((gpu_status.details or {}).get("ready") or {}).get("checks", {})
             vocal_reference_conditioning_ready = is_vocal_reference_conditioning_ready(gpu_checks)
             try:
-                vocal_melody_reference_strength = float(job_settings.get("vocal_melody_reference_strength") or 0.55)
+                instrumental_template_strength = float(
+                    job_settings.get("instrumental_template_strength")
+                    or job_settings.get("instrumental_reference_strength")
+                    or 0.45
+                )
             except (TypeError, ValueError):
-                vocal_melody_reference_strength = 0.55
-            vocal_melody_reference_strength = max(0.25, min(vocal_melody_reference_strength, 0.85))
+                instrumental_template_strength = 0.45
+            instrumental_template_strength = max(0.25, min(instrumental_template_strength, 0.55))
             requested_inst_gen = (
                 instrumental_mode == "ai_original"
                 or recreation_mode in ("authorized_melody_recreation", "original_composition", "classic_cover")
@@ -774,22 +780,22 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 inst_prompt = merge_instrumental_style_prompt(inst_prompt, custom_style_prompt)
                 conv_quality = str(job_settings.get("conversion_quality") or "high").strip().lower()
 
-                # Prefer Audio2Audio conditioned on the isolated vocal stem (never the original
-                # instrumental). This gives ACE-Step an actual melody/rhythm reference rather than
-                # relying only on note names embedded in a text prompt.
+                # ACE-Step receives the separated original instrumental as template conditioning.
+                # The 0.40 template strength represents the ~40% original harmonic/tempo identity;
+                # prompt/text freedom supplies the ~60% new arrangement.
                 # Match ACE-Step 1.5 Turbo's configured 12-step default for high quality.
                 # Lower-quality mode remains lighter-weight, but never below 8 steps.
                 v15_steps = 12 if conv_quality == "high" else 8
                 gen_dur = max(5, int(round(meta.duration_seconds)))
                 if vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter):
                     return music_adapter.generate_cover(
-                        reference_audio_path=sep_res.vocals_path,
+                        reference_audio_path=sep_res.instrumental_path,
                         prompt=f"{inst_prompt}, instrumental backing only, preserve the vocal melody timing and phrase contour, no lead vocal",
                         duration_seconds=gen_dur,
                         output_dir=tmp,
-                        ref_audio_strength=vocal_melody_reference_strength,
+                        ref_audio_strength=instrumental_template_strength,
                         infer_step=27 if conv_quality == "high" else 20,
-                        guidance_scale=7.0,
+                        guidance_scale=8.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),
                     )
@@ -852,15 +858,52 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 if run_inst_gen and resolved_arr is not None and inst_res is not None:
                     # Use the generated backing only. The source instrumental is not a melody stem;
                     # blending it back would reintroduce the old arrangement and can mask the vocal.
+                    percussion_source = inst_res.output_path
+                    fallback_report = {
+                        "triggered": False,
+                        "initial_ai_percussion_qa": None,
+                        "reason": None,
+                        "percussion_synthesized_fallback_used": False,
+                    }
+                    try:
+                        percussion_qa = analyze_percussion_presence(percussion_source)
+                        fallback_report["initial_ai_percussion_qa"] = percussion_qa
+                        if not percussion_qa.get("percussion_detected"):
+                            fallback_report["triggered"] = True
+                            fallback_report["reason"] = "ai_percussion_bands_not_detected"
+                            reinforced = tmp / "percussion_reinforced_generated_instrumental.wav"
+                            ensure_audible_percussion(
+                                percussion_source,
+                                reinforced,
+                                bpm=float(resolved_arr["bpm"]),
+                            )
+                            percussion_source = reinforced
+                            fallback_report["percussion_synthesized_fallback_used"] = True
+                    except Exception as percussion_exc:
+                        fallback_report["triggered"] = True
+                        fallback_report["reason"] = f"percussion_qa_error:{type(percussion_exc).__name__}"
+                        fallback_report["percussion_synthesized_fallback_used"] = True
+                        reinforced = tmp / "percussion_reinforced_generated_instrumental.wav"
+                        ensure_audible_percussion(
+                            percussion_source,
+                            reinforced,
+                            bpm=float(resolved_arr["bpm"]),
+                        )
+                        percussion_source = reinforced
                     master_instrumental_track(
-                        inst_res.output_path,
+                        percussion_source,
                         mastered_inst_wav,
                         mastered_inst_mp3,
                         genre=resolved_arr["genre"],
                         bitrate="256k",
                     )
-                    return True
-                return False
+                    return True, fallback_report
+                return False, {
+                    "triggered": False,
+                    "initial_ai_percussion_qa": None,
+                    "reason": "instrumental_generation_not_run",
+                    "percussion_synthesized_fallback_used": False,
+                }
 
             def _check_instrumental_bleed():
                 report: dict = {
@@ -886,7 +929,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ifut = ppool.submit(_prep_inst)
                 bfut = ppool.submit(_check_instrumental_bleed)
                 enhanced_vocal_wav, enhanced_vocal_mp3 = vfut.result()
-                inst_mastered_ok = ifut.result()
+                inst_mastered_ok, percussion_fallback_report = ifut.result()
                 instrumental_bleed_report = bfut.result()
 
             conv_res.output_path = enhanced_vocal_wav
@@ -912,6 +955,29 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
 
             if inst_mastered_ok and resolved_arr is not None and inst_res is not None:
                 generated_inst_path = mastered_inst_wav if mastered_inst_wav.is_file() else inst_res.output_path
+                try:
+                    percussion_report = analyze_percussion_presence(generated_inst_path)
+                except Exception as percussion_exc:
+                    percussion_report = {
+                        "percussion_detected": False,
+                        "missing_percussion_bands": ["2-6kHz snare", "6-14kHz hi-hat/cymbal"],
+                        "analysis_status": "unavailable",
+                        "error_type": type(percussion_exc).__name__,
+                    }
+                try:
+                    cross_correlation_report = measure_vocal_instrumental_alignment(
+                        sep_res.vocals_path,
+                        generated_inst_path,
+                        bpm=float(melody_summary.get("estimated_bpm") or 100.0),
+                    )
+                except Exception as correlation_exc:
+                    cross_correlation_report = {
+                        "synchronization_confidence": 0.0,
+                        "synchronization_verified": False,
+                        "melody_identity_verified": False,
+                        "analysis_status": "unavailable",
+                        "error_type": type(correlation_exc).__name__,
+                    }
                 inst_engine_used = inst_res.engine_used
                 inst_upload_path = mastered_inst_mp3 if mastered_inst_mp3.is_file() else generated_inst_path
                 inst_upload_mime = "audio/mpeg" if inst_upload_path.suffix.lower() == ".mp3" else inst_res.mime_type
@@ -923,21 +989,35 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 )
                 job_settings["instrumental_generation_report"] = {
                     "method": (
-                        "audio2audio_vocal_stem_conditioned_backing"
+                        "audio2audio_original_instrumental_template_with_vocal_melody_guides"
                         if used_vocal_audio_conditioning
                         else "text_conditioned_new_backing_from_extracted_vocal_melody"
                     ),
-                    "reference_source": "separated_vocal_stem" if used_vocal_audio_conditioning else "text_melody_chord_phrase_guides",
-                    "vocal_melody_reference_strength": (
-                        vocal_melody_reference_strength if used_vocal_audio_conditioning else None
+                    "reference_source": (
+                        "separated_original_instrumental + text_vocal_melody_chord_phrase_guides"
+                        if used_vocal_audio_conditioning
+                        else "text_melody_chord_phrase_guides"
                     ),
+                    "original_template_target_ratio": 0.40,
+                    "new_arrangement_target_ratio": 0.60,
+                    "instrumental_template_strength": instrumental_template_strength if used_vocal_audio_conditioning else None,
                     "vocal_melody_guide_event_count": len(melody_events),
                     "phrase_timing_guide_count": len(phrase_times),
                     "source_instrumental_blended": False,
+                    "percussion_qa": percussion_report,
+                    "percussion_fallback": percussion_fallback_report,
+                    "percussion_fallback_triggered": bool(percussion_fallback_report.get("triggered")),
+                    "percussion_synthesized_fallback_used": bool(
+                        percussion_fallback_report.get("percussion_synthesized_fallback_used")
+                    ),
+                    "percussion_detected": percussion_report.get("percussion_detected"),
+                    "missing_percussion_bands": percussion_report.get("missing_percussion_bands", []),
+                    "cross_correlation_qa": cross_correlation_report,
                     "vocal_bleed_qa": instrumental_bleed_report,
                     "possible_vocal_bleed": instrumental_bleed_report.get("possible_vocal_bleed"),
-                    "melody_identity_verified": False,
-                    "synchronization_verified": False,
+                    "melody_identity_verified": bool(cross_correlation_report.get("melody_identity_verified")),
+                    "synchronization_verified": bool(cross_correlation_report.get("synchronization_verified")),
+                    "synchronization_confidence": cross_correlation_report.get("synchronization_confidence"),
                 }
             db.commit()
 
@@ -1030,7 +1110,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 "instrumental_engine": inst_engine_used,
                 "mastering_engine": master_report.engine_used,
                 "recreation_mode": recreation_mode,
-                "original_instrumental_conditioned": False,
+                "original_instrumental_conditioned": bool(
+                    run_inst_gen
+                    and vocal_reference_conditioning_ready
+                    and isinstance(music_adapter, ACEStepRemoteAdapter)
+                ),
                 "vocal_melody_conditioned_generation": bool(run_inst_gen and bool(vocal_melody_guide)),
                 "instrumental_generation_method": (job_settings.get("instrumental_generation_report") or {}).get("method", "generation_method_unreported") if run_inst_gen else "original_instrumental_passthrough",
             }
