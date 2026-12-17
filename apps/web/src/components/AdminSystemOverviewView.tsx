@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -11,21 +11,41 @@ import {
   Cloud,
   Code2,
   Cpu,
+  CreditCard,
   Database,
+  GitBranch,
+  Globe2,
   HardDrive,
+  KeyRound,
   Layers,
   Mic2,
-  Pause,
-  Play,
   RefreshCw,
+  Server,
+  Shield,
   Workflow,
   XCircle,
+  type LucideIcon,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminAlertChannelsPanel } from "@/components/admin/ui/AdminAlertChannelsPanel";
 import { useI18n } from "@/i18n/I18nProvider";
-import { apiFetch } from "@/lib/api";
+import { getApiBase } from "@/lib/api";
 import { useAdminLiveStream } from "@/lib/use-admin-live-stream";
+
+type ProbeId = "overview" | "database" | "resources" | "studio" | "settings";
+
+const PROBE_PATHS: Record<ProbeId, string> = {
+  overview: "/admin/overview",
+  database: "/admin/extended/database-health",
+  resources: "/admin/extended/system-resources",
+  studio: "/admin/control-plane/config",
+  settings: "/admin/settings",
+};
+
+interface ProbeState {
+  status: number | null;
+  error: string | null;
+}
 
 interface SystemTelemetry {
   overview: any;
@@ -42,9 +62,20 @@ interface SystemTelemetry {
     studioMs: number | null;
     settingsMs: number | null;
   };
+  probeStates: Record<ProbeId, ProbeState>;
   apiError: string | null;
   checkedAt: Date;
 }
+
+type ProbeHistory = Record<ProbeId, number[]>;
+
+const emptyProbeHistory = (): ProbeHistory => ({
+  overview: [],
+  database: [],
+  resources: [],
+  studio: [],
+  settings: [],
+});
 
 type SystemNodeId =
   | "website"
@@ -65,6 +96,15 @@ type SystemNodeId =
   | "runpod"
   | "payments";
 
+function semanticColor(state: "live" | "warn" | "down" | "unset"): string {
+  return {
+    live: "#34D399",
+    warn: "#FBBF24",
+    down: "#FB7185",
+    unset: "#71717A",
+  }[state];
+}
+
 function SvgStatusBadge({
   x,
   y,
@@ -73,14 +113,13 @@ function SvgStatusBadge({
 }: {
   x: number;
   y: number;
-  state: "live" | "warn" | "down";
+  state: "live" | "warn" | "down" | "unset";
   label: string;
   pulse?: boolean;
 }) {
-  const isLive = state === "live";
-  const fill = isLive ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)";
-  const stroke = isLive ? "#10B981" : "#EF4444";
-  const text = isLive ? "#10B981" : "#EF4444";
+  const stroke = semanticColor(state);
+  const fill = `${stroke}1F`;
+  const text = stroke;
   const width = Math.max(46, label.length * 6.5 + 18);
   return (
     <g transform={`translate(${x - width}, ${y})`}>
@@ -103,6 +142,61 @@ function SvgStatusBadge({
   );
 }
 
+function SvgNodeIcon({
+  x,
+  y,
+  icon: Icon,
+  state = "live",
+}: {
+  x: number;
+  y: number;
+  icon: LucideIcon;
+  state?: "live" | "warn" | "down" | "unset";
+}) {
+  return (
+    <g transform={`translate(${x} ${y})`} aria-hidden="true">
+      <Icon size={15} strokeWidth={1.8} color={semanticColor(state)} />
+    </g>
+  );
+}
+
+function LatencySparkline({ values, color = "#34D399" }: { values: number[]; color?: string }) {
+  if (values.length === 0) {
+    return <span className="text-xs font-mono text-zinc-500">—</span>;
+  }
+
+  const width = 140;
+  const height = 32;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const spread = high - low || 1;
+  const points = values
+    .map((value, index) => {
+      const x = values.length === 1 ? width / 2 : (index / (values.length - 1)) * width;
+      const y = height - 3 - ((value - low) / spread) * (height - 6);
+      return `${x},${y}`;
+    })
+    .join(" ");
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="h-8 w-[140px] overflow-visible"
+      role="img"
+      aria-label={`Last ${values.length} live latency measurements`}
+    >
+      <polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+}
+
 interface DiagnosticIssue {
   id: string;
   severity: "critical" | "warning";
@@ -111,13 +205,15 @@ interface DiagnosticIssue {
   href: string;
 }
 
-function StatusDot({ state }: { state: "online" | "warn" | "offline" }) {
+function StatusDot({ state }: { state: "online" | "warn" | "offline" | "unset" }) {
   const color =
     state === "online"
       ? "bg-emerald-500"
       : state === "warn"
         ? "bg-amber-400"
-        : "bg-rose-500";
+        : state === "offline"
+          ? "bg-rose-400"
+          : "bg-zinc-500";
   return <span className={`inline-block h-2 w-2 rounded-full shrink-0 ${color}`} />;
 }
 
@@ -127,19 +223,18 @@ export function AdminSystemOverviewView() {
 
   const [data, setData] = useState<SystemTelemetry | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshTick, setRefreshTick] = useState(0);
   const [showRawJson, setShowRawJson] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [diagramTab, setDiagramTab] = useState<"app" | "cloud" | "latency" | "incidents">("app");
   const [flowMode, setFlowMode] = useState<"all" | "studio" | "website" | "admin">("all");
   const [selectedNode, setSelectedNode] = useState<SystemNodeId>("api");
   const [secondsSinceCheck, setSecondsSinceCheck] = useState(0);
+  const [probeHistory, setProbeHistory] = useState<ProbeHistory>(emptyProbeHistory);
+  const loadInFlight = useRef(false);
   const { snapshot: sseSnapshot, connected: sseConnected } = useAdminLiveStream(autoRefresh);
 
   useEffect(() => {
     if (!sseSnapshot) return;
-    setSecondsSinceCheck(0);
     setData((prev) => {
       if (!prev) return prev;
       return {
@@ -164,75 +259,115 @@ export function AdminSystemOverviewView() {
         database: prev.database
           ? { ...prev.database, ok: sseSnapshot.database_ok }
           : prev.database,
-        checkedAt: new Date(sseSnapshot.timestamp),
       };
     });
   }, [sseSnapshot]);
 
   const load = useCallback(async (silent = false) => {
+    if (loadInFlight.current) return;
+    loadInFlight.current = true;
     if (!silent) setLoading(true);
-    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    let apiError: string | null = null;
-    let apiOnline = true;
-
-    const timed = async <T,>(path: string): Promise<{ value: T | null; ms: number | null; error?: unknown }> => {
-      const start = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const timed = async <T,>(path: string): Promise<{
+      value: T | null;
+      ms: number | null;
+      status: number | null;
+      error: string | null;
+    }> => {
+      const start = performance.now();
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
       try {
-        const value = await apiFetch<T>(path);
-        const ms = Math.max(1, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - start));
-        return { value, ms };
+        const response = await fetch(`${getApiBase()}${path}`, {
+          method: "GET",
+          cache: "no-store",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "Accept-Language": locale,
+          },
+          signal: controller.signal,
+        });
+        const ms = Math.round(performance.now() - start);
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          const message = body?.detail || body?.message || `HTTP ${response.status}`;
+          return { value: null, ms, status: response.status, error: String(message) };
+        }
+        return { value: body as T, ms, status: response.status, error: null };
       } catch (err) {
-        return { value: null, ms: null, error: err };
+        const error = err instanceof Error ? err.message : String(err);
+        return { value: null, ms: null, status: null, error };
+      } finally {
+        window.clearTimeout(timeoutId);
       }
     };
 
-    const [ovRes, dbRes, resRes, studioRes, settingsRes] = await Promise.all([
-      timed<any>("/admin/overview"),
-      timed<any>("/admin/extended/database-health"),
-      timed<any>("/admin/extended/system-resources"),
-      timed<any>("/admin/control-plane/config"),
-      timed<any>("/admin/settings"),
-    ]);
+    try {
+      const [ovRes, dbRes, resRes, studioRes, settingsRes] = await Promise.all([
+        timed<any>(PROBE_PATHS.overview),
+        timed<any>(PROBE_PATHS.database),
+        timed<any>(PROBE_PATHS.resources),
+        timed<any>(PROBE_PATHS.studio),
+        timed<any>(PROBE_PATHS.settings),
+      ]);
 
-    const elapsed = Math.max(1, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0));
+      const results: Record<ProbeId, typeof ovRes> = {
+        overview: ovRes,
+        database: dbRes,
+        resources: resRes,
+        studio: studioRes,
+        settings: settingsRes,
+      };
+      const apiOnline = ovRes.status !== null && ovRes.status >= 200 && ovRes.status < 300;
+      const apiError = apiOnline
+        ? null
+        : ovRes.error || (isKm ? "មិនអាចតភ្ជាប់ទៅ Backend API បានទេ" : "Backend API is unreachable");
+      const overview = ovRes.value;
+      const database = dbRes.value;
+      const resources = resRes.value;
+      const studioRuntime = studioRes.value;
+      const integrations = settingsRes.value?.integrations || [];
 
-    const overview = ovRes.value;
-    const database = dbRes.value;
-    const resources = resRes.value;
-    const studioRuntime = studioRes.value;
-    const integrations = settingsRes.value?.integrations || [];
+      setProbeHistory((previous) => {
+        const next = { ...previous };
+        for (const id of Object.keys(results) as ProbeId[]) {
+          const ms = results[id].ms;
+          if (ms !== null) next[id] = [...previous[id], ms].slice(-20);
+        }
+        return next;
+      });
 
-    if (!overview && !database && !resources) {
-      apiOnline = false;
-      apiError =
-        ovRes.error instanceof Error
-          ? ovRes.error.message
-          : isKm
-            ? "មិនអាចតភ្ជាប់ទៅ Backend API បានទេ"
-            : "Backend API is unreachable";
+      setData({
+        overview,
+        database,
+        resources,
+        studioRuntime,
+        integrations,
+        apiOnline,
+        apiLatencyMs: ovRes.ms,
+        probeLatencies: {
+          overviewMs: ovRes.ms,
+          databaseMs: dbRes.ms,
+          resourcesMs: resRes.ms,
+          studioMs: studioRes.ms,
+          settingsMs: settingsRes.ms,
+        },
+        probeStates: {
+          overview: { status: ovRes.status, error: ovRes.error },
+          database: { status: dbRes.status, error: dbRes.error },
+          resources: { status: resRes.status, error: resRes.error },
+          studio: { status: studioRes.status, error: studioRes.error },
+          settings: { status: settingsRes.status, error: settingsRes.error },
+        },
+        apiError,
+        checkedAt: new Date(),
+      });
+      setSecondsSinceCheck(0);
+    } finally {
+      loadInFlight.current = false;
+      if (!silent) setLoading(false);
     }
-
-    setData({
-      overview,
-      database,
-      resources,
-      studioRuntime,
-      integrations,
-      apiOnline,
-      apiLatencyMs: apiOnline ? elapsed : null,
-      probeLatencies: {
-        overviewMs: ovRes.ms,
-        databaseMs: dbRes.ms,
-        resourcesMs: resRes.ms,
-        studioMs: studioRes.ms,
-        settingsMs: settingsRes.ms,
-      },
-      apiError,
-      checkedAt: new Date(),
-    });
-    setSecondsSinceCheck(0);
-    if (!silent) setLoading(false);
-  }, [isKm]);
+  }, [isKm, locale]);
 
   useEffect(() => {
     void load(false);
@@ -275,62 +410,100 @@ export function AdminSystemOverviewView() {
   const isProdHost = typeof window !== "undefined" && !window.location.hostname.includes("localhost") && window.location.hostname !== "127.0.0.1";
 
   const apiOnline = Boolean(data?.apiOnline);
-  const dbOnline = apiOnline && (db?.connected === true || db?.status === "ok" || db?.status === "healthy");
-  const redisOnline = apiOnline && Boolean(infra?.redis_online);
+  const databaseProbeStatus = data?.probeStates.database.status ?? null;
+  const databaseProbeKnown = databaseProbeStatus !== null && databaseProbeStatus >= 200 && databaseProbeStatus < 300;
+  const dbOnline = databaseProbeKnown && (db?.connected === true || db?.ok === true || db?.status === "ok" || db?.status === "healthy");
+  const redisConfigured = typeof infra?.redis_online === "boolean" || typeof infra?.redis_connected === "boolean";
+  const redisOnline = apiOnline && (infra?.redis_online === true || infra?.redis_connected === true);
   const gpuMock = Boolean(infra?.is_mock_mode);
-  const gpuOnline = apiOnline && Boolean(infra?.gpu_worker?.online) && !gpuMock;
+  const gpuWorker = infra?.gpu_worker || {};
+  const gpuConfigured = gpuWorker.configured === true || runpodInt?.configured === true;
+  const gpuOnline = apiOnline && gpuWorker.online === true && !gpuMock;
+  const studioProbeStatus = data?.probeStates.studio.status ?? null;
+  const studioProbeOnline = studioProbeStatus !== null && studioProbeStatus >= 200 && studioProbeStatus < 300;
   const studioMaintenance = Boolean(studioRuntime?.config?.maintenance_mode);
-  const storageMb = ((ov?.storage_total_bytes || 0) / (1024 * 1024)).toFixed(1);
-  const storageBackend = String(infra?.storage_backend || "local").toUpperCase();
-
-  const jobsTotal = Number(ov?.total_jobs || 0);
-  const failedJobs = Number(ov?.failed_jobs || 0);
-  const musicJobs = Number(ov?.jobs_breakdown?.music || 0);
-  const rvcJobs = Number(ov?.jobs_breakdown?.rvc || 0);
-  const sepJobs = Number(ov?.jobs_breakdown?.separation || 0);
-  const diskPct = Number(res?.disk_used_percent ?? res?.disk?.percent_used ?? 0);
-  const storageHealthy = apiOnline && diskPct < 90;
+  const storageBytes = typeof ov?.storage_total_bytes === "number" ? ov.storage_total_bytes : null;
+  const storageMb = storageBytes === null ? null : (storageBytes / (1024 * 1024)).toFixed(1);
+  const storageBackend = infra?.storage_backend ? String(infra.storage_backend).toUpperCase() : "—";
+  const metricNumber = (value: unknown): number | null => {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const displayValue = (value: unknown): string =>
+    value === null || value === undefined || value === "" ? "—" : String(value);
+  const jobsTotal = metricNumber(ov?.total_jobs);
+  const failedJobs = metricNumber(ov?.failed_jobs);
+  const musicJobs = metricNumber(ov?.jobs_breakdown?.music);
+  const rvcJobs = metricNumber(ov?.jobs_breakdown?.rvc);
+  const sepJobs = metricNumber(ov?.jobs_breakdown?.separation);
+  const rawDiskPct =
+    res?.disk_used_percent ??
+    res?.disk?.percent_used ??
+    (metricNumber(res?.disk_total_gb) && metricNumber(res?.disk_used_gb) !== null
+      ? (Number(res.disk_used_gb) / Number(res.disk_total_gb)) * 100
+      : null);
+  const diskPct = metricNumber(rawDiskPct);
+  const storageHealthy = diskPct !== null && diskPct < 90;
+  const runtimeLabel = res?.java_version
+    ? `Java ${res.java_version}`
+    : res?.python_version
+      ? `Python ${res.python_version}`
+      : "—";
+  const migrationRevision = String(db?.alembic_revision ?? db?.flyway_version ?? "").trim();
+  const hasMigrationRevision = migrationRevision !== "" && !["none", "unknown", "null"].includes(migrationRevision.toLowerCase());
+  const databaseEngine = isNeonCloud ? "PostgreSQL (Neon)" : displayValue(db?.dialect || db?.engine || db?.database || (dbOnline ? "PostgreSQL" : null));
+  const gpuDetails = [
+    gpuWorker.gpu_name,
+    gpuWorker.vram_gb != null ? `${gpuWorker.vram_gb} GB VRAM` : null,
+    gpuWorker.latency_ms != null ? `${gpuWorker.latency_ms} ms` : null,
+  ].filter(Boolean).join(" · ") || "—";
   const probes = data?.probeLatencies;
 
   const nodeSpecs: Record<
     SystemNodeId,
     {
       title: string;
-      state: "live" | "warn" | "down";
+      state: "live" | "warn" | "down" | "unset";
       badge: string;
       summary: string;
       href: string;
       metrics: Array<{ label: string; value: string }>;
+      probeId?: ProbeId;
+      endpoint?: string;
     }
   > = {
     website: {
       title: isKm ? "វេបសាយសាធារណៈ (Public Website)" : "Public Website (Next.js 16)",
-      state: apiOnline ? "live" : "warn",
-      badge: apiOnline ? "LIVE" : "DEGRADED",
+      state: "unset",
+      badge: "UNSET",
       summary: isKm
-        ? "បម្រើទំព័រដើម តម្លៃកញ្ចប់ និងការចូលគណនីសាធារណៈ"
-        : "Serving public storefront, landing, pricing, and public auth routes",
+        ? "មិនទាន់មាន health endpoint សម្រាប់វាស់វេបសាយសាធារណៈដោយឡែកទេ"
+        : "No dedicated health endpoint is configured for the public website",
       href: "/admin/settings/general",
       metrics: [
-        { label: isKm ? "ស្ថានភាព" : "Status", value: apiOnline ? "Online" : "API Unreachable" },
+        { label: isKm ? "ស្ថានភាព" : "Status", value: isKm ? "មិនទាន់ត្រួតពិនិត្យ" : "Not directly probed" },
         { label: isKm ? "Runtime" : "Runtime", value: "Next.js 16 · React 19" },
-        { label: isKm ? "Host" : "Host", value: isProdHost ? "musickh.com" : "localhost:3000" },
-        { label: isKm ? "API Latency" : "API Latency", value: probes?.overviewMs ? `${probes.overviewMs} ms` : "—" },
+        { label: isKm ? "Host" : "Host", value: typeof window !== "undefined" ? window.location.hostname : "—" },
       ],
     },
     studio: {
       title: "MusicKH AI Studio",
-      state: !apiOnline ? "down" : studioMaintenance ? "warn" : "live",
-      badge: !apiOnline ? "DOWN" : studioMaintenance ? "MAINT" : "LIVE",
+      state: !studioProbeOnline ? "unset" : studioMaintenance ? "warn" : "live",
+      badge: !studioProbeOnline ? "UNSET" : studioMaintenance ? "MAINT" : "LIVE",
       summary: studioMaintenance
         ? isKm ? "ស្ទូឌីយោកំពុងបើករបៀបថែទាំ (Maintenance Mode)" : "Studio is currently paused in Maintenance Mode"
-        : isKm ? "ដំណើរការបង្កើតចម្រៀង AI, ទំនុកច្រៀង និងបំម្លែងសំឡេង (role=user)" : "Serving AI Music, Lyrics, and Voice tools (role=user)",
-      href: "/admin/dashboard-tools/navigation",
+        : !studioProbeOnline
+          ? isKm ? "មិនអាចផ្ទៀងផ្ទាត់ Studio Runtime បានទេ" : "Studio runtime probe is unavailable"
+          : isKm ? "ដំណើរការបង្កើតចម្រៀង AI, ទំនុកច្រៀង និងបំម្លែងសំឡេង (role=user)" : "Serving AI Music, Lyrics, and Voice tools (role=user)",
+      href: "/studio-management",
+      probeId: "studio",
+      endpoint: "/api/v1/admin/control-plane/config",
       metrics: [
         { label: isKm ? "របៀបថែទាំ" : "Maintenance", value: studioMaintenance ? "ON" : "OFF" },
-        { label: isKm ? "Probe Latency" : "Probe Latency", value: probes?.studioMs ? `${probes.studioMs} ms` : "—" },
-        { label: isKm ? "អ្នកប្រើប្រាស់" : "Users", value: `${ov?.total_users ?? 0}` },
-        { label: isKm ? "បទចម្រៀង" : "Tracks", value: `${ov?.total_songs ?? 0}` },
+        { label: isKm ? "Probe Latency" : "Probe Latency", value: probes?.studioMs !== null && probes?.studioMs !== undefined ? `${probes.studioMs} ms` : "—" },
+        { label: isKm ? "អ្នកប្រើប្រាស់" : "Users", value: displayValue(ov?.total_users) },
+        { label: isKm ? "បទចម្រៀង" : "Tracks", value: displayValue(ov?.total_songs) },
       ],
     },
     admin: {
@@ -341,11 +514,13 @@ export function AdminSystemOverviewView() {
         ? "ផ្ទាំងគ្រប់គ្រងផ្ទៃក្នុងដាច់ដោយឡែក (role=admin · Host-only Cookie)"
         : "Isolated internal control plane (role=admin · Host-only session)",
       href: "/admin/admin-accounts",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
-        { label: isKm ? "ដែនសុវត្ថិភាព" : "Domain", value: isProdHost ? "admin.musickh.com" : "admin.localhost:3000" },
+        { label: isKm ? "ដែនសុវត្ថិភាព" : "Domain", value: typeof window !== "undefined" ? window.location.hostname : "—" },
         { label: isKm ? "CSRF / RBAC" : "CSRF / RBAC", value: "Enforced" },
-        { label: isKm ? "បរិស្ថាន" : "Env", value: String(infra?.app_env || "development") },
-        { label: isKm ? "Latency" : "Latency", value: data?.apiLatencyMs ? `${data.apiLatencyMs} ms` : "—" },
+        { label: isKm ? "បរិស្ថាន" : "Env", value: displayValue(infra?.app_env) },
+        { label: isKm ? "Latency" : "Latency", value: data?.apiLatencyMs !== null && data?.apiLatencyMs !== undefined ? `${data.apiLatencyMs} ms` : "—" },
       ],
     },
     api: {
@@ -353,81 +528,97 @@ export function AdminSystemOverviewView() {
       state: apiOnline ? "live" : "down",
       badge: apiOnline ? "LIVE" : "DOWN",
       summary: apiOnline
-        ? isKm ? "FastAPI Gateway កំពុងឆ្លើយតបពិតប្រាកដពីម៉ាស៊ីនមេ" : "FastAPI Control Plane responding live with verified telemetry"
+        ? isKm ? `Backend API កំពុងឆ្លើយតប (${runtimeLabel})` : `Backend API responding · ${runtimeLabel}`
         : isKm ? "Backend API មិនឆ្លើយតបទេ" : "Backend API is unreachable",
       href: "/admin/infrastructure/system-resources",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
-        { label: isKm ? "API Latency" : "API Latency", value: probes?.overviewMs ? `${probes.overviewMs} ms` : "—" },
-        { label: isKm ? "Python" : "Python", value: String(res?.python_version || "3.11+") },
-        { label: isKm ? "CPU / Load" : "CPU / Load", value: `${res?.cpu_count ?? "—"} vCPU · ${res?.load_avg_1m ?? "0"}` },
-        { label: isKm ? "Env" : "Env", value: String(infra?.app_env || "development") },
+        { label: isKm ? "API Latency" : "API Latency", value: probes?.overviewMs !== null && probes?.overviewMs !== undefined ? `${probes.overviewMs} ms` : "—" },
+        { label: isKm ? "Runtime" : "Runtime", value: runtimeLabel },
+        { label: isKm ? "CPU / Load" : "CPU / Load", value: `${displayValue(res?.cpu_count)} vCPU · ${displayValue(res?.load_avg_1m)}` },
+        { label: isKm ? "Env" : "Env", value: displayValue(infra?.app_env) },
       ],
     },
     postgres: {
       title: "PostgreSQL Database",
-      state: dbOnline ? "live" : "down",
-      badge: dbOnline ? "LIVE" : "DOWN",
+      state: !databaseProbeKnown ? "unset" : dbOnline ? "live" : "down",
+      badge: !databaseProbeKnown ? "UNSET" : dbOnline ? "LIVE" : "DOWN",
       summary: dbOnline
         ? isKm ? "ការតភ្ជាប់ PostgreSQL ដំណើរការធម្មតា" : "PostgreSQL connection healthy and responding to live queries"
-        : isKm ? "ដាច់ការតភ្ជាប់ PostgreSQL!" : "PostgreSQL connection failed!",
+        : databaseProbeKnown
+          ? isKm ? "ដាច់ការតភ្ជាប់ PostgreSQL!" : "PostgreSQL connection failed!"
+          : isKm ? "មិនមានទិន្នន័យ health សម្រាប់ Database" : "Database health data unavailable",
       href: "/admin/infrastructure/database-health",
+      probeId: "database",
+      endpoint: "/api/v1/admin/extended/database-health",
       metrics: [
-        { label: isKm ? "DB Probe" : "DB Probe", value: probes?.databaseMs ? `${probes.databaseMs} ms` : "—" },
-        { label: isKm ? "តារាង (Tables)" : "Tables", value: `${db?.public_tables_count ?? db?.tables_count ?? "—"}` },
-        { label: "Alembic Rev", value: String(db?.alembic_revision || "—").slice(0, 12) },
-        { label: isKm ? "គណនី / បទ" : "Users / Tracks", value: `${ov?.total_users ?? 0} / ${ov?.total_songs ?? 0}` },
+        { label: isKm ? "DB Probe" : "DB Probe", value: probes?.databaseMs !== null && probes?.databaseMs !== undefined ? `${probes.databaseMs} ms` : "—" },
+        { label: isKm ? "Database Engine" : "Database Engine", value: databaseEngine },
+        { label: isKm ? "តារាង (Tables)" : "Tables", value: displayValue(db?.public_tables_count ?? db?.tables_count) },
+        ...(hasMigrationRevision ? [{ label: "Migration", value: migrationRevision.slice(0, 12) }] : []),
       ],
     },
     redis: {
       title: "Redis Job Queue",
-      state: redisOnline ? "live" : "down",
-      badge: redisOnline ? "LIVE" : "DOWN",
       summary: redisOnline
         ? isKm ? "Redis Broker កំពុងរង់ចាំ និងគ្រប់គ្រងជួរការងារ AI" : "Redis broker online and managing Studio/AI job queues"
-        : isKm ? "Redis មិនដំណើរការទេ" : "Redis broker is offline",
-      href: "/admin/infrastructure/queues",
+        : redisConfigured
+          ? isKm ? "Redis មិនដំណើរការទេ" : "Redis broker is offline"
+          : isKm ? "មិនទាន់កំណត់ Redis" : "Redis status not configured",
+      state: redisOnline ? "live" : redisConfigured ? "down" : "unset",
+      badge: redisOnline ? "LIVE" : redisConfigured ? "DOWN" : "UNSET",
+      href: "/infrastructure/job-queue",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
-        { label: isKm ? "ស្ថានភាព" : "Status", value: redisOnline ? "Online" : "Offline" },
-        { label: isKm ? "កំពុងរត់" : "Active Jobs", value: `${ov?.active_jobs ?? 0}` },
-        { label: isKm ? "បរាជ័យ" : "Failed Jobs", value: `${failedJobs}` },
-        { label: isKm ? "សរុប" : "Total Jobs", value: `${jobsTotal} (M:${musicJobs} R:${rvcJobs} S:${sepJobs})` },
+        { label: isKm ? "ស្ថានភាព" : "Status", value: redisOnline ? "Online" : redisConfigured ? "Offline" : "Not configured" },
+        { label: isKm ? "កំពុងរត់" : "Active Jobs", value: displayValue(ov?.active_jobs) },
+        { label: isKm ? "បរាជ័យ" : "Failed Jobs", value: displayValue(failedJobs) },
+        { label: isKm ? "សរុប" : "Total Jobs", value: `${displayValue(jobsTotal)} (M:${displayValue(musicJobs)} R:${displayValue(rvcJobs)} S:${displayValue(sepJobs)})` },
       ],
     },
     storage: {
       title: "Audio Storage",
-      state: storageHealthy ? "live" : "down",
-      badge: storageHealthy ? "LIVE" : "WARN",
+      state: diskPct === null ? "unset" : storageHealthy ? "live" : "down",
+      badge: diskPct === null ? "UNSET" : storageHealthy ? "LIVE" : "DEGRADED",
       summary: isKm
-        ? `ផ្ទុកឯកសារសំឡេងលើ ${storageBackend} (${storageMb} MB)`
-        : `Serving generated audio & cover assets via ${storageBackend}`,
+        ? `ផ្ទុកឯកសារសំឡេងលើ ${storageBackend} (${storageMb ?? "—"} MB)`
+        : `Audio storage via ${storageBackend} · ${storageMb ?? "—"} MB`,
       href: "/admin/infrastructure/storage",
+      probeId: "resources",
+      endpoint: "/api/v1/admin/extended/system-resources",
       metrics: [
         { label: isKm ? "Driver" : "Driver", value: storageBackend },
-        { label: isKm ? "ទំហំប្រើប្រាស់" : "Used Audio", value: `${storageMb} MB` },
-        { label: isKm ? "ថាស Host" : "Host Disk", value: `${diskPct.toFixed(1)}%` },
+        { label: isKm ? "ទំហំប្រើប្រាស់" : "Used Audio", value: `${storageMb ?? "—"} MB` },
+        { label: isKm ? "ថាស Host" : "Host Disk", value: diskPct === null ? "—" : `${diskPct.toFixed(1)}%` },
         { label: "Cloudflare R2", value: isR2Configured ? "Configured" : "Not Configured" },
       ],
     },
     gpu: {
-      title: "AI / GPU Workers",
-      state: gpuOnline ? "live" : gpuMock ? "warn" : "down",
-      badge: gpuOnline ? "LIVE" : gpuMock ? "MOCK" : "OFFLINE",
+      title: "GPU Worker",
+      state: gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset",
+      badge: gpuOnline ? "LIVE" : gpuConfigured ? "DOWN" : gpuMock ? "STANDBY" : "UNSET",
       summary: gpuOnline
-        ? isKm ? "ម៉ាស៊ីន GPU ពិតកំពុងភ្ជាប់ និងដំណើរការ" : "Live GPU worker connected and ready for inference"
+        ? gpuDetails
         : gpuMock
-          ? isKm ? "កំពុងដំណើរការរបៀប Dev Mock (មិនទាន់ភ្ជាប់ GPU ពិត)" : "Running in Dev Mock mode (no live GPU worker attached)"
-          : isKm ? "មិនមាន GPU Worker ភ្ជាប់ទេ" : "No live GPU worker connected",
-      href: "/admin/infrastructure/workers",
+          ? isKm ? "កំពុងប្រើ Mock Worker — មិនទាន់មានការតភ្ជាប់ GPU ផ្ទាល់ទេ" : "Mock worker selected; no live GPU connection"
+          : gpuConfigured
+            ? isKm ? "GPU Worker ដែលបានកំណត់មិនឆ្លើយតប" : "Configured GPU worker is not responding"
+            : isKm ? "មិនទាន់កំណត់ GPU Worker" : "GPU worker not configured",
+      href: "/infrastructure/gpu-workers",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
-        { label: isKm ? "របៀប" : "Mode", value: gpuOnline ? "Live GPU" : gpuMock ? "Dev Mock" : "Offline" },
-        { label: "RunPod Vault", value: runpodInt?.configured ? "Configured" : "Not Configured" },
-        { label: isKm ? "ការងារកំពុងរត់" : "Active Jobs", value: `${ov?.active_jobs ?? 0}` },
-        { label: isKm ? "បរាជ័យ" : "Failed", value: `${failedJobs}` },
+        { label: isKm ? "ម៉ូដែល GPU" : "GPU Model", value: displayValue(gpuWorker.gpu_name) },
+        { label: isKm ? "VRAM" : "VRAM", value: gpuWorker.vram_gb != null ? `${gpuWorker.vram_gb} GB` : "—" },
+        { label: isKm ? "Worker RTT" : "Worker RTT", value: gpuWorker.latency_ms != null ? `${gpuWorker.latency_ms} ms` : "—" },
+        { label: isKm ? "ការងារកំពុងរត់" : "Active Jobs", value: displayValue(ov?.active_jobs) },
       ],
     },
     github: {
       title: "GitHub Monorepo",
-      state: "live",
+      state: "unset",
       badge: "SOURCE",
       summary: isKm ? "ឃ្លាំងកូដដើម musickh-ai និង CI/CD pipeline" : "Source repository musickh-ai with CI/CD workflows",
       href: "/admin/infrastructure/cloud-services",
@@ -440,27 +631,29 @@ export function AdminSystemOverviewView() {
     },
     cloudflare: {
       title: "Cloudflare Workers & DNS",
-      state: isProdHost ? "live" : "warn",
-      badge: isProdHost ? "LIVE" : "LOCAL",
-      summary: isProdHost
-        ? isKm ? "Edge Production DNS, SSL និង WAF កំពុងការពារ" : "Production Edge DNS, SSL, and WAF active"
-        : isKm ? "កំពុងប្រើ Local Dev (admin.localhost:3000)" : "Running in local development host (admin.localhost)",
+      state: "unset",
+      badge: "UNSET",
+      summary: isKm
+        ? "មិនមាន health endpoint ដោយផ្ទាល់សម្រាប់ត្រួតពិនិត្យ Cloudflare Edge ទេ"
+        : "No direct health endpoint is configured for Cloudflare Edge",
       href: "/admin/infrastructure/cloud-services",
       metrics: [
-        { label: isKm ? "របៀប" : "Mode", value: isProdHost ? "Edge Production" : "Local Dev" },
-        { label: "SSL / WAF", value: isProdHost ? "Active" : "Dev Bypass" },
+        { label: isKm ? "Host" : "Host", value: typeof window !== "undefined" ? window.location.hostname : "—" },
+        { label: "Edge health", value: isKm ? "មិនទាន់ត្រួតពិនិត្យ" : "Not directly probed" },
         { label: "R2 Bucket", value: isR2Configured ? "Configured" : "Not Configured" },
-        { label: "Settings Probe", value: probes?.settingsMs ? `${probes.settingsMs} ms` : "—" },
+        { label: "Settings Probe", value: probes?.settingsMs !== null && probes?.settingsMs !== undefined ? `${probes.settingsMs} ms` : "—" },
       ],
     },
     oauth: {
       title: "Google OAuth / SSO",
-      state: isOauthConfigured ? "live" : "warn",
+      state: isOauthConfigured ? "warn" : "unset",
       badge: isOauthConfigured ? "READY" : "UNSET",
       summary: isOauthConfigured
         ? isKm ? "Google OAuth ត្រូវបានកំណត់រួចរាល់ក្នុង Vault" : "Google OAuth credentials configured in encrypted Vault"
         : isKm ? "មិនទាន់កំណត់ Google OAuth ទេ" : "Google OAuth is not configured yet",
       href: "/admin/settings/integrations",
+      probeId: "settings",
+      endpoint: "/api/v1/admin/settings",
       metrics: [
         { label: isKm ? "ស្ថានភាព" : "Status", value: isOauthConfigured ? "Configured" : "Not Configured" },
         { label: "Vault", value: "AES-256-GCM" },
@@ -476,83 +669,100 @@ export function AdminSystemOverviewView() {
         ? "API Gateway និងសេវាកម្ម Backend សម្រាប់ Website, Studio និង Admin"
         : "Core API Gateway & backend services powering Website, Studio, and Admin",
       href: "/admin/infrastructure/system-resources",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
-        { label: "API Latency", value: probes?.overviewMs ? `${probes.overviewMs} ms` : "—" },
-        { label: "Host CPU", value: `${res?.cpu_count ?? "—"} vCPU` },
-        { label: "Load Avg 1m", value: `${res?.load_avg_1m ?? "0"}` },
-        { label: "Env", value: String(infra?.app_env || "development") },
+        { label: "API Latency", value: probes?.overviewMs !== null && probes?.overviewMs !== undefined ? `${probes.overviewMs} ms` : "—" },
+        { label: "Runtime", value: runtimeLabel },
+        { label: "Host CPU", value: `${displayValue(res?.cpu_count)} vCPU` },
+        { label: "Load Avg 1m", value: displayValue(res?.load_avg_1m) },
       ],
     },
     neon: {
       title: "Neon PostgreSQL",
       state: dbOnline ? "live" : "down",
-      badge: !dbOnline ? "DOWN" : isNeonCloud ? "CLOUD" : "LOCAL",
+      badge: !databaseProbeKnown ? "UNSET" : !dbOnline ? "DOWN" : "LIVE",
       summary: !dbOnline
         ? isKm ? "ដាច់ការតភ្ជាប់ PostgreSQL" : "Database offline"
         : isNeonCloud
           ? isKm ? "ភ្ជាប់ Neon Cloud PostgreSQL ផ្ទាល់" : "Connected to Neon Cloud PostgreSQL"
           : isKm ? "ភ្ជាប់ PostgreSQL Local Dev" : "Connected to Local PostgreSQL",
       href: "/admin/infrastructure/database-health",
+      probeId: "database",
+      endpoint: "/api/v1/admin/extended/database-health",
       metrics: [
-        { label: "DB Probe", value: probes?.databaseMs ? `${probes.databaseMs} ms` : "—" },
-        { label: "Tables", value: `${db?.public_tables_count ?? db?.tables_count ?? "—"}` },
-        { label: "Mode", value: isNeonCloud ? "Neon Cloud" : "Local DB" },
-        { label: "Users", value: `${ov?.total_users ?? 0}` },
+        { label: "DB Probe", value: probes?.databaseMs !== null && probes?.databaseMs !== undefined ? `${probes.databaseMs} ms` : "—" },
+        { label: "Database Engine", value: databaseEngine },
+        { label: "Tables", value: displayValue(db?.public_tables_count ?? db?.tables_count) },
       ],
     },
     r2: {
       title: "Cloudflare R2 Storage",
-      state: isR2Configured ? "live" : "warn",
-      badge: isR2Configured ? "LIVE" : "LOCAL",
+      state: isR2Configured ? "warn" : "unset",
+      badge: isR2Configured ? "READY" : "UNSET",
       summary: isR2Configured
         ? isKm ? "ភ្ជាប់ Cloudflare R2 សម្រាប់ផ្ទុកឯកសារសំឡេង" : "Cloudflare R2 configured for audio & cover storage"
         : isKm ? "កំពុងប្រើថាស Local (R2 មិនទាន់កំណត់)" : "Using local disk fallback (R2 not configured)",
       href: "/admin/settings/integrations",
+      probeId: "settings",
+      endpoint: "/api/v1/admin/settings",
       metrics: [
         { label: "R2 Vault", value: isR2Configured ? "Configured" : "Not Configured" },
         { label: "Active Driver", value: storageBackend },
-        { label: "Stored Size", value: `${storageMb} MB` },
-        { label: "Disk Used", value: `${diskPct.toFixed(1)}%` },
+        { label: "Stored Size", value: `${storageMb ?? "—"} MB` },
+        { label: "Disk Used", value: diskPct === null ? "—" : `${diskPct.toFixed(1)}%` },
       ],
     },
     "redis-cloud": {
       title: "Redis Queue",
-      state: redisOnline ? "live" : "down",
-      badge: redisOnline ? "LIVE" : "DOWN",
+      state: redisOnline ? "live" : redisConfigured ? "down" : "unset",
+      badge: redisOnline ? "LIVE" : redisConfigured ? "DOWN" : "UNSET",
       summary: redisOnline
         ? isKm ? "Redis Queue ដំណើរការធម្មតា" : "Redis queue broker online"
-        : isKm ? "Redis Queue បិទ" : "Redis queue broker offline",
-      href: "/admin/infrastructure/queues",
+        : redisConfigured
+          ? isKm ? "Redis Queue បិទ" : "Redis queue broker offline"
+          : isKm ? "មិនទាន់កំណត់ Redis" : "Redis status not configured",
+      href: "/infrastructure/job-queue",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
         { label: "Status", value: redisOnline ? "Online" : "Offline" },
-        { label: "Active Jobs", value: `${ov?.active_jobs ?? 0}` },
-        { label: "Failed Jobs", value: `${failedJobs}` },
-        { label: "Total Jobs", value: `${jobsTotal}` },
+        { label: "Active Jobs", value: displayValue(ov?.active_jobs) },
+        { label: "Failed Jobs", value: displayValue(failedJobs) },
+        { label: "Total Jobs", value: displayValue(jobsTotal) },
       ],
     },
     runpod: {
-      title: "RunPod / GPU Workers",
-      state: gpuOnline ? "live" : gpuMock ? "warn" : "down",
-      badge: gpuOnline ? "LIVE" : gpuMock ? "MOCK" : "OFF",
+      title: "GPU Worker",
+      state: gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset",
+      badge: gpuOnline ? "LIVE" : gpuConfigured ? "DOWN" : gpuMock ? "STANDBY" : "UNSET",
       summary: gpuOnline
-        ? isKm ? "GPU Worker ភ្ជាប់រួចរាល់" : "GPU worker online and serving inference"
-        : isKm ? "កំពុងប្រើ Dev Mock / មិនទាន់ភ្ជាប់ RunPod GPU" : "Dev Mock mode / RunPod GPU not connected",
-      href: "/admin/settings/integrations",
+        ? gpuDetails
+        : gpuMock
+          ? isKm ? "កំពុងប្រើ Mock Worker — មិនទាន់មានការតភ្ជាប់ GPU ផ្ទាល់ទេ" : "Mock worker selected; no live GPU connection"
+          : gpuConfigured
+            ? isKm ? "GPU Worker ដែលបានកំណត់មិនឆ្លើយតប" : "Configured GPU worker is not responding"
+            : isKm ? "មិនទាន់កំណត់ GPU Worker" : "GPU worker not configured",
+      href: "/infrastructure/gpu-workers",
+      probeId: "overview",
+      endpoint: "/api/v1/admin/overview",
       metrics: [
-        { label: "GPU Status", value: gpuOnline ? "Online" : gpuMock ? "Dev Mock" : "Offline" },
-        { label: "RunPod Vault", value: runpodInt?.configured ? "Configured" : "Not Configured" },
-        { label: "Music Jobs", value: `${musicJobs}` },
-        { label: "RVC / Sep", value: `${rvcJobs} / ${sepJobs}` },
+        { label: "GPU Model", value: displayValue(gpuWorker.gpu_name) },
+        { label: "VRAM", value: gpuWorker.vram_gb != null ? `${gpuWorker.vram_gb} GB` : "—" },
+        { label: "Worker RTT", value: gpuWorker.latency_ms != null ? `${gpuWorker.latency_ms} ms` : "—" },
+        { label: "Models Loaded", value: displayValue(gpuWorker.models_loaded) },
       ],
     },
     payments: {
       title: "Payments & SMTP",
-      state: isPaymentConfigured ? "live" : "warn",
+      state: isPaymentConfigured ? "warn" : "unset",
       badge: isPaymentConfigured ? "READY" : "UNSET",
       summary: isPaymentConfigured
         ? isKm ? "ប្រព័ន្ធទូទាត់ត្រូវបានកំណត់រួចរាល់" : "Payment gateway credentials configured in Vault"
         : isKm ? "មិនទាន់កំណត់ប្រព័ន្ធទូទាត់ និង SMTP ទេ" : "Payments & SMTP are not configured yet",
       href: "/admin/settings/integrations",
+      probeId: "settings",
+      endpoint: "/api/v1/admin/settings",
       metrics: [
         { label: "Payments", value: isPaymentConfigured ? "Configured" : "Not Configured" },
         { label: "SMTP Mode", value: String(findIntegration("smtp")?.configured ? "Configured" : "Not Configured") },
@@ -563,6 +773,22 @@ export function AdminSystemOverviewView() {
   };
 
   const activeNodeSpec = nodeSpecs[selectedNode] || nodeSpecs.api;
+  const activeProbeId = activeNodeSpec.probeId;
+  const activeProbeState = activeProbeId ? data?.probeStates[activeProbeId] : undefined;
+  const activeProbeSamples = activeProbeId ? probeHistory[activeProbeId] : [];
+  const activeProbeCurrent = activeProbeSamples[activeProbeSamples.length - 1] ?? null;
+  const activeProbeMin = activeProbeSamples.length ? Math.min(...activeProbeSamples) : null;
+  const activeProbeMax = activeProbeSamples.length ? Math.max(...activeProbeSamples) : null;
+  const activeProbeAvg = activeProbeSamples.length
+    ? Math.round(activeProbeSamples.reduce((sum, sample) => sum + sample, 0) / activeProbeSamples.length)
+    : null;
+  const activeProbeColor = activeProbeCurrent === null
+    ? semanticColor("unset")
+    : activeProbeCurrent < 250
+      ? semanticColor("live")
+      : activeProbeCurrent <= 1000
+        ? semanticColor("warn")
+        : semanticColor("down");
 
   // Build REAL live diagnostics list so admin knows immediately WHAT is broken
   const diagnostics: DiagnosticIssue[] = [];
@@ -575,7 +801,7 @@ export function AdminSystemOverviewView() {
       href: "/admin/infrastructure",
     });
   }
-  if (data && apiOnline && !dbOnline) {
+  if (data && apiOnline && databaseProbeKnown && !dbOnline) {
     diagnostics.push({
       id: "db-down",
       severity: "critical",
@@ -584,16 +810,16 @@ export function AdminSystemOverviewView() {
       href: "/admin/infrastructure/database-health",
     });
   }
-  if (data && apiOnline && !redisOnline) {
+  if (data && apiOnline && redisConfigured && !redisOnline) {
     diagnostics.push({
       id: "redis-down",
-      severity: "critical",
+      severity: "warning",
       component: "Redis Job Queue",
       message: isKm ? "Redis Queue កំពុងបិទ — ការងារបង្កើតតន្ត្រី និងបំម្លែងសំឡេងមិនអាចចូលជួរបានទេ។" : "Redis Queue is offline — async music and voice jobs cannot be queued.",
       href: "/admin/infrastructure/job-queue",
     });
   }
-  if (data && apiOnline && !gpuOnline) {
+  if (data && apiOnline && (gpuConfigured || gpuMock) && !gpuOnline) {
     diagnostics.push({
       id: "gpu-status",
       severity: "warning",
@@ -608,7 +834,7 @@ export function AdminSystemOverviewView() {
       href: "/admin/infrastructure/gpu-workers",
     });
   }
-  if (failedJobs > 0) {
+  if (failedJobs !== null && failedJobs > 0) {
     diagnostics.push({
       id: "failed-jobs",
       severity: "warning",
@@ -628,7 +854,7 @@ export function AdminSystemOverviewView() {
       href: "/admin/studio-management",
     });
   }
-  if (diskPct >= 85) {
+  if (diskPct !== null && diskPct >= 85) {
     diagnostics.push({
       id: "disk-high",
       severity: diskPct >= 95 ? "critical" : "warning",
@@ -642,19 +868,18 @@ export function AdminSystemOverviewView() {
 
   const hasCritical = diagnostics.some((d) => d.severity === "critical");
 
-  // Helper: only animate packets when BOTH isPlaying AND the actual live connection is UP
-  const canAnimateWebApi = isPlaying && apiOnline && (flowMode === "all" || flowMode === "website");
-  const canAnimateStudioApi = isPlaying && apiOnline && !studioMaintenance && (flowMode === "all" || flowMode === "studio");
-  const canAnimateAdminApi = isPlaying && apiOnline && (flowMode === "all" || flowMode === "admin");
-  const canAnimateApiDb = isPlaying && apiOnline && dbOnline;
-  const canAnimateApiRedis = isPlaying && apiOnline && redisOnline && (flowMode === "all" || flowMode === "studio");
-  const canAnimateApiStorage = isPlaying && apiOnline && storageHealthy && (flowMode === "all" || flowMode === "studio");
-  const canAnimateApiGpu = isPlaying && apiOnline && gpuOnline && (flowMode === "all" || flowMode === "studio");
-  const canAnimateRedisGpu = isPlaying && redisOnline && gpuOnline && (flowMode === "all" || flowMode === "studio");
+  const canAnimateWebApi = false;
+  const canAnimateStudioApi = autoRefresh && studioProbeOnline && !studioMaintenance && (flowMode === "all" || flowMode === "studio");
+  const canAnimateAdminApi = autoRefresh && apiOnline && (flowMode === "all" || flowMode === "admin");
+  const canAnimateApiDb = autoRefresh && apiOnline && dbOnline;
+  const canAnimateApiRedis = autoRefresh && apiOnline && redisOnline && (flowMode === "all" || flowMode === "studio");
+  const canAnimateApiStorage = autoRefresh && apiOnline && storageHealthy && (flowMode === "all" || flowMode === "studio");
+  const canAnimateApiGpu = autoRefresh && apiOnline && gpuOnline && (flowMode === "all" || flowMode === "studio");
+  const canAnimateRedisGpu = autoRefresh && redisOnline && gpuOnline && (flowMode === "all" || flowMode === "studio");
 
   return (
     <AdminShell>
-      <div key={refreshTick} className="space-y-5 cascade-children">
+      <div className="space-y-5 cascade-children">
         {/* Header */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -666,8 +891,8 @@ export function AdminSystemOverviewView() {
             </h1>
             <p className="mt-1 text-xs text-[#A1A1AA]">
               {isKm
-                ? "ខ្សែចលនារត់តែពេលសេវាកម្មដំណើរការពិត — បើផ្នែកណាខូច ឬដាច់ ខ្សែនឹងឈប់រត់ និងប្រាប់មូលហេតុភ្លាមៗ។"
-                : "Packets only flow across healthy live services — any broken or offline component stops animating and flags an alert immediately."}
+                ? "ស្ថានភាពផ្អែកលើ Health Probe ផ្ទាល់។ សេវាដែលមិនមាន Probe នឹងបង្ហាញថាមិនទាន់វាស់។"
+                : "Statuses reflect live health probes; services without a direct probe remain unmeasured."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -681,7 +906,7 @@ export function AdminSystemOverviewView() {
               }`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${autoRefresh ? "bg-[var(--vc-text)] animate-pulse" : "bg-zinc-500"}`} />
-              {autoRefresh ? (isKm ? "Auto 15វិ" : "Auto 15s") : isKm ? "ផ្អាក Auto" : "Auto Off"}
+              {autoRefresh ? (isKm ? "ផ្ទាល់ · ផ្អាក" : "Live · Pause") : isKm ? "ផ្អាក" : "Paused"}
             </button>
             <button
               type="button"
@@ -693,15 +918,12 @@ export function AdminSystemOverviewView() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setRefreshTick((t) => t + 1);
-                void load(false);
-              }}
+              onClick={() => void load(false)}
               disabled={loading}
               className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] px-3 text-xs font-semibold text-[#D4D4D8] hover:border-[var(--vc-border-hover)] disabled:opacity-50 transition"
             >
               <RefreshCw className={`h-3.5 w-3.5 text-[var(--vc-muted)] ${loading ? "animate-spin" : ""}`} />
-              {isKm ? "ពិនិត្យឥឡូវ" : "Check Now"}
+              {isKm ? "ធ្វើបច្ចុប្បន្នភាព" : "Refresh"}
             </button>
           </div>
         </header>
@@ -729,8 +951,8 @@ export function AdminSystemOverviewView() {
                 </>
               ) : diagnostics.length > 0 ? (
                 <>
-                  <AlertTriangle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-                  <span className="text-rose-500">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  <span className="text-amber-400">
                     {isKm
                       ? `ប្រព័ន្ធស្នូលដំណើរការល្អ · មានចំណុចព្រមាន (${diagnostics.length})`
                       : `Core Systems Healthy · ${diagnostics.length} Notice(s)`}
@@ -740,7 +962,7 @@ export function AdminSystemOverviewView() {
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
                   <span className="text-[var(--vc-muted)]">
-                    {isKm ? "គ្រប់ផ្នែកទាំងអស់ដំណើរការធម្មតា 100%" : "All Systems Operational 100%"}
+                    {isKm ? "មិនមាន Incident ធ្ងន់ធ្ងរដែលបានវាស់ឃើញទេ" : "No measured critical incidents"}
                   </span>
                 </>
               )}
@@ -750,14 +972,7 @@ export function AdminSystemOverviewView() {
                 <span className="mr-3 font-mono text-[var(--vc-muted)]">API: {data.apiLatencyMs} ms</span>
               )}
               {data?.checkedAt && (
-                <span>
-                  {isKm ? "ពិនិត្យចុងក្រោយ" : "Checked"}:{" "}
-                  {data.checkedAt.toLocaleTimeString(isKm ? "km-KH" : "en-US", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                  })}
-                </span>
+                <span>{isKm ? "ធ្វើបច្ចុប្បន្នភាព" : "Updated"} {secondsSinceCheck}s {isKm ? "មុន" : "ago"}</span>
               )}
             </div>
           </div>
@@ -772,7 +987,7 @@ export function AdminSystemOverviewView() {
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <StatusDot state={issue.severity === "critical" ? "offline" : "warn"} />
-                      <span className={`font-semibold shrink-0 ${issue.severity === "critical" ? "text-rose-500" : "text-rose-500"}`}>
+                      <span className={`font-semibold shrink-0 ${issue.severity === "critical" ? "text-rose-400" : "text-amber-400"}`}>
                         {issue.component}
                       </span>
                       <span className="text-[#71717A]">—</span>
@@ -799,7 +1014,7 @@ export function AdminSystemOverviewView() {
             </div>
             <div className="mt-1 text-[10px] text-[#A1A1AA] tabular-nums">
               {data?.apiLatencyMs != null ? `${data.apiLatencyMs} ms · ` : ""}
-              {infra?.environment || "development"}
+              {displayValue(infra?.environment ?? infra?.app_env)}
             </div>
           </div>
 
@@ -809,11 +1024,11 @@ export function AdminSystemOverviewView() {
               <Database className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="mt-2 flex items-center gap-2 text-lg font-extrabold text-white">
-              <StatusDot state={dbOnline ? "online" : "offline"} />
-              <span>{loading ? "—" : dbOnline ? (isKm ? "ដំណើរការល្អ" : "Healthy") : isKm ? "ខូច / ដាច់" : "Offline"}</span>
+              <StatusDot state={!databaseProbeKnown ? "unset" : dbOnline ? "online" : "offline"} />
+              <span>{loading ? "—" : !databaseProbeKnown ? (isKm ? "មិនទាន់មានទិន្នន័យ" : "Not measured") : dbOnline ? (isKm ? "ដំណើរការល្អ" : "Healthy") : isKm ? "ខូច / ដាច់" : "Offline"}</span>
             </div>
             <div className="mt-1 text-[10px] text-[#A1A1AA] tabular-nums">
-              {ov?.total_users ?? 0} {isKm ? "គណនី" : "accounts"} · {ov?.total_songs ?? 0} {isKm ? "បទចម្រៀង" : "tracks"}
+              {displayValue(ov?.total_users)} {isKm ? "គណនី" : "accounts"} · {displayValue(ov?.total_songs)} {isKm ? "បទចម្រៀង" : "tracks"}
             </div>
           </div>
 
@@ -823,26 +1038,26 @@ export function AdminSystemOverviewView() {
               <Cpu className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="mt-2 flex items-center gap-2 text-lg font-extrabold text-white">
-              <StatusDot state={gpuOnline ? "online" : gpuMock ? "warn" : "offline"} />
+              <StatusDot state={gpuOnline ? "online" : gpuMock ? "warn" : gpuConfigured ? "offline" : "unset"} />
               <span className="truncate text-base">
-                {loading ? "—" : gpuOnline ? "GPU Online" : gpuMock ? "Dev Mock" : isKm ? "GPU ដាច់" : "GPU Offline"}
+                {loading ? "—" : gpuOnline ? gpuDetails : gpuMock ? "Mock / Standby" : gpuConfigured ? (isKm ? "GPU ដាច់" : "GPU Offline") : "Not configured"}
               </span>
             </div>
             <div className="mt-1 text-[10px] text-[#A1A1AA]">
-              Redis: <span className={redisOnline ? "text-[var(--vc-muted)] font-semibold" : "text-rose-500 font-semibold"}>{redisOnline ? "Online" : "Offline"}</span>
+              Redis: <span className={`font-semibold ${redisOnline ? "text-emerald-500" : redisConfigured ? "text-rose-500" : "text-zinc-500"}`}>{redisOnline ? "Online" : redisConfigured ? "Offline" : "Not configured"}</span>
             </div>
           </div>
 
           <div className="admin-panel rounded-xl p-4">
             <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
               <span>{isKm ? "ការផ្ទុក & CPU" : "Storage & Host"}</span>
-              <HardDrive className="h-4 w-4 text-rose-500" />
+              <HardDrive className="h-4 w-4 text-[var(--vc-muted)]" />
             </div>
             <div className="mt-2 text-lg font-extrabold text-white tabular-nums">
-              {loading ? "—" : `${storageMb} MB`}
+              {loading ? "—" : `${storageMb ?? "—"} MB`}
             </div>
             <div className="mt-1 text-[10px] text-[#A1A1AA]">
-              {storageBackend} · {res?.cpu_count ?? "—"} vCPU {diskPct ? `· Disk ${diskPct.toFixed(0)}%` : ""}
+              {storageBackend} · {displayValue(res?.cpu_count)} vCPU {diskPct !== null ? `· Disk ${diskPct.toFixed(0)}%` : ""}
             </div>
           </div>
         </div>
@@ -962,14 +1177,6 @@ export function AdminSystemOverviewView() {
                   {isKm ? "គ្រប់គ្រង Cloud" : "Manage Cloud"} <ArrowRight className="h-3 w-3" />
                 </Link>
               )}
-              <button
-                type="button"
-                onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] px-2 py-1 text-[10px] font-semibold text-white hover:border-[var(--vc-border-hover)] transition"
-              >
-                {isPlaying ? <Pause className="h-3 w-3 text-[var(--vc-muted)]" /> : <Play className="h-3 w-3 text-[var(--vc-muted)]" />}
-                {isPlaying ? (isKm ? "ផ្អាក" : "Pause") : isKm ? "លេង" : "Play"}
-              </button>
             </div>
           </div>
 
@@ -1010,33 +1217,33 @@ export function AdminSystemOverviewView() {
               <rect x="0" y="0" width="980" height="440" rx="12" fill="url(#techGrid)" />
               <g transform="translate(10, 0)">
 
-              <text x="18" y="24" fill="#71717A" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 1 · FRONTEND (NEXT.JS 16)</text>
-              <text x="18" y="180" fill="#71717A" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 2 · API &amp; CONTROL PLANE</text>
-              <text x="18" y="328" fill="#71717A" fontSize="10" fontWeight="800" letterSpacing="1.4">LAYER 3 · DATA, QUEUE, STORAGE &amp; AI GPU</text>
+              <text x="18" y="24" fill="#71717A" fontSize="10" fontWeight="800" letterSpacing="1.4">01 · EDGE &amp; FRONTEND</text>
+              <text x="18" y="180" fill="#71717A" fontSize="10" fontWeight="800" letterSpacing="1.4">02 · API &amp; CONTROL PLANE</text>
+              <text x="18" y="328" fill="#71717A" fontSize="10" fontWeight="800" letterSpacing="1.4">03 · DATA, QUEUE &amp; GPU</text>
 
               {/* LAYER 1 -> LAYER 2 PATHS (Bound to REAL status!) */}
               <path
                 d="M 165 104 C 165 148, 370 142, 420 192"
                 fill="none"
-                stroke={!apiOnline ? "#EF4444" : "#10B981"}
+                stroke={semanticColor("unset")}
                 strokeOpacity={flowMode === "all" || flowMode === "website" ? 0.7 : 0.14}
-                strokeWidth={2.2}
+                strokeWidth={1.5}
                 className={canAnimateWebApi ? "flow-line-active" : "flow-line-static"}
               />
               <path
                 d="M 480 104 L 480 192"
                 fill="none"
-                stroke={!apiOnline ? "#EF4444" : studioMaintenance ? "#EF4444" : "#10B981"}
+                stroke={semanticColor(!studioProbeOnline ? "unset" : studioMaintenance ? "warn" : "live")}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.78 : 0.14}
-                strokeWidth={2.4}
+                strokeWidth={1.5}
                 className={canAnimateStudioApi ? "flow-line-active" : "flow-line-static"}
               />
               <path
                 d="M 795 104 C 795 148, 590 142, 540 192"
                 fill="none"
-                stroke={!apiOnline ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(apiOnline ? "live" : "down")}
                 strokeOpacity={flowMode === "all" || flowMode === "admin" ? 0.7 : 0.14}
-                strokeWidth={2.2}
+                strokeWidth={1.5}
                 className={canAnimateAdminApi ? "flow-line-active" : "flow-line-static"}
               />
 
@@ -1044,47 +1251,47 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 380 264 C 330 302, 130 296, 130 346"
                 fill="none"
-                stroke={dbOnline ? "#10B981" : "#EF4444"}
+                stroke={semanticColor(dbOnline ? "live" : databaseProbeKnown ? "down" : "unset")}
                 strokeOpacity={0.75}
-                strokeWidth={2.2}
+                strokeWidth={1.5}
                 className={canAnimateApiDb ? "flow-line-active" : "flow-line-static"}
               />
               <path
                 d="M 455 264 C 440 302, 365 304, 365 346"
                 fill="none"
-                stroke={redisOnline ? "#10B981" : "#EF4444"}
+                stroke={semanticColor(redisOnline ? "live" : redisConfigured ? "down" : "unset")}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.75 : 0.16}
-                strokeWidth={2.2}
+                strokeWidth={1.5}
                 className={canAnimateApiRedis ? "flow-line-active" : "flow-line-static"}
               />
               <path
                 d="M 505 264 C 520 302, 595 304, 595 346"
                 fill="none"
-                stroke={storageHealthy ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(diskPct === null ? "unset" : storageHealthy ? "live" : "down")}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.7 : 0.16}
-                strokeWidth={2.2}
+                strokeWidth={1.5}
                 className={canAnimateApiStorage ? "flow-line-active" : "flow-line-static"}
               />
               <path
                 d="M 580 264 C 630 302, 830 296, 830 346"
                 fill="none"
-                stroke={gpuOnline ? "#10B981" : gpuMock ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset")}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.75 : 0.16}
-                strokeWidth={gpuOnline ? 2.4 : 1.6}
+                strokeWidth={1.5}
                 className={canAnimateApiGpu ? "flow-line-active" : "flow-line-static"}
               />
               <path
                 d="M 465 384 C 570 424, 650 424, 730 384"
                 fill="none"
-                stroke={gpuOnline && redisOnline ? "#10B981" : gpuMock ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(gpuOnline && redisOnline ? "live" : gpuConfigured ? "down" : "unset")}
                 strokeOpacity={flowMode === "all" || flowMode === "studio" ? 0.55 : 0.12}
                 strokeWidth={1.6}
                 className={canAnimateRedisGpu ? "flow-line-active" : "flow-line-static"}
               />
 
-              {/* REAL-STATUS GLOWING PACKETS (ONLY ON LIVE HEALTHY LINKS!) */}
+              {/* Status pulses follow live health checks; they do not represent traffic volume. */}
               {canAnimateWebApi && (
-                <circle r="5" fill="#EF4444">
+                <circle r="5" fill="#34D399">
                   <animateMotion dur="2.2s" repeatCount="indefinite" path="M 165 104 C 165 148, 370 142, 420 192" />
                 </circle>
               )}
@@ -1099,7 +1306,7 @@ export function AdminSystemOverviewView() {
                 </>
               )}
               {canAnimateAdminApi && (
-                <circle r="5" fill="#EF4444">
+                <circle r="5" fill="#34D399">
                   <animateMotion dur="2.3s" repeatCount="indefinite" path="M 795 104 C 795 148, 590 142, 540 192" />
                 </circle>
               )}
@@ -1109,12 +1316,12 @@ export function AdminSystemOverviewView() {
                 </circle>
               )}
               {canAnimateApiRedis && (
-                <circle r="4.8" fill="#EF4444">
+                <circle r="4.8" fill="#34D399">
                   <animateMotion dur="1.9s" begin="0.3s" repeatCount="indefinite" path="M 455 264 C 440 302, 365 304, 365 346" />
                 </circle>
               )}
               {canAnimateApiStorage && (
-                <circle r="4.8" fill="#EF4444">
+                <circle r="4.8" fill="#34D399">
                   <animateMotion dur="2.1s" begin="0.6s" repeatCount="indefinite" path="M 505 264 C 520 302, 595 304, 595 346" />
                 </circle>
               )}
@@ -1132,75 +1339,83 @@ export function AdminSystemOverviewView() {
               {/* LAYER 1 NODES */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("website")}>
                 <rect x="45" y="38" width="240" height="66" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "website" ? 0.9 : 0.32} strokeWidth={selectedNode === "website" ? 1.8 : 1} />
-                <SvgStatusBadge x={275} y={46} state={apiOnline ? "live" : "warn"} label={apiOnline ? "LIVE" : "WARN"} pulse={isPlaying} />
-                <text x="63" y="64" fill="#FAFAFA" fontSize="13" fontWeight="700">{isKm ? "វេបសាយសាធារណៈ" : "Public Website"}</text>
-                <text x="63" y="84" fill="#94A3B8" fontSize="10.5">{isKm ? "ដំណើរការ • Next.js 16 Frontend" : "Serving • Next.js 16 Frontend"}</text>
+                <SvgStatusBadge x={275} y={46} state="unset" label="UNSET" />
+                <SvgNodeIcon x={63} y={57} icon={Globe2} state="unset" />
+                <text x="84" y="64" fill="var(--vc-text-strong)" fontSize="13" fontWeight="700">{isKm ? "វេបសាយសាធារណៈ" : "Public Website"}</text>
+                <text x="84" y="84" fill="var(--vc-muted)" fontSize="10.5">{isKm ? "មិនទាន់មាន Health Probe" : "No direct health probe"}</text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("studio")}>
-                <rect x="360" y="38" width="240" height="66" rx="12" fill="var(--vc-card)" stroke={studioMaintenance ? "#EF4444" : "var(--vc-border)"} strokeOpacity={selectedNode === "studio" ? 0.9 : 0.35} strokeWidth={selectedNode === "studio" ? 1.8 : 1} />
-                <SvgStatusBadge x={590} y={46} state={!apiOnline ? "down" : studioMaintenance ? "warn" : "live"} label={!apiOnline ? "DOWN" : studioMaintenance ? "MAINT" : "LIVE"} pulse={isPlaying} />
-                <text x="378" y="64" fill="#FAFAFA" fontSize="13" fontWeight="700">MusicKH AI Studio</text>
-                <text x="378" y="84" fill={studioMaintenance ? "#EF4444" : "var(--vc-muted)"} fontSize="10.5">
+                <rect x="360" y="38" width="240" height="66" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "studio" ? 0.9 : 0.35} strokeWidth={selectedNode === "studio" ? 1.8 : 1} />
+                <SvgStatusBadge x={590} y={46} state={!studioProbeOnline ? "unset" : studioMaintenance ? "warn" : "live"} label={!studioProbeOnline ? "UNSET" : studioMaintenance ? "MAINT" : "LIVE"} pulse={autoRefresh} />
+                <SvgNodeIcon x={378} y={57} icon={Workflow} state={!studioProbeOnline ? "unset" : studioMaintenance ? "warn" : "live"} />
+                <text x="399" y="64" fill="var(--vc-text-strong)" fontSize="13" fontWeight="700">MusicKH AI Studio</text>
+                <text x="399" y="84" fill={studioMaintenance ? semanticColor("warn") : "var(--vc-muted)"} fontSize="10.5">
                   {studioMaintenance ? (isKm ? "កំពុងថែទាំ (Maintenance)" : "Maintenance Mode ON") : `AI Music · RVC · ${probes?.studioMs ? `${probes.studioMs} ms` : "role=user"}`}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("admin")}>
-                <rect x="675" y="38" width="240" height="66" rx="12" fill="#1E1A12" stroke="#EF4444" strokeOpacity={selectedNode === "admin" ? 0.9 : 0.32} strokeWidth={selectedNode === "admin" ? 1.8 : 1} />
-                <SvgStatusBadge x={905} y={46} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
-                <text x="693" y="64" fill="#FAFAFA" fontSize="13" fontWeight="700">Admin Console</text>
-                <text x="693" y="84" fill="#EF4444" fontSize="10.5">admin.musickh.com · role=admin</text>
+                <rect x="675" y="38" width="240" height="66" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "admin" ? 0.9 : 0.32} strokeWidth={selectedNode === "admin" ? 1.8 : 1} />
+                <SvgStatusBadge x={905} y={46} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={autoRefresh} />
+                <SvgNodeIcon x={693} y={57} icon={Shield} state={apiOnline ? "live" : "down"} />
+                <text x="714" y="64" fill="var(--vc-text-strong)" fontSize="13" fontWeight="700">Admin Console</text>
+                <text x="714" y="84" fill="var(--vc-muted)" fontSize="10.5">admin.musickh.com · role=admin</text>
               </g>
 
               {/* LAYER 2 CENTRAL HUB */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("api")}>
-                <rect x="255" y="192" width="450" height="72" rx="14" fill="var(--vc-card)" stroke={apiOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "api" ? 0.92 : 0.38} strokeWidth={selectedNode === "api" ? 1.8 : 1} />
-                <SvgStatusBadge x={693} y={202} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
-                <text x="278" y="220" fill="#FFFFFF" fontSize="14" fontWeight="800">
+                <rect x="255" y="192" width="450" height="72" rx="14" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "api" ? 0.92 : 0.38} strokeWidth={selectedNode === "api" ? 1.8 : 1} />
+                <SvgStatusBadge x={693} y={202} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={autoRefresh} />
+                <SvgNodeIcon x={278} y={210} icon={Server} state={apiOnline ? "live" : "down"} />
+                <text x="302" y="220" fill="var(--vc-text-strong)" fontSize="14" fontWeight="800">
                   Backend API Gateway &amp; Control Plane
                 </text>
-                <text x="278" y="242" fill={apiOnline ? "#A1A1AA" : "#EF4444"} fontSize="11">
+                <text x="302" y="242" fill={apiOnline ? "var(--vc-muted)" : semanticColor("down")} fontSize="11">
                   {apiOnline
-                    ? `${res?.cpu_count ?? "—"} vCPU · load ${res?.load_avg_1m ?? "0"} · Auth/RBAC · CSRF · AI Orchestrator`
+                    ? `${displayValue(res?.cpu_count)} vCPU · load ${displayValue(res?.load_avg_1m)} · ${runtimeLabel}`
                     : isKm ? "ដាច់ការតភ្ជាប់ — Backend API មិនឆ្លើយតប!" : "OFFLINE — Backend API unreachable!"}
                 </text>
               </g>
 
               {/* LAYER 3 NODES */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("postgres")}>
-                <rect x="30" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke={dbOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "postgres" ? 0.9 : 0.32} strokeWidth={selectedNode === "postgres" ? 1.8 : 1} />
-                <SvgStatusBadge x={220} y={354} state={dbOnline ? "live" : "down"} label={dbOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
-                <text x="48" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">PostgreSQL DB</text>
-                <text x="48" y="392" fill={dbOnline ? "#A1A1AA" : "#EF4444"} fontSize="10.5">
-                  {dbOnline ? `${ov?.total_users ?? 0} users · ${db?.public_tables_count ?? db?.tables_count ?? "—"} tables` : isKm ? "ខូច / ដាច់ការតភ្ជាប់" : "OFFLINE / ERROR"}
+                <rect x="30" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "postgres" ? 0.9 : 0.32} strokeWidth={selectedNode === "postgres" ? 1.8 : 1} />
+                <SvgStatusBadge x={220} y={354} state={!databaseProbeKnown ? "unset" : dbOnline ? "live" : "down"} label={!databaseProbeKnown ? "UNSET" : dbOnline ? "LIVE" : "DOWN"} pulse={autoRefresh} />
+                <SvgNodeIcon x={48} y={361} icon={Database} state={!databaseProbeKnown ? "unset" : dbOnline ? "live" : "down"} />
+                <text x="70" y="372" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">PostgreSQL DB</text>
+                <text x="70" y="392" fill={dbOnline ? "var(--vc-muted)" : databaseProbeKnown ? semanticColor("down") : semanticColor("unset")} fontSize="10.5">
+                  {dbOnline ? `${displayValue(db?.public_tables_count ?? db?.tables_count)} tables` : databaseProbeKnown ? (isKm ? "ខូច / ដាច់ការតភ្ជាប់" : "OFFLINE / ERROR") : "—"}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("redis")}>
-                <rect x="265" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke={redisOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "redis" ? 0.9 : 0.32} strokeWidth={selectedNode === "redis" ? 1.8 : 1} />
-                <SvgStatusBadge x={455} y={354} state={redisOnline ? "live" : "down"} label={redisOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
-                <text x="283" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Redis Job Queue</text>
-                <text x="283" y="392" fill={redisOnline ? "#A1A1AA" : "#EF4444"} fontSize="10.5">
-                  {redisOnline ? `Active: ${ov?.active_jobs ?? 0} · Failed: ${failedJobs}` : isKm ? "Redis បិទ / ដាច់" : "OFFLINE / DOWN"}
+                <rect x="265" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "redis" ? 0.9 : 0.32} strokeWidth={selectedNode === "redis" ? 1.8 : 1} />
+                <SvgStatusBadge x={455} y={354} state={redisOnline ? "live" : redisConfigured ? "down" : "unset"} label={redisOnline ? "LIVE" : redisConfigured ? "DOWN" : "UNSET"} pulse={autoRefresh} />
+                <SvgNodeIcon x={283} y={361} icon={Layers} state={redisOnline ? "live" : redisConfigured ? "down" : "unset"} />
+                <text x="305" y="372" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">Redis Job Queue</text>
+                <text x="305" y="392" fill={redisOnline ? "var(--vc-muted)" : redisConfigured ? semanticColor("down") : semanticColor("unset")} fontSize="10.5">
+                  {redisOnline ? `Active: ${displayValue(ov?.active_jobs)}` : redisConfigured ? (isKm ? "Redis បិទ / ដាច់" : "OFFLINE / DOWN") : "—"}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("storage")}>
-                <rect x="495" y="346" width="200" height="68" rx="12" fill="#1C1812" stroke={storageHealthy ? "#EF4444" : "#EF4444"} strokeOpacity={selectedNode === "storage" ? 0.9 : 0.32} strokeWidth={selectedNode === "storage" ? 1.8 : 1} />
-                <SvgStatusBadge x={685} y={354} state={storageHealthy ? "live" : "down"} label={storageHealthy ? "LIVE" : "WARN"} pulse={isPlaying} />
-                <text x="513" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Audio Storage</text>
-                <text x="513" y="392" fill={storageHealthy ? "#A1A1AA" : "#EF4444"} fontSize="10.5">
-                  {storageBackend} · {storageMb} MB · Disk {diskPct.toFixed(0)}%
+                <rect x="495" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "storage" ? 0.9 : 0.32} strokeWidth={selectedNode === "storage" ? 1.8 : 1} />
+                <SvgStatusBadge x={685} y={354} state={diskPct === null ? "unset" : storageHealthy ? "live" : "down"} label={diskPct === null ? "UNSET" : storageHealthy ? "LIVE" : "DOWN"} pulse={autoRefresh} />
+                <SvgNodeIcon x={513} y={361} icon={HardDrive} state={diskPct === null ? "unset" : storageHealthy ? "live" : "down"} />
+                <text x="535" y="372" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">Audio Storage</text>
+                <text x="535" y="392" fill={diskPct === null ? semanticColor("unset") : storageHealthy ? "var(--vc-muted)" : semanticColor("down")} fontSize="10.5">
+                  {storageBackend} · {storageMb ?? "—"} MB · Disk {diskPct === null ? "—" : `${diskPct.toFixed(0)}%`}
                 </text>
               </g>
 
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("gpu")}>
-                <rect x="730" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke={gpuOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "gpu" ? 0.9 : 0.34} strokeWidth={selectedNode === "gpu" ? 1.8 : 1} />
-                <SvgStatusBadge x={920} y={354} state={gpuOnline ? "live" : gpuMock ? "warn" : "down"} label={gpuOnline ? "LIVE" : gpuMock ? "MOCK" : "OFF"} pulse={isPlaying} />
-                <text x="748" y="372" fill="#FAFAFA" fontSize="12.5" fontWeight="700">AI / GPU Workers</text>
-                <text x="748" y="392" fill={gpuOnline ? "#6EE7B7" : gpuMock ? "#EF4444" : "#EF4444"} fontSize="10.5">
-                  {gpuOnline ? "GPU Online" : gpuMock ? (isKm ? "Dev Mock (ឈប់រត់)" : "Dev Mock (Idle)") : isKm ? "ដាច់ / មិនទាន់ភ្ជាប់" : "OFFLINE"}
+                <rect x="730" y="346" width="200" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "gpu" ? 0.9 : 0.34} strokeWidth={selectedNode === "gpu" ? 1.8 : 1} />
+                <SvgStatusBadge x={920} y={354} state={gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset"} label={gpuOnline ? "LIVE" : gpuConfigured ? "DOWN" : gpuMock ? "STANDBY" : "UNSET"} pulse={autoRefresh} />
+                <SvgNodeIcon x={748} y={361} icon={Cpu} state={gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset"} />
+                <text x="770" y="372" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">GPU Worker</text>
+                <text x="770" y="392" fill={gpuOnline ? semanticColor("live") : gpuConfigured ? semanticColor("down") : gpuMock ? semanticColor("warn") : semanticColor("unset")} fontSize="10.5">
+                  {gpuOnline ? gpuDetails : gpuConfigured ? "Worker offline" : gpuMock ? "Mock / Standby" : "Not configured"}
                 </text>
               </g>
               </g>
@@ -1236,28 +1451,28 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 275 72 L 350 72"
                 fill="none"
-                stroke="#A1A1AA"
+                stroke={semanticColor("unset")}
                 strokeOpacity={0.55}
-                strokeWidth={1.6}
-                className={isPlaying ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className="flow-line-static"
               />
               {/* Cloudflare -> Backend API */}
               <path
                 d="M 490 104 L 490 184"
                 fill="none"
-                stroke={apiOnline ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(apiOnline ? "live" : "down")}
                 strokeOpacity={0.65}
-                strokeWidth={2}
-                className={isPlaying && apiOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className={autoRefresh && apiOnline ? "flow-line-active" : "flow-line-static"}
               />
               {/* Google OAuth -> Backend API */}
               <path
                 d="M 815 104 C 815 148, 600 142, 565 184"
                 fill="none"
-                stroke={isOauthConfigured && apiOnline ? "#10B981" : "#EF4444"}
+                stroke={semanticColor(isOauthConfigured ? "warn" : "unset")}
                 strokeOpacity={isOauthConfigured ? 0.65 : 0.3}
-                strokeWidth={isOauthConfigured ? 2 : 1.4}
-                className={isPlaying && isOauthConfigured && apiOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className="flow-line-static"
               />
 
               {/* PATHS: Row 2 -> Row 3 (5 cloud services) */}
@@ -1265,87 +1480,69 @@ export function AdminSystemOverviewView() {
               <path
                 d="M 350 250 C 290 286, 110 282, 110 326"
                 fill="none"
-                stroke={dbOnline ? "#10B981" : "#EF4444"}
+                stroke={semanticColor(!databaseProbeKnown ? "unset" : dbOnline ? "live" : "down")}
                 strokeOpacity={0.7}
-                strokeWidth={2}
-                className={isPlaying && dbOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className={autoRefresh && dbOnline ? "flow-line-active" : "flow-line-static"}
               />
               {/* API -> Cloudflare R2 */}
               <path
                 d="M 430 250 C 395 286, 300 286, 300 326"
                 fill="none"
-                stroke={isR2Configured && apiOnline ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(isR2Configured ? "warn" : "unset")}
                 strokeOpacity={isR2Configured ? 0.7 : 0.35}
-                strokeWidth={isR2Configured ? 2 : 1.4}
-                className={isPlaying && isR2Configured && apiOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className="flow-line-static"
               />
               {/* API -> Redis */}
               <path
                 d="M 490 250 L 490 326"
                 fill="none"
-                stroke={redisOnline ? "#10B981" : "#EF4444"}
+                stroke={semanticColor(redisOnline ? "live" : redisConfigured ? "down" : "unset")}
                 strokeOpacity={0.7}
-                strokeWidth={2}
-                className={isPlaying && redisOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className={autoRefresh && redisOnline ? "flow-line-active" : "flow-line-static"}
               />
-              {/* API -> RunPod / GPU */}
+              {/* API -> GPU Worker */}
               <path
                 d="M 550 250 C 585 286, 680 286, 680 326"
                 fill="none"
-                stroke={gpuOnline ? "#10B981" : gpuMock ? "#EF4444" : "#EF4444"}
+                stroke={semanticColor(gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset")}
                 strokeOpacity={gpuOnline ? 0.75 : 0.35}
-                strokeWidth={gpuOnline ? 2 : 1.4}
-                className={isPlaying && gpuOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className={autoRefresh && gpuOnline ? "flow-line-active" : "flow-line-static"}
               />
               {/* API -> Payments / SMTP */}
               <path
                 d="M 630 250 C 690 286, 870 282, 870 326"
                 fill="none"
-                stroke={isPaymentConfigured && apiOnline ? "#10B981" : "#EF4444"}
+                stroke={semanticColor(isPaymentConfigured ? "warn" : "unset")}
                 strokeOpacity={isPaymentConfigured ? 0.7 : 0.28}
-                strokeWidth={isPaymentConfigured ? 2 : 1.3}
-                className={isPlaying && isPaymentConfigured && apiOnline ? "flow-line-active" : "flow-line-static"}
+                strokeWidth={1.5}
+                className="flow-line-static"
               />
 
-              {/* REAL-STATUS CLOUD PACKETS */}
-              {isPlaying && (
+              {/* Status pulses follow live health checks; configuration-only integrations stay static. */}
+              {autoRefresh && (
                 <>
-                  <circle r="3.8" fill="#DDD6F3">
-                    <animateMotion dur="2s" repeatCount="indefinite" path="M 275 72 L 350 72" />
-                  </circle>
                   {apiOnline && (
-                    <circle r="4.8" fill="#EF4444">
+                    <circle r="4.8" fill="#34D399">
                       <animateMotion dur="1.8s" repeatCount="indefinite" path="M 490 104 L 490 184" />
                     </circle>
                   )}
-                  {isOauthConfigured && apiOnline && (
-                    <circle r="4.5" fill="#10B981">
-                      <animateMotion dur="2.2s" repeatCount="indefinite" path="M 815 104 C 815 148, 600 142, 565 184" />
-                    </circle>
-                  )}
                   {dbOnline && (
-                    <circle r="4.8" fill="#10B981">
+                    <circle r="4.8" fill="#34D399">
                       <animateMotion dur="2.2s" repeatCount="indefinite" path="M 350 250 C 290 286, 110 282, 110 326" />
                     </circle>
                   )}
-                  {isR2Configured && apiOnline && (
-                    <circle r="4.5" fill="#EF4444">
-                      <animateMotion dur="2s" begin="0.3s" repeatCount="indefinite" path="M 430 250 C 395 286, 300 286, 300 326" />
-                    </circle>
-                  )}
                   {redisOnline && (
-                    <circle r="4.5" fill="#EF4444">
+                    <circle r="4.5" fill="#34D399">
                       <animateMotion dur="1.7s" begin="0.2s" repeatCount="indefinite" path="M 490 250 L 490 326" />
                     </circle>
                   )}
                   {gpuOnline && (
-                    <circle r="5" fill="#10B981">
+                    <circle r="5" fill="#34D399">
                       <animateMotion dur="2.1s" begin="0.4s" repeatCount="indefinite" path="M 550 250 C 585 286, 680 286, 680 326" />
-                    </circle>
-                  )}
-                  {isPaymentConfigured && apiOnline && (
-                    <circle r="4.5" fill="#10B981">
-                      <animateMotion dur="2.3s" begin="0.5s" repeatCount="indefinite" path="M 630 250 C 690 286, 870 282, 870 326" />
                     </circle>
                   )}
                 </>
@@ -1354,91 +1551,100 @@ export function AdminSystemOverviewView() {
               {/* ROW 1 NODES */}
               {/* GitHub */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("github")}>
-                <rect x="35" y="40" width="240" height="64" rx="12" fill="#111111" stroke="#A1A1AA" strokeOpacity={selectedNode === "github" ? 0.9 : 0.32} strokeWidth={selectedNode === "github" ? 1.8 : 1} />
-                <SvgStatusBadge x={265} y={48} state="live" label="SRC" />
-                <text x="53" y="64" fill="#FAFAFA" fontSize="12.5" fontWeight="700">GitHub Monorepo</text>
-                <text x="53" y="84" fill="#A1A1AA" fontSize="10">musickh-ai · CI/CD &amp; Source</text>
+                <rect x="35" y="40" width="240" height="64" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "github" ? 0.9 : 0.32} strokeWidth={selectedNode === "github" ? 1.8 : 1} />
+                <SvgStatusBadge x={265} y={48} state="unset" label="SRC" />
+                <SvgNodeIcon x={53} y={58} icon={Code2} state="unset" />
+                <text x="75" y="64" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">GitHub Monorepo</text>
+                <text x="75" y="84" fill="var(--vc-muted)" fontSize="10">musickh-ai · CI/CD &amp; Source</text>
               </g>
 
               {/* Cloudflare */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("cloudflare")}>
-                <rect x="350" y="40" width="280" height="64" rx="12" fill="#1B1510" stroke="#EF4444" strokeOpacity={selectedNode === "cloudflare" ? 0.9 : 0.35} strokeWidth={selectedNode === "cloudflare" ? 1.8 : 1} />
-                <SvgStatusBadge x={620} y={48} state={isProdHost ? "live" : "warn"} label={isProdHost ? "LIVE" : "LOCAL"} pulse={isPlaying} />
-                <text x="368" y="64" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Cloudflare Workers &amp; DNS</text>
-                <text x="368" y="84" fill="#FDBA74" fontSize="10">
-                  {isProdHost ? "Edge Production · SSL/WAF" : "Local Dev Mode (admin.localhost)"}
+                <rect x="350" y="40" width="280" height="64" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "cloudflare" ? 0.9 : 0.35} strokeWidth={selectedNode === "cloudflare" ? 1.8 : 1} />
+                <SvgStatusBadge x={620} y={48} state="unset" label="UNSET" />
+                <SvgNodeIcon x={368} y={58} icon={Cloud} state="unset" />
+                <text x="390" y="64" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">Cloudflare Workers &amp; DNS</text>
+                <text x="390" y="84" fill="var(--vc-muted)" fontSize="10">
+                  {isProdHost ? "Production hostname · Edge not probed" : "Local host · Edge not probed"}
                 </text>
               </g>
 
               {/* Google OAuth */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("oauth")}>
-                <rect x="695" y="40" width="240" height="64" rx="12" fill="var(--vc-card)" stroke={isOauthConfigured ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "oauth" ? 0.9 : 0.32} strokeWidth={selectedNode === "oauth" ? 1.8 : 1} />
-                <SvgStatusBadge x={925} y={48} state={isOauthConfigured ? "live" : "warn"} label={isOauthConfigured ? "READY" : "UNSET"} pulse={isPlaying} />
-                <text x="713" y="64" fill="#FAFAFA" fontSize="12.5" fontWeight="700">Google OAuth / SSO</text>
-                <text x="713" y="84" fill={isOauthConfigured ? "#7DD3FC" : "#EF4444"} fontSize="10">
+                <rect x="695" y="40" width="240" height="64" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "oauth" ? 0.9 : 0.32} strokeWidth={selectedNode === "oauth" ? 1.8 : 1} />
+                <SvgStatusBadge x={925} y={48} state={isOauthConfigured ? "warn" : "unset"} label={isOauthConfigured ? "READY" : "UNSET"} />
+                <SvgNodeIcon x={713} y={58} icon={KeyRound} state={isOauthConfigured ? "warn" : "unset"} />
+                <text x="735" y="64" fill="var(--vc-text-strong)" fontSize="12.5" fontWeight="700">Google OAuth / SSO</text>
+                <text x="735" y="84" fill={semanticColor(isOauthConfigured ? "warn" : "unset")} fontSize="10">
                   {isOauthConfigured ? "Configured · Ready" : "Not Configured"}
                 </text>
               </g>
 
               {/* ROW 2 CENTRAL BACKEND */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("backend-cloud")}>
-                <rect x="285" y="184" width="410" height="66" rx="14" fill="var(--vc-card)" stroke={apiOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "backend-cloud" ? 0.92 : 0.38} strokeWidth={selectedNode === "backend-cloud" ? 1.8 : 1} />
-                <SvgStatusBadge x={683} y={194} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
-                <text x="307" y="210" fill="#FFFFFF" fontSize="13.5" fontWeight="800">
+                <rect x="285" y="184" width="410" height="66" rx="14" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "backend-cloud" ? 0.92 : 0.38} strokeWidth={selectedNode === "backend-cloud" ? 1.8 : 1} />
+                <SvgStatusBadge x={683} y={194} state={apiOnline ? "live" : "down"} label={apiOnline ? "LIVE" : "DOWN"} pulse={autoRefresh} />
+                <SvgNodeIcon x={307} y={200} icon={Server} state={apiOnline ? "live" : "down"} />
+                <text x="331" y="210" fill="var(--vc-text-strong)" fontSize="13.5" fontWeight="800">
                   MusicKH AI Backend Services
                 </text>
-                <text x="307" y="230" fill={apiOnline ? "#A1A1AA" : "#EF4444"} fontSize="10.5">
-                  FastAPI + Java Spring Boot · API Gateway · {res?.cpu_count ?? "—"} vCPU
+                <text x="331" y="230" fill={apiOnline ? "var(--vc-muted)" : semanticColor("down")} fontSize="10.5">
+                  {runtimeLabel} · API Gateway · {displayValue(res?.cpu_count)} vCPU
                 </text>
               </g>
 
               {/* ROW 3: 5 CLOUD SERVICES */}
               {/* Neon PostgreSQL */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("neon")}>
-                <rect x="24" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke={dbOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "neon" ? 0.9 : 0.34} strokeWidth={selectedNode === "neon" ? 1.8 : 1} />
-                <SvgStatusBadge x={188} y={334} state={dbOnline ? "live" : "down"} label={!dbOnline ? "DOWN" : isNeonCloud ? "LIVE" : "LOCAL"} pulse={isPlaying} />
-                <text x="38" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Neon PostgreSQL</text>
-                <text x="38" y="376" fill={dbOnline ? "#6EE7B7" : "#EF4444"} fontSize="10">
-                  {!dbOnline ? "Offline" : `${probes?.databaseMs ?? "—"} ms · ${db?.public_tables_count ?? db?.tables_count ?? "—"} tables`}
+                <rect x="24" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "neon" ? 0.9 : 0.34} strokeWidth={selectedNode === "neon" ? 1.8 : 1} />
+                <SvgStatusBadge x={188} y={334} state={!databaseProbeKnown ? "unset" : dbOnline ? "live" : "down"} label={!databaseProbeKnown ? "UNSET" : !dbOnline ? "DOWN" : isNeonCloud ? "LIVE" : "READY"} pulse={autoRefresh} />
+                <SvgNodeIcon x={38} y={344} icon={Database} state={!databaseProbeKnown ? "unset" : dbOnline ? "live" : "down"} />
+                <text x="60" y="356" fill="var(--vc-text-strong)" fontSize="12" fontWeight="700">Neon PostgreSQL</text>
+                <text x="60" y="376" fill={semanticColor(!databaseProbeKnown ? "unset" : dbOnline ? "live" : "down")} fontSize="10">
+                  {!databaseProbeKnown ? "Not measured" : !dbOnline ? "Offline" : `${probes?.databaseMs ?? "—"} ms · ${displayValue(db?.public_tables_count ?? db?.tables_count)} tables`}
                 </text>
               </g>
 
               {/* Cloudflare R2 */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("r2")}>
-                <rect x="214" y="326" width="172" height="68" rx="12" fill="#1B1510" stroke={isR2Configured ? "#EF4444" : "#EF4444"} strokeOpacity={selectedNode === "r2" ? 0.9 : 0.32} strokeWidth={selectedNode === "r2" ? 1.8 : 1} />
-                <SvgStatusBadge x={378} y={334} state={isR2Configured ? "live" : "warn"} label={isR2Configured ? "LIVE" : "LOCAL"} pulse={isPlaying} />
-                <text x="228" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Cloudflare R2</text>
-                <text x="228" y="376" fill="#FDBA74" fontSize="10">
-                  {isR2Configured ? `R2 Live · ${storageMb} MB` : `Local Disk · ${storageMb} MB`}
+                <rect x="214" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "r2" ? 0.9 : 0.32} strokeWidth={selectedNode === "r2" ? 1.8 : 1} />
+                <SvgStatusBadge x={378} y={334} state={isR2Configured ? "warn" : "unset"} label={isR2Configured ? "READY" : "UNSET"} />
+                <SvgNodeIcon x={228} y={344} icon={HardDrive} state={isR2Configured ? "warn" : "unset"} />
+                <text x="250" y="356" fill="var(--vc-text-strong)" fontSize="12" fontWeight="700">Cloudflare R2</text>
+                <text x="250" y="376" fill={semanticColor(isR2Configured ? "warn" : "unset")} fontSize="10">
+                  {isR2Configured ? "Configured · not probed" : `Local Disk · ${storageMb ?? "—"} MB`}
                 </text>
               </g>
 
               {/* Redis Queue */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("redis-cloud")}>
-                <rect x="404" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke={redisOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "redis-cloud" ? 0.9 : 0.34} strokeWidth={selectedNode === "redis-cloud" ? 1.8 : 1} />
-                <SvgStatusBadge x={568} y={334} state={redisOnline ? "live" : "down"} label={redisOnline ? "LIVE" : "DOWN"} pulse={isPlaying} />
-                <text x="418" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Redis Queue</text>
-                <text x="418" y="376" fill={redisOnline ? "#67E8F9" : "#EF4444"} fontSize="10">
-                  {redisOnline ? `Online · ${ov?.active_jobs ?? 0} active` : "Offline"}
+                <rect x="404" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "redis-cloud" ? 0.9 : 0.34} strokeWidth={selectedNode === "redis-cloud" ? 1.8 : 1} />
+                <SvgStatusBadge x={568} y={334} state={redisOnline ? "live" : redisConfigured ? "down" : "unset"} label={redisOnline ? "LIVE" : redisConfigured ? "DOWN" : "UNSET"} pulse={autoRefresh} />
+                <SvgNodeIcon x={418} y={344} icon={Layers} state={redisOnline ? "live" : redisConfigured ? "down" : "unset"} />
+                <text x="440" y="356" fill="var(--vc-text-strong)" fontSize="12" fontWeight="700">Redis Queue</text>
+                <text x="440" y="376" fill={semanticColor(redisOnline ? "live" : redisConfigured ? "down" : "unset")} fontSize="10">
+                  {redisOnline ? `Online · ${displayValue(ov?.active_jobs)} active` : redisConfigured ? "Offline" : "Not configured"}
                 </text>
               </g>
 
-              {/* RunPod / Vast.ai GPU */}
+              {/* GPU Worker */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("runpod")}>
-                <rect x="594" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke={gpuOnline ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "runpod" ? 0.9 : 0.34} strokeWidth={selectedNode === "runpod" ? 1.8 : 1} />
-                <SvgStatusBadge x={758} y={334} state={gpuOnline ? "live" : gpuMock ? "warn" : "down"} label={gpuOnline ? "LIVE" : gpuMock ? "MOCK" : "OFF"} pulse={isPlaying} />
-                <text x="608" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">RunPod / GPU</text>
-                <text x="608" y="376" fill={gpuOnline ? "var(--vc-muted)" : "#EF4444"} fontSize="10">
-                  {gpuOnline ? "GPU Connected" : runpodInt?.configured ? "Configured (Idle)" : "Dev Mock / Off"}
+                <rect x="594" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "runpod" ? 0.9 : 0.34} strokeWidth={selectedNode === "runpod" ? 1.8 : 1} />
+                <SvgStatusBadge x={758} y={334} state={gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset"} label={gpuOnline ? "LIVE" : gpuConfigured ? "DOWN" : gpuMock ? "STANDBY" : "UNSET"} pulse={autoRefresh} />
+                <SvgNodeIcon x={608} y={344} icon={Cpu} state={gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset"} />
+                <text x="630" y="356" fill="var(--vc-text-strong)" fontSize="12" fontWeight="700">GPU Worker</text>
+                <text x="608" y="376" fill={semanticColor(gpuOnline ? "live" : gpuConfigured ? "down" : gpuMock ? "warn" : "unset")} fontSize="10">
+                  {gpuOnline ? gpuDetails : gpuConfigured ? "Worker offline" : gpuMock ? "Mock / Standby" : "Not configured"}
                 </text>
               </g>
 
               {/* Payments & SMTP */}
               <g className="topo-node cursor-pointer" onClick={() => setSelectedNode("payments")}>
-                <rect x="784" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke={isPaymentConfigured ? "var(--vc-border)" : "#EF4444"} strokeOpacity={selectedNode === "payments" ? 0.9 : 0.3} strokeWidth={selectedNode === "payments" ? 1.8 : 1} />
-                <SvgStatusBadge x={948} y={334} state={isPaymentConfigured ? "live" : "warn"} label={isPaymentConfigured ? "READY" : "UNSET"} pulse={isPlaying} />
-                <text x="798" y="356" fill="#FAFAFA" fontSize="12" fontWeight="700">Payments &amp; SMTP</text>
-                <text x="798" y="376" fill="#EF4444" fontSize="10">
+                <rect x="784" y="326" width="172" height="68" rx="12" fill="var(--vc-card)" stroke="var(--vc-border)" strokeOpacity={selectedNode === "payments" ? 0.9 : 0.3} strokeWidth={selectedNode === "payments" ? 1.8 : 1} />
+                <SvgStatusBadge x={948} y={334} state={isPaymentConfigured ? "warn" : "unset"} label={isPaymentConfigured ? "READY" : "UNSET"} />
+                <SvgNodeIcon x={798} y={344} icon={CreditCard} state={isPaymentConfigured ? "warn" : "unset"} />
+                <text x="820" y="356" fill="var(--vc-text-strong)" fontSize="12" fontWeight="700">Payments &amp; SMTP</text>
+                <text x="798" y="376" fill={semanticColor(isPaymentConfigured ? "warn" : "unset")} fontSize="10">
                   {isPaymentConfigured ? "Configured" : "Not Configured"}
                 </text>
               </g>
@@ -1451,11 +1657,11 @@ export function AdminSystemOverviewView() {
           {/* TAB 3: ULTRA-DETAILED LATENCY & RESOURCES */}
           {diagramTab === "latency" && (() => {
             const probeRows = [
-              { name: isKm ? "Admin Overview API" : "Admin Overview API", endpoint: "/api/v1/admin/overview", ms: probes?.overviewMs ?? null, target: 200 },
-              { name: isKm ? "PostgreSQL / Neon Health" : "PostgreSQL / Neon Health", endpoint: "/api/v1/admin/extended/database-health", ms: probes?.databaseMs ?? null, target: 150 },
-              { name: isKm ? "Host System Resources" : "Host System Resources", endpoint: "/api/v1/admin/extended/system-resources", ms: probes?.resourcesMs ?? null, target: 150 },
-              { name: isKm ? "Studio Runtime Control" : "Studio Runtime Control", endpoint: "/api/v1/admin/studio-runtime", ms: probes?.studioMs ?? null, target: 200 },
-              { name: isKm ? "System Settings & Vault" : "System Settings & Vault", endpoint: "/api/v1/admin/settings", ms: probes?.settingsMs ?? null, target: 200 },
+              { name: "Admin Overview API", endpoint: "/api/v1/admin/overview", ms: probes?.overviewMs ?? null, status: data?.probeStates.overview.status },
+              { name: "PostgreSQL / Neon Health", endpoint: "/api/v1/admin/extended/database-health", ms: probes?.databaseMs ?? null, status: data?.probeStates.database.status },
+              { name: "Host System Resources", endpoint: "/api/v1/admin/extended/system-resources", ms: probes?.resourcesMs ?? null, status: data?.probeStates.resources.status },
+              { name: "Studio Runtime Control", endpoint: "/api/v1/admin/control-plane/config", ms: probes?.studioMs ?? null, status: data?.probeStates.studio.status },
+              { name: "System Settings & Vault", endpoint: "/api/v1/admin/settings", ms: probes?.settingsMs ?? null, status: data?.probeStates.settings.status },
             ];
             const validMs = probeRows.map((p) => p.ms).filter((v): v is number => typeof v === "number");
             const avgMs = validMs.length ? Math.round(validMs.reduce((a, b) => a + b, 0) / validMs.length) : null;
@@ -1467,7 +1673,7 @@ export function AdminSystemOverviewView() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ល្បឿនមធ្យម API (Avg)" : "Avg API Latency"}</div>
-                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${avgMs !== null && avgMs < 250 ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
+                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${avgMs === null ? "text-zinc-500" : avgMs < 250 ? "text-emerald-400" : avgMs <= 1000 ? "text-amber-400" : "text-rose-400"}`}>
                       {avgMs !== null ? `${avgMs} ms` : "—"}
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">{isKm ? "វាស់ផ្ទាល់ពី 5 endpoints" : "Measured across 5 live probes"}</div>
@@ -1482,17 +1688,17 @@ export function AdminSystemOverviewView() {
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "CPU & Load Average" : "CPU & Load Avg"}</div>
                     <div className="mt-1 text-2xl font-extrabold text-white tabular-nums">
-                      {res?.cpu_count ?? "—"} <span className="text-xs font-semibold text-[#A1A1AA]">vCPU</span>
+                      {displayValue(res?.cpu_count)} <span className="text-xs font-semibold text-[#A1A1AA]">vCPU</span>
                     </div>
-                    <div className="text-[10px] text-[#71717A] mt-1">Load 1m: {res?.load_avg_1m ?? "0.00"} · Python {res?.python_version || "3.11+"}</div>
+                    <div className="text-[10px] text-[#71717A] mt-1">Load 1m: {displayValue(res?.load_avg_1m)} · {runtimeLabel}</div>
                   </div>
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ការប្រើប្រាស់ Disk & DB" : "Disk & Database"}</div>
                     <div className="mt-1 text-2xl font-extrabold text-[var(--vc-muted)] tabular-nums">
-                      {diskPct ? `${diskPct.toFixed(1)}%` : "—"}
+                      {diskPct !== null ? `${diskPct.toFixed(1)}%` : "—"}
                     </div>
                     <div className="text-[10px] text-[#71717A] mt-1">
-                      {db?.public_tables_count ?? db?.tables_count ?? "—"} tables · Rev {String(db?.alembic_revision || "head").slice(0, 10)}
+                      {displayValue(db?.public_tables_count ?? db?.tables_count)} tables · {databaseEngine}
                     </div>
                   </div>
                 </div>
@@ -1510,15 +1716,22 @@ export function AdminSystemOverviewView() {
                     <div className="space-y-3">
                       {probeRows.map((row) => {
                         const ms = row.ms;
-                        const pct = ms !== null ? Math.min(100, Math.max(6, Math.round((ms / 500) * 100))) : 0;
+                        const pct = ms !== null ? Math.min(100, Math.max(6, Math.round((ms / 2500) * 100))) : 0;
                         const tone =
                           ms === null
                             ? "bg-zinc-600"
-                            : ms <= 150
-                              ? "bg-[var(--vc-text)]"
-                              : ms <= 350
-                                ? "bg-[var(--vc-text)]"
-                                : "bg-[var(--vc-text)]";
+                            : ms < 250
+                              ? "bg-emerald-400"
+                              : ms <= 1000
+                                ? "bg-amber-400"
+                                : "bg-rose-400";
+                        const valueTone = ms === null
+                          ? "text-zinc-500"
+                          : ms < 250
+                            ? "text-emerald-400"
+                            : ms <= 1000
+                              ? "text-amber-400"
+                              : "text-rose-400";
                         return (
                           <div key={row.endpoint} className="space-y-1">
                             <div className="flex items-center justify-between gap-2 text-xs">
@@ -1526,8 +1739,8 @@ export function AdminSystemOverviewView() {
                                 <span className="font-semibold text-white">{row.name}</span>
                                 <span className="ml-2 hidden sm:inline font-mono text-[10px] text-[#71717A]">{row.endpoint}</span>
                               </div>
-                              <span className={`font-mono text-xs font-bold tabular-nums shrink-0 ${ms !== null && ms <= 150 ? "text-[var(--vc-muted)]" : ms !== null && ms <= 350 ? "text-rose-500" : "text-rose-500"}`}>
-                                {ms !== null ? `${ms} ms` : isKm ? "បរាជ័យ" : "Failed"}
+                              <span className={`font-mono text-xs font-bold tabular-nums shrink-0 ${valueTone}`}>
+                                {ms !== null ? `${ms} ms${row.status ? ` · HTTP ${row.status}` : ""}` : "—"}
                               </span>
                             </div>
                             <div className="h-1.5 w-full rounded-full bg-[var(--vc-subcard)] overflow-hidden">
@@ -1552,13 +1765,14 @@ export function AdminSystemOverviewView() {
                     </div>
                     <div className="space-y-2 text-xs">
                       {[
-                        [isKm ? "ប្រព័ន្ធប្រតិបត្តិការ" : "OS / Platform", String(res?.platform || "Linux / macOS")],
-                        [isKm ? "បរិស្ថានប្រតិបត្តិការ" : "Runtime Env", String(infra?.app_env || "development")],
-                        [isKm ? "Python Version" : "Python Runtime", String(res?.python_version || "3.11+")],
-                        [isKm ? "Alembic Migration" : "Alembic Revision", String(db?.alembic_revision || "head")],
-                        [isKm ? "តារាងក្នុង PostgreSQL" : "PostgreSQL Tables", String(db?.public_tables_count ?? db?.tables_count ?? "—")],
-                        [isKm ? "ការផ្ទុក (Storage)" : "Storage Backend", isR2Configured ? "Cloudflare R2" : "Local Disk"],
-                        [isKm ? "ការងារកំពុងដំណើរការ" : "Active / Failed Jobs", `${ov?.active_jobs ?? 0} active · ${failedJobs} failed`],
+                        [isKm ? "ប្រព័ន្ធប្រតិបត្តិការ" : "OS / Platform", String(res?.platform || res?.os || "—")],
+                        [isKm ? "បរិស្ថានប្រតិបត្តិការ" : "Runtime Env", String(infra?.app_env || "—")],
+                        [isKm ? "Runtime" : "Runtime", runtimeLabel],
+                        [isKm ? "ម៉ាស៊ីនមូលដ្ឋានទិន្នន័យ" : "Database Engine", databaseEngine],
+                        ...(hasMigrationRevision ? [[isKm ? "Migration" : "Migration", migrationRevision]] : []),
+                        [isKm ? "តារាងក្នុង PostgreSQL" : "PostgreSQL Tables", displayValue(db?.public_tables_count ?? db?.tables_count)],
+                        [isKm ? "ការផ្ទុក (Storage)" : "Storage Backend", storageBackend],
+                        [isKm ? "ការងារកំពុងដំណើរការ" : "Active / Failed Jobs", `${displayValue(ov?.active_jobs)} active · ${displayValue(failedJobs)} failed`],
                       ].map(([k, v]) => (
                         <div key={String(k)} className="flex items-center justify-between gap-2 rounded-lg border border-[#111111] bg-[var(--vc-subcard)] px-3 py-2">
                           <span className="text-[#A1A1AA]">{k}</span>
@@ -1574,63 +1788,90 @@ export function AdminSystemOverviewView() {
 
           {/* TAB 4: ULTRA-DETAILED INCIDENTS, ALERTS & REMEDIATION */}
           {diagramTab === "incidents" && (() => {
+            const overviewStatus = data?.probeStates.overview.status ?? null;
+            const databaseStatus = data?.probeStates.database.status ?? null;
+            const apiState = !data || overviewStatus === 403 || overviewStatus === 404
+              ? "unset"
+              : apiOnline
+                ? "ok"
+                : "critical";
+            const databaseState = !data || databaseStatus === 403 || databaseStatus === 404
+              ? "unset"
+              : dbOnline
+                ? "ok"
+                : databaseStatus === null || databaseStatus >= 500
+                  ? "critical"
+                  : "critical";
+            const gatewayName = runtimeLabel.startsWith("Java") ? "Java Spring Boot" : "Admin Backend Gateway";
             const diagnostics = [
               {
                 id: "api",
-                name: isKm ? "FastAPI Backend Gateway" : "FastAPI Backend Gateway",
-                state: apiOnline ? "ok" : "critical",
+                name: gatewayName,
+                state: apiState,
                 detail: apiOnline
                   ? isKm ? `ឆ្លើយតបធម្មតា (${data?.apiLatencyMs ?? "—"} ms)` : `Responding normally (${data?.apiLatencyMs ?? "—"} ms)`
-                  : data?.apiError || (isKm ? "មិនអាចភ្ជាប់ទៅ Backend API បានទេ" : "Backend API unreachable"),
+                  : apiState === "unset"
+                    ? isKm ? "មិនទាន់មានទិន្នន័យ Health Probe" : "Backend health probe not available"
+                    : data?.apiError || (isKm ? "មិនអាចភ្ជាប់ទៅ Backend API បានទេ" : "Backend API unreachable"),
                 href: "/admin/infrastructure",
                 actionLabel: isKm ? "ពិនិត្យ API" : "Inspect API",
               },
               {
                 id: "db",
                 name: isKm ? "Neon PostgreSQL Database" : "Neon PostgreSQL Database",
-                state: dbOnline ? "ok" : "critical",
+                state: databaseState,
                 detail: dbOnline
-                  ? isKm ? `តភ្ជាប់ល្អ · ${db?.public_tables_count ?? db?.tables_count ?? "—"} តារាង` : `Connected · ${db?.public_tables_count ?? db?.tables_count ?? "—"} tables`
-                  : isKm ? "ដាច់ការតភ្ជាប់មូលដ្ឋានទិន្នន័យ!" : "Database connectivity failed!",
+                  ? isKm ? `តភ្ជាប់ល្អ · ${displayValue(db?.public_tables_count ?? db?.tables_count)} តារាង` : `Connected · ${displayValue(db?.public_tables_count ?? db?.tables_count)} tables`
+                  : databaseState === "unset"
+                    ? isKm ? "មិនទាន់មានទិន្នន័យ Database Health" : "Database health data unavailable"
+                    : isKm ? "ដាច់ការតភ្ជាប់មូលដ្ឋានទិន្នន័យ!" : "Database connectivity failed!",
                 href: "/admin/infrastructure/database-health",
                 actionLabel: isKm ? "ពិនិត្យ DB" : "Inspect DB",
               },
               {
                 id: "redis",
                 name: isKm ? "Redis Queue & Rate Limiter" : "Redis Queue & Rate Limiter",
-                state: redisOnline ? "ok" : "warn",
+                state: redisOnline ? "ok" : redisConfigured ? "warn" : "unset",
                 detail: redisOnline
                   ? isKm ? "Redis កំពុងដំណើរការធម្មតា" : "Redis online and accepting jobs"
-                  : isKm ? "Redis មិនតភ្ជាប់ — កំពុងប្រើ fallback" : "Redis offline — running in fallback mode",
+                  : redisConfigured
+                    ? isKm ? "Redis មិនតភ្ជាប់ — កំពុងប្រើ fallback" : "Redis offline — running in fallback mode"
+                    : isKm ? "មិនទាន់កំណត់ Redis" : "Redis not configured",
                 href: "/admin/infrastructure/job-queue",
                 actionLabel: isKm ? "ពិនិត្យ Queue" : "Inspect Queue",
               },
               {
                 id: "r2",
                 name: isKm ? "Cloudflare R2 Object Storage" : "Cloudflare R2 Object Storage",
-                state: isR2Configured ? "ok" : "warn",
+                state: isR2Configured ? "warn" : "unset",
                 detail: isR2Configured
-                  ? isKm ? "ភ្ជាប់ Cloudflare R2 រួចរាល់" : "Cloudflare R2 bucket configured"
-                  : isKm ? "មិនទាន់ភ្ជាប់ R2 — កំពុងផ្ទុកលើ Local Disk" : "R2 Not Configured — using Local Disk fallback",
+                  ? isKm ? "បានកំណត់ Cloudflare R2 (មិនមាន Health Probe)" : "Cloudflare R2 configured; no live health probe"
+                  : isKm ? "មិនទាន់កំណត់ R2" : "Cloudflare R2 not configured",
                 href: "/admin/settings/integrations",
                 actionLabel: isKm ? "ភ្ជាប់ R2" : "Configure R2",
               },
               {
                 id: "gpu",
                 name: isKm ? "AI / GPU Inference Worker" : "AI / GPU Inference Worker",
-                state: gpuOnline ? "ok" : "warn",
+                state: gpuOnline ? "ok" : gpuConfigured || gpuMock ? "warn" : "unset",
                 detail: gpuOnline
-                  ? isKm ? "GPU Worker ភ្ជាប់សកម្ម" : "GPU Worker online and ready"
-                  : isKm ? "កំពុងប្រើ Dev Mock Mode (មិនទាន់ភ្ជាប់ GPU ពិតប្រាកដ)" : "Running in Dev Mock Mode (no remote GPU connected)",
+                  ? gpuDetails
+                  : gpuConfigured
+                    ? isKm ? "GPU Worker ដែលបានកំណត់មិនដំណើរការ" : "Configured GPU worker is offline"
+                    : gpuMock
+                      ? isKm ? "កំពុងប្រើ Mock Worker" : "Mock worker selected; no live GPU connected"
+                      : isKm ? "មិនទាន់កំណត់ GPU Worker" : "GPU worker not configured",
                 href: "/admin/infrastructure/gpu-workers",
                 actionLabel: isKm ? "កំណត់ GPU" : "Configure GPU",
               },
               {
                 id: "jobs",
                 name: isKm ? "ការងារ AI បរាជ័យ (Failed Jobs)" : "AI Pipeline Failed Jobs",
-                state: failedJobs === 0 ? "ok" : "warn",
+                state: failedJobs === null ? "unset" : failedJobs === 0 ? "ok" : "warn",
                 detail:
-                  failedJobs === 0
+                  failedJobs === null
+                    ? isKm ? "មិនមានទិន្នន័យការងារ" : "Job status unavailable"
+                    : failedJobs === 0
                     ? isKm ? "គ្មានការងារបរាជ័យទេ" : "Zero failed jobs in queue"
                     : isKm ? `មានការងារបរាជ័យចំនួន ${failedJobs} ត្រូវពិនិត្យ` : `${failedJobs} failed job(s) require review`,
                 href: "/admin/music-ops/failed-jobs",
@@ -1639,20 +1880,22 @@ export function AdminSystemOverviewView() {
               {
                 id: "maint",
                 name: isKm ? "របៀបថែទាំ Studio (Maintenance Mode)" : "Studio Maintenance Mode",
-                state: studioMaintenance ? "warn" : "ok",
-                detail: studioMaintenance
-                  ? isKm ? "Studio កំពុងបិទបណ្ដោះអាសន្នក្នុងរបៀបថែទាំ" : "Studio is paused in Maintenance Mode"
-                  : isKm ? "Studio បើកដំណើរការជាធម្មតា" : "Studio is open and serving users normally",
+                state: !studioProbeOnline ? "unset" : studioMaintenance ? "warn" : "ok",
+                detail: !studioProbeOnline
+                  ? isKm ? "មិនអាចផ្ទៀងផ្ទាត់ Studio Runtime" : "Studio runtime probe unavailable"
+                  : studioMaintenance
+                    ? isKm ? "Studio កំពុងបិទបណ្ដោះអាសន្នក្នុងរបៀបថែទាំ" : "Studio is paused in Maintenance Mode"
+                    : isKm ? "Studio បើកដំណើរការជាធម្មតា" : "Studio is open and serving users normally",
                 href: "/admin/studio-management",
                 actionLabel: isKm ? "គ្រប់គ្រង Studio" : "Studio Control",
               },
               {
                 id: "payments",
                 name: isKm ? "ប្រព័ន្ធទូទាត់ (Payment Gateway)" : "Payment Gateway",
-                state: isPaymentConfigured ? "ok" : "warn",
+                state: isPaymentConfigured ? "warn" : "unset",
                 detail: isPaymentConfigured
-                  ? isKm ? "បានភ្ជាប់ Payment Gateway រួចរាល់" : "Payment gateway configured"
-                  : isKm ? "មិនទាន់ភ្ជាប់ Payment Gateway នៅឡើយទេ" : "Payment gateway Not Configured yet",
+                  ? isKm ? "បានកំណត់ Payment Gateway (មិនមាន Health Probe)" : "Payment gateway configured; no live health probe"
+                  : isKm ? "មិនទាន់កំណត់ Payment Gateway" : "Payment gateway not configured",
                 href: "/admin/settings/integrations",
                 actionLabel: isKm ? "កំណត់ការទូទាត់" : "Configure",
               },
@@ -1661,17 +1904,18 @@ export function AdminSystemOverviewView() {
             const okCount = diagnostics.filter((d) => d.state === "ok").length;
             const warnCount = diagnostics.filter((d) => d.state === "warn").length;
             const critCount = diagnostics.filter((d) => d.state === "critical").length;
-            const healthScore = Math.round((okCount / diagnostics.length) * 100);
+            const measuredCount = diagnostics.filter((d) => d.state !== "unset").length;
+            const healthScore = measuredCount ? Math.round((okCount / measuredCount) * 100) : null;
 
             return (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ពិន្ទុសុខភាពប្រព័ន្ធ" : "System Health Score"}</div>
-                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${healthScore >= 80 ? "text-[var(--vc-muted)]" : "text-rose-500"}`}>
-                      {healthScore}%
+                    <div className={`mt-1 text-2xl font-extrabold tabular-nums ${healthScore === null ? "text-zinc-500" : healthScore >= 80 ? "text-emerald-400" : "text-amber-400"}`}>
+                      {healthScore === null ? "—" : `${healthScore}%`}
                     </div>
-                    <div className="text-[10px] text-[#71717A] mt-1">{okCount}/{diagnostics.length} {isKm ? "សេវាល្អ" : "checks passed"}</div>
+                    <div className="text-[10px] text-[#71717A] mt-1">{okCount}/{measuredCount} {isKm ? "សេវាល្អ" : "measured checks passed"}</div>
                   </div>
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "សេវាដំណើរការល្អ" : "Healthy Checks"}</div>
@@ -1680,7 +1924,7 @@ export function AdminSystemOverviewView() {
                   </div>
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
                     <div className="text-[11px] text-[#71717A]">{isKm ? "ចំណុចព្រមាន / មិនទាន់ភ្ជាប់" : "Warnings / Unset"}</div>
-                    <div className="mt-1 text-2xl font-extrabold text-rose-500 tabular-nums">{warnCount}</div>
+                    <div className="mt-1 text-2xl font-extrabold text-amber-400 tabular-nums">{warnCount}</div>
                     <div className="text-[10px] text-[#71717A] mt-1">{isKm ? "គួរពិនិត្យមុន Production" : "Review before production"}</div>
                   </div>
                   <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
@@ -1695,7 +1939,7 @@ export function AdminSystemOverviewView() {
                 <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 space-y-2.5">
                   <div className="flex items-center justify-between border-b border-[var(--vc-border)] pb-2.5">
                     <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 text-rose-500" />
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
                       {isKm ? "បញ្ជីពិនិត្យសុខភាពសេវា និងសកម្មភាពជួសជុលផ្ទាល់" : "Live Service Diagnostics & Quick Remediation"}
                     </span>
                     <span className="text-[10px] font-mono text-[#71717A]">
@@ -1708,9 +1952,9 @@ export function AdminSystemOverviewView() {
                         key={d.id}
                         className={`rounded-lg border p-3 flex items-center justify-between gap-3 ${
                           d.state === "critical"
-                            ? "border-[var(--vc-border)] bg-[var(--vc-subcard)]"
+                            ? "border-rose-500/25 bg-rose-500/[0.04]"
                             : d.state === "warn"
-                              ? "border-[var(--vc-border)] bg-[var(--vc-text)]/[0.06]"
+                              ? "border-amber-500/20 bg-amber-500/[0.04]"
                               : "border-[var(--vc-border)] bg-[var(--vc-subcard)]"
                         }`}
                       >
@@ -1719,9 +1963,11 @@ export function AdminSystemOverviewView() {
                             {d.state === "ok" ? (
                               <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
                             ) : d.state === "warn" ? (
-                              <AlertTriangle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                            ) : d.state === "critical" ? (
+                              <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                             ) : (
-                              <XCircle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                              <span className="h-2 w-2 rounded-full bg-zinc-500 shrink-0" />
                             )}
                             <span className="text-xs font-bold text-white truncate">{d.name}</span>
                           </div>
@@ -1746,45 +1992,80 @@ export function AdminSystemOverviewView() {
 
           {/* Live Selected Node Telemetry Inspector (shown on Topology & Cloud tabs) */}
           {(diagramTab === "app" || diagramTab === "cloud") && (
-          <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3.5 py-2.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusDot state={activeNodeSpec.state === "live" ? "online" : activeNodeSpec.state === "warn" ? "warn" : "offline"} />
-                <span className="text-xs font-bold text-white truncate">{activeNodeSpec.title}</span>
-                <span
-                  className={`rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+          <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusDot state={activeNodeSpec.state === "live" ? "online" : activeNodeSpec.state === "warn" ? "warn" : activeNodeSpec.state === "down" ? "offline" : "unset"} />
+                  <h3 className="text-sm font-bold text-white">{activeNodeSpec.title}</h3>
+                  <span className={`rounded-md border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
                     activeNodeSpec.state === "live"
-                      ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)] border border-[var(--vc-border)]"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                       : activeNodeSpec.state === "warn"
-                        ? "bg-[var(--vc-subcard)] text-rose-500 border border-[var(--vc-border)]"
-                        : "bg-[var(--vc-subcard)] text-rose-500 border border-[var(--vc-border)]"
-                  }`}
-                >
-                  {activeNodeSpec.badge}
-                </span>
-                <span className="text-[10px] text-[#71717A] font-mono">
-                  {data?.checkedAt ? data.checkedAt.toLocaleTimeString() : "—"}
-                </span>
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                        : activeNodeSpec.state === "down"
+                          ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
+                          : "border-zinc-500/30 bg-zinc-500/10 text-zinc-400"
+                  }`}>
+                    {activeNodeSpec.badge}
+                  </span>
+                  <span className="text-[10px] text-zinc-500 font-mono">
+                    {data?.checkedAt ? data.checkedAt.toLocaleTimeString() : "—"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[var(--vc-muted)]">{activeNodeSpec.summary}</p>
               </div>
-              <p className="text-[11px] text-[#A1A1AA] truncate">{activeNodeSpec.summary}</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void load(false)}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--vc-muted)] hover:text-[var(--vc-text-strong)] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
+                  {isKm ? "ពិនិត្យម្ដងទៀត" : "Re-check Now"}
+                </button>
+                <Link
+                  href={activeNodeSpec.href}
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--vc-muted)] hover:text-[var(--vc-text-strong)]"
+                >
+                  {isKm ? "គ្រប់គ្រង" : "Manage"} <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {activeNodeSpec.metrics.map((m) => (
-                <div
-                  key={m.label}
-                  className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-[10px]"
-                >
-                  <span className="text-[#71717A]">{m.label}: </span>
-                  <span className="font-semibold text-white font-mono">{m.value}</span>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] p-3 sm:col-span-2 xl:col-span-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{isKm ? "Live Endpoint" : "Live Endpoint"}</div>
+                <div className="mt-1 break-all font-mono text-[11px] text-[var(--vc-text-strong)]">{activeNodeSpec.endpoint ?? (isKm ? "មិនមាន Probe" : "Not directly probed")}</div>
+                <div className="mt-1 text-[10px] text-zinc-500">
+                  HTTP {activeProbeState?.status ?? (activeProbeState?.error ? "No response" : "—")}
+                  {activeProbeState?.error ? ` · ${activeProbeState.error}` : ""}
                 </div>
-              ))}
-              <Link
-                href={activeNodeSpec.href}
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2.5 py-1 text-[10px] font-semibold text-[var(--vc-muted)] hover:bg-[var(--vc-subcard)] transition"
-              >
-                {isKm ? "បើកគ្រប់គ្រង" : "Inspect"} <ArrowRight className="h-3 w-3" />
-              </Link>
+              </div>
+              <div className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{isKm ? "Probe RTT" : "Probe RTT"}</div>
+                <div className="mt-1 font-mono text-sm font-bold" style={{ color: activeProbeColor }}>
+                  {activeProbeCurrent === null ? "—" : `${activeProbeCurrent} ms`}
+                </div>
+                <div className="mt-1 text-[10px] text-zinc-500">
+                  Min {activeProbeMin ?? "—"} · Avg {activeProbeAvg ?? "—"} · Max {activeProbeMax ?? "—"} ms
+                </div>
+              </div>
+              <div className="rounded-md border border-[var(--vc-border)] bg-[var(--vc-card)] p-3 sm:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{isKm ? "ល្បឿន ២០ Probe ចុងក្រោយ" : "Last 20 Live Probe RTTs"}</div>
+                  <LatencySparkline values={activeProbeSamples} color={activeProbeColor} />
+                </div>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {activeNodeSpec.metrics.map((metric) => (
+                    <span key={metric.label} className="rounded border border-[var(--vc-border)] px-2 py-1 text-[10px]">
+                      <span className="text-zinc-500">{metric.label}: </span>
+                      <span className="font-mono font-semibold text-[var(--vc-text-strong)]">{metric.value}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
           )}
@@ -1808,12 +2089,15 @@ export function AdminSystemOverviewView() {
                 { label: isKm ? "បំម្លែងសំឡេង (RVC Voice Conversion)" : "Voice Conversion (RVC)", count: rvcJobs, color: "bg-[var(--vc-text)]" },
                 { label: isKm ? "បំបែកសំឡេង & ភ្លេង (Vocal Separation)" : "Vocal Separation (Demucs)", count: sepJobs, color: "bg-[var(--vc-text)]" },
               ].map((row) => {
-                const pct = jobsTotal > 0 ? Math.round((row.count / jobsTotal) * 100) : 0;
+                const hasCounts = jobsTotal !== null && jobsTotal > 0 && row.count !== null;
+                const pct = jobsTotal !== null && jobsTotal > 0 && row.count !== null
+                  ? Math.round((row.count / jobsTotal) * 100)
+                  : 0;
                 return (
                   <div key={row.label} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-[#D4D4D8]">{row.label}</span>
-                      <span className="font-bold text-white tabular-nums">{row.count} ({pct}%)</span>
+                      <span className="font-bold text-white tabular-nums">{displayValue(row.count)} ({hasCounts ? `${pct}%` : "—"})</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--vc-subcard)]">
                       <div className={`h-full rounded-full ${row.color} transition-all duration-500`} style={{ width: `${pct}%` }} />
@@ -1837,11 +2121,11 @@ export function AdminSystemOverviewView() {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">OS / Platform</div>
-                <div className="mt-1 font-semibold text-white truncate">{res?.platform || res?.os || "macOS / Linux"}</div>
+                <div className="mt-1 font-semibold text-white truncate">{res?.platform || res?.os || "—"}</div>
               </div>
               <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] p-3">
-                <div className="text-[10px] text-[#A1A1AA]">Python Runtime</div>
-                <div className="mt-1 font-semibold text-white">{res?.python_version || "3.11+"}</div>
+                <div className="text-[10px] text-[#A1A1AA]">Runtime</div>
+                <div className="mt-1 font-semibold text-white">{runtimeLabel}</div>
               </div>
               <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">CPU Cores</div>
@@ -1850,7 +2134,7 @@ export function AdminSystemOverviewView() {
               <div className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-card)] p-3">
                 <div className="text-[10px] text-[#A1A1AA]">Disk Usage</div>
                 <div className="mt-1 font-semibold text-white tabular-nums">
-                  {diskPct ? `${diskPct.toFixed(1)}%` : "—"}
+                  {diskPct !== null ? `${diskPct.toFixed(1)}%` : "—"}
                 </div>
               </div>
             </div>

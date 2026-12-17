@@ -75,7 +75,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { adminApiFetch, apiFetch, isAdminJavaApiEnabled, setAccessToken, setCsrfToken } from "@/lib/api";
+import { adminApiFetch, apiFetch, setAccessToken, setCsrfToken } from "@/lib/api";
 import { useI18n } from "@/i18n/I18nProvider";
 import { OFFICIAL_DOMAINS, getAppDestination, getStudioDestination } from "@/lib/site-url";
 import {
@@ -84,10 +84,7 @@ import {
   findAdminNavByPath,
   getAdminGroupLabel,
   getAdminItemLabel,
-  mergeJavaNavigationGroups,
   type AdminGroupIconKey,
-  type AdminNavGroup,
-  type JavaNavGroupDto,
 } from "@/lib/admin-navigation";
 import { canAccessAdminGroup, isAdminProfile, normalizeAdminProfile } from "@/lib/admin-permissions";
 import { resolveAdminPageTitle } from "@/lib/page-titles";
@@ -183,7 +180,6 @@ function getAdminItemIcon(id: string, href: string): React.ComponentType<{ class
 
 const ADMIN_CLIENT_CACHE_TTL_MS = 300_000;
 let cachedAdminProfile: any = null;
-let cachedDbNavGroups: AdminNavGroup[] | null = null;
 let cachedAdminCheckedAt = 0;
 let cachedAdminAlerts: any[] = [];
 let cachedAdminGpuPill: { online: boolean; label: string } | null = null;
@@ -209,7 +205,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => ({
     [findAdminNavByPath(pathname)?.groupId || "executive-dashboard"]: true,
   }));
-  const [dbNavGroups, setDbNavGroups] = useState<AdminNavGroup[] | null>(() => cachedDbNavGroups);
 
   // Command Center: Global Search & Notifications
   const [searchOpen, setSearchOpen] = useState(false);
@@ -348,7 +343,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     const cacheFresh = Boolean(cachedAdminProfile) && Date.now() - cachedAdminCheckedAt < ADMIN_CLIENT_CACHE_TTL_MS;
     if (cacheFresh) {
       setAdmin(cachedAdminProfile);
-      if (cachedDbNavGroups) setDbNavGroups(cachedDbNavGroups);
       return;
     }
 
@@ -361,7 +355,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         const profile = normalizeAdminProfile(u);
         if (!isAdminProfile(profile)) {
           cachedAdminProfile = null;
-          cachedDbNavGroups = null;
           cachedAdminCheckedAt = 0;
           cachedAdminAlerts = [];
           cachedAdminGpuPill = null;
@@ -372,17 +365,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         cachedAdminProfile = profile;
         cachedAdminCheckedAt = Date.now();
         setAdmin(profile);
-        if (isAdminJavaApiEnabled() && !cachedDbNavGroups) {
-          adminApiFetch<{ groups?: JavaNavGroupDto[] }>("/admin/navigation/me")
-            .then((navRes) => {
-              if (!cancelled && Array.isArray(navRes?.groups) && navRes.groups.length > 0) {
-                const merged = mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, navRes.groups);
-                cachedDbNavGroups = merged;
-                setDbNavGroups(merged);
-              }
-            })
-            .catch(() => {});
-        }
         if (Date.now() - cachedAdminChromeAt > ADMIN_CLIENT_CACHE_TTL_MS) {
           cachedAdminChromeAt = Date.now();
           apiFetch<{ alerts: any[] }>("/admin/notifications")
@@ -415,7 +397,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         const status = typeof err?.status === "number" ? err.status : 0;
         if (status === 401 || status === 403) {
           cachedAdminProfile = null;
-          cachedDbNavGroups = null;
           cachedAdminCheckedAt = 0;
           cachedAdminAlerts = [];
           cachedAdminGpuPill = null;
@@ -512,7 +493,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       // ignore
     }
     cachedAdminProfile = null;
-    cachedDbNavGroups = null;
     cachedAdminCheckedAt = 0;
     cachedAdminAlerts = [];
     cachedAdminGpuPill = null;
@@ -529,15 +509,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   );
 
   const visibleGroups = useMemo(() => {
-    const sourceGroups: readonly AdminNavGroup[] = dbNavGroups || ADMIN_SIDEBAR_GROUPS;
-    return sourceGroups
+    return ADMIN_SIDEBAR_GROUPS
       .filter((group) => (!group.superAdminOnly || isSuperAdmin) && canAccessAdminGroup(admin, group.id))
       .map((group) => ({
         ...group,
         items: group.items.filter((item) => !item.superAdminOnly || isSuperAdmin),
       }))
       .filter((group) => group.items.length > 0);
-  }, [admin, dbNavGroups, isSuperAdmin]);
+  }, [admin, isSuperAdmin]);
 
   const filteredGroups = useMemo(() => {
     const q = menuSearch.trim().toLowerCase();

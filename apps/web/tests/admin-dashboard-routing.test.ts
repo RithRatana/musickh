@@ -4,9 +4,9 @@ import { NextRequest } from "next/server";
 import { middleware } from "../src/middleware";
 import {
   ADMIN_GROUP_KM_LABELS,
+  ADMIN_NAV_DOMAINS,
   ADMIN_SIDEBAR_GROUPS,
   findAdminNavByPath,
-  mergeJavaNavigationGroups,
 } from "../src/lib/admin-navigation";
 import { ADMIN_GROUP_PERMISSION_MAP } from "../src/lib/admin-permissions";
 import { getAdminDestination } from "../src/lib/site-url";
@@ -17,8 +17,8 @@ function makeRequest(url: string, host: string, cookie?: string): NextRequest {
   return new NextRequest(url, { headers });
 }
 
-test("admin-navigation defines 30 unique bilingual groups with /dashboard Overview and RBAC mappings", () => {
-  assert.equal(ADMIN_SIDEBAR_GROUPS.length, 30);
+test("admin-navigation defines 15 unique bilingual groups with /dashboard Overview and RBAC mappings", () => {
+  assert.equal(ADMIN_SIDEBAR_GROUPS.length, 15);
 
   const seenHrefs = new Set<string>();
   for (const group of ADMIN_SIDEBAR_GROUPS) {
@@ -129,51 +129,32 @@ test("admin-navigation defines 30 unique bilingual groups with /dashboard Overvi
   assert.equal(getAdminDestination(), "/dashboard");
 });
 
-test("mergeJavaNavigationGroups applies database sort order, visibility, and km/en translations", () => {
-  const merged = mergeJavaNavigationGroups(ADMIN_SIDEBAR_GROUPS, [
-    {
-      id: "g2",
-      groupKey: "user-management",
-      sortOrder: 1,
-      icon: "user-management",
-      isActive: true,
-      translations: {
-        km: { locale: "km", label: "គ្រប់គ្រងអ្នកប្រើប្រាស់ និងអតិថិជន", description: "" },
-        en: { locale: "en", label: "User & Customer Management", description: "" },
-      },
-      items: [
+test("canonical admin sidebar has groups and items across all four sections", () => {
+  const actual = Object.fromEntries(
+    ADMIN_NAV_DOMAINS.map((domain) => {
+      const groups = ADMIN_SIDEBAR_GROUPS.filter((group) => (group.domain || "admin-console") === domain.id);
+      return [
+        domain.id,
         {
-          id: "i1",
-          groupId: "g2",
-          itemKey: "all-users",
-          parentId: null,
-          route: "/admin/user-management/all",
-          icon: "Users",
-          sortOrder: 1,
-          isActive: true,
-          requiredPermission: "users",
-          translations: {
-            km: { locale: "km", label: "អ្នកប្រើប្រាស់ទាំងអស់", description: "" },
-            en: { locale: "en", label: "All Users", description: "" },
-          },
+          groups: groups.length,
+          items: groups.reduce((total, group) => total + group.items.length, 0),
         },
-      ],
-    },
-    {
-      id: "g-hidden",
-      groupKey: "executive-dashboard",
-      sortOrder: 2,
-      icon: "executive-dashboard",
-      isActive: false,
-      translations: {},
-      items: [],
-    },
-  ]);
+      ];
+    })
+  );
 
-  assert.equal(merged.length, 1);
-  assert.equal(merged[0]?.id, "user-management");
-  assert.equal(merged[0]?.labelKm, "គ្រប់គ្រងអ្នកប្រើប្រាស់ និងអតិថិជន");
-  assert.equal(merged[0]?.items[0]?.href, "/admin/user-management/all");
+  assert.deepEqual(actual, {
+    "admin-console": { groups: 3, items: 9 },
+    studio: { groups: 5, items: 17 },
+    website: { groups: 5, items: 12 },
+    "owner-only": { groups: 2, items: 7 },
+  });
+  for (const group of ADMIN_SIDEBAR_GROUPS) {
+    assert.ok(
+      group.items.length > 0,
+      `Expected sidebar items in group ${group.id}`
+    );
+  }
 });
 
 test("middleware redirects / and /admin on admin host to /dashboard and avoids redirect loops", async () => {

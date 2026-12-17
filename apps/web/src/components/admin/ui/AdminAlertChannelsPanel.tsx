@@ -37,24 +37,60 @@ export function AdminAlertChannelsPanel() {
   const [notifySecurity, setNotifySecurity] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [channelsUnavailable, setChannelsUnavailable] = useState(false);
+  const [channelsLoading, setChannelsLoading] = useState(true);
 
   const loadChannels = async () => {
     try {
       const res = await apiFetch<AlertChannelsView>("/admin/alerts/channels");
       setData(res);
+      setLoadError(null);
+      setChannelsUnavailable(false);
       setTelegramEnabled(res.telegram.enabled);
       setTelegramChatId(res.telegram.chat_id || "");
       setWebhookEnabled(res.webhook.enabled);
       setNotifyFailedJobs(res.notify_on_failed_jobs);
       setNotifySecurity(res.notify_on_security_alerts);
-    } catch {
-      // Non-owner or offline
+    } catch (error) {
+      const status = (error as Error & { status?: number }).status;
+      if (status === 403 || status === 404) {
+        setChannelsUnavailable(true);
+        return;
+      }
+      setLoadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setChannelsLoading(false);
     }
   };
 
   useEffect(() => {
     void loadChannels();
   }, []);
+
+  if (channelsLoading || channelsUnavailable || loadError) {
+    return (
+      <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4">
+        <div className="flex items-center gap-2">
+          <BellRing className="h-4 w-4 text-zinc-500" />
+          <h3 className="text-xs font-bold text-[var(--vc-text-strong)]">
+            {isKm ? "ការជូនដំណឹងផ្ទាល់" : "Real-Time Incident Alert Channels"}
+          </h3>
+        </div>
+        <p className={`mt-2 text-xs ${channelsUnavailable ? "text-zinc-500" : "text-rose-400"}`}>
+          {channelsLoading
+            ? isKm
+              ? "កំពុងផ្ទុកការកំណត់ការជូនដំណឹង..."
+              : "Loading alert channels..."
+            : channelsUnavailable
+            ? isKm
+              ? "មិនទាន់កំណត់ឆានែលការជូនដំណឹងទេ"
+              : "Alert channels not configured yet"
+            : `${isKm ? "មិនអាចផ្ទុក Alert Channels បានទេ" : "Unable to load alert channels"}: ${loadError}`}
+        </p>
+      </div>
+    );
+  }
 
   const handleSave = async () => {
     setSaving(true);
@@ -109,15 +145,15 @@ export function AdminAlertChannelsPanel() {
   };
 
   return (
-    <div className="rounded-xl border border-[var(--vc-border)] bg-[#0D1126] p-4 space-y-4">
+    <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vc-border)] pb-3">
         <div className="flex items-center gap-2">
           <BellRing className="h-4 w-4 text-[var(--vc-muted)]" />
           <div>
-            <h3 className="text-xs font-bold text-white">
+            <h3 className="text-xs font-bold text-[var(--vc-text-strong)]">
               {isKm ? "ការជូនដំណឹងផ្ទាល់ (Telegram Bot & Webhook)" : "Real-Time Incident Alert Channels (Telegram & Webhook)"}
             </h3>
-            <p className="text-[11px] text-[#71717A]">
+            <p className="text-[11px] text-[var(--vc-muted)]">
               {isKm
                 ? "ផ្ញើការព្រមានភ្លាមៗទៅ Telegram ឬ Slack/Discord ពេលមានការងារបរាជ័យ ឬបញ្ហាសុវត្ថិភាព"
                 : "Dispatch instant alerts to Telegram or Slack/Discord on failed GPU jobs or security events."}
@@ -148,13 +184,13 @@ export function AdminAlertChannelsPanel() {
 
       <div className="grid gap-3 md:grid-cols-2">
         {/* Telegram Bot */}
-        <div className="rounded-xl border border-[var(--vc-border)] bg-[#14141C] p-3.5 space-y-3">
+        <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-3.5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--vc-text-strong)]">
               <Send className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               Telegram Bot
             </span>
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--vc-muted)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={telegramEnabled}
@@ -188,7 +224,7 @@ export function AdminAlertChannelsPanel() {
             />
           </div>
 
-          <div className="text-[10px] text-[#71717A] flex items-center gap-1.5">
+          <div className="text-[10px] text-[var(--vc-muted)] flex items-center gap-1.5">
             <CheckCircle2 className={`h-3 w-3 ${data?.telegram?.configured ? "text-[var(--vc-muted)]" : "text-zinc-600"}`} />
             {data?.telegram?.configured
               ? isKm ? "បានកំណត់រួចរាល់" : "Configured"
@@ -197,13 +233,13 @@ export function AdminAlertChannelsPanel() {
         </div>
 
         {/* Generic HTTPS Webhook (Slack / Discord) */}
-        <div className="rounded-xl border border-[var(--vc-border)] bg-[#14141C] p-3.5 space-y-3">
+        <div className="rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-3.5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--vc-text-strong)]">
               <Webhook className="h-3.5 w-3.5 text-[var(--vc-muted)]" />
               Slack / Discord Webhook
             </span>
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--vc-muted)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={webhookEnabled}
@@ -226,7 +262,7 @@ export function AdminAlertChannelsPanel() {
             className="admin-input w-full h-8.5 rounded-lg px-3 text-xs"
           />
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] text-[#A1A1AA]">
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] text-[var(--vc-muted)]">
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -247,7 +283,7 @@ export function AdminAlertChannelsPanel() {
             </label>
           </div>
 
-          <div className="text-[10px] text-[#71717A] flex items-center gap-1.5">
+          <div className="text-[10px] text-[var(--vc-muted)] flex items-center gap-1.5">
             <CheckCircle2 className={`h-3 w-3 ${data?.webhook?.configured ? "text-[var(--vc-muted)]" : "text-zinc-600"}`} />
             {data?.webhook?.configured
               ? isKm ? "បានកំណត់រួចរាល់" : "Configured"
