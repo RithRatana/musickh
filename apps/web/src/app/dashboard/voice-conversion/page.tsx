@@ -1276,10 +1276,10 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          {isKm ? "ផលិត Cover ពីភ្លេងដើម (កែច្នៃ ២០–៣០% គ្មានជាប់សិទ្ធិ)" : "Copyright-Safe Cover (20–30% AI)"}
+                          Melody-Guided Cover (40/60)
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "យក Melody ដើម 20–30% + ភ្លេងថ្មី ~75% ដាច់ Copyright" : "25% original melody guide + 75% new AI instrumental"}
+                          Follows the original melody · 60% new AI instrumental
                         </div>
                       </button>
                       <button
@@ -1292,10 +1292,10 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          {isKm ? "ភ្លេងថ្មី (AI បង្កើតថ្មី)" : "New Instrumental"}
+                          Fully New Instrumental
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm ? "ACE-Step 1.5 បង្កើតភ្លេងថ្មីទាំងស្រុង" : "Brand-new ACE-Step 1.5 instrumental"}
+                          100% new AI instrumental, no original guide
                         </div>
                       </button>
                     </div>

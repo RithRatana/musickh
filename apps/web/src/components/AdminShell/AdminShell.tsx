@@ -26,6 +26,7 @@ import {
   Disc3,
   ExternalLink,
   FileText,
+  FlaskConical,
   Gauge,
   Globe,
   HardDrive,
@@ -33,15 +34,20 @@ import {
   KeyRound,
   Layers,
   LayoutDashboard,
+  LayoutTemplate,
   Library,
+  Languages,
   LifeBuoy,
   Lock,
+  LogIn,
   LogOut,
+  Megaphone,
   Menu,
   Mic2,
   Monitor,
   Moon,
   Music2,
+  PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
@@ -51,12 +57,14 @@ import {
   Search,
   Server,
   Settings,
+  ShieldAlert,
   Shield,
   ShieldCheck,
   Sliders,
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Upload,
   User,
   UserCheck,
   UserCog,
@@ -120,6 +128,24 @@ const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: s
 
 function getAdminItemIcon(id: string, href: string): React.ComponentType<{ className?: string; strokeWidth?: number }> {
   const key = `${id} ${href}`.toLowerCase();
+  if (id === "website-general") return Settings;
+  if (id === "website-homepage") return LayoutTemplate;
+  if (id === "website-seo") return Search;
+  if (id === "website-localization") return Languages;
+  if (id === "social-login-providers") return LogIn;
+  if (id === "announcements") return Megaphone;
+  if (id === "website-maintenance") return ShieldAlert;
+  if (id === "voice-models") return AudioLines;
+  if (id === "model-registry") return Boxes;
+  if (id === "register-model") return Upload;
+  if (id === "voice-testing") return FlaskConical;
+  if (id === "consent-licensing") return ShieldCheck;
+  if (id === "studio-overview") return LayoutDashboard;
+  if (id === "studio-tools") return Wrench;
+  if (id === "studio-navigation") return PanelLeft;
+  if (id === "studio-ai-routing") return Cpu;
+  if (id === "studio-presets") return Sparkles;
+  if (id === "studio-banners") return Megaphone;
   if (id === "all-users" || key.includes("directory")) return Users;
   if (id === "user-profiles") return UserCog;
   if (key.includes("pending") || key.includes("approval")) return Clock;
@@ -919,7 +945,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2 text-xs shrink-0">
             <Link
-              href="/admin/infrastructure/gpu-workers"
+              href="/infrastructure/gpu-workers"
               className={`hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-colors ${
                 darkMode
                   ? "border-[#262626] bg-[#111111] text-[#EDEDED] hover:border-[#404040]"
@@ -996,7 +1022,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     alerts.map((a) => (
                       <Link
                         key={a.id}
-                        href="/admin/dashboard/notifications"
+                        href="/dashboard/notifications"
                         onClick={() => setNotifOpen(false)}
                         className="block rounded-lg border border-[#E5E7EB] bg-[#F5F3FF] p-2.5"
                       >
@@ -1083,10 +1109,10 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     {isKm ? "គណនីផ្ទាល់ខ្លួន" : "Account"}
                   </div>
                   {[
-                    { href: "/admin/account", labelEn: "Profile Overview", labelKm: "ព័ត៌មានគណនី", Icon: User },
-                    { href: "/admin/account/edit", labelEn: "Edit Profile", labelKm: "កែសម្រួលប្រវត្តិរូប", Icon: UserCog },
-                    { href: "/admin/account/preferences", labelEn: "Preferences", labelKm: "ការកំណត់ផ្ទាល់ខ្លួន", Icon: Settings },
-                    { href: "/admin/account/notifications", labelEn: "Notifications", labelKm: "ការជូនដំណឹង", Icon: Bell },
+                    { href: "/account", labelEn: "Profile Overview", labelKm: "ព័ត៌មានគណនី", Icon: User },
+                    { href: "/account/edit", labelEn: "Edit Profile", labelKm: "កែសម្រួលប្រវត្តិរូប", Icon: UserCog },
+                    { href: "/account/preferences", labelEn: "Preferences", labelKm: "ការកំណត់ផ្ទាល់ខ្លួន", Icon: Settings },
+                    { href: "/account/notifications", labelEn: "Notifications", labelKm: "ការជូនដំណឹង", Icon: Bell },
                   ].map(({ href, labelEn, labelKm, Icon }) => (
                     <Link
                       key={href}
@@ -1109,12 +1135,12 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     {isKm ? "សុវត្ថិភាព និងសម័យប្រើប្រាស់" : "Security & Access"}
                   </div>
                   {[
-                    { href: "/admin/account/security", labelEn: "Security Center", labelKm: "មជ្ឈមណ្ឌលសុវត្ថិភាព", Icon: Shield },
-                    { href: "/admin/account/password", labelEn: "Change Password", labelKm: "ប្ដូរពាក្យសម្ងាត់", Icon: Lock },
-                    { href: "/admin/account/mfa", labelEn: "Two-Factor (MFA)", labelKm: "សុវត្ថិភាព ២ ជាន់ (MFA)", Icon: KeyRound },
-                    { href: "/admin/account/sessions", labelEn: "Active Sessions", labelKm: "សម័យប្រើប្រាស់សកម្ម", Icon: Monitor },
-                    { href: "/admin/account/login-history", labelEn: "Login History", labelKm: "ប្រវត្តិការចូលគណនី", Icon: History },
-                    { href: "/admin/account/tokens", labelEn: "API Tokens", labelKm: "API Tokens", Icon: Code2 },
+                    { href: "/account/security", labelEn: "Security Center", labelKm: "មជ្ឈមណ្ឌលសុវត្ថិភាព", Icon: Shield },
+                    { href: "/account/password", labelEn: "Change Password", labelKm: "ប្ដូរពាក្យសម្ងាត់", Icon: Lock },
+                    { href: "/account/mfa", labelEn: "Two-Factor (MFA)", labelKm: "សុវត្ថិភាព ២ ជាន់ (MFA)", Icon: KeyRound },
+                    { href: "/account/sessions", labelEn: "Active Sessions", labelKm: "សម័យប្រើប្រាស់សកម្ម", Icon: Monitor },
+                    { href: "/account/login-history", labelEn: "Login History", labelKm: "ប្រវត្តិការចូលគណនី", Icon: History },
+                    { href: "/account/tokens", labelEn: "API Tokens", labelKm: "API Tokens", Icon: Code2 },
                   ].map(({ href, labelEn, labelKm, Icon }) => (
                     <Link
                       key={href}

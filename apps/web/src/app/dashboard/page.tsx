@@ -227,12 +227,12 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="w-full flex flex-col gap-5 cascade-drop">
+      <div className="w-full flex flex-col gap-4 cascade-drop">
         {/* Suno + Google MusicFX / Flow Hero Composer */}
         <section className={styles.heroCanvas}>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F3FF]">
+              <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-[#F5F3FF]">
                 {isKm
                   ? `សូមស្វាគមន៍ ${profile?.display_name || "សិល្បករ"}`
                   : `Create something unforgettable${profile?.display_name ? `, ${profile.display_name}` : ""}`}
@@ -263,7 +263,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Interactive Flow Prompt Bar */}
-          <form onSubmit={handleQuickCreate} className="mt-5 space-y-3">
+          <form onSubmit={handleQuickCreate} className="mt-4 space-y-2.5">
             <div className={styles.promptBar}>
               <Sparkles className="h-4 w-4 text-[#C084FC] shrink-0" />
               <input
@@ -288,7 +288,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Google MusicFX / Flow Style Mixer Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 cascade-children">
+            <div className="flex flex-wrap items-center gap-1.5 cascade-children max-h-20 overflow-y-auto pr-1">
               <span className="text-[11px] font-medium text-[#9D97BC] mr-1">
                 {isKm ? "លាយរចនាប័ទ្ម (ជ្រើសបានច្រើន)៖" : "Mix styles:"}
               </span>

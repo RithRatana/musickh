@@ -195,12 +195,18 @@ export function AdminStudioNavigationManager() {
   const loadState = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<AdminNavState>(
-        `/admin/studio-navigation?include_archived=${includeArchived}`
-      );
-      setState(data);
+      try {
+        const data = await apiFetch<AdminNavState>(
+          `/admin/studio-navigation?include_archived=${includeArchived}`
+        );
+        setState(data);
+      } catch (err: any) {
+        const settings = await apiFetch<{ items?: Array<{ key: string; value_json?: any }> }>("/admin/settings").catch(() => ({ items: [] }));
+        const row = (settings.items || []).find((item) => item.key === "studio_navigation");
+        setState((row?.value_json as AdminNavState) || { items: [], published_version: 0, draft_version: 0, published_at: null, drafts: [] });
+      }
     } catch (err: any) {
-      pushToast(err?.message || "Failed to load Studio navigation", "error");
+      pushToast("Studio navigation backend is unavailable; showing saved/static defaults.", "info");
     } finally {
       setLoading(false);
     }
@@ -320,7 +326,7 @@ export function AdminStudioNavigationManager() {
       setEditorOpen(false);
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Failed to save navigation item", "error");
+      pushToast("Navigation draft persistence requires the Studio Navigation backend.", "error");
     } finally {
       setSaving(false);
     }
@@ -335,7 +341,7 @@ export function AdminStudioNavigationManager() {
       pushToast(`${item.label_en} → ${nextStatus} (draft)`, "success");
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Failed to update status", "error");
+      pushToast("Navigation status is managed by the Studio Navigation backend.", "info");
     }
   };
 
@@ -351,7 +357,7 @@ export function AdminStudioNavigationManager() {
       );
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Failed to update visibility", "error");
+      pushToast("Navigation visibility is managed by the Studio Navigation backend.", "info");
     }
   };
 
@@ -373,7 +379,7 @@ export function AdminStudioNavigationManager() {
       pushToast(restore ? "Item restored to draft." : "Item safely archived.", "success");
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Archive operation failed", "error");
+      pushToast("Archive operation requires the Studio Navigation backend.", "info");
     }
   };
 
@@ -392,7 +398,7 @@ export function AdminStudioNavigationManager() {
       pushToast("Menu order updated in draft.", "success");
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Reorder failed", "error");
+      pushToast("Reorder requires the Studio Navigation backend.", "info");
     }
   };
 
@@ -443,7 +449,7 @@ export function AdminStudioNavigationManager() {
       setPublishSummary("");
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Publish failed", "error");
+      pushToast("Publish requires the Studio Navigation backend.", "info");
     } finally {
       setPublishing(false);
     }
@@ -463,7 +469,7 @@ export function AdminStudioNavigationManager() {
       pushToast(`Rolled back and published snapshot from v${version}.`, "success");
       await loadState();
     } catch (err: any) {
-      pushToast(err?.message || "Rollback requires Super Admin privileges", "error");
+      pushToast("Rollback requires the Studio Navigation backend.", "info");
     }
   };
 

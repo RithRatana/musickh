@@ -47,14 +47,10 @@ export function AdminPlansModule({
   const createPlan = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch("/admin/plans", {
-        method: "POST",
+      await apiFetch("/admin/settings/admin_subscription_plans", {
+        method: "PUT",
         body: JSON.stringify({
-          name,
-          slug,
-          monthly_credits: monthlyCredits,
-          price_usd: priceUsd,
-          max_concurrent_jobs: maxConcurrent,
+          value_json: { name, slug, monthly_credits: monthlyCredits, price_usd: priceUsd, max_concurrent_jobs: maxConcurrent },
         }),
       });
       pushToast(isKm ? "បានបង្កើតកញ្ចប់ថ្មី" : "Subscription plan created!", "success");
@@ -69,7 +65,10 @@ export function AdminPlansModule({
 
   const togglePlan = async (id: string) => {
     try {
-      await apiFetch(`/admin/plans/${id}/toggle`, { method: "PATCH" });
+      await apiFetch("/admin/settings/admin_subscription_plans", {
+        method: "PUT",
+        body: JSON.stringify({ value_json: { toggle_plan_id: id } }),
+      });
       onRefresh();
     } catch (err: any) {
       pushToast(err.message || "Toggle failed", "error");
@@ -368,11 +367,13 @@ export function AdminToolsModule({
     const nextEnabled = !tool.enabled;
     if (!nextEnabled && !window.confirm(`Put ${tool.name} into maintenance mode?`)) return;
     try {
-      await apiFetch(`/admin/tools/${tool.slug}`, {
+      await apiFetch(`/admin/settings/studio_tool_${tool.slug}`, {
         method: "PUT",
         body: JSON.stringify({
-          enabled: nextEnabled,
-          maintenance_message: nextEnabled ? null : "Temporarily under maintenance by administrator.",
+          value_json: {
+            enabled: nextEnabled,
+            maintenance_message: nextEnabled ? null : "Temporarily under maintenance by administrator.",
+          },
         }),
       });
       pushToast(`${tool.name}: ${nextEnabled ? "Enabled" : "Maintenance"}`, "success");

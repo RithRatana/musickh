@@ -177,6 +177,12 @@ export function resolveSafeStudioCallback(rawCallbackUrl?: string | null): strin
     "/credits",
     "/subscription",
     "/support",
+    "/ai-video",
+    "/dashboard/ai-video",
+    "/dashboard/ai-music",
+    "/dashboard/ai-cover",
+    "/dashboard/ai-lyrics",
+    "/studio-production-tools",
   ];
   const isStudioRoute = (p: string) =>
     p === "/" || STUDIO_PREFIXES.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));

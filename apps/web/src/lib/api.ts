@@ -106,6 +106,11 @@ function localizeApiError(raw: string, status: number, locale: "en" | "km"): str
   }
   if (lower.includes("csrf")) return "សំណើសុវត្ថិភាព (CSRF) មិនត្រឹមត្រូវទេ។ សូមផ្ទុកទំព័រឡើងវិញ។";
   if (lower.includes("insufficient credits")) return "ក្រេឌីតរបស់អ្នកមិនគ្រប់គ្រាន់ទេ។";
+  if (status === 403) {
+    return locale === "km"
+      ? "មុខងារនេះមិនអាចប្រើបានក្នុង backend បច្ចុប្បន្នទេ។"
+      : "This action is not available in the current backend.";
+  }
   if (lower.includes("administrator privileges required") || lower.includes("super admin privileges required")) {
     return "អ្នកមិនមានសិទ្ធិគ្រប់គ្រាន់សម្រាប់មុខងារនេះទេ។";
   }

@@ -693,9 +693,9 @@ export function StudioSettingsView({ section: initialSection }: { section: Studi
       )}
 
       {section === "security" && (
-        <>
+        <div className="max-w-5xl space-y-4">
           {/* Change Password Card */}
-          <form onSubmit={changePassword} className="border-t border-white/[0.06] pt-5 space-y-4">
+          <form onSubmit={changePassword} className="rounded-xl border border-white/[0.08] bg-[#0B0F23]/70 p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.06]">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#B026FF]/20 bg-[#B026FF]/12 text-[#B026FF]">
                 <KeyRound className="h-4 w-4" />
@@ -772,7 +772,7 @@ export function StudioSettingsView({ section: initialSection }: { section: Studi
           </form>
 
           {/* Active Sessions Card */}
-          <section className="border-t border-white/[0.06] pt-5 space-y-4">
+          <section className="rounded-xl border border-white/[0.08] bg-[#0B0F23]/70 p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-2.5">
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#B026FF]/20 bg-[#B026FF]/10 text-[#B026FF]">
@@ -846,7 +846,7 @@ export function StudioSettingsView({ section: initialSection }: { section: Studi
               </div>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );

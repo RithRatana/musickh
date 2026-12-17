@@ -148,9 +148,13 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "website-content",
     domain: "website",
     items: [
-      { id: "general-settings", label: "General", labelKm: "ការកំណត់ទូទៅ", href: "/admin/settings/general", description: "Tabs: General | Language (KM/EN) | Maintenance Mode." },
-      { id: "social-login-providers", label: "Social Login", labelKm: "ចូលប្រើសង្គម", href: "/admin-management/social-login", description: "Toggle/configure Google, Apple, Facebook, Discord OAuth." },
-      { id: "announcements", label: "Announcements", labelKm: "សេចក្ដីជូនដំណឹង", href: "/admin/support/announcements", description: "Website and Studio banners." },
+      { id: "website-general", label: "General & Branding", labelKm: "ទូទៅ & ម៉ាកយីហោ", href: "/settings/general", description: "Site name, branding, support and social links." },
+      { id: "website-homepage", label: "Homepage & Content", labelKm: "ទំព័រដើម & មាតិកា", href: "/settings/homepage", description: "Homepage hero, CTA and section visibility." },
+      { id: "website-seo", label: "SEO & Analytics", labelKm: "SEO & វិភាគ", href: "/settings/seo", description: "Metadata, OG image, analytics and indexing." },
+      { id: "website-localization", label: "Localization", labelKm: "ភាសា & តំបន់", href: "/settings/localization", description: "Languages, timezone and currency." },
+      { id: "social-login-providers", label: "Social Login", labelKm: "ចូលប្រើសង្គម", href: "/admin-management/social-login", description: "Google, Apple, Facebook and Discord OAuth." },
+      { id: "announcements", label: "Announcements", labelKm: "សេចក្ដីជូនដំណឹង", href: "/support/announcements", description: "Website and Studio banners." },
+      { id: "website-maintenance", label: "Maintenance & Access", labelKm: "ថែទាំ & ការចូលប្រើ", href: "/settings/maintenance", description: "Maintenance, registration and guest preview." },
     ],
   },
   {
@@ -160,9 +164,12 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "studio-features",
     domain: "studio",
     items: [
-      { id: "studio-management-overview", label: "Overview", labelKm: "ទិដ្ឋភាពទូទៅ", href: "/admin/studio-management", description: "Tabs: Overview | Menu Management." },
-      { id: "studio-production-overview", label: "Production Tools", labelKm: "ឧបករណ៍ផលិតកម្ម", href: "/admin/studio-production", description: "Enable/disable Voice Conversion, Vocal Separation, Instrumental, Remix, Enhancer." },
-      { id: "feature-flags", label: "Feature Flags", labelKm: "បើក/បិទមុខងារ", href: "/admin/settings/feature-flags", description: "Safe feature toggles." },
+      { id: "studio-overview", label: "Overview", labelKm: "ទិដ្ឋភាពទូទៅ", href: "/studio-management", description: "Studio management overview." },
+      { id: "studio-tools", label: "Studio Tools", labelKm: "ឧបករណ៍ផលិតកម្ម", href: "/studio-production-tools", description: "Configure all CREATE and AUDIO TOOLS." },
+      { id: "studio-navigation", label: "Navigation", labelKm: "រៀបចំម៉ឺនុយ", href: "/studio-management/navigation", description: "Configure Studio sidebar navigation." },
+      { id: "studio-ai-routing", label: "AI Routing", labelKm: "ភ្ជាប់ AI Provider", href: "/ai-providers", description: "Route Studio tools to AI providers." },
+      { id: "studio-presets", label: "Presets & Templates", labelKm: "គំរូ & ទម្រង់", href: "/studio-management/presets", description: "Manage Khmer music styles, genres, BPM ranges and lyrics prompts." },
+      { id: "studio-banners", label: "Banners & Notices", labelKm: "សារជូនដំណឹង", href: "/support/announcements", description: "Manage banners and notices." },
     ],
   },
   {
@@ -172,8 +179,11 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "voice-conversion",
     domain: "studio",
     items: [
-      { id: "voice-models", label: "Voice Models", labelKm: "ម៉ូដែលសំឡេង", href: "/admin/music-ops/voices", description: "Protected heritage voices (Keo Sarath, Pen Ran, Sinn Sisamouth, In Yeng)." },
-      { id: "ai-models", label: "Model Registry", labelKm: "បញ្ជីម៉ូដែល", href: "/ai-models", description: "Tabs: Model List | Register | Versions | Configuration | Testing | Licensing." },
+      { id: "voice-models", label: "Voice Models", labelKm: "ម៉ូដែលសំឡេង", href: "/music-ops/voices", description: "Manage voice models and authorized voice assets." },
+      { id: "model-registry", label: "Model Registry", labelKm: "បញ្ជីម៉ូដែល AI", href: "/ai-models", description: "Registered AI models." },
+      { id: "register-model", label: "Register Model", labelKm: "ចុះឈ្មោះម៉ូដែល", href: "/ai-models/register", description: "Register a new AI model." },
+      { id: "voice-testing", label: "Voice Testing", labelKm: "តេស្តសំឡេង & គុណភាព", href: "/ai-models/testing", description: "Test voice models and quality." },
+      { id: "consent-licensing", label: "Consent & Licensing", labelKm: "សិទ្ធិ & អាជ្ញាប័ណ្ណ", href: "/ai-models/licensing", description: "Consent and licensing management." },
     ],
   },
   {
@@ -184,7 +194,7 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     domain: "studio",
     items: [
       { id: "ai-governance", label: "Policies & Quality", labelKm: "គោលការណ៍ & គុណភាព", href: "/ai-governance", description: "Tabs: Overview | Policies & Guardrails | Evaluations | Output Quality | Monitoring." },
-      { id: "khmer-benchmark", label: "Khmer Benchmark", labelKm: "តេស្តសំឡេងខ្មែរ", href: "/admin/music-engines/khmer-benchmark", description: "Tabs: Khmer Benchmark | Engine Testing." },
+      { id: "khmer-benchmark", label: "Khmer Benchmark", labelKm: "តេស្តសំឡេងខ្មែរ", href: "/music-engines/khmer-benchmark", description: "Tabs: Khmer Benchmark | Engine Testing." },
     ],
   },
   {
@@ -194,8 +204,8 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "music-ops",
     domain: "studio",
     items: [
-      { id: "music-ops-overview", label: "Generation Queue", labelKm: "ជួរផលិតកម្ម", href: "/admin/music-ops/jobs", description: "Tabs: Ops Overview | Active & Completed Jobs | Generation Queue | Failed Jobs." },
-      { id: "audio-processing-jobs", label: "Audio Pipeline", labelKm: "បំពង់អូឌីយ៉ូ", href: "/admin/music-ops/audio-processing", description: "DSP & separation job status." },
+      { id: "music-ops-overview", label: "Generation Queue", labelKm: "ជួរផលិតកម្ម", href: "/music-ops/jobs", description: "Tabs: Ops Overview | Active & Completed Jobs | Generation Queue | Failed Jobs." },
+      { id: "audio-processing-jobs", label: "Audio Pipeline", labelKm: "បំពង់អូឌីយ៉ូ", href: "/music-ops/audio-processing", description: "DSP & separation job status." },
     ],
   },
   {
@@ -205,8 +215,8 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "music-library",
     domain: "studio",
     items: [
-      { id: "library-management", label: "Music Library", labelKm: "បណ្ណាល័យតន្ត្រី", href: "/admin/library-management", description: "Tabs: Library Management | Music Catalog." },
-      { id: "copyright-takedown-review", label: "Copyright", labelKm: "រក្សាសិទ្ធិ", href: "/admin/copyright", description: "Tabs: Copyright Takedown Review | Content Moderation." },
+      { id: "library-management", label: "Music Library", labelKm: "បណ្ណាល័យតន្ត្រី", href: "/library-management", description: "Tabs: Library Management | Music Catalog." },
+      { id: "copyright-takedown-review", label: "Copyright", labelKm: "រក្សាសិទ្ធិ", href: "/copyright", description: "Tabs: Copyright Takedown Review | Content Moderation." },
     ],
   },
   {
@@ -216,8 +226,8 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "credits-usage",
     domain: "website",
     items: [
-      { id: "credit-management", label: "Balances", labelKm: "សមតុល្យ", href: "/admin/credit-management", description: "Customer credit balances, manual grants, Personal-use Studio mode." },
-      { id: "credit-packages", label: "Packages & Costs", labelKm: "កញ្ចប់ & ថ្លៃ AI", href: "/admin/subscriptions/credit-packages", description: "Tabs: Credit Packages | AI Usage & Costs." },
+      { id: "credit-management", label: "Balances", labelKm: "សមតុល្យ", href: "/credit-management", description: "Customer credit balances, manual grants, Personal-use Studio mode." },
+      { id: "credit-packages", label: "Packages & Costs", labelKm: "កញ្ចប់ & ថ្លៃ AI", href: "/subscriptions/credit-packages", description: "Tabs: Credit Packages | AI Usage & Costs." },
     ],
   },
   {
@@ -227,7 +237,7 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "plans-subscriptions",
     domain: "website",
     items: [
-      { id: "subscriptions-overview", label: "Subscriptions", labelKm: "ការជាវ", href: "/admin/subscriptions", description: "Tabs: Overview | Plans & Pricing | Active Subscriptions | Promotions & Coupons." },
+      { id: "subscriptions-overview", label: "Subscriptions", labelKm: "ការជាវ", href: "/subscriptions", description: "Tabs: Overview | Plans & Pricing | Active Subscriptions | Promotions & Coupons." },
     ],
   },
   {
@@ -237,7 +247,7 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "analytics-bi",
     domain: "website",
     items: [
-      { id: "platform-analytics", label: "Platform Reports", labelKm: "របាយការណ៍", href: "/admin/analytics/platform", description: "Tabs: Platform | Users | Music | Revenue | Export Reports (JSON/CSV)." },
+      { id: "platform-analytics", label: "Platform Reports", labelKm: "របាយការណ៍", href: "/analytics/platform", description: "Tabs: Platform | Users | Music | Revenue | Export Reports (JSON/CSV)." },
     ],
   },
   {
@@ -247,7 +257,7 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "support-feedback",
     domain: "website",
     items: [
-      { id: "support-tickets", label: "Tickets", labelKm: "សំណើ", href: "/admin/support/tickets", description: "Tabs: Support Tickets | User Reports | Community Moderation." },
+      { id: "support-tickets", label: "Tickets", labelKm: "សំណើ", href: "/support/tickets", description: "Tabs: Support Tickets | User Reports | Community Moderation." },
     ],
   },
   {
@@ -257,9 +267,9 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "gpu-compute",
     domain: "owner-only",
     items: [
-      { id: "gpu-workers", label: "GPU Workers", labelKm: "ម៉ាស៊ីន GPU", href: "/admin/infrastructure/gpu-workers", description: "Live GPU worker status, Test /health & /ready, Worker Monitoring." },
-      { id: "ai-providers-overview", label: "AI Providers", labelKm: "អ្នកផ្ដល់ AI", href: "/admin/ai-providers", description: "Tabs: AI Providers | Assistant Providers | Music Engines." },
-      { id: "infra-overview", label: "System Status", labelKm: "ស្ថានភាពប្រព័ន្ធ", href: "/admin/infrastructure", description: "Tabs: Overview | Cloud Services | System Resources | Database Health | Storage." },
+      { id: "gpu-workers", label: "GPU Workers", labelKm: "ម៉ាស៊ីន GPU", href: "/infrastructure/gpu-workers", description: "Live GPU worker status, Test /health & /ready, Worker Monitoring." },
+      { id: "ai-providers-overview", label: "AI Providers", labelKm: "អ្នកផ្ដល់ AI", href: "/ai-providers", description: "Tabs: AI Providers | Assistant Providers | Music Engines." },
+      { id: "infra-overview", label: "System Status", labelKm: "ស្ថានភាពប្រព័ន្ធ", href: "/infrastructure", description: "Tabs: Overview | Cloud Services | System Resources | Database Health | Storage." },
     ],
   },
   {
@@ -269,9 +279,10 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
     icon: "system-config-dr",
     domain: "owner-only",
     items: [
-      { id: "integrations-webhooks", label: "Integrations", labelKm: "ការភ្ជាប់", href: "/admin/settings/integrations", description: "Single source of truth for GPU Worker URL, Cloudflare R2, OAuth, SMTP, Payment." },
-      { id: "security-overview", label: "Security", labelKm: "សុវត្ថិភាព", href: "/admin/security/overview", description: "Tabs: Security Overview | Login & MFA | API Keys & Secrets | Admin Sessions | Audit Logs." },
-      { id: "system-health-checks", label: "Backups", labelKm: "ការបម្រុងទុក", href: "/admin/backups/health-checks", description: "Tabs: System Health Checks | Database Backups | Recovery History." },
+      { id: "integrations-webhooks", label: "Integrations", labelKm: "ការភ្ជាប់", href: "/settings/integrations", description: "Single source of truth for GPU Worker URL, Cloudflare R2, OAuth, SMTP, Payment." },
+      { id: "feature-flags", label: "Feature Flags", labelKm: "បើក/បិទមុខងារប្រព័ន្ធ", href: "/settings/feature-flags", description: "Global non-tool feature flags." },
+      { id: "security-overview", label: "Security", labelKm: "សុវត្ថិភាព", href: "/security/overview", description: "Tabs: Security Overview | Login & MFA | API Keys & Secrets | Admin Sessions | Audit Logs." },
+      { id: "system-health-checks", label: "Backups", labelKm: "ការបម្រុងទុក", href: "/backups/health-checks", description: "Tabs: System Health Checks | Database Backups | Recovery History." },
     ],
   },
 ];
@@ -306,10 +317,10 @@ export function findAdminNavByPath(pathname: string) {
     "/admin-management/account-status": "/admin-management",
     "/admin/settings": "/admin/settings/general",
     "/admin/settings/language": "/admin/settings/general",
-    "/admin/studio-production/vocal-separation": "/admin/studio-production",
-    "/admin/studio-production/instrumental": "/admin/studio-production",
-    "/admin/studio-production/remix": "/admin/studio-production",
-    "/admin/studio-production/enhancer": "/admin/studio-production",
+    "/admin/studio-production/vocal-separation": "/studio-production-tools",
+    "/admin/studio-production/instrumental": "/studio-production-tools",
+    "/admin/studio-production/remix": "/studio-production-tools",
+    "/admin/studio-production/enhancer": "/studio-production-tools",
     "/ai-models/register": "/ai-models",
     "/ai-models/versions": "/ai-models",
     "/ai-models/configuration": "/ai-models",

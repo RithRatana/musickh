@@ -26,10 +26,10 @@ import { apiFetch } from "@/lib/api";
 
 export type AiProviderSection =
   | "overview"
-  | "music-ai"
-  | "music-video"
-  | "other-ai"
-  | "ai-assistant";
+  | "ai-music"
+  | "ai-song-cover"
+  | "ai-lyrics"
+  | "ai-video";
 
 type ProviderKind = "music" | "llm" | "video";
 
@@ -44,6 +44,7 @@ interface MusicEngineItem {
   has_api_key?: boolean;
   api_key_hint?: string | null;
   health_status?: string | null;
+  api_key?: string;
 }
 
 interface OtherAiProviderItem {
@@ -57,6 +58,7 @@ interface OtherAiProviderItem {
   has_api_key?: boolean;
   api_key_hint?: string | null;
   health_status?: string | null;
+  api_key?: string;
 }
 
 interface VideoProviderItem {
@@ -97,10 +99,11 @@ const SECTION_TABS: Array<{
   km: string;
   en: string;
 }> = [
-  { id: "overview", href: "/admin/ai-providers", km: "ទិដ្ឋភាពទូទៅ", en: "Overview" },
-  { id: "music-ai", href: "/admin/ai-providers/music-ai", km: "តន្ត្រី AI", en: "Music AI" },
-  { id: "other-ai", href: "/admin/ai-providers/other-ai", km: "ទំនុកចម្រៀង AI", en: "LLM AI" },
-  { id: "music-video", href: "/admin/ai-providers/music-video", km: "វីដេអូ AI", en: "Video AI" },
+  { id: "overview", href: "/ai-providers", km: "ទិដ្ឋភាពទូទៅ", en: "Overview" },
+  { id: "ai-music", href: "/ai-providers/ai-music", km: "តន្ត្រី AI", en: "AI Music" },
+  { id: "ai-song-cover", href: "/ai-providers/ai-song-cover", km: "បំប្លែងចម្រៀង AI", en: "AI Song Cover" },
+  { id: "ai-lyrics", href: "/ai-providers/ai-lyrics", km: "ទំនុកច្រៀង AI", en: "AI Lyrics" },
+  { id: "ai-video", href: "/ai-providers/ai-video", km: "វីដេអូ AI", en: "AI Video" },
 ];
 
 function slugify(value: string): string {
@@ -145,25 +148,50 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
   const [testingId, setTestingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const activeSection: AiProviderSection =
-    section === "ai-assistant" ? "other-ai" : section;
+  const activeSection = section;
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [musicRes, otherRes, settingsRes] = await Promise.all([
-        apiFetch<{ items?: MusicEngineItem[] }>("/admin/music-engines").catch(() => ({ items: [] })),
-        apiFetch<{ items?: OtherAiProviderItem[] }>("/admin/ai/providers").catch(() => ({ items: [] })),
-        apiFetch<{ items?: Array<{ key: string; value_json?: Record<string, unknown> }> }>(
-          "/admin/settings"
-        ).catch(() => ({ items: [] })),
-      ]);
-
-      setMusicEngines(Array.isArray(musicRes?.items) ? musicRes.items : []);
-      setOtherProviders(Array.isArray(otherRes?.items) ? otherRes.items : []);
+      const settingsRes = await apiFetch<{
+        items?: Array<{ key: string; value_json?: Record<string, unknown> }>;
+      }>("/admin/settings");
 
       const settingsItems = Array.isArray(settingsRes?.items) ? settingsRes.items : [];
+      const musicRow = settingsItems.find((r) => r.key === "music_ai_providers_state");
+      const llmRow = settingsItems.find((r) => r.key === "llm_ai_providers_state");
+      const rawMusicItems = musicRow?.value_json?.items;
+      const rawLlmItems = llmRow?.value_json?.items;
+      setMusicEngines(
+        Array.isArray(rawMusicItems)
+          ? rawMusicItems.map((item: Record<string, unknown>) => ({
+              id: String(item.id || item.slug || ""),
+              slug: String(item.slug || item.id || ""),
+              name: String(item.name || item.slug || "Music AI"),
+              api_base_url: typeof item.api_base_url === "string" ? item.api_base_url : null,
+              default_model: typeof item.default_model === "string" ? item.default_model : null,
+              is_enabled: item.is_enabled !== false,
+              has_api_key: Boolean(item.has_api_key || item.api_key),
+              api_key_hint: typeof item.api_key_hint === "string" ? item.api_key_hint : null,
+            }))
+          : []
+      );
+      setOtherProviders(
+        Array.isArray(rawLlmItems)
+          ? rawLlmItems.map((item: Record<string, unknown>) => ({
+              id: String(item.id || item.slug || ""),
+              slug: String(item.slug || item.id || ""),
+              name: String(item.name || item.slug || "LLM AI"),
+              provider_type: "llm",
+              api_base_url: typeof item.api_base_url === "string" ? item.api_base_url : null,
+              default_model: typeof item.default_model === "string" ? item.default_model : null,
+              is_enabled: item.is_enabled !== false,
+              has_api_key: Boolean(item.has_api_key || item.api_key),
+              api_key_hint: typeof item.api_key_hint === "string" ? item.api_key_hint : null,
+            }))
+          : []
+      );
       const routeRow = settingsItems.find((r) => r.key === "ai_provider_routing");
       if (routeRow?.value_json) {
         const v = routeRow.value_json;
@@ -250,13 +278,19 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
       keyHint: v.has_api_key ? "••••" : null,
       raw: v,
     }));
-    return [...music, ...llm, ...video];
+    const blockedSlugs = new Set(["keo-sarath", "musickh-vocal-core"]);
+    return [...music, ...llm, ...video].filter(
+      (row) =>
+        !blockedSlugs.has(row.slug.toLowerCase()) &&
+        !row.name.toLowerCase().includes("keo sarath")
+    );
   }, [musicEngines, otherProviders, videoProviders]);
 
   const filteredRows = useMemo(() => {
-    if (activeSection === "music-ai") return allRows.filter((r) => r.kind === "music");
-    if (activeSection === "other-ai") return allRows.filter((r) => r.kind === "llm");
-    if (activeSection === "music-video") return allRows.filter((r) => r.kind === "video");
+    if (activeSection === "ai-music") return allRows.filter((r) => r.kind === "music");
+    if (activeSection === "ai-lyrics") return allRows.filter((r) => r.kind === "llm");
+    if (activeSection === "ai-video") return allRows.filter((r) => r.kind === "video");
+    if (activeSection === "ai-song-cover") return [];
     return allRows;
   }, [activeSection, allRows]);
 
@@ -264,9 +298,9 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
     setEditingRow(null);
     const kind =
       defaultKind ||
-      (activeSection === "music-ai"
+      (activeSection === "ai-music"
         ? "music"
-        : activeSection === "music-video"
+        : activeSection === "ai-video"
         ? "video"
         : "llm");
     setFormKind(kind);
@@ -326,48 +360,54 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
     setNotice(null);
     try {
       if (formKind === "music") {
-        const body: Record<string, unknown> = {
-          name: cleanName,
+        const nextItem: MusicEngineItem = {
+          id: editingRow?.kind === "music" ? editingRow.id : cleanSlug,
           slug: cleanSlug,
+          name: cleanName,
           api_base_url: formBaseUrl.trim() || null,
           default_model: formModel.trim() || null,
           is_enabled: formEnabled,
+          has_api_key: Boolean(formApiKey.trim() || (editingRow?.kind === "music" && editingRow.hasKey)),
+          api_key: formApiKey.trim()
+            ? formApiKey.trim()
+            : ((editingRow?.raw as MusicEngineItem | undefined)?.api_key || ""),
         };
-        if (formApiKey.trim()) body.api_key = formApiKey.trim();
-
-        if (editingRow && editingRow.kind === "music") {
-          await apiFetch(`/admin/music-engines/${editingRow.id}`, {
-            method: "PUT",
-            body: JSON.stringify(body),
-          });
-        } else {
-          await apiFetch("/admin/music-engines", {
-            method: "POST",
-            body: JSON.stringify(body),
-          });
-        }
+        const nextList = [...musicEngines];
+        const idx = nextList.findIndex((item) => item.id === nextItem.id);
+        if (idx >= 0) nextList[idx] = nextItem;
+        else nextList.push(nextItem);
+        await apiFetch("/admin/settings/music_ai_providers_state", {
+          method: "PUT",
+          body: JSON.stringify({
+            value_json: { items: nextList },
+            description: "Music AI external providers configuration",
+          }),
+        });
       } else if (formKind === "llm") {
-        const body: Record<string, unknown> = {
-          name: cleanName,
+        const nextItem: OtherAiProviderItem = {
+          id: editingRow?.kind === "llm" ? editingRow.id : cleanSlug,
           slug: cleanSlug,
+          name: cleanName,
           provider_type: "llm",
           api_base_url: formBaseUrl.trim() || null,
           default_model: formModel.trim() || null,
           is_enabled: formEnabled,
+          has_api_key: Boolean(formApiKey.trim() || (editingRow?.kind === "llm" && editingRow.hasKey)),
+          api_key: formApiKey.trim()
+            ? formApiKey.trim()
+            : ((editingRow?.raw as OtherAiProviderItem | undefined)?.api_key || ""),
         };
-        if (formApiKey.trim()) body.api_key = formApiKey.trim();
-
-        if (editingRow && editingRow.kind === "llm") {
-          await apiFetch(`/admin/ai/providers/${editingRow.id}`, {
-            method: "PUT",
-            body: JSON.stringify(body),
-          });
-        } else {
-          await apiFetch("/admin/ai/providers", {
-            method: "POST",
-            body: JSON.stringify(body),
-          });
-        }
+        const nextList = [...otherProviders];
+        const idx = nextList.findIndex((item) => item.id === nextItem.id);
+        if (idx >= 0) nextList[idx] = nextItem;
+        else nextList.push(nextItem);
+        await apiFetch("/admin/settings/llm_ai_providers_state", {
+          method: "PUT",
+          body: JSON.stringify({
+            value_json: { items: nextList },
+            description: "LLM AI external providers configuration",
+          }),
+        });
       } else {
         const nextList = [...videoProviders];
         const nextItem: VideoProviderItem = {
@@ -420,29 +460,11 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
     setError(null);
     setNotice(null);
     try {
-      if (row.kind === "music") {
-        const res = await apiFetch<{ status?: string; message?: string }>(
-          `/admin/music-engines/${row.id}/test`,
-          { method: "POST" }
-        );
-        setNotice(`${row.name}: ${res?.message || res?.status || "OK"}`);
-      } else if (row.kind === "llm") {
-        const res = await apiFetch<{ status?: string; message?: string }>(
-          `/admin/ai/providers/${row.id}/test`,
-          { method: "POST" }
-        );
-        setNotice(`${row.name}: ${res?.message || res?.status || "OK"}`);
-      } else {
-        setNotice(
-          row.hasKey
-            ? isKm
-              ? `${row.name}: មាន API Key រួចរាល់`
-              : `${row.name}: API Key configured`
-            : isKm
-            ? `${row.name}: មិនទាន់មាន API Key`
-            : `${row.name}: Missing API Key`
-        );
-      }
+      setNotice(
+        row.hasKey
+          ? `${row.name}: ${isKm ? "មាន API Key រួចរាល់" : "API Key configured"}`
+          : `${row.name}: ${isKm ? "មិនទាន់មាន API Key" : "Missing API Key"}`
+      );
     } catch (err) {
       setError(`${row.name}: ${err instanceof Error ? err.message : "Test failed"}`);
     } finally {
@@ -456,9 +478,21 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
     setNotice(null);
     try {
       if (row.kind === "music") {
-        await apiFetch(`/admin/music-engines/${row.id}`, { method: "DELETE" });
+        await apiFetch("/admin/settings/music_ai_providers_state", {
+          method: "PUT",
+          body: JSON.stringify({
+            value_json: { items: musicEngines.filter((m) => m.id !== row.id) },
+            description: "Music AI external providers configuration",
+          }),
+        });
       } else if (row.kind === "llm") {
-        await apiFetch(`/admin/ai/providers/${row.id}`, { method: "DELETE" });
+        await apiFetch("/admin/settings/llm_ai_providers_state", {
+          method: "PUT",
+          body: JSON.stringify({
+            value_json: { items: otherProviders.filter((p) => p.id !== row.id) },
+            description: "LLM AI external providers configuration",
+          }),
+        });
       } else {
         const nextList = videoProviders.filter((v) => v.id !== row.id);
         await apiFetch("/admin/settings/video_ai_providers_state", {
@@ -503,6 +537,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {activeSection !== "ai-song-cover" && (
             <button
               type="button"
               onClick={() => openAddModal()}
@@ -511,6 +546,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               <Plus className="h-3.5 w-3.5" />
               {isKm ? "បន្ថែម Provider" : "Add Provider"}
             </button>
+            )}
             <button
               type="button"
               onClick={() => void loadData()}
@@ -706,7 +742,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--vc-muted)]">
                   <span>Demucs + RVC / SoulX-SVC</span>
                   <Link
-                    href="/admin/infrastructure/gpu-workers"
+                    href="/infrastructure/gpu-workers"
                     className="font-semibold text-emerald-400 hover:underline shrink-0"
                   >
                     {isKm ? "គ្រប់គ្រង →" : "Manage →"}
@@ -717,7 +753,29 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
           </form>
         )}
 
-        {/* Excel-Style Compact Providers Table */}
+        {activeSection === "ai-song-cover" ? (
+          <section className="admin-panel rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--vc-text-strong)]">
+                  <Cpu className="h-4 w-4 text-emerald-400" />
+                  {isKm ? "GPU Worker សម្រាប់ AI Song Cover" : "AI Song Cover GPU Worker"}
+                </h2>
+                <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[var(--vc-muted)]">
+                  Demucs + RVC / SoulX-SVC on Kaggle Tesla T4. Configure and monitor the worker connection in Infrastructure.
+                </p>
+              </div>
+              <Link
+                href="/infrastructure/gpu-workers"
+                className="btn-primary inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold"
+              >
+                {isKm ? "បើក GPU Workers" : "Open GPU Workers"}
+                <Link2 className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </section>
+        ) : (
+        /* Excel-Style Compact Providers Table */
         <section className="admin-panel overflow-hidden rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)]">
           <div className="flex items-center justify-between gap-3 border-b border-[var(--vc-border)] px-4 py-2.5">
             <h2 className="text-xs font-bold text-[var(--vc-text-strong)]">
@@ -843,6 +901,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
             </table>
           </div>
         </section>
+        )}
 
         {/* Add / Edit Provider Modal */}
         {modalOpen && (

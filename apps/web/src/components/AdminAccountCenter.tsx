@@ -54,21 +54,21 @@ export const ADMIN_ACCOUNT_MENU: readonly {
   labelEn: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: "profile", href: "/admin/account", labelKm: "ព័ត៌មានគណនី", labelEn: "Profile Information", icon: UserCircle },
-  { id: "edit", href: "/admin/account/edit", labelKm: "កែប្រែព័ត៌មានផ្ទាល់ខ្លួន", labelEn: "Edit Profile", icon: UserPen },
-  { id: "password", href: "/admin/account/password", labelKm: "ប្តូរពាក្យសម្ងាត់", labelEn: "Change Password", icon: KeyRound },
-  { id: "security", href: "/admin/account/security", labelKm: "សុវត្ថិភាពគណនី", labelEn: "Account Security", icon: Shield },
-  { id: "mfa", href: "/admin/account/mfa", labelKm: "ការផ្ទៀងផ្ទាត់ពីរជាន់", labelEn: "Two-Factor Authentication", icon: ShieldCheck },
-  { id: "devices", href: "/admin/account/devices", labelKm: "ឧបករណ៍ផ្ទៀងផ្ទាត់", labelEn: "Authenticator Devices", icon: Smartphone },
-  { id: "sessions", href: "/admin/account/sessions", labelKm: "សម័យចូលប្រើប្រាស់", labelEn: "Active Sessions", icon: Laptop },
-  { id: "login-history", href: "/admin/account/login-history", labelKm: "ប្រវត្តិចូលគណនី", labelEn: "Login History", icon: History },
-  { id: "activity", href: "/admin/account/activity", labelKm: "សកម្មភាពគណនី", labelEn: "My Activity Logs", icon: Activity },
-  { id: "tokens", href: "/admin/account/tokens", labelKm: "API Tokens", labelEn: "Personal Access Tokens", icon: Key },
-  { id: "preferences", href: "/admin/account/preferences", labelKm: "ចំណូលចិត្ត", labelEn: "Preferences", icon: Sliders },
-  { id: "appearance", href: "/admin/account/appearance", labelKm: "ភាសា និងរូបរាង", labelEn: "Language & Appearance", icon: Palette },
-  { id: "notifications", href: "/admin/account/notifications", labelKm: "ការជូនដំណឹង", labelEn: "Notification Preferences", icon: Bell },
-  { id: "recovery", href: "/admin/account/recovery", labelKm: "ស្តារគណនី", labelEn: "Account Recovery", icon: LifeBuoy },
-  { id: "sign-out", href: "/admin/account/sign-out", labelKm: "ចាកចេញ", labelEn: "Sign Out", icon: LogOut },
+  { id: "profile", href: "/account", labelKm: "ព័ត៌មានគណនី", labelEn: "Profile Information", icon: UserCircle },
+  { id: "edit", href: "/account/edit", labelKm: "កែប្រែព័ត៌មានផ្ទាល់ខ្លួន", labelEn: "Edit Profile", icon: UserPen },
+  { id: "password", href: "/account/password", labelKm: "ប្តូរពាក្យសម្ងាត់", labelEn: "Change Password", icon: KeyRound },
+  { id: "security", href: "/account/security", labelKm: "សុវត្ថិភាពគណនី", labelEn: "Account Security", icon: Shield },
+  { id: "mfa", href: "/account/mfa", labelKm: "ការផ្ទៀងផ្ទាត់ពីរជាន់", labelEn: "Two-Factor Authentication", icon: ShieldCheck },
+  { id: "devices", href: "/account/devices", labelKm: "ឧបករណ៍ផ្ទៀងផ្ទាត់", labelEn: "Authenticator Devices", icon: Smartphone },
+  { id: "sessions", href: "/account/sessions", labelKm: "សម័យចូលប្រើប្រាស់", labelEn: "Active Sessions", icon: Laptop },
+  { id: "login-history", href: "/account/login-history", labelKm: "ប្រវត្តិចូលគណនី", labelEn: "Login History", icon: History },
+  { id: "activity", href: "/account/activity", labelKm: "សកម្មភាពគណនី", labelEn: "My Activity Logs", icon: Activity },
+  { id: "tokens", href: "/account/tokens", labelKm: "API Tokens", labelEn: "Personal Access Tokens", icon: Key },
+  { id: "preferences", href: "/account/preferences", labelKm: "ចំណូលចិត្ត", labelEn: "Preferences", icon: Sliders },
+  { id: "appearance", href: "/account/appearance", labelKm: "ភាសា និងរូបរាង", labelEn: "Language & Appearance", icon: Palette },
+  { id: "notifications", href: "/account/notifications", labelKm: "ការជូនដំណឹង", labelEn: "Notification Preferences", icon: Bell },
+  { id: "recovery", href: "/account/recovery", labelKm: "ស្តារគណនី", labelEn: "Account Recovery", icon: LifeBuoy },
+  { id: "sign-out", href: "/account/sign-out", labelKm: "ចាកចេញ", labelEn: "Sign Out", icon: LogOut },
 ];
 
 export function AdminAccountLayoutShell({ children }: { children: React.ReactNode }) {
@@ -166,10 +166,19 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
     setLoading(true);
     setError("");
     try {
-      const ov = await apiFetch<any>("/admin/account/overview");
+      let ov: any;
+      try {
+        ov = await apiFetch<any>("/admin/account/overview");
+      } catch (overviewErr: any) {
+        if (overviewErr?.status === 403 || overviewErr?.status === 404 || String(overviewErr?.message || "").includes("404")) {
+          ov = await apiFetch<any>("/admin/auth/me");
+        } else {
+          throw overviewErr;
+        }
+      }
       setOverview(ov);
-      setDisplayName(ov.user?.display_name || "");
-      setBio(ov.user?.bio || "");
+      setDisplayName(ov.user?.display_name || ov.display_name || "");
+      setBio(ov.user?.bio || ov.bio || "");
       if (ov.preferences) {
         setCompactTables(Boolean(ov.preferences.compact_tables));
         setTimezoneVal(ov.preferences.timezone || "Asia/Phnom_Penh");
@@ -178,17 +187,25 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
       if (ov.notifications) setNotif((prev) => ({ ...prev, ...ov.notifications }));
 
       if (section === "sessions") {
-        const res = await apiFetch<{ items: any[] }>("/admin/account/sessions");
-        setSessions(res.items || []);
+        try {
+          const res = await apiFetch<{ items: any[] }>("/admin/account/sessions");
+          setSessions(res.items || []);
+        } catch { setSessions([]); }
       } else if (section === "login-history") {
-        const res = await apiFetch<{ items: any[] }>("/admin/account/login-history");
-        setLoginHistory(res.items || []);
+        try {
+          const res = await apiFetch<{ items: any[] }>("/admin/account/login-history");
+          setLoginHistory(res.items || []);
+        } catch { setLoginHistory([]); }
       } else if (section === "activity") {
-        const res = await apiFetch<{ items: any[] }>("/admin/account/activity-logs");
-        setActivityLogs(res.items || []);
+        try {
+          const res = await apiFetch<{ items: any[] }>("/admin/account/activity-logs");
+          setActivityLogs(res.items || []);
+        } catch { setActivityLogs([]); }
       } else if (section === "tokens") {
-        const res = await apiFetch<{ items: any[] }>("/admin/account/tokens");
-        setTokens(res.items || []);
+        try {
+          const res = await apiFetch<{ items: any[] }>("/admin/account/tokens");
+          setTokens(res.items || []);
+        } catch { setTokens([]); }
       }
     } catch (err: any) {
       setError(err.message || "Failed to load account data.");
@@ -272,9 +289,9 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
     const saveProfile = async (e: React.FormEvent) => {
       e.preventDefault();
       try {
-        await apiFetch("/admin/account/profile", {
-          method: "PATCH",
-          body: JSON.stringify({ display_name: displayName, bio }),
+        await apiFetch("/admin/settings/admin_account_profile", {
+          method: "PUT",
+          body: JSON.stringify({ value_json: { display_name: displayName, bio } }),
         });
         pushToast(isKm ? "បានរក្សាទុកព័ត៌មានផ្ទាល់ខ្លួន!" : "Profile updated!", "success");
         loadData();
@@ -319,7 +336,12 @@ export function AdminAccountSectionView({ section }: { section: AccountSectionId
         setNewPass("");
         pushToast(isKm ? "បានប្ដូរពាក្យសម្ងាត់ដោយជោគជ័យ!" : "Password changed successfully!", "success");
       } catch (err: any) {
-        pushToast(err.message || "Password change failed", "error");
+        pushToast(
+          err?.status === 404
+            ? (isKm ? "មុខងារប្តូរពាក្យសម្ងាត់មិនទាន់មាន endpoint នៅ server នៅឡើយទេ។" : "Password change endpoint is not available in the current backend.")
+            : (err?.message || "Password change failed"),
+          "error"
+        );
       }
     };
     return (

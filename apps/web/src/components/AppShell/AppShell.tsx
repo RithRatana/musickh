@@ -144,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (isMusicStudio) {
         return {
           ...item,
-          route_path: "/music-studio",
+          route_path: "/dashboard/ai-music",
           label_en: "AI Music",
           label_km: "បង្កើតតន្ត្រី AI",
         };
@@ -153,12 +153,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         item.menu_key === "ai_lyrics_generator" ||
         item.menu_key === "lyrics_studio" ||
         item.route_path === "/dashboard/lyrics-studio" ||
-        item.route_path === "/lyrics-studio";
+        item.route_path === "/lyrics-studio" ||
+        item.route_path === "/dashboard/ai-lyrics";
       if (isLyricsStudio) {
         return {
           ...item,
+          route_path: "/dashboard/ai-lyrics",
           label_en: "AI Lyrics",
-          label_km: "សរសេរទំនុកច្រៀង",
+          label_km: "ទំនុកច្រៀង AI",
+        };
+      }
+      const isAiVideo =
+        item.menu_key === "ai_video" ||
+        item.route_path === "/ai-video" ||
+        item.route_path === "/dashboard/ai-video";
+      if (isAiVideo) {
+        return {
+          ...item,
+          route_path: "/dashboard/ai-video",
+          label_en: "AI Video",
+          label_km: "បង្កើតវីដេអូ AI",
         };
       }
       const isHomeDashboard =
@@ -202,9 +216,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (isConversionStudio) {
         return {
           ...item,
-          route_path: "/conversion-studio",
+          route_path: "/dashboard/ai-cover",
           label_en: "AI Song Cover",
-          label_km: "ប្តូរសំឡេង AI Cover",
+          label_km: "បំប្លែងចម្រៀង AI",
         };
       }
       const isAiStudioGroup =
@@ -237,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isCreateGroup) {
       const normalizedChildren = (node.children || []).map(normalizeItem);
       const hasAiVideo = normalizedChildren.some(
-        (c) => c.menu_key === "ai_video" || c.route_path === "/ai-video"
+        (c) => c.menu_key === "ai_video" || c.route_path === "/dashboard/ai-video"
       );
       if (!hasAiVideo) {
         normalizedChildren.push({
@@ -249,7 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           description_en: "Generate AI music videos & lyric visuals",
           description_km: "បង្កើតវីដេអូចម្រៀង និងវីដេអូទំនុកច្រៀងដោយ AI",
           icon: "Video",
-          route_path: "/ai-video",
+          route_path: "/dashboard/ai-video",
           is_external: false,
           display_order: 4,
           is_visible: true,
@@ -271,7 +285,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           menu_key: "vocal_separator",
           parent_id: base.id,
           label_en: "Stem Splitter",
-          label_km: "បំបែកសំឡេង & ភ្លេង",
+          label_km: "ឧបករណ៍បំបែកសម្លេង",
           description_en: "Separate vocals, instrumental, and stems",
           description_km: "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធ",
           icon: "AudioWaveform",
@@ -292,7 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           menu_key: "mixing_mastering",
           parent_id: base.id,
           label_en: "Mix & Master",
-          label_km: "លាយ & Master",
+          label_km: "លាយ និង សម្រួលសំឡេង",
           description_en: "FL-style dual-bus mixer, EQ, FX & streaming master",
           description_km: "លាយ Vocal + ភ្លេង ជាមួយ EQ, Reverb & Mastering",
           icon: "Sliders",
@@ -313,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           menu_key: "bpm_key_finder",
           parent_id: base.id,
           label_en: "BPM & Key",
-          label_km: "រក BPM & Key",
+          label_km: "ចង្វាក់ & តុងភ្លេង",
           description_en: "Instant tempo & musical key detector",
           description_km: "វិភាគរក BPM និង Key ភ្លាមៗ",
           icon: "AudioLines",
@@ -334,7 +348,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           menu_key: "pitch_speed_changer",
           parent_id: base.id,
           label_en: "Pitch & Speed",
-          label_km: "ដូរតុង & ល្បឿន",
+          label_km: "កម្ពស់សំឡេង និង ល្បឿន",
           description_en: "Shift key, tempo & Slowed + Reverb",
           description_km: "ប្តូរសំឡេងខ្ពស់ទាប និងល្បឿនបទ",
           icon: "Volume2",
@@ -433,10 +447,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (locale === "km") {
       const kmFallbackByKey: Record<string, string> = {
         ai_music_generator: "បង្កើតតន្ត្រី AI",
-        ai_voice_studio: "ប្តូរសំឡេង AI Cover",
-        voice_studio: "ប្តូរសំឡេង AI Cover",
-        ai_lyrics_generator: "សរសេរទំនុកច្រៀង",
-        lyrics_studio: "សរសេរទំនុកច្រៀង",
+        ai_voice_studio: "បំប្លែងចម្រៀង AI",
+        voice_studio: "បំប្លែងចម្រៀង AI",
+        ai_lyrics_generator: "ទំនុកច្រៀង AI",
+        lyrics_studio: "ទំនុកច្រៀង AI",
         audio_tools: "ឧបករណ៍សំឡេង",
         vocal_separator: "បំបែកសំឡេងច្រៀង",
         audio_enhancer: "កែលម្អគុណភាពសំឡេង",
@@ -450,14 +464,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         trash: "ធុងសំរាម",
       };
       const kmFallbackByEn: Record<string, string> = {
-        "Lyrics Studio": "សរសេរទំនុកច្រៀង",
-        "AI Lyrics": "សរសេរទំនុកច្រៀង",
+        "Lyrics Studio": "ទំនុកច្រៀង AI",
+        "AI Lyrics": "ទំនុកច្រៀង AI",
         "AI Video": "បង្កើតវីដេអូ AI",
         "AI Music": "បង្កើតតន្ត្រី AI",
-        "AI Song Cover": "ប្តូរសំឡេង AI Cover",
-        "Stem Splitter": "បំបែកសំឡេង & ភ្លេង",
-        "Mix & Master": "លាយ & Master",
-        "BPM & Key": "រក BPM & Key",
+        "AI Song Cover": "បំប្លែងចម្រៀង AI",
+        "Stem Splitter": "ឧបករណ៍បំបែកសម្លេង",
+        "Mix & Master": "លាយ និង សម្រួលសំឡេង",
+        "BPM & Key": "ចង្វាក់ & តុងភ្លេង",
         "Dashboard": "ផ្ទាំងគ្រប់គ្រង",
         "Home": "ផ្ទាំងគ្រប់គ្រង",
         "Settings": "ការកំណត់",

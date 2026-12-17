@@ -3,15 +3,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowUpRight,
   AudioWaveform,
   FileText,
-  Image as ImageIcon,
   Layers,
   Mic2,
+  Music2,
   Plus,
   RefreshCw,
-  Sparkles,
+  Sliders,
+  Video,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { useToast } from "@/components/ToastProvider";
@@ -20,39 +22,102 @@ import { apiFetch } from "@/lib/api";
 
 const PRODUCTION_TOOLS = [
   {
-    slug: "music-generator",
+    group: "CREATE",
+    slug: "ai-music",
     cpKey: "ai_music_generator",
     titleKm: "ការបង្កើតចម្រៀង",
     titleEn: "AI Music Generator",
     studioRoute: "/create",
     jobTypes: ["music", "music_generation"],
-    Icon: Sparkles,
+    provider: "ACE-Step / External",
+    Icon: Music2,
   },
   {
-    slug: "lyrics",
+    group: "CREATE",
+    slug: "ai-cover",
+    cpKey: "voice_conversion",
+    titleKm: "បំប្លែងចម្រៀង AI",
+    titleEn: "AI Song Cover",
+    studioRoute: "/dashboard/voice-conversion",
+    jobTypes: ["voice_conversion", "song_conversion"],
+    provider: "Demucs + RVC / SoulX-SVC",
+    Icon: Mic2,
+  },
+  {
+    group: "CREATE",
+    slug: "ai-lyrics",
     cpKey: "lyrics_generator",
     titleKm: "ការបង្កើតទំនុកច្រៀង",
     titleEn: "AI Lyrics Generator",
     studioRoute: "/dashboard/lyrics-studio",
     jobTypes: ["lyrics", "lyrics_generation"],
+    provider: "External LLM",
     Icon: FileText,
   },
   {
-    slug: "voice-conversion",
-    cpKey: "voice_conversion",
-    titleKm: "ការបំម្លែងសម្លេង",
-    titleEn: "AI Voice Conversion",
-    studioRoute: "/dashboard/voice-conversion",
-    jobTypes: ["voice_conversion", "song_conversion"],
-    Icon: Mic2,
+    group: "CREATE",
+    slug: "ai-video",
+    cpKey: "music_cover_generator",
+    titleKm: "វីដេអូ AI",
+    titleEn: "AI Video",
+    studioRoute: "/dashboard/ai-video",
+    jobTypes: ["video", "ai_video"],
+    provider: "External Video AI",
+    Icon: Video,
   },
   {
-    slug: "stem-separation",
+    group: "AUDIO TOOLS",
+    slug: "stem-splitter",
     cpKey: "vocal_separation",
-    titleKm: "ការសម្រួលសម្លេង",
-    titleEn: "Audio Enhancement & Separation",
+    titleKm: "ឧបករណ៍បំបែកសម្លេង",
+    titleEn: "Stem Splitter",
     studioRoute: "/separation",
     jobTypes: ["separation", "vocal_separation", "stem_separation"],
+    provider: "Demucs",
+    Icon: AudioWaveform,
+  },
+  {
+    group: "AUDIO TOOLS",
+    slug: "mix-master",
+    cpKey: "audio_enhancer",
+    titleKm: "លាយ និង សម្រួលសំឡេង",
+    titleEn: "Mix & Master",
+    studioRoute: "/mixing-mastering",
+    jobTypes: ["mix_master", "audio_enhance"],
+    provider: "FFmpeg DSP",
+    Icon: Layers,
+  },
+  {
+    group: "AUDIO TOOLS",
+    slug: "bpm-key",
+    cpKey: "audio_converter",
+    titleKm: "ចង្វាក់ & តុងភ្លេង",
+    titleEn: "BPM & Key",
+    studioRoute: "/bpm-key",
+    jobTypes: ["bpm_key"],
+    provider: "DSP",
+    Icon: Activity,
+  },
+  {
+    group: "AUDIO TOOLS",
+    slug: "pitch-speed",
+    cpKey: "audio_converter",
+    titleKm: "កម្ពស់សំឡេង និង ល្បឿន",
+    titleEn: "Pitch & Speed",
+    studioRoute: "/pitch-speed",
+    jobTypes: ["pitch_speed"],
+    provider: "DSP",
+    Icon: Sliders,
+  },
+  {
+    group: "AUDIO TOOLS",
+    slug: "audio-converter",
+    cpKey: "audio_converter",
+    titleKm: "បម្លែងឯកសារសំឡេង",
+    titleEn: "Audio Converter",
+    studioRoute: "/convert-audio",
+    jobTypes: ["audio_converter"],
+    provider: "FFmpeg",
     Icon: AudioWaveform,
   },
 ] as const;
@@ -194,86 +259,62 @@ export default function AdminStudioProductionOverviewPage() {
           </div>
         </div>
 
-        {/* 5 Tools Grid */}
-        <div className="space-y-1.5">
-          {PRODUCTION_TOOLS.map((tool, index) => {
-            const Icon = tool.Icon;
-            const status = getStatus(tool.cpKey);
-            const policy = cpConfig?.tools?.[tool.cpKey];
-            const toolJobsCount = jobs.filter((j) =>
-              tool.jobTypes.some((jt) => (j.job_type || "").toLowerCase().includes(jt)),
-            ).length;
-            const isSaving = savingKey === tool.cpKey;
-
-            return (
-              <div
-                key={tool.slug}
-                className="admin-panel rounded-lg px-3 py-2 flex flex-col md:flex-row md:items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center shrink-0 ${
-                      status === "enabled"
-                        ? "bg-[var(--vc-text)] border-[var(--vc-border)] text-white"
-                        : "bg-[var(--vc-subcard)] border-[var(--vc-border)] text-[var(--vc-muted)]"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-[#737373] tabular-nums">0{index + 1}</span>
-                      <h2 className="font-bold text-xs text-[#171717] truncate">
-                        {isKm ? tool.titleKm : tool.titleEn}
-                      </h2>
-                    </div>
-                    <div className="text-[10px] text-[#737373] mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono">{tool.studioRoute}</span>
-                      <span>·</span>
-                      <span>{policy?.credit_cost ?? 8} {isKm ? "ក្រេឌីត" : "credits"}</span>
-                      <span>·</span>
-                      <span>{toolJobsCount} {isKm ? "ការងារ" : "jobs"}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <div className="inline-flex items-center gap-1">
-                    {(
-                      [
-                        { val: "enabled" as const, km: "សកម្ម", en: "Active", cls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]" },
-                        { val: "coming_soon" as const, km: "ឆាប់ៗនេះ", en: "Coming Soon", cls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500" },
-                        { val: "disabled" as const, km: "បិទ", en: "Disabled", cls: "border-[var(--vc-border)] bg-[var(--vc-subcard)] text-rose-500" },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.val}
-                        type="button"
-                        disabled={!cpConfig || isSaving}
-                        onClick={() => void setToolAvailability(tool.cpKey, isKm ? tool.titleKm : tool.titleEn, opt.val)}
-                        className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition disabled:opacity-50 ${
-                          status === opt.val
-                            ? opt.cls
-                            : "border-[#E5E7EB] bg-white text-[#737373] hover:text-[#171717]"
-                        }`}
-                      >
-                        {isKm ? opt.km : opt.en}
-                      </button>
-                    ))}
-                  </div>
-
-                  <Link
-                    href={`/admin/studio-production/${tool.slug}`}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 text-[10px] font-semibold text-[#171717] hover:border-[var(--vc-border-hover)] transition"
-                  >
-                    <span>{isKm ? "គ្រប់គ្រង" : "Manage"}</span>
-                    <ArrowUpRight className="h-3 w-3 text-[var(--vc-muted)]" />
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <section className="admin-panel overflow-hidden rounded-xl border border-[var(--vc-border)]">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[980px] border-collapse text-left text-xs">
+              <thead className="border-b border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[10px] uppercase tracking-wider text-[var(--vc-muted)]">
+                <tr>
+                  <th className="px-3 py-2.5">Group</th>
+                  <th className="px-3 py-2.5">Studio Tool</th>
+                  <th className="px-3 py-2.5">Studio Route</th>
+                  <th className="px-3 py-2.5">Credit Cost</th>
+                  <th className="px-3 py-2.5">Provider / Engine</th>
+                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-3 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--vc-border)]">
+                {PRODUCTION_TOOLS.map((tool) => {
+                  const status = getStatus(tool.cpKey);
+                  const policy = cpConfig?.tools?.[tool.cpKey];
+                  const isSaving = savingKey === tool.cpKey;
+                  return (
+                    <tr key={tool.slug} className="hover:bg-[var(--vc-hover)]">
+                      <td className="px-3 py-2 font-semibold text-[var(--vc-muted)]">{tool.group}</td>
+                      <td className="px-3 py-2 font-bold text-[#171717]">{isKm ? tool.titleKm : tool.titleEn}</td>
+                      <td className="px-3 py-2 font-mono text-[10px] text-[var(--vc-muted)]">{tool.studioRoute}</td>
+                      <td className="px-3 py-2 tabular-nums">{policy?.credit_cost ?? 0}</td>
+                      <td className="px-3 py-2 text-[11px]">{tool.provider}</td>
+                      <td className="px-3 py-2">
+                        <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${status === "enabled" ? "bg-emerald-500/15 text-emerald-600" : status === "disabled" ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-600"}`}>
+                          {status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={!cpConfig || isSaving}
+                            onClick={() => void setToolAvailability(tool.cpKey, isKm ? tool.titleKm : tool.titleEn, status === "enabled" ? "disabled" : "enabled")}
+                            className="rounded-md border border-[var(--vc-border)] px-2 py-1 text-[10px] font-semibold"
+                          >
+                            {status === "enabled" ? "Disable" : "Enable"}
+                          </button>
+                          <Link
+                            href={`/studio-production-tools/${tool.slug}`}
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--vc-border)] px-2 text-[10px] font-semibold"
+                          >
+                            Manage <ArrowUpRight className="h-3 w-3" />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </AdminShell>
   );

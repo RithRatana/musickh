@@ -124,9 +124,9 @@ export default function AiVideoStudioPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto max-w-7xl space-y-4">
         {/* Header */}
-        <header className="flex flex-wrap items-start justify-between gap-3">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
           <div>
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-500/15 text-purple-300">
@@ -175,7 +175,7 @@ export default function AiVideoStudioPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Left Composer */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#0B0F23]/90 p-5 space-y-4 lg:col-span-7">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0B0F23]/95 p-4 space-y-3.5 lg:col-span-8">
             {/* Top Row: Model + Camera */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <StudioSelect
@@ -297,7 +297,7 @@ export default function AiVideoStudioPage() {
                   : "Scene Prompt"}
               </label>
               <textarea
-                rows={4}
+                rows={3}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder={
@@ -412,7 +412,7 @@ export default function AiVideoStudioPage() {
           </div>
 
           {/* Right Live Preview Frame */}
-          <div className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B0F23]/75 p-5 lg:col-span-5">
+          <div className="h-fit rounded-xl border border-white/[0.08] bg-[#0B0F23]/95 p-4 lg:col-span-4 lg:sticky lg:top-4">
             <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <span className="text-xs font-bold text-[#F5F3FF]">
                 {isKm ? "ផ្ទាំងមើលវីដេអូ" : "Live Frame Preview"}
@@ -422,9 +422,9 @@ export default function AiVideoStudioPage() {
               </span>
             </div>
 
-            <div className="flex flex-1 flex-col items-center justify-center py-6">
+            <div className="flex flex-col items-center justify-center py-4">
               <div
-                className={`relative w-full overflow-hidden rounded-xl border border-dashed border-white/[0.14] bg-[#070A18] flex flex-col items-center justify-center p-4 text-center ${selectedRatio.frame}`}
+                className={`relative w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#070A18] flex flex-col items-center justify-center p-4 text-center ${selectedRatio.frame}`}
               >
                 {imagePreview ? (
                   <img

@@ -107,6 +107,53 @@ const ADMIN_AI_MODELS_SUBPAGES: Record<string, string> = {
   "/ai-models/licensing": "/admin/ai-models/licensing",
 };
 
+const ADMIN_CLEAN_ROUTE_PREFIXES = [
+  "/account",
+  "/studio-management",
+  "/studio-production-tools",
+  "/ai-providers",
+  "/ai-management",
+  "/music-ops",
+  "/music-engines",
+  "/library-management",
+  "/copyright",
+  "/copyright-review",
+  "/credit-management",
+  "/subscriptions",
+  "/finance",
+  "/analytics",
+  "/support",
+  "/infrastructure",
+  "/security",
+  "/settings",
+  "/backups",
+  "/dashboard-tools",
+  "/admin-accounts",
+  "/user-management",
+  "/users",
+  "/admin-management",
+  "/ai-governance",
+  "/ai-models",
+] as const;
+
+function getAdminCleanRewrite(pathname: string): string | null {
+  if (pathname === "/dashboard") return "/admin";
+  if (pathname.startsWith("/dashboard/")) return `/admin${pathname}`;
+  if (pathname === "/login" || pathname.startsWith("/login/")) return `/admin${pathname}`;
+  if (pathname === "/studio-production-tools")
+    return "/admin/studio-production";
+  if (pathname.startsWith("/studio-production-tools/"))
+    return `/admin/studio-production${pathname.slice("/studio-production-tools".length)}`;
+  if (
+    ADMIN_CLEAN_ROUTE_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+  ) {
+    return `/admin${pathname}`;
+  }
+  return null;
+}
+
 const ADMIN_LEGACY_USER_REDIRECTS: Record<string, string> = {
   "/admin/user-management": "/users",
   "/admin/user-management/registration": "/users/pending-approvals",
@@ -370,27 +417,42 @@ export async function middleware(request: NextRequest) {
 
   // 3. Host-based routing on admin.musickh.com / admin.localhost
   if (isAdminHost) {
-    if (pathname === "/login") {
+    if (
+      pathname === "/admin/studio-production" ||
+      pathname.startsWith("/admin/studio-production/")
+    ) {
+      const suffix = pathname.slice("/admin/studio-production".length);
+      const legacyMap: Record<string, string> = {
+        "/music-generator": "/ai-music",
+        "/lyrics": "/ai-lyrics",
+        "/voice-conversion": "/ai-cover",
+        "/ai-song-cover": "/ai-cover",
+        "/stem-separation": "/stem-splitter",
+      };
+      const cleanSuffix = legacyMap[suffix] || suffix;
       const url = request.nextUrl.clone();
-      url.pathname = "/admin/login";
+      url.pathname = `/studio-production-tools${cleanSuffix}`;
+      return applyNoStoreHeaders(NextResponse.redirect(url, { status: 308 }));
+    }
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+      const cleanPath = pathname === "/admin" ? "/dashboard" : pathname.slice("/admin".length);
+      const url = request.nextUrl.clone();
+      url.pathname = cleanPath || "/dashboard";
+      return applyNoStoreHeaders(NextResponse.redirect(url, { status: 308 }));
+    }
+    if (pathname === "/login" || pathname.startsWith("/login/")) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/admin${pathname}`;
       return applyNoStoreHeaders(NextResponse.rewrite(url));
     }
-    if (pathname === "/admin/login" || pathname === "/admin/login/reset-password") {
-      return applyNoStoreHeaders(NextResponse.next());
+    if (pathname === "/studio-production" || pathname.startsWith("/studio-production/")) {
+      const url = request.nextUrl.clone();
+      url.pathname = pathname.replace(/^\/studio-production/, "/studio-production-tools");
+      return applyNoStoreHeaders(NextResponse.redirect(url, { status: 308 }));
     }
     if (pathname === "/" || pathname === "/admin") {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
-      return NextResponse.redirect(url);
-    }
-    if (pathname === "/copyright" || pathname === "/copyright-review") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin/copyright";
-      return NextResponse.redirect(url);
-    }
-    if (pathname === "/admin/dashboard/system-overview") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/dashboard/system-statistics";
       return NextResponse.redirect(url);
     }
     if (pathname in ADMIN_LEGACY_USER_REDIRECTS) {
@@ -460,7 +522,6 @@ export async function middleware(request: NextRequest) {
       "/create": "/music-studio",
       "/ai-music-generator": "/music-studio",
       "/music-generator": "/music-studio",
-      "/dashboard": "/",
     };
     if (isStudioHost && pathname in STUDIO_CANONICAL_REDIRECTS) {
       const url = request.nextUrl.clone();
@@ -477,6 +538,10 @@ export async function middleware(request: NextRequest) {
       "/audio-converter": "/convert-audio",
       "/lyrics-studio": "/dashboard/lyrics-studio",
       "/conversion-studio": "/dashboard/voice-conversion",
+      "/dashboard/ai-music": "/create",
+      "/dashboard/ai-cover": "/dashboard/voice-conversion",
+      "/dashboard/ai-lyrics": "/dashboard/lyrics-studio",
+      "/dashboard/ai-video": "/ai-video",
     };
     if (isStudioHost && pathname in STUDIO_CLEAN_REWRITES) {
       const url = request.nextUrl.clone();
@@ -494,10 +559,16 @@ export async function middleware(request: NextRequest) {
   const isAdminManagementRoute = isAdminHost && pathname in ADMIN_MANAGEMENT_SUBPAGES;
   const isAdminAiGovernanceRoute = isAdminHost && pathname in ADMIN_AI_GOVERNANCE_SUBPAGES;
   const isAdminAiModelsRoute = isAdminHost && pathname in ADMIN_AI_MODELS_SUBPAGES;
+  const isAdminCleanRoute =
+    isAdminHost &&
+    pathname !== "/login" &&
+    !pathname.startsWith("/login/") &&
+    getAdminCleanRewrite(pathname) !== null;
   const requiresAdminAuth =
     (isAdminPath(pathname) &&
       pathname !== "/admin/login" &&
       pathname !== "/admin/login/reset-password") ||
+    isAdminCleanRoute ||
     isAdminDashboardRoute ||
     isAdminUsersRoute ||
     isAdminManagementRoute ||
@@ -560,6 +631,12 @@ export async function middleware(request: NextRequest) {
     if (isAdminAiModelsRoute) {
       const url = request.nextUrl.clone();
       url.pathname = ADMIN_AI_MODELS_SUBPAGES[pathname];
+      return applyNoStoreHeaders(NextResponse.rewrite(url));
+    }
+    const cleanRewrite = getAdminCleanRewrite(pathname);
+    if (isAdminHost && cleanRewrite) {
+      const url = request.nextUrl.clone();
+      url.pathname = cleanRewrite;
       return applyNoStoreHeaders(NextResponse.rewrite(url));
     }
 

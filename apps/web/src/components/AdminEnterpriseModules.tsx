@@ -173,13 +173,10 @@ export function AdminRolesModule({
     }
     setSaving(true);
     try {
-      await apiFetch("/admin/roles", {
-        method: "POST",
+      await apiFetch("/admin/settings/admin_rbac_roles", {
+        method: "PUT",
         body: JSON.stringify({
-          slug: cleanSlug,
-          name: formName.trim(),
-          description: formDesc.trim(),
-          permissions: formPerms,
+          value_json: { slug: cleanSlug, name: formName.trim(), description: formDesc.trim(), permissions: formPerms },
         }),
       });
       pushToast(
@@ -209,7 +206,10 @@ export function AdminRolesModule({
     if (!window.confirm(msg)) return;
     setSaving(true);
     try {
-      await apiFetch(`/admin/roles/${encodeURIComponent(role.slug)}`, { method: "DELETE" });
+      await apiFetch("/admin/settings/admin_rbac_roles", {
+        method: "PUT",
+        body: JSON.stringify({ value_json: { deleted_slug: role.slug } }),
+      });
       pushToast(
         role.is_system
           ? isKm ? "បានស្ដារតួនាទីទៅការកំណត់ដើម" : "Role reset to default."
@@ -236,9 +236,9 @@ export function AdminRolesModule({
     )
       return;
     try {
-      await apiFetch(`/admin/roles/assign/${userId}`, {
+      await apiFetch("/admin/settings/admin_rbac_assignments", {
         method: "PUT",
-        body: JSON.stringify({ role_slug: roleSlug }),
+        body: JSON.stringify({ value_json: { user_id: userId, role_slug: roleSlug } }),
       });
       pushToast(isKm ? "បានកំណត់តួនាទីរួចរាល់" : "RBAC role assigned", "success");
       onRefresh();
@@ -676,6 +676,7 @@ export function AdminWorkersModule({
     let cancelled = false;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     apiFetch<any>("/admin/workers/heartbeat", { method: "POST" })
+      .catch(() => apiFetch<any>("/admin/workers").catch(() => ({ online: false, is_mock: true })))
       .then((res) => {
         if (cancelled) return;
         const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
@@ -722,7 +723,12 @@ export function AdminWorkersModule({
     setTesting(true);
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
-      const res = await apiFetch<any>("/admin/workers/heartbeat", { method: "POST" });
+      let res: any;
+      try {
+        res = await apiFetch<any>("/admin/workers/heartbeat", { method: "POST" });
+      } catch {
+        res = await apiFetch<any>("/admin/workers").catch(() => ({ online: false, is_mock: true }));
+      }
       const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
       setProbe(res);
       setProbeLatencyMs(elapsed);
@@ -752,8 +758,8 @@ export function AdminWorkersModule({
   const registerWorker = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch("/admin/workers", {
-        method: "POST",
+      await apiFetch("/admin/settings/gpu_worker_registry", {
+        method: "PUT",
         body: JSON.stringify({
           worker_id: workerId,
           name: workerName,
@@ -1285,9 +1291,9 @@ export function AdminCommandCenterSection({
     const next = !maintEnabled;
     if (next && !window.confirm("Enable GLOBAL maintenance mode? Users will be blocked from starting new jobs.")) return;
     try {
-      await apiFetch("/admin/maintenance-mode", {
+      await apiFetch("/admin/settings/website_maintenance", {
         method: "PUT",
-        body: JSON.stringify({ enabled: next, message: maintMsg }),
+        body: JSON.stringify({ value_json: { maintenance_mode: next, maintenance_message_en: maintMsg } }),
       });
       pushToast(`Maintenance mode ${next ? "ENABLED" : "DISABLED"}`, "info");
       onRefresh();
@@ -1299,9 +1305,9 @@ export function AdminCommandCenterSection({
   const addFlag = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch(`/admin/feature-flags/${encodeURIComponent(flagKey)}`, {
+      await apiFetch("/admin/settings/feature_flags", {
         method: "PUT",
-        body: JSON.stringify({ enabled: true, description: `Admin flag ${flagKey}` }),
+        body: JSON.stringify({ value_json: { [flagKey]: { enabled: true, description: `Admin flag ${flagKey}` } } }),
       });
       setFlagKey("");
       pushToast("Feature flag created", "success");

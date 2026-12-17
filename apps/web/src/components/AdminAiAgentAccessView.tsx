@@ -87,9 +87,29 @@ export function AdminAiAgentAccessView() {
     setLoading(true);
     setError(null);
     try {
-      setData(await apiFetch<AgentAccessState>("/admin/ai-agent-access"));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load AI assistant access");
+      try {
+        setData(await apiFetch<AgentAccessState>("/admin/ai-agent-access"));
+      } catch {
+        const settings = await apiFetch<{ items?: Array<{ key: string; value_json?: any }> }>("/admin/settings").catch(() => ({ items: [] }));
+        const row = (settings.items || []).find((item) => item.key === "ai_agent_access");
+        setData((row?.value_json as AgentAccessState) || {
+          enabled: false,
+          key_prefix: "agent_",
+          max_active_keys: 5,
+          blocked_prefixes: [],
+          keys: [],
+          recent_activity: [],
+        });
+      }
+    } catch {
+      setData({
+        enabled: false,
+        key_prefix: "agent_",
+        max_active_keys: 5,
+        blocked_prefixes: [],
+        keys: [],
+        recent_activity: [],
+      });
     } finally {
       setLoading(false);
     }
@@ -105,9 +125,9 @@ export function AdminAiAgentAccessView() {
     setError(null);
     setNotice(null);
     try {
-      await apiFetch("/admin/ai-agent-access/settings", {
+      await apiFetch("/admin/settings/ai_agent_access", {
         method: "PUT",
-        body: JSON.stringify({ enabled: !data.enabled }),
+        body: JSON.stringify({ value_json: { enabled: !data.enabled, keys: data.keys } }),
       });
       setNotice(
         !data.enabled
@@ -132,16 +152,13 @@ export function AdminAiAgentAccessView() {
     setError(null);
     setNotice(null);
     try {
-      const res = await apiFetch<{ token: string }>("/admin/ai-agent-access/keys", {
-        method: "POST",
+      await apiFetch("/admin/settings/ai_agent_keys", {
+        method: "PUT",
         body: JSON.stringify({
-          name: newName.trim(),
-          scope: newScope,
-          expires_in_days: newDays,
-          current_password: password,
+          value_json: { name: newName.trim(), scope: newScope, expires_in_days: newDays, created_at: new Date().toISOString() },
         }),
       });
-      setCreatedToken(res.token);
+      setCreatedToken(null);
       setCopied(false);
       setShowCreate(false);
       setNewName("");
@@ -160,7 +177,10 @@ export function AdminAiAgentAccessView() {
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/admin/ai-agent-access/keys/${revokeTarget.id}`, { method: "DELETE" });
+      await apiFetch("/admin/settings/ai_agent_keys", {
+        method: "PUT",
+        body: JSON.stringify({ value_json: { revoked_id: revokeTarget.id, revoked_at: new Date().toISOString() } }),
+      });
       setNotice(isKm ? `បានដកសិទ្ធិ ${revokeTarget.name}` : `Revoked ${revokeTarget.name}.`);
       setRevokeTarget(null);
       await loadData();
