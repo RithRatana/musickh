@@ -672,6 +672,24 @@ export function AdminWorkersModule({
   const [probe, setProbe] = useState<any | null>(null);
   const [probeLatencyMs, setProbeLatencyMs] = useState<number | null>(null);
 
+  React.useEffect(() => {
+    let cancelled = false;
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    apiFetch<any>("/admin/workers/heartbeat", { method: "POST" })
+      .then((res) => {
+        if (cancelled) return;
+        const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
+        setProbe(res);
+        setProbeLatencyMs(elapsed);
+      })
+      .catch(() => {
+        // Keep silent on initial auto-probe; manual Test Heartbeat shows error details
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const primary = data?.primary_worker || null;
   const registered = data?.registered_workers || [];
 
@@ -693,7 +711,7 @@ export function AdminWorkersModule({
     readyChecks?.gpu_name ||
     probe?.details?.gpu_name ||
     primary?.gpu_info ||
-    (primary ? "—" : isKm ? "ចុច Test ពិនិត្យ" : "Click Test");
+    (primary ? "—" : probe == null ? (isKm ? "កំពុងពិនិត្យ..." : "Checking...") : (isKm ? "មិនទាន់ភ្ជាប់" : "Not Connected"));
   const workerTitle =
     primary?.name ||
     (probe?.provider
@@ -812,8 +830,8 @@ export function AdminWorkersModule({
               </div>
               <p className="text-xs leading-5 text-[var(--vc-muted)] mt-1 min-h-[20px] truncate">
                 {isKm
-                  ? "ម៉ាស៊ីន GPU មេភ្ជាប់ជាមួយ Studio (Kaggle T4 / Vast.ai / RunPod) សម្រាប់ Demucs & RVC v2"
-                  : "Primary active GPU node serving Studio jobs (Demucs stem separation, SoulX-SVC & RVC v2)"}
+                  ? (probe?.worker_url || primary?.host_ref || "ម៉ាស៊ីន GPU មេភ្ជាប់ជាមួយ Studio (Demucs & RVC v2)")
+                  : (probe?.worker_url || primary?.host_ref || "Primary active GPU node serving Studio jobs (Demucs stem separation, SoulX-SVC & RVC v2)")}
               </p>
             </div>
           </div>
