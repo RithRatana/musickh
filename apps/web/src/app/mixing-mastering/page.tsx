@@ -18,6 +18,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AdvancedStudioTimeline } from "@/components/AdvancedStudioTimeline";
 import { StudioSelect, type StudioSelectOption } from "@/components/StudioSelect";
 import { StudioSlider } from "@/components/StudioSlider";
 import { useToast } from "@/components/ToastProvider";
@@ -207,6 +208,7 @@ export default function MixingMasteringPage() {
   const [masterCfg, setMasterCfg] = useState<MasterSettings>(DEFAULT_MASTER);
   const [activePreset, setActivePreset] = useState<PresetKey>("ballad");
   const [bypass, setBypass] = useState(false);
+  const [studioMode, setStudioMode] = useState<"simple" | "advanced">("simple");
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -599,6 +601,12 @@ export default function MixingMasteringPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex h-8 items-center rounded-lg border border-white/[0.08] bg-black/20 p-0.5">
+              <button type="button" onClick={() => setStudioMode("simple")} className={`h-7 rounded-md px-2.5 text-[11px] ${studioMode === "simple" ? "bg-white/10 text-white" : "text-slate-400"}`}>Simple</button>
+              <button type="button" onClick={() => setStudioMode("advanced")} className={`h-7 rounded-md px-2.5 text-[11px] ${studioMode === "advanced" ? "bg-violet-500/25 text-violet-200" : "text-slate-400"}`}>Advanced / Studio</button>
+            </div>
+            {studioMode === "simple" && (
+            <>
             <button
               type="button"
               onClick={togglePlay}
@@ -653,9 +661,13 @@ export default function MixingMasteringPage() {
               <Save className="h-3.5 w-3.5" />
               <span>{savingLib ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : (isKm ? "រក្សាទុក" : "Save")}</span>
             </button>
+            </>
+            )}
           </div>
         </div>
 
+        {studioMode === "simple" && (
+        <>
         {/* Cardless Transport + Peak Meter + Preset Dropdown */}
         <div className="pb-3 border-b border-white/[0.06] flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1205,6 +1217,32 @@ export default function MixingMasteringPage() {
             </div>
           </div>
         </div>
+        </>
+        )}
+        {studioMode === "advanced" && (
+          <AdvancedStudioTimeline
+            master={{
+              gain: masterCfg.gain,
+              punch: masterCfg.punch,
+              warmth: masterCfg.warmth,
+              limiterCeilingDb: masterCfg.limiterCeilingDb,
+              targetLufs: masterCfg.targetLufs,
+              vocalPocket: masterCfg.vocalPocket,
+            }}
+            setMaster={(updater) => setMasterCfg((current) => ({ ...current, ...updater({
+              gain: current.gain,
+              punch: current.punch,
+              warmth: current.warmth,
+              limiterCeilingDb: current.limiterCeilingDb,
+              targetLufs: current.targetLufs,
+              vocalPocket: current.vocalPocket,
+            }) }))}
+            simpleVocalFile={vocalFile}
+            simpleBeatFile={beatFile}
+            simpleVocalBuffer={vocalBuffer}
+            simpleBeatBuffer={beatBuffer}
+          />
+        )}
       </div>
     </AppShell>
   );
