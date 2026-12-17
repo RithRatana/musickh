@@ -43,7 +43,7 @@ export const ADMIN_NAV_DOMAINS: readonly AdminNavDomainInfo[] = [
   { id: "admin-console", label: "Command & Governance", labelKm: "មជ្ឈមណ្ឌលបញ្ជា និងអភិបាលកិច្ច" },
   { id: "studio", label: "AI & Music Studio", labelKm: "ស្ទូឌីយោ AI និងតន្ត្រី" },
   { id: "website", label: "Business & Platform", labelKm: "អាជីវកម្ម និងប្រព័ន្ធ" },
-  { id: "owner-only", label: "Infrastructure & DR", labelKm: "ហេដ្ឋារចនាសម្ព័ន្ធ និងសង្គ្រោះ", superAdminOnly: true },
+  { id: "owner-only", label: "System", labelKm: "ប្រព័ន្ធ", superAdminOnly: true },
 ];
 
 export interface AdminNavItem {
@@ -252,26 +252,26 @@ export const ADMIN_SIDEBAR_GROUPS: readonly AdminNavGroup[] = [
   },
   {
     id: "gpu-compute",
-    label: "GPU & AI Infra",
-    labelKm: "GPU និង AI Infra",
+    label: "AI & Compute",
+    labelKm: "AI និង Compute",
     icon: "gpu-compute",
     domain: "owner-only",
     items: [
-      { id: "gpu-workers", label: "GPU Workers & Compute", labelKm: "GPU Workers និង Compute", href: "/admin/infrastructure/gpu-workers", description: "Live GPU worker status, Test /health & /ready, Worker Monitoring." },
-      { id: "ai-providers-overview", label: "AI Providers & Engines", labelKm: "AI Providers និង Engines", href: "/admin/ai-providers", description: "Tabs: AI Providers | Assistant Providers | Music Engines." },
-      { id: "infra-overview", label: "Cluster Infrastructure", labelKm: "ហេដ្ឋារចនាសម្ព័ន្ធ Cluster", href: "/admin/infrastructure", description: "Tabs: Overview | Cloud Services | System Resources | Database Health | Storage." },
+      { id: "gpu-workers", label: "GPU Workers", labelKm: "GPU Workers", href: "/admin/infrastructure/gpu-workers", description: "Live GPU worker status, Test /health & /ready, Worker Monitoring." },
+      { id: "ai-providers-overview", label: "AI Providers", labelKm: "AI Providers", href: "/admin/ai-providers", description: "Tabs: AI Providers | Assistant Providers | Music Engines." },
+      { id: "infra-overview", label: "System Status", labelKm: "ស្ថានភាពប្រព័ន្ធ", href: "/admin/infrastructure", description: "Tabs: Overview | Cloud Services | System Resources | Database Health | Storage." },
     ],
   },
   {
     id: "system-config-dr",
-    label: "Vault, Security & DR",
-    labelKm: "Vault, សុវត្ថិភាព និង DR",
+    label: "System & Security",
+    labelKm: "ប្រព័ន្ធ និងសុវត្ថិភាព",
     icon: "system-config-dr",
     domain: "owner-only",
     items: [
-      { id: "integrations-webhooks", label: "Integrations Vault", labelKm: "Integrations Vault", href: "/admin/settings/integrations", description: "Single source of truth for GPU Worker URL, Cloudflare R2, OAuth, SMTP, Payment." },
-      { id: "security-overview", label: "Security & Compliance", labelKm: "សុវត្ថិភាព និងអនុលោមភាព", href: "/admin/security/overview", description: "Tabs: Security Overview | Login & MFA | API Keys & Secrets | Admin Sessions | Audit Logs." },
-      { id: "system-health-checks", label: "Backups & Recovery", labelKm: "ការបម្រុងទុក និងស្ដារប្រព័ន្ធ", href: "/admin/backups/health-checks", description: "Tabs: System Health Checks | Database Backups | Recovery History." },
+      { id: "integrations-webhooks", label: "Integrations", labelKm: "ការភ្ជាប់", href: "/admin/settings/integrations", description: "Single source of truth for GPU Worker URL, Cloudflare R2, OAuth, SMTP, Payment." },
+      { id: "security-overview", label: "Security", labelKm: "សុវត្ថិភាព", href: "/admin/security/overview", description: "Tabs: Security Overview | Login & MFA | API Keys & Secrets | Admin Sessions | Audit Logs." },
+      { id: "system-health-checks", label: "Backups", labelKm: "ការបម្រុងទុក", href: "/admin/backups/health-checks", description: "Tabs: System Health Checks | Database Backups | Recovery History." },
     ],
   },
 ];
