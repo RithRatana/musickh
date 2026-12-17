@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import require_admin, require_super_admin, verify_csrf
+from app.api.v1.deps import require_admin, require_permission, require_super_admin, verify_csrf
 from app.core.admin_rbac import assert_can_assign_role, resolve_effective_admin_rbac_role
 from app.core.config import get_settings
 from app.core.security import hash_password
@@ -66,6 +66,7 @@ admin_accounts_router = APIRouter(
 )
 user_mgmt_router = APIRouter(prefix="/admin/user-management", tags=["admin-user-management"])
 extended_router = APIRouter(prefix="/admin/extended", tags=["admin-extended"])
+require_customer_credit_edit = require_permission("users", "edit")
 
 
 def _customer_has_signup():
@@ -1444,12 +1445,12 @@ def list_customer_activity(
     return {"items": items, "total": len(items)}
 
 
-@user_mgmt_router.post("/users/{user_id}/credits", dependencies=[Depends(require_admin), Depends(verify_csrf)])
+@user_mgmt_router.post("/users/{user_id}/credits", dependencies=[Depends(verify_csrf)])
 def adjust_customer_credits(
     user_id: uuid.UUID,
     payload: AdjustUserCreditsRequest,
     request: Request,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_customer_credit_edit),
     db: Session = Depends(get_db),
 ):
     u = db.scalar(select(User).where(User.id == user_id, User.role == "user", User.deleted_at.is_(None)))
