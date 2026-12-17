@@ -574,10 +574,8 @@ export default function CreateMusicPage() {
                 />
               </div>
             </div>
-          </div>
-
-          {/* Fixed Slim Bottom Create Footer */}
-          <div className="shrink-0 px-3.5 py-3 border-t border-white/[0.06] bg-transparent space-y-2">
+            {/* Scrollable Bottom Create Footer */}
+            <div className="pt-3 mt-1 border-t border-white/[0.06] space-y-2 pb-2">
             {toolBlockedReason && (
               <div className="rounded-lg border border-pink-500/30 bg-pink-500/10 px-3 py-1.5 text-[11px] text-pink-200">
                 {toolBlockedReason}
@@ -618,6 +616,7 @@ export default function CreateMusicPage() {
                   isKm={isKm}
                 />
               </div>
+            </div>
             </div>
           </div>
         </form>

@@ -1342,10 +1342,9 @@ export default function FullSongVoiceConversionStudioPage() {
                 </div>
               )}
             </section>
-          </div>
 
-          {/* Fixed Slim Bottom CTA Footer */}
-          <div className="shrink-0 px-4 py-3 border-t border-white/[0.06] bg-[#0B0F21]/90 space-y-2">
+            {/* Scrollable Bottom CTA Footer */}
+            <div className="pt-3 mt-1 border-t border-white/[0.06] space-y-2 pb-2">
             <label className="flex items-center gap-2 text-[11px] text-[#9D97BC] cursor-pointer hover:text-slate-200 transition">
               <input
                 type="checkbox"
@@ -1390,6 +1389,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   : "Convert & Generate Original Track"}
               </span>
             </button>
+            </div>
           </div>
         </form>
 
