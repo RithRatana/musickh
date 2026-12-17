@@ -899,28 +899,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-4 w-4" />
             </button>
-            <nav aria-label="Breadcrumb" className={`${styles.breadcrumbNav} flex items-center gap-1.5 text-[#888888] truncate`}>
-              <ShieldCheck className={`h-4 w-4 shrink-0 ${darkMode ? "text-[#EDEDED]" : "text-[#525252]"}`} />
-              <Link href="/dashboard" className="hidden sm:inline font-mono text-xs hover:text-white">
-                musickh
-              </Link>
-              <span className="hidden sm:inline font-mono text-xs text-[#525252]">/</span>
-              <Link href="/dashboard" className="hidden sm:inline font-mono text-xs hover:text-white">
-                {isKm ? "admin" : "admin"}
-              </Link>
-              {activeNavItem && (
-                <>
-                  <span className="font-mono text-xs text-[#525252] hidden md:inline">/</span>
-                  <span className="hidden md:inline text-xs truncate">
-                    {getAdminGroupLabel(activeNavItem.groupId, activeNavItem.groupLabel, isKm, activeNavItem.groupLabelKm)}
-                  </span>
-                  <span className="font-mono text-xs text-[#525252]">/</span>
-                  <span className={`text-xs font-semibold truncate ${darkMode ? "text-[#EDEDED]" : "text-[#171717]"}`}>
-                    {getAdminItemLabel(activeNavItem.id, activeNavItem.label, isKm, activeNavItem.labelKm)}
-                  </span>
-                </>
-              )}
-            </nav>
           </div>
 
           <div className="flex items-center gap-2 text-xs shrink-0">
