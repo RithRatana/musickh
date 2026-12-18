@@ -1,0 +1,55 @@
+.dotCanvas {
+  background-color: #050505;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.orbitRingSlow {
+  transform-origin: 260px 210px;
+  animation: orbitSpin 64s linear infinite;
+}
+
+.orbitRingReverse {
+  transform-origin: 260px 210px;
+  animation: orbitSpinReverse 48s linear infinite;
+}
+
+.liveDot {
+  animation: livePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbitRingSlow,
+  .orbitRingReverse,
+  .liveDot {
+    animation: none !important;
+  }
+}

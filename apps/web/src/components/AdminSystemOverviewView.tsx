@@ -4,12 +4,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Activity,
   AlertTriangle,
-  ArrowDown,
-  CheckCircle2,
   Cloud,
   Cpu,
   Database,
-  ExternalLink,
   Globe2,
   HardDrive,
   Layers,
@@ -28,10 +25,23 @@ import type { LucideIcon } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getApiBase } from "@/lib/api";
+import { CloudEcosystemOrbit } from "./AdminSystemOverview/CloudEcosystemOrbit";
+import { IncidentsTerminalView } from "./AdminSystemOverview/IncidentsTerminalView";
+import { LatencyResourcesView } from "./AdminSystemOverview/LatencyResourcesView";
+import { StatusBadge } from "./AdminSystemOverview/StatusBadge";
+import { SystemFlowMap } from "./AdminSystemOverview/SystemFlowMap";
+import {
+  displayNum,
+  formatTimestamp,
+  type DashboardTab,
+  type FlowFilter,
+  type FlowLayerDef,
+  type ProbeLogEntry,
+  type ServiceItem,
+  type ServiceState,
+  type SparklineSeries,
+} from "./AdminSystemOverview/types";
 
-type ServiceState = "LIVE" | "STANDBY" | "UNSET" | "DOWN" | "DEGRADED";
-type DashboardTab = "flow" | "cloud" | "latency" | "incidents";
-type FlowFilter = "all" | "website" | "studio" | "admin" | "ai";
 type JsonRecord = Record<string, unknown>;
 
 interface ApiResult<T> {
@@ -47,7 +57,6 @@ interface DatabasePayload {
   database?: string;
   dialect?: string;
   public_tables_count?: number;
-  tables_count?: number;
   query_latency_ms?: number;
   cache_hit?: boolean;
   checked_at?: string;
@@ -61,14 +70,12 @@ interface ResourcePayload {
   disk_used_percent?: number;
   java_version?: string;
   uptime_seconds?: number;
-  platform?: string;
   checked_at?: string;
 }
 
 interface IntegrationItem {
   name?: string;
   configured?: boolean;
-  mode?: string;
   status?: string;
 }
 
@@ -92,7 +99,6 @@ interface ProviderPayload {
 interface StudioPayload {
   config?: {
     maintenance_mode?: boolean;
-    maintenance_message?: string;
   };
 }
 
@@ -147,31 +153,6 @@ interface Telemetry {
   probes: ApiResult<SystemProbes>;
 }
 
-interface ServiceItem {
-  id: string;
-  name: string;
-  category: string;
-  role: string;
-  state: ServiceState;
-  url: string | null;
-  latencyMs: number | null;
-  checkedAt: string | null;
-  error: string | null;
-  summary: string;
-  source: string;
-  metrics: Array<{ label: string; value: string }>;
-  link?: string;
-  group: "external" | "internal";
-}
-
-interface FlowNode {
-  serviceId: string;
-  title: string;
-  subtitle: string;
-  icon: LucideIcon;
-  filters: FlowFilter[];
-}
-
 const API_PATHS = {
   database: "/admin/extended/database-health",
   resources: "/admin/extended/system-resources",
@@ -180,81 +161,70 @@ const API_PATHS = {
   providers: "/admin/ai/providers",
 } as const;
 
-const FLOW_FILTERS: Array<{ id: FlowFilter; labelEn: string; labelKm: string; icon: LucideIcon }> = [
-  { id: "all", labelEn: "All", labelKm: "ទាំងអស់", icon: Layers },
-  { id: "website", labelEn: "Website", labelKm: "គេហទំព័រ", icon: Globe2 },
-  { id: "studio", labelEn: "Studio", labelKm: "ស្ទូឌីយោ", icon: Sparkles },
-  { id: "admin", labelEn: "Admin", labelKm: "អ្នកគ្រប់គ្រង", icon: Shield },
-  { id: "ai", labelEn: "AI & GPU", labelKm: "AI និង GPU", icon: Cpu },
+const FLOW_FILTERS: Array<{ id: FlowFilter; labelKey: string; icon: LucideIcon }> = [
+  { id: "all", labelKey: "serverStatus.filters.all", icon: Layers },
+  { id: "website", labelKey: "serverStatus.filters.website", icon: Globe2 },
+  { id: "studio", labelKey: "serverStatus.filters.studio", icon: Sparkles },
+  { id: "admin", labelKey: "serverStatus.filters.admin", icon: Shield },
+  { id: "ai", labelKey: "serverStatus.filters.ai", icon: Cpu },
 ];
 
-const FLOW_LAYERS = [
+const FLOW_LAYERS: FlowLayerDef[] = [
   {
     number: "01",
-    title: "Edge & Frontends",
-    description: "Public entry points and edge delivery",
-    connector: ["website", "studio", "admin", "ai"] as FlowFilter[],
+    titleKey: "serverStatus.flow.layers.l01Title",
+    descKey: "serverStatus.flow.layers.l01Desc",
     nodes: [
       { serviceId: "cloudflare-edge", title: "Cloudflare Edge", subtitle: "DNS · WAF · Rate Limits", icon: Shield, filters: ["website", "studio", "admin", "ai"] },
-      { serviceId: "website", title: "Public Website", subtitle: "musickh.com", icon: Globe2, filters: ["website"] },
-      { serviceId: "app-site", title: "Public App & Auth", subtitle: "app.musickh.com", icon: Globe2, filters: ["website"] },
-      { serviceId: "studio-site", title: "AI Studio", subtitle: "studio.musickh.com", icon: Sparkles, filters: ["studio"] },
-      { serviceId: "admin-site", title: "Admin Console", subtitle: "admin.musickh.com", icon: Workflow, filters: ["admin"] },
+      { serviceId: "website", title: "musickh.com", subtitle: "Vercel · Next.js", icon: Globe2, filters: ["website"] },
+      { serviceId: "app-site", title: "app.musickh.com", subtitle: "Vercel · Next.js", icon: Globe2, filters: ["website"] },
+      { serviceId: "studio-site", title: "studio.musickh.com", subtitle: "Vercel · Next.js", icon: Sparkles, filters: ["studio"] },
+      { serviceId: "admin-site", title: "admin.musickh.com", subtitle: "Vercel · Next.js", icon: Workflow, filters: ["admin"] },
     ],
   },
   {
     number: "02",
-    title: "Contabo VPS · API & Control Plane",
-    description: "Host telemetry is measured by the Java Admin Service",
-    connector: ["website", "studio", "admin", "ai"] as FlowFilter[],
+    titleKey: "serverStatus.flow.layers.l02Title",
+    descKey: "serverStatus.flow.layers.l02Desc",
     nodes: [
       { serviceId: "fastapi-api", title: "FastAPI Backend Gateway", subtitle: "api.musickh.com", icon: Server, filters: ["website", "studio", "ai"] },
-      { serviceId: "java-admin", title: "Java Admin Service", subtitle: "Java runtime · JVM · uptime", icon: Cpu, filters: ["admin"] },
+      { serviceId: "java-admin", title: "Java Admin Service", subtitle: "admin-service · JVM", icon: Cpu, filters: ["admin"] },
     ],
   },
   {
     number: "03",
-    title: "Data, Queue & Storage",
-    description: "Customer data plane and isolated Admin control-plane data",
-    connector: ["studio", "admin", "ai"] as FlowFilter[],
+    titleKey: "serverStatus.flow.layers.l03Title",
+    descKey: "serverStatus.flow.layers.l03Desc",
     nodes: [
-      { serviceId: "customer-neon", title: "Neon PostgreSQL", subtitle: "Customer DB readiness probe", icon: Database, filters: ["website", "studio", "ai"] },
-      { serviceId: "admin-neon", title: "Admin PostgreSQL", subtitle: "Isolated Admin DB · table count", icon: Database, filters: ["admin"] },
-      { serviceId: "redis-queue", title: "Redis Job Queue", subtitle: "Customer API Redis ping", icon: Layers, filters: ["studio", "ai"] },
-      { serviceId: "admin-redis", title: "Admin Redis", subtitle: "Control-plane cache & rate limiter", icon: Layers, filters: ["admin"] },
-      { serviceId: "r2-storage", title: "Cloudflare R2", subtitle: "Audio outputs & authorized models", icon: HardDrive, filters: ["studio", "ai"] },
+      { serviceId: "customer-neon", title: "Neon PostgreSQL", subtitle: "Customer DB", icon: Database, filters: ["website", "studio", "ai"] },
+      { serviceId: "admin-neon", title: "Admin PostgreSQL", subtitle: "Isolated Admin DB", icon: Database, filters: ["admin"] },
+      { serviceId: "redis-queue", title: "Redis Job Queue", subtitle: "Customer API Redis", icon: Layers, filters: ["studio", "ai"] },
+      { serviceId: "admin-redis", title: "Admin Redis", subtitle: "Control-plane cache", icon: Layers, filters: ["admin"] },
+      { serviceId: "r2-storage", title: "Cloudflare R2", subtitle: "Audio & .pth/.index", icon: HardDrive, filters: ["studio", "ai"] },
     ],
   },
   {
     number: "04",
-    title: "AI Pipelines & Studio Tools",
-    description: "Inference availability is not inferred from configuration alone",
-    connector: ["studio", "ai"] as FlowFilter[],
+    titleKey: "serverStatus.flow.layers.l04Title",
+    descKey: "serverStatus.flow.layers.l04Desc",
     nodes: [
-      { serviceId: "ai-music", title: "AI Music · ACE-Step", subtitle: "Music generation pipeline", icon: Sparkles, filters: ["studio", "ai"] },
-      { serviceId: "ai-cover", title: "AI Song Cover", subtitle: "SoulX-Singer-SVC · RVC v2 · RMVPE", icon: Mic2, filters: ["studio", "ai"] },
-      { serviceId: "stem-splitter", title: "Stem Splitter", subtitle: "BS-RoFormer · Demucs fallback", icon: Layers, filters: ["studio", "ai"] },
-      { serviceId: "ai-lyrics", title: "AI Lyrics", subtitle: "Provider health not directly probed", icon: Workflow, filters: ["studio", "ai"] },
-      { serviceId: "ai-video", title: "AI Video", subtitle: "Provider health not directly probed", icon: Activity, filters: ["studio", "ai"] },
-      { serviceId: "browser-tools", title: "Browser Audio Tools", subtitle: "Mix · BPM · Pitch · Converter", icon: Activity, filters: ["studio"] },
+      { serviceId: "ai-music", title: "ACE-Step", subtitle: "AI Music", icon: Sparkles, filters: ["studio", "ai"] },
+      { serviceId: "ai-cover", title: "SoulX-SVC / RVC v2", subtitle: "AI Song Cover", icon: Mic2, filters: ["studio", "ai"] },
+      { serviceId: "stem-splitter", title: "BS-RoFormer / Demucs", subtitle: "Stem Splitter", icon: Layers, filters: ["studio", "ai"] },
+      { serviceId: "ai-lyrics", title: "AI Lyrics", subtitle: "LLM Pipeline", icon: Workflow, filters: ["studio", "ai"] },
+      { serviceId: "ai-video", title: "AI Video", subtitle: "Video Pipeline", icon: Activity, filters: ["studio", "ai"] },
+      { serviceId: "browser-tools", title: "Web Audio DSP", subtitle: "Mix · BPM · Pitch · Convert", icon: Activity, filters: ["studio"] },
     ],
   },
   {
     number: "05",
-    title: "On-Demand GPU Worker",
-    description: "Vast.ai / Colab · one job at a time · Tesla T4",
-    connector: ["ai"] as FlowFilter[],
+    titleKey: "serverStatus.flow.layers.l05Title",
+    descKey: "serverStatus.flow.layers.l05Desc",
     nodes: [
-      { serviceId: "gpu-worker", title: "GPU Worker", subtitle: "Standby when no active jobs", icon: Cpu, filters: ["ai"] },
+      { serviceId: "gpu-worker", title: "Colab / Vast.ai GPU", subtitle: "Tesla T4 · 1 job/GPU", icon: Cpu, filters: ["ai"] },
     ],
   },
-] satisfies Array<{
-  number: string;
-  title: string;
-  description: string;
-  connector: FlowFilter[];
-  nodes: FlowNode[];
-}>;
+];
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -265,23 +235,7 @@ function stringValue(value: unknown, fallback = "—"): string {
 }
 
 function numberValue(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  return value;
-}
-
-function displayNumber(value: number | null, digits = 1): string {
-  return value === null ? "—" : value.toLocaleString(undefined, { maximumFractionDigits: digits });
-}
-
-function formatTime(value: string | null, locale: string): string {
-  if (!value) return "Not checked";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "Not checked";
-  return date.toLocaleString(locale === "km" ? "km-KH" : "en-US", {
-    hour12: false,
-    dateStyle: "medium",
-    timeStyle: "medium",
-  });
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function checkedAtOf(result?: ApiResult<unknown>, value?: string): string | null {
@@ -308,146 +262,23 @@ function integration(settings: SettingsPayload | null, keyword: string): Integra
 }
 
 function formatProviderName(provider: ProviderItem, index: number): string {
-  const rawName = stringValue(provider.slug, stringValue(provider.name, `AI provider ${index + 1}`));
+  const rawName = stringValue(provider.slug, stringValue(provider.name, `AI ${index + 1}`));
   const normalized = rawName.toLowerCase().replace(/[_-]+/g, " ").trim();
   if (normalized.includes("gemini")) return "Google Gemini";
   if (normalized.includes("google")) return "Google";
   return normalized.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function StatusBadge({ state }: { state: ServiceState }) {
-  const styles: Record<ServiceState, string> = {
-    LIVE: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
-    STANDBY: "border-amber-400/20 bg-amber-400/10 text-amber-200",
-    UNSET: "border-white/[0.08] bg-white/[0.04] text-zinc-400",
-    DOWN: "border-rose-400/20 bg-rose-400/10 text-rose-300",
-    DEGRADED: "border-orange-400/20 bg-orange-400/10 text-orange-200",
-  };
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] ${styles[state]}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${state === "LIVE" ? "bg-emerald-400" : state === "STANDBY" ? "bg-amber-300" : state === "DOWN" ? "bg-rose-400" : state === "DEGRADED" ? "bg-orange-300" : "bg-zinc-500"}`} />
-      {state}
-    </span>
-  );
-}
-
-function MetricBar({
-  label,
-  value,
-  percent,
-  tone,
-}: {
-  label: string;
-  value: string;
-  percent: number | null;
-  tone: string;
-}) {
-  return (
-    <div className="space-y-2 rounded-xl border border-white/[0.06] bg-[#0c0c14] p-3.5">
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="text-zinc-400">{label}</span>
-        <span className="font-mono tabular-nums text-zinc-100">{value}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-        {percent !== null && <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />}
-      </div>
-    </div>
-  );
-}
-
-function FlowNodeCard({
-  node,
-  item,
-  selected,
-  dimmed,
-  onSelect,
-}: {
-  node: FlowNode;
-  item: ServiceItem;
-  selected: boolean;
-  dimmed: boolean;
-  onSelect: () => void;
-}) {
-  const Icon = node.icon;
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`min-w-0 rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:border-fuchsia-300/30 hover:bg-white/[0.04] ${
-        selected ? "border-fuchsia-400/40 bg-fuchsia-400/[0.07]" : "border-white/[0.06] bg-[#10101a]"
-      } ${dimmed ? "opacity-35" : "opacity-100"}`}
-    >
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <span className="mt-0.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-2 text-fuchsia-200">
-            <Icon className="h-4 w-4" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-semibold text-zinc-100">{node.title}</span>
-            <span className="mt-1 block truncate text-[10px] text-zinc-500">{node.subtitle}</span>
-          </span>
-        </div>
-        <StatusBadge state={item.state} />
-      </div>
-      <div className="mt-3 space-y-1 border-t border-white/[0.05] pt-2 text-[10px]">
-        <div className="flex items-center justify-between gap-2 text-zinc-400">
-          <span>Latency</span>
-          <span className="font-mono tabular-nums text-zinc-200">
-            {item.latencyMs === null ? "—" : `${displayNumber(item.latencyMs, 2)} ms`}
-          </span>
-        </div>
-        <p className="line-clamp-2 leading-4 text-zinc-500">{item.error || item.summary}</p>
-      </div>
-    </button>
-  );
-}
-
-function CloudServiceCard({
-  item,
-  checkedLabel,
-  locale,
-  onSelect,
-}: {
-  item: ServiceItem;
-  checkedLabel: string;
-  locale: string;
-  onSelect: () => void;
-}) {
-  return (
-    <div className="group min-w-0 rounded-xl border border-white/[0.06] bg-[#10101a] p-4 transition hover:-translate-y-0.5 hover:border-fuchsia-300/20 hover:bg-[#141420]">
-      <button type="button" onClick={onSelect} className="w-full text-left">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fuchsia-200/80">{item.category}</span>
-            <h3 className="mt-1 truncate text-sm font-bold text-white">{item.name}</h3>
-          </div>
-          <StatusBadge state={item.state} />
-        </div>
-        <p className="mt-2 min-h-9 text-xs leading-5 text-zinc-400">{item.role}</p>
-        <p className="mt-2 min-h-8 text-[11px] leading-4 text-zinc-500">{item.summary}</p>
-      </button>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.05] pt-3 text-[10px] text-zinc-500">
-        <span className="font-mono tabular-nums">{item.latencyMs === null ? "— ms" : `${displayNumber(item.latencyMs, 2)} ms`}</span>
-        <span className="font-mono tabular-nums">{checkedLabel} {formatTime(item.checkedAt, locale)}</span>
-        {item.link && (
-          <a
-            href={item.link}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Open ${item.name}`}
-            className="inline-flex items-center gap-1 text-fuchsia-200 hover:text-white"
-          >
-            Open <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
-      </div>
-    </div>
-  );
+function shortClock(iso: string | null): string {
+  const date = iso ? new Date(iso) : new Date();
+  if (!Number.isFinite(date.getTime())) return "--:--:--";
+  return date.toTimeString().slice(0, 8);
 }
 
 export function AdminSystemOverviewView() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const isKm = locale === "km";
+
   const [tab, setTab] = useState<DashboardTab>("flow");
   const [filter, setFilter] = useState<FlowFilter>("all");
   const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
@@ -456,74 +287,158 @@ export function AdminSystemOverviewView() {
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [secondsSinceCheck, setSecondsSinceCheck] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
-  const loadInFlight = useRef(false);
+  const [logsPaused, setLogsPaused] = useState(false);
+  const [probeLogs, setProbeLogs] = useState<ProbeLogEntry[]>([]);
+  const [historyMap, setHistoryMap] = useState<Record<string, number[]>>({});
 
-  const timedJson = useCallback(async <T,>(url: string, useApiBase = true): Promise<ApiResult<T>> => {
-    const startedAt = performance.now();
-    const checkedAt = new Date().toISOString();
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8_000);
-    try {
-      const response = await fetch(useApiBase ? `${getApiBase()}${url}` : url, {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-        headers: { Accept: "application/json", "Accept-Language": locale },
-        signal: controller.signal,
-      });
-      const latencyMs = Math.round((performance.now() - startedAt) * 100) / 100;
-      const body: unknown = await response.json().catch(() => null);
-      const bodyRecord = isRecord(body) ? body : {};
-      if (!response.ok) {
-        const message = bodyRecord.detail ?? bodyRecord.message ?? `HTTP ${response.status}`;
+  const loadInFlight = useRef(false);
+  const logsPausedRef = useRef(false);
+  useEffect(() => {
+    logsPausedRef.current = logsPaused;
+  }, [logsPaused]);
+
+  const timedJson = useCallback(
+    async <T,>(url: string, useApiBase = true): Promise<ApiResult<T>> => {
+      const startedAt = performance.now();
+      const checkedAt = new Date().toISOString();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8_000);
+      try {
+        const response = await fetch(useApiBase ? `${getApiBase()}${url}` : url, {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+          headers: { Accept: "application/json", "Accept-Language": locale },
+          signal: controller.signal,
+        });
+        const latencyMs = Math.round((performance.now() - startedAt) * 100) / 100;
+        const body: unknown = await response.json().catch(() => null);
+        const bodyRecord = isRecord(body) ? body : {};
+        if (!response.ok) {
+          const message = bodyRecord.detail ?? bodyRecord.message ?? `HTTP ${response.status}`;
+          return { value: null, status: response.status, latencyMs, checkedAt, error: String(message) };
+        }
+        return { value: body as T, status: response.status, latencyMs, checkedAt, error: null };
+      } catch (error) {
         return {
           value: null,
-          status: response.status,
-          latencyMs,
+          status: null,
+          latencyMs: null,
           checkedAt,
-          error: String(message),
+          error: error instanceof Error ? error.message : "Request failed",
         };
+      } finally {
+        clearTimeout(timeout);
       }
-      return {
-        value: body as T,
-        status: response.status,
-        latencyMs,
-        checkedAt,
-        error: null,
-      };
-    } catch (error) {
-      return {
-        value: null,
-        status: null,
-        latencyMs: null,
-        checkedAt,
-        error: error instanceof Error ? error.message : "Request failed",
-      };
-    } finally {
-      clearTimeout(timeout);
-    }
-  }, [locale]);
+    },
+    [locale]
+  );
 
-  const load = useCallback(async (silent = false) => {
-    if (loadInFlight.current) return;
-    loadInFlight.current = true;
-    if (!silent) setLoading(true);
-    try {
-      const [database, resources, studio, settings, providers, probes] = await Promise.all([
-        timedJson<DatabasePayload>(API_PATHS.database),
-        timedJson<ResourcePayload>(API_PATHS.resources),
-        timedJson<StudioPayload>(API_PATHS.studio),
-        timedJson<SettingsPayload>(API_PATHS.settings),
-        timedJson<ProviderPayload>(API_PATHS.providers),
-        timedJson<SystemProbes>("/api/admin/system-probes", false),
-      ]);
-      setTelemetry({ database, resources, studio, settings, providers, probes });
-      setSecondsSinceCheck(0);
-    } finally {
-      loadInFlight.current = false;
-      if (!silent) setLoading(false);
-    }
-  }, [timedJson]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (loadInFlight.current) return;
+      loadInFlight.current = true;
+      if (!silent) setLoading(true);
+      try {
+        const [database, resources, studio, settings, providers, probes] = await Promise.all([
+          timedJson<DatabasePayload>(API_PATHS.database),
+          timedJson<ResourcePayload>(API_PATHS.resources),
+          timedJson<StudioPayload>(API_PATHS.studio),
+          timedJson<SettingsPayload>(API_PATHS.settings),
+          timedJson<ProviderPayload>(API_PATHS.providers),
+          timedJson<SystemProbes>("/api/admin/system-probes", false),
+        ]);
+        const nextTelemetry: Telemetry = { database, resources, studio, settings, providers, probes };
+        setTelemetry(nextTelemetry);
+        setSecondsSinceCheck(0);
+
+        // Append real measured latencies to rolling sparkline history (max 30 samples)
+        const ext = probes.value?.services;
+        const ready = ext?.apiReadiness.details;
+        const newPoints: Array<[string, number | null | undefined]> = [
+          ["website", ext?.website.latencyMs],
+          ["app-site", ext?.app.latencyMs],
+          ["studio-site", ext?.studio.latencyMs],
+          ["admin-site", ext?.admin.latencyMs],
+          ["fastapi-api", ext?.api.latencyMs],
+          ["java-admin", resources.latencyMs],
+          ["customer-neon", ready?.databaseLatencyMs],
+          ["admin-neon", numberValue(database.value?.query_latency_ms)],
+          ["redis-queue", ready?.redisLatencyMs],
+        ];
+        setHistoryMap((prev) => {
+          const next = { ...prev };
+          for (const [id, val] of newPoints) {
+            if (typeof val === "number" && Number.isFinite(val)) {
+              const existing = next[id] || [];
+              next[id] = [...existing.slice(-29), val];
+            }
+          }
+          return next;
+        });
+
+        // Append real probe events to terminal stream
+        if (!logsPausedRef.current) {
+          const nowClock = shortClock(probes.value?.checkedAt ?? new Date().toISOString());
+          const batch: ProbeLogEntry[] = [];
+          const pushHttp = (name: string, probe?: HttpProbe) => {
+            if (!probe) return;
+            const sev: ProbeLogEntry["severity"] =
+              probe.status === "LIVE" ? "OK" : probe.status === "DEGRADED" ? "WARN" : "ERR";
+            const msg = probe.error
+              ? `${probe.error} (${probe.latencyMs ?? "—"} ms)`
+              : `HTTP ${probe.httpStatus ?? "—"} · ${probe.latencyMs ?? "—"} ms`;
+            batch.push({
+              id: `${Date.now()}-${name}-${Math.random().toString(36).slice(2, 6)}`,
+              timestamp: nowClock,
+              severity: sev,
+              service: name,
+              message: msg,
+            });
+          };
+          pushHttp("musickh.com", ext?.website);
+          pushHttp("app.musickh.com", ext?.app);
+          pushHttp("studio.musickh.com", ext?.studio);
+          pushHttp("admin.musickh.com", ext?.admin);
+          pushHttp("api.musickh.com", ext?.api);
+          if (ready) {
+            batch.push({
+              id: `${Date.now()}-db-${Math.random().toString(36).slice(2, 6)}`,
+              timestamp: nowClock,
+              severity: ready.database === true ? "OK" : ready.database === false ? "ERR" : "WARN",
+              service: "Neon DB",
+              message:
+                ready.database === true
+                  ? `SELECT 1 · ${ready.databaseLatencyMs ?? "—"} ms`
+                  : "DB readiness failed / UNSET",
+            });
+            batch.push({
+              id: `${Date.now()}-gpu-${Math.random().toString(36).slice(2, 6)}`,
+              timestamp: nowClock,
+              severity:
+                ready.gpuWorker.online === true
+                  ? "OK"
+                  : ready.gpuWorker.online === false && (ready.gpuWorker.activeJobs ?? 0) === 0
+                    ? "WARN"
+                    : "ERR",
+              service: "GPU Worker",
+              message:
+                ready.gpuWorker.online === true
+                  ? `LIVE (${ready.gpuWorker.provider || "gpu"}) · jobs=${ready.gpuWorker.activeJobs ?? 0}`
+                  : `STANDBY/OFFLINE (${ready.gpuWorker.provider || "—"}) · jobs=${ready.gpuWorker.activeJobs ?? 0}`,
+            });
+          }
+          if (batch.length > 0) {
+            setProbeLogs((prev) => [...batch, ...prev].slice(0, 120));
+          }
+        }
+      } finally {
+        loadInFlight.current = false;
+        if (!silent) setLoading(false);
+      }
+    },
+    [timedJson]
+  );
 
   useEffect(() => {
     void load();
@@ -562,6 +477,7 @@ export function AdminSystemOverviewView() {
   const appProbe = external?.app ?? null;
   const studioProbe = external?.studio ?? null;
   const adminProbe = external?.admin ?? null;
+
   const dbResultState = stateFromApi(telemetry?.database);
   const resourceResultState = stateFromApi(telemetry?.resources);
   const javaRuntime = stringValue(resources?.java_version, "");
@@ -570,46 +486,43 @@ export function AdminSystemOverviewView() {
   const r2Integration = integration(settings, "r2");
   const adminRedisIntegration = integration(settings, "admin redis");
   const r2Configured = r2Integration?.configured === true;
-  const adminRedisState = adminRedisIntegration?.status === "online"
-    ? "LIVE"
-    : adminRedisIntegration?.status === "offline"
-      ? "DOWN"
-      : "UNSET";
+  const adminRedisState: ServiceState =
+    adminRedisIntegration?.status === "online"
+      ? "LIVE"
+      : adminRedisIntegration?.status === "offline"
+        ? "DOWN"
+        : "UNSET";
   const customerDatabaseState = booleanState(readiness?.database);
   const customerRedisState = booleanState(readiness?.redis);
   const activeGpuJobs = readiness?.gpuWorker.activeJobs ?? null;
-  const gpuState: ServiceState = readiness?.gpuWorker.online === true
-    ? "LIVE"
-    : readiness?.gpuWorker.online === false && activeGpuJobs === 0
-      ? "STANDBY"
-      : readiness?.gpuWorker.online === false && activeGpuJobs !== null && activeGpuJobs > 0
-        ? "DOWN"
-        : "UNSET";
-  const publicDomains = [websiteProbe, appProbe, studioProbe, adminProbe].filter((probe): probe is HttpProbe => probe !== null);
+  const gpuState: ServiceState =
+    readiness?.gpuWorker.online === true
+      ? "LIVE"
+      : readiness?.gpuWorker.online === false && activeGpuJobs === 0
+        ? "STANDBY"
+        : readiness?.gpuWorker.online === false && activeGpuJobs !== null && activeGpuJobs > 0
+          ? "DOWN"
+          : "UNSET";
+
+  const publicDomains = [websiteProbe, appProbe, studioProbe, adminProbe].filter(
+    (probe): probe is HttpProbe => probe !== null
+  );
   const cloudflareProbe = publicDomains.find((probe) => probe.viaCloudflare) ?? null;
   const vercelProbe = publicDomains.find((probe) => probe.viaVercel) ?? null;
   const cloudflareState: ServiceState = cloudflareProbe ? "LIVE" : "UNSET";
   const vercelState: ServiceState = probes?.hosting?.vercelConfigured && vercelProbe ? "LIVE" : "UNSET";
   const apiState: ServiceState = apiProbe?.status ?? "UNSET";
-  const studioState: ServiceState = maintenanceMode && studioProbe?.status === "LIVE"
-    ? "DEGRADED"
-    : studioProbe?.status ?? "UNSET";
+  const studioState: ServiceState =
+    maintenanceMode && studioProbe?.status === "LIVE" ? "DEGRADED" : studioProbe?.status ?? "UNSET";
+
   const neonSignals = [
     customerDatabaseState,
     db?.connected === true ? "LIVE" : db?.connected === false ? "DOWN" : "UNSET",
   ];
-  const neonLiveSignals = neonSignals.filter((state) => state === "LIVE").length;
-  const neonDownSignals = neonSignals.filter((state) => state === "DOWN").length;
-  const neonProviderState: ServiceState = neonLiveSignals === 2
-    ? "LIVE"
-    : neonLiveSignals > 0
-      ? "DEGRADED"
-      : neonDownSignals > 0
-        ? "DOWN"
-        : "UNSET";
-  const gpuRuntimeLabel = readiness?.gpuWorker.provider
-    ? `Backend reports ${readiness.gpuWorker.provider}`
-    : "Provider not reported";
+  const neonLiveSignals = neonSignals.filter((s) => s === "LIVE").length;
+  const neonDownSignals = neonSignals.filter((s) => s === "DOWN").length;
+  const neonProviderState: ServiceState =
+    neonLiveSignals === 2 ? "LIVE" : neonLiveSignals > 0 ? "DEGRADED" : neonDownSignals > 0 ? "DOWN" : "UNSET";
 
   const serviceItems: ServiceItem[] = useMemo(() => {
     const probeService = (
@@ -630,314 +543,371 @@ export function AdminSystemOverviewView() {
       latencyMs: probe?.latencyMs ?? null,
       checkedAt: probe?.checkedAt ?? null,
       error: probe?.error ?? null,
-      summary: probe?.error || (probe ? `${probe.method} probe · HTTP ${probe.httpStatus ?? "—"}` : "No direct probe result"),
+      summary:
+        probe?.error ||
+        (probe
+          ? `${probe.method} · HTTP ${probe.httpStatus ?? "—"}`
+          : isKm
+            ? "មិនទាន់មានលទ្ធផលពិនិត្យ"
+            : "No direct probe result"),
       source,
       metrics: [
-        { label: "HTTP status", value: probe?.httpStatus === null || probe?.httpStatus === undefined ? "—" : String(probe.httpStatus) },
-        { label: "Probe method", value: probe?.method ?? "—" },
+        { label: "HTTP", value: probe?.httpStatus == null ? "—" : String(probe.httpStatus) },
+        { label: isKm ? "វិធីពិនិត្យ" : "Method", value: probe?.method ?? "—" },
       ],
       group,
     });
 
-    const website = probeService("website", "Public Website", "Frontend hosting", "Public site · musickh.com", websiteProbe, "Server-side HEAD/GET probe", "external");
-    const appSite = probeService("app-site", "Public App & Authentication", "Frontend hosting", "Public app · app.musickh.com", appProbe, "Server-side HEAD/GET probe", "external");
-    const studioSite = probeService("studio-site", "AI Studio", "Frontend hosting", "Studio · studio.musickh.com", studioProbe, "Server-side HEAD/GET probe", "external");
+    const website = probeService(
+      "website",
+      "musickh.com",
+      isKm ? "គេហទំព័រ" : "Frontend",
+      isKm ? "គេហទំព័រសាធារណៈ · Vercel" : "Public website · Vercel",
+      websiteProbe,
+      "GET /api/health",
+      "external"
+    );
+    const appSite = probeService(
+      "app-site",
+      "app.musickh.com",
+      isKm ? "គេហទំព័រ" : "Frontend",
+      isKm ? "កម្មវិធីសាធារណៈ និងចូលគណនី" : "Public app & authentication",
+      appProbe,
+      "GET /api/health",
+      "external"
+    );
+    const studioSite = probeService(
+      "studio-site",
+      "studio.musickh.com",
+      isKm ? "ស្ទូឌីយោ" : "Studio",
+      isKm ? "ស្ទូឌីយោផលិតតន្ត្រី AI" : "AI Music Studio frontend",
+      studioProbe,
+      "GET /api/health",
+      "external"
+    );
     if (maintenanceMode && studioSite.state === "LIVE") {
       studioSite.state = "DEGRADED";
-      studioSite.summary = "Studio responds, but maintenance mode is enabled";
+      studioSite.summary = isKm ? "របៀបថែទាំកំពុងបើក" : "Maintenance mode enabled";
     }
-    const adminSite = probeService("admin-site", "Admin Console", "Frontend hosting", "Admin · admin.musickh.com", adminProbe, "Server-side HEAD/GET probe", "external");
-    const fastapi = probeService("fastapi-api", "FastAPI Backend Gateway", "Internal service", "Python API · api.musickh.com", apiProbe, "Server-side GET /api/v1/health");
+    const adminSite = probeService(
+      "admin-site",
+      "admin.musickh.com",
+      isKm ? "អ្នកគ្រប់គ្រង" : "Admin",
+      isKm ? "ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ" : "Admin Console frontend",
+      adminProbe,
+      "GET /api/health",
+      "external"
+    );
+    const fastapi = probeService(
+      "fastapi-api",
+      "FastAPI Backend Gateway",
+      "API",
+      "api.musickh.com · Contabo VPS",
+      apiProbe,
+      "GET /api/v1/health"
+    );
+
     const javaAdmin: ServiceItem = {
       id: "java-admin",
       name: "Java Admin Service",
-      category: "Internal service",
-      role: "Admin control plane · Java runtime and host telemetry",
+      category: "Admin",
+      role: isKm ? "សេវាគ្រប់គ្រង Java និងទិន្នន័យ VPS" : "Admin control plane & VPS telemetry",
       state: javaAdminState,
       url: `${getApiBase()}/admin/extended/system-resources`,
       latencyMs: telemetry?.resources.latencyMs ?? null,
       checkedAt: checkedAtOf(telemetry?.resources, resources?.checked_at),
       error: telemetry?.resources.error ?? null,
-      summary: javaRuntime ? `Java ${javaRuntime} responding` : telemetry?.resources.error || "Java runtime details unavailable",
-      source: "Authenticated Admin system-resources endpoint",
+      summary: javaRuntime
+        ? `Java ${javaRuntime}`
+        : telemetry?.resources.error || (isKm ? "មិនមានទិន្នន័យ Java" : "Java runtime unavailable"),
+      source: "/admin/extended/system-resources",
       metrics: [
-        { label: "Java runtime", value: javaRuntime ? `Java ${javaRuntime}` : "UNSET" },
-        { label: "CPU count", value: resources?.cpu_count == null ? "—" : String(resources.cpu_count) },
-        { label: "Load average · 1m", value: resources?.load_avg_1m == null ? "UNSET" : displayNumber(numberValue(resources.load_avg_1m), 2) },
-        { label: "JVM heap used", value: resources?.memory_used_percent == null ? "UNSET" : `${displayNumber(numberValue(resources.memory_used_percent))}%` },
-        { label: "Host RAM used", value: resources?.host_memory_used_percent == null ? "UNSET" : `${displayNumber(numberValue(resources.host_memory_used_percent))}%` },
-        { label: "Root filesystem used", value: resources?.disk_used_percent == null ? "UNSET" : `${displayNumber(numberValue(resources.disk_used_percent))}%` },
-        { label: "Host uptime", value: resources?.uptime_seconds == null ? "UNSET" : `${displayNumber(numberValue(resources.uptime_seconds), 0)} s` },
+        { label: "Java", value: javaRuntime ? `Java ${javaRuntime}` : "UNSET" },
+        { label: "CPU", value: resources?.cpu_count == null ? "—" : `${resources.cpu_count} vCPU` },
+        { label: "RAM", value: resources?.host_memory_used_percent == null ? "UNSET" : `${displayNum(numberValue(resources.host_memory_used_percent))}%` },
+        { label: "Disk", value: resources?.disk_used_percent == null ? "UNSET" : `${displayNum(numberValue(resources.disk_used_percent))}%` },
       ],
       group: "internal",
     };
+
     const customerNeon: ServiceItem = {
       id: "customer-neon",
-      name: "Neon PostgreSQL · Customer",
-      category: "Database",
-      role: "Customer API database readiness and SELECT 1 latency",
+      name: "Neon PostgreSQL",
+      category: "DB",
+      role: isKm ? "មូលដ្ឋានទិន្នន័យអតិថិជន" : "Customer PostgreSQL database",
       state: customerDatabaseState,
       url: "https://api.musickh.com/api/v1/health/ready",
       latencyMs: readiness?.databaseLatencyMs ?? null,
       checkedAt: external?.apiReadiness.probe.checkedAt ?? null,
-      error: readiness?.database === false ? "Customer database readiness query failed" : external?.apiReadiness.probe.error ?? null,
-      summary: readiness?.database === true ? "Live SELECT 1 check from the Customer API" : readiness?.database === false ? "Customer database check failed" : "Customer database readiness is not reported",
-      source: "Customer API /health/ready database probe",
+      error: readiness?.database === false ? (isKm ? "ការតភ្ជាប់ DB បរាជ័យ" : "Database readiness failed") : external?.apiReadiness.probe.error ?? null,
+      summary:
+        readiness?.database === true
+          ? isKm
+            ? "SELECT 1 ដំណើរការល្អ"
+            : "SELECT 1 check healthy"
+          : isKm
+            ? "មិនមានស្ថានភាព DB"
+            : "Database readiness UNSET",
+      source: "GET /api/v1/health/ready",
       metrics: [
-        { label: "Database query", value: readiness?.database === true ? "LIVE" : readiness?.database === false ? "DOWN" : "UNSET" },
-        { label: "SELECT 1 latency", value: readiness?.databaseLatencyMs == null ? "—" : `${displayNumber(readiness.databaseLatencyMs, 2)} ms` },
-        { label: "Health endpoint RTT", value: external?.apiReadiness.probe.latencyMs == null ? "—" : `${displayNumber(external.apiReadiness.probe.latencyMs, 2)} ms` },
+        { label: "DB", value: customerDatabaseState },
+        { label: "SELECT 1", value: readiness?.databaseLatencyMs == null ? "—" : `${displayNum(readiness.databaseLatencyMs, 2)} ms` },
       ],
       group: "internal",
     };
+
     const adminNeon: ServiceItem = {
       id: "admin-neon",
-      name: "Neon PostgreSQL · Isolated Admin DB",
-      category: "Database",
-      role: "Dedicated Admin database · separate from Customer data",
+      name: "Admin PostgreSQL",
+      category: "DB",
+      role: isKm ? "មូលដ្ឋានទិន្នន័យអ្នកគ្រប់គ្រងដាច់ដោយឡែក" : "Isolated Admin PostgreSQL database",
       state: db?.connected === true ? "LIVE" : db?.connected === false ? "DOWN" : dbResultState,
       url: `${getApiBase()}${API_PATHS.database}`,
       latencyMs: numberValue(db?.query_latency_ms) ?? null,
       checkedAt: checkedAtOf(telemetry?.database, db?.checked_at),
-      error: db?.connected === false ? "Admin database query failed" : telemetry?.database.error ?? null,
-      summary: db?.connected === true ? "Live Admin database query; cache status is reported separately" : telemetry?.database.error || "Admin database health unavailable",
-      source: "Authenticated Admin database-health endpoint",
+      error: db?.connected === false ? (isKm ? "ការតភ្ជាប់ Admin DB បរាជ័យ" : "Admin DB query failed") : telemetry?.database.error ?? null,
+      summary:
+        db?.connected === true
+          ? isKm
+            ? `តារាង ${db?.public_tables_count ?? "—"} · ដំណើរការល្អ`
+            : `${db?.public_tables_count ?? "—"} tables · healthy`
+          : telemetry?.database.error || "UNSET",
+      source: "/admin/extended/database-health",
       metrics: [
-        { label: "Connection", value: db?.connected === true ? "LIVE" : db?.connected === false ? "DOWN" : "UNSET" },
-        { label: "Public tables", value: db?.public_tables_count == null ? "—" : String(db.public_tables_count) },
-        { label: "Query latency", value: db?.query_latency_ms == null ? "—" : `${displayNumber(numberValue(db.query_latency_ms), 2)} ms` },
-        { label: "Cache hit", value: db?.cache_hit === true ? "Yes" : db?.cache_hit === false ? "No" : "Not reported" },
-        { label: "Database", value: stringValue(db?.database, "—") },
+        { label: "Tables", value: db?.public_tables_count == null ? "—" : String(db.public_tables_count) },
+        { label: "Latency", value: db?.query_latency_ms == null ? "—" : `${displayNum(numberValue(db.query_latency_ms), 2)} ms` },
       ],
       group: "internal",
     };
+
     const redisQueue: ServiceItem = {
       id: "redis-queue",
       name: "Redis Job Queue",
-      category: "Queue",
-      role: "Customer API Redis ping; queue counts are not part of the current health contract",
+      category: "Redis",
+      role: isKm ? "ជួរការងារ API អតិថិជន" : "Customer API Redis job queue",
       state: customerRedisState,
       url: "https://api.musickh.com/api/v1/health/ready",
       latencyMs: readiness?.redisLatencyMs ?? null,
       checkedAt: external?.apiReadiness.probe.checkedAt ?? null,
-      error: readiness?.redis === false ? "Customer Redis ping failed" : external?.apiReadiness.probe.error ?? null,
-      summary: readiness?.redis === true ? "Redis responds to the Customer API health ping; job counts are UNSET" : readiness?.redis === false ? "Customer Redis health ping failed" : "Customer Redis health is not reported",
-      source: "Customer API /health/ready Redis ping",
+      error: readiness?.redis === false ? (isKm ? "Redis ping បរាជ័យ" : "Redis ping failed") : external?.apiReadiness.probe.error ?? null,
+      summary: readiness?.redis === true ? (isKm ? "Redis ឆ្លើយតបល្អ" : "Redis ping healthy") : "UNSET",
+      source: "GET /api/v1/health/ready",
       metrics: [
-        { label: "Redis ping", value: readiness?.redis === true ? "LIVE" : readiness?.redis === false ? "DOWN" : "UNSET" },
-        { label: "Redis latency", value: readiness?.redisLatencyMs == null ? "—" : `${displayNumber(readiness.redisLatencyMs, 2)} ms` },
-        { label: "Active jobs", value: "UNSET · not exposed" },
-        { label: "Queued jobs", value: "UNSET · not exposed" },
-        { label: "Failed jobs", value: "UNSET · not exposed" },
+        { label: "Ping", value: customerRedisState },
+        { label: "Latency", value: readiness?.redisLatencyMs == null ? "—" : `${displayNum(readiness.redisLatencyMs, 2)} ms` },
       ],
       group: "internal",
     };
+
     const adminRedis: ServiceItem = {
       id: "admin-redis",
       name: "Admin Redis",
-      category: "Internal service",
-      role: "Isolated Admin cache and rate limiter · not the Customer job queue",
+      category: "Redis",
+      role: isKm ? "Cache និងកំណត់អត្រាអ្នកគ្រប់គ្រង" : "Admin cache & rate limiter",
       state: adminRedisState,
       url: `${getApiBase()}${API_PATHS.settings}`,
       latencyMs: telemetry?.settings.latencyMs ?? null,
       checkedAt: telemetry?.settings.checkedAt ?? null,
       error: null,
-      summary: adminRedisIntegration?.status === "online" ? "Admin Redis responded to the Admin settings health check" : adminRedisIntegration?.status === "offline" ? "Admin Redis health check failed" : "Admin Redis health is not reported",
-      source: "Authenticated Admin settings integration status",
-      metrics: [
-        { label: "Status", value: adminRedisIntegration?.status?.toUpperCase() ?? "UNSET" },
-        { label: "Endpoint RTT", value: telemetry?.settings.latencyMs == null ? "—" : `${displayNumber(telemetry.settings.latencyMs, 2)} ms` },
-        { label: "Purpose", value: "Admin cache & rate limiter" },
-      ],
+      summary: adminRedisState === "LIVE" ? (isKm ? "Admin Redis ដំណើរការល្អ" : "Admin Redis online") : "UNSET",
+      source: "/admin/settings",
+      metrics: [{ label: "Status", value: adminRedisState }],
       group: "internal",
     };
+
     const r2: ServiceItem = {
       id: "r2-storage",
       name: "Cloudflare R2",
-      category: "Object storage",
-      role: "Audio outputs and authorized voice-model objects",
+      category: isKm ? "កន្លែងផ្ទុក" : "Storage",
+      role: isKm ? "ឯកសារសំឡេង និងម៉ូដែល .pth/.index" : "Audio outputs & .pth/.index models",
       state: "UNSET",
       url: null,
       latencyMs: null,
       checkedAt: telemetry?.settings.checkedAt ?? null,
       error: null,
-      summary: r2Configured ? "Configured in Admin; no non-mutating R2 health probe is wired" : "R2 is not reported as configured; no live storage probe",
-      source: "Admin integration configuration (not an object-store health check)",
-      metrics: [
-        { label: "Configured", value: r2Configured ? "Yes" : "No / unknown" },
-        { label: "Live object probe", value: "UNSET" },
-      ],
+      summary: r2Configured
+        ? isKm
+          ? "បានកំណត់រួច · មិនទាន់មានការពិនិត្យផ្ទាល់"
+          : "Configured · no live storage probe"
+        : isKm
+          ? "មិនទាន់កំណត់ · មិនទាន់មានការពិនិត្យផ្ទាល់"
+          : "Not configured · no live probe",
+      source: "/admin/settings",
+      metrics: [{ label: isKm ? "ការកំណត់" : "Configured", value: r2Configured ? "Yes" : "No" }],
       group: "external",
     };
+
     const edge: ServiceItem = {
       id: "cloudflare-edge",
       name: "Cloudflare",
-      category: "Edge & security",
-      role: "DNS · WAF · Bot Fight Mode · rate limits · Web Analytics",
+      category: "DNS · WAF",
+      role: "DNS · WAF · Bot Fight Mode · Rate Limit · Web Analytics",
       state: cloudflareState,
-      url: websiteProbe?.url ?? studioProbe?.url ?? adminProbe?.url ?? null,
+      url: websiteProbe?.url ?? studioProbe?.url ?? null,
       latencyMs: cloudflareProbe?.latencyMs ?? null,
       checkedAt: cloudflareProbe?.checkedAt ?? probes?.checkedAt ?? null,
-      error: cloudflareProbe ? null : "No Cloudflare response header observed",
-      summary: cloudflareProbe ? "A public endpoint returned Cloudflare edge headers" : "Edge/security configuration has no direct probe evidence",
-      source: "Public response headers (no dashboard configuration/API probe)",
-      metrics: [
-        { label: "Edge response evidence", value: cloudflareProbe ? "Cloudflare header observed" : "UNSET" },
-        { label: "Public response latency", value: cloudflareProbe?.latencyMs == null ? "—" : `${displayNumber(cloudflareProbe.latencyMs, 2)} ms` },
-      ],
+      error: cloudflareProbe ? null : isKm ? "មិនឃើញ Cloudflare header" : "No Cloudflare header observed",
+      summary: cloudflareProbe
+        ? isKm
+          ? "Cloudflare Edge កំពុងដំណើរការ"
+          : "Cloudflare edge headers observed"
+        : "UNSET",
+      source: "HTTP cf-ray header",
+      metrics: [{ label: "Edge", value: cloudflareState }],
       group: "external",
     };
+
     const vercel: ServiceItem = {
       id: "vercel-hosting",
       name: "Vercel",
-      category: "Compute & hosting",
-      role: "Next.js frontend hosting · apps/web",
+      category: isKm ? "គេហទំព័រ" : "Hosting",
+      role: "Next.js · apps/web",
       state: vercelState,
       url: vercelProbe?.url ?? null,
       latencyMs: vercelProbe?.latencyMs ?? null,
       checkedAt: vercelProbe?.checkedAt ?? probes?.checkedAt ?? null,
-      error: probes?.hosting?.vercelConfigured && !vercelProbe ? "Vercel response header not observed" : null,
-      summary: vercelState === "LIVE" ? "Vercel runtime and response header both observed" : probes?.hosting?.vercelConfigured ? "Runtime indicates Vercel; no response header evidence" : "Vercel runtime is not configured in this environment",
-      source: "Server runtime flag plus public response header",
-      metrics: [
-        { label: "Vercel runtime", value: probes?.hosting?.vercelConfigured ? "Configured" : "Not reported" },
-        { label: "Provider response evidence", value: vercelProbe ? "Observed" : "UNSET" },
-      ],
-      group: "external",
-    };
-    const neonProvider: ServiceItem = {
-      id: "neon-provider",
-      name: "Neon",
-      category: "Database & storage",
-      role: "Managed PostgreSQL for Customer and isolated Admin databases",
-      state: neonProviderState,
-      url: null,
-      latencyMs: readiness?.databaseLatencyMs ?? numberValue(db?.query_latency_ms),
-      checkedAt: external?.apiReadiness.probe.checkedAt ?? checkedAtOf(telemetry?.database, db?.checked_at),
-      error: customerDatabaseState === "DOWN" || db?.connected === false ? "At least one database connection probe failed" : null,
-      summary: `Customer DB ${customerDatabaseState} · isolated Admin DB ${db?.connected === true ? "LIVE" : db?.connected === false ? "DOWN" : "UNSET"}`,
-      source: "Customer readiness query and isolated Admin database-health query",
-      metrics: [
-        { label: "Customer DB query", value: readiness?.databaseLatencyMs == null ? "—" : `${displayNumber(readiness.databaseLatencyMs, 2)} ms` },
-        { label: "Admin DB tables", value: db?.public_tables_count == null ? "—" : String(db.public_tables_count) },
-        { label: "Admin DB cache hit", value: db?.cache_hit === true ? "Yes" : db?.cache_hit === false ? "No" : "Not reported" },
-      ],
-      group: "external",
-    };
-    const github: ServiceItem = {
-      id: "github",
-      name: "GitHub",
-      category: "Compute & hosting",
-      role: "Source repository and CI/CD · RithRatana/musickh",
-      state: "UNSET",
-      url: "https://github.com/RithRatana/musickh",
-      latencyMs: null,
-      checkedAt: null,
       error: null,
-      summary: "Repository identity is known; no GitHub availability probe is configured",
-      source: "Repository configuration",
-      metrics: [{ label: "Repository", value: "RithRatana/musickh" }],
-      link: "https://github.com/RithRatana/musickh",
+      summary: vercelState === "LIVE" ? (isKm ? "Vercel កំពុងដំណើរការ" : "Vercel runtime & header live") : "UNSET",
+      source: "x-vercel-id header",
+      metrics: [{ label: "Hosting", value: vercelState }],
       group: "external",
     };
+
     const contabo: ServiceItem = {
       id: "contabo-vps",
       name: "Contabo VPS · 4 vCPU",
-      category: "Compute & hosting",
-      role: "Backend API, Java Admin Service and Redis host",
+      category: "VPS",
+      role: "FastAPI · Java Admin Service · Redis",
       state: javaAdminState === "LIVE" || apiState === "LIVE" ? "LIVE" : javaAdminState === "DOWN" || apiState === "DOWN" ? "DOWN" : "UNSET",
       url: null,
       latencyMs: telemetry?.resources.latencyMs ?? apiProbe?.latencyMs ?? null,
       checkedAt: checkedAtOf(telemetry?.resources, resources?.checked_at) ?? apiProbe?.checkedAt ?? null,
       error: telemetry?.resources.error ?? apiProbe?.error ?? null,
       summary: `Java Admin ${javaAdminState} · FastAPI ${apiState}`,
-      source: "Java Admin telemetry and FastAPI liveness probes",
+      source: "Java Admin & FastAPI probes",
       metrics: [
-        { label: "Runtime processors", value: resources?.cpu_count == null ? "—" : String(resources.cpu_count) },
-        { label: "CPU load average · 1m", value: resources?.load_avg_1m == null ? "UNSET" : displayNumber(numberValue(resources.load_avg_1m), 2) },
-        { label: "Java host probe", value: javaAdminState },
+        { label: "vCPU", value: resources?.cpu_count == null ? "—" : String(resources.cpu_count) },
+        { label: "RAM", value: resources?.host_memory_used_percent == null ? "UNSET" : `${displayNum(numberValue(resources.host_memory_used_percent))}%` },
       ],
       group: "external",
     };
+
+    const neonProvider: ServiceItem = {
+      id: "neon-provider",
+      name: "Neon PostgreSQL",
+      category: "DB",
+      role: isKm ? "PostgreSQL សម្រាប់អតិថិជន និងអ្នកគ្រប់គ្រង" : "Managed PostgreSQL (Customer + Admin)",
+      state: neonProviderState,
+      url: null,
+      latencyMs: readiness?.databaseLatencyMs ?? numberValue(db?.query_latency_ms),
+      checkedAt: external?.apiReadiness.probe.checkedAt ?? checkedAtOf(telemetry?.database, db?.checked_at),
+      error: customerDatabaseState === "DOWN" || db?.connected === false ? (isKm ? "DB មានបញ្ហា" : "Database probe failed") : null,
+      summary: `Customer ${customerDatabaseState} · Admin ${db?.connected === true ? "LIVE" : db?.connected === false ? "DOWN" : "UNSET"}`,
+      source: "SELECT 1 readiness probes",
+      metrics: [{ label: "Neon", value: neonProviderState }],
+      group: "external",
+    };
+
     const vast: ServiceItem = {
       id: "gpu-worker",
-      name: "Vast.ai / Colab",
-      category: "GPU & AI APIs",
-      role: "On-demand Tesla T4 worker · maximum one active job",
+      name: "Colab / Vast.ai GPU",
+      category: "GPU",
+      role: "Tesla T4 · 1 job/GPU",
       state: gpuState,
       url: null,
       latencyMs: null,
       checkedAt: external?.apiReadiness.probe.checkedAt ?? null,
-      error: gpuState === "DOWN" ? "GPU worker is offline while active jobs are reported" : null,
-      summary: gpuState === "STANDBY" ? "Intentionally offline with zero active jobs" : readiness?.gpuWorker.online === true ? "Worker reports online" : readiness?.gpuWorker.online === false ? `${activeGpuJobs ?? "Unknown"} active job(s) while worker is offline` : "Worker state is not reported",
-      source: "Customer API readiness GPU worker health check",
+      error: gpuState === "DOWN" ? (isKm ? "ម៉ាស៊ីន GPU ដាច់ខណៈមានការងារសកម្ម" : "GPU worker offline with active jobs") : null,
+      summary:
+        gpuState === "STANDBY"
+          ? isKm
+            ? "រង់ចាំតាមតម្រូវការ (0 ការងារ)"
+            : "Standby on demand (0 active jobs)"
+          : gpuState === "LIVE"
+            ? isKm
+              ? `កំពុងដំណើរការ (${readiness?.gpuWorker.provider || "GPU"})`
+              : `Online (${readiness?.gpuWorker.provider || "GPU"})`
+            : "UNSET",
+      source: "GET /api/v1/health/ready",
       metrics: [
-        { label: "Worker state", value: gpuState },
-        { label: "Active jobs", value: activeGpuJobs == null ? "UNSET" : String(activeGpuJobs) },
-        { label: "Provider detail", value: gpuRuntimeLabel },
+        { label: "Provider", value: readiness?.gpuWorker.provider || "UNSET" },
+        { label: isKm ? "ការងារសកម្ម" : "Active jobs", value: activeGpuJobs == null ? "UNSET" : String(activeGpuJobs) },
       ],
       group: "external",
     };
+
+    const github: ServiceItem = {
+      id: "github",
+      name: "GitHub",
+      category: "CI / Git",
+      role: "RithRatana/musickh",
+      state: "UNSET",
+      url: "https://github.com/RithRatana/musickh",
+      latencyMs: null,
+      checkedAt: null,
+      error: null,
+      summary: isKm ? "មិនទាន់មានការពិនិត្យផ្ទាល់" : "No live GitHub probe configured",
+      source: "Repository config",
+      metrics: [{ label: "Repo", value: "RithRatana/musickh" }],
+      link: "https://github.com/RithRatana/musickh",
+      group: "external",
+    };
+
     const browserTools: ServiceItem = {
       id: "browser-tools",
-      name: "Browser Audio Tools",
-      category: "Studio tools",
-      role: "Mix & Master · BPM & Key · Pitch & Speed · Audio Converter",
+      name: "Web Audio DSP",
+      category: "Studio",
+      role: "Mix & Master · BPM & Key · Pitch · Converter",
       state: studioState,
       url: studioProbe?.url ?? "https://studio.musickh.com",
       latencyMs: studioProbe?.latencyMs ?? null,
       checkedAt: studioProbe?.checkedAt ?? null,
-      error: studioState === "DEGRADED" ? "Studio maintenance mode is enabled" : studioProbe?.error ?? null,
-      summary: studioState === "LIVE" ? "Tools are served by the live Studio frontend; no inference is required" : maintenanceMode ? "Studio is in maintenance mode" : "Studio frontend probe unavailable",
-      source: "Studio public endpoint probe",
-      metrics: [{ label: "Studio frontend", value: studioState }],
+      error: studioProbe?.error ?? null,
+      summary: studioState === "LIVE" ? (isKm ? "ដំណើរការលើកម្មវិធីរុករក" : "Served by live Studio frontend") : studioState,
+      source: "Studio probe",
+      metrics: [{ label: "Studio", value: studioState }],
       group: "internal",
     };
+
     const aiPipeline = (id: string, name: string, role: string): ServiceItem => ({
       id,
       name,
-      category: "AI pipeline",
+      category: "AI",
       role,
       state: "UNSET",
       url: null,
       latencyMs: null,
       checkedAt: telemetry?.providers.checkedAt ?? null,
       error: null,
-      summary: "Model/inference health is not exposed by a read-only probe",
-      source: "Pipeline architecture; no model health probe",
-      metrics: [{ label: "Inference health", value: "UNSET · not directly probed" }],
+      summary: isKm ? "មិនទាន់មានការពិនិត្យម៉ូដែលផ្ទាល់" : "No read-only model probe wired",
+      source: "Pipeline config",
+      metrics: [{ label: "Probe", value: "UNSET" }],
       group: "internal",
     });
+
     const configuredProviders = (telemetry?.providers.value?.items ?? [])
       .filter((provider) => {
         const slug = (provider.slug || provider.name || "").toLowerCase();
         return slug && !["internal", "self-hosted", "local"].includes(slug);
       })
-      .map((provider, index): ServiceItem => {
-        const name = formatProviderName(provider, index);
-        const statusNote = provider.enabled === true || provider.status === "available"
-          ? "Configured in Admin; no provider health request was made"
-          : "Listed in Admin; no provider health request was made";
-        return {
-          id: `ai-provider-${provider.slug || index}`,
-          name,
-          category: "External AI API",
-          role: `Configured provider${provider.provider_kind ? ` · ${provider.provider_kind}` : ""}`,
-          state: "UNSET",
-          url: null,
-          latencyMs: null,
-          checkedAt: telemetry?.providers.checkedAt ?? null,
-          error: null,
-          summary: statusNote,
-          source: "Admin AI providers inventory; credentials are not read or displayed",
-          metrics: [
-            { label: "Enabled", value: provider.enabled === true ? "Yes" : provider.enabled === false ? "No" : "Not reported" },
-            { label: "Model", value: stringValue(provider.default_model_id, "—") },
-            { label: "Live health", value: "UNSET · no test call made" },
-          ],
-          group: "external",
-        };
-      });
+      .map((provider, index): ServiceItem => ({
+        id: `ai-provider-${provider.slug || index}`,
+        name: formatProviderName(provider, index),
+        category: "External AI API",
+        role: provider.provider_kind || "AI API",
+        state: "UNSET",
+        url: null,
+        latencyMs: null,
+        checkedAt: telemetry?.providers.checkedAt ?? null,
+        error: null,
+        summary: isKm ? "បានកំណត់ក្នុង Admin · មិនទាន់ហៅសាកល្បង" : "Configured in Admin · no live test call",
+        source: "/admin/ai/providers",
+        metrics: [
+          { label: "Model", value: stringValue(provider.default_model_id, "—") },
+          { label: "Probe", value: "UNSET" },
+        ],
+        group: "external",
+      }));
 
     return [
       edge,
@@ -958,21 +928,20 @@ export function AdminSystemOverviewView() {
       neonProvider,
       vast,
       browserTools,
-      aiPipeline("ai-music", "AI Music · ACE-Step", "Music generation pipeline"),
-      aiPipeline("ai-cover", "AI Song Cover · SoulX-Singer-SVC / RVC v2 / RMVPE", "Authorized voice conversion pipeline"),
-      aiPipeline("stem-splitter", "Stem Splitter · BS-RoFormer / Demucs", "Stem separation with Demucs fallback"),
-      aiPipeline("ai-lyrics", "AI Lyrics", "Provider health not directly probed"),
-      aiPipeline("ai-video", "AI Video", "Provider health not directly probed"),
+      aiPipeline("ai-music", "ACE-Step", "AI Music"),
+      aiPipeline("ai-cover", "SoulX-SVC / RVC v2", "AI Song Cover"),
+      aiPipeline("stem-splitter", "BS-RoFormer / Demucs", "Stem Splitter"),
+      aiPipeline("ai-lyrics", "AI Lyrics", "Lyrics API"),
+      aiPipeline("ai-video", "AI Video", "Video API"),
       ...configuredProviders,
     ];
   }, [
     activeGpuJobs,
     adminProbe,
-    appProbe,
-    adminRedisIntegration?.status,
     adminRedisState,
     apiProbe,
     apiState,
+    appProbe,
     cloudflareProbe,
     cloudflareState,
     customerDatabaseState,
@@ -980,16 +949,16 @@ export function AdminSystemOverviewView() {
     db,
     dbResultState,
     external,
-    gpuRuntimeLabel,
     gpuState,
+    isKm,
     javaAdminState,
     javaRuntime,
     maintenanceMode,
     neonProviderState,
     probes,
+    r2Configured,
     readiness,
     resources,
-    r2Configured,
     studioProbe,
     studioState,
     telemetry,
@@ -1002,20 +971,35 @@ export function AdminSystemOverviewView() {
   const selectedService = selectedServiceId ? servicesById.get(selectedServiceId) ?? null : null;
   const configuredProviders = serviceItems.filter((item) => item.category === "External AI API");
   const externalProviders = serviceItems.filter((item) => item.group === "external" && item.category !== "External AI API");
-  const internalServices = serviceItems.filter((item) => item.group === "internal" && !item.category.startsWith("AI pipeline") && item.id !== "browser-tools");
-  const aiPipelineServices = serviceItems.filter((item) => item.category === "AI pipeline");
+
   const directProbes = [
-    serviceItems.find((item) => item.id === "website"),
-    serviceItems.find((item) => item.id === "app-site"),
-    serviceItems.find((item) => item.id === "studio-site"),
-    serviceItems.find((item) => item.id === "admin-site"),
-    serviceItems.find((item) => item.id === "fastapi-api"),
-    serviceItems.find((item) => item.id === "java-admin"),
-    serviceItems.find((item) => item.id === "customer-neon"),
-    serviceItems.find((item) => item.id === "admin-neon"),
-    serviceItems.find((item) => item.id === "redis-queue"),
-  ].filter((item): item is ServiceItem => Boolean(item));
-  const incidentSources = new Set([
+    "website",
+    "app-site",
+    "studio-site",
+    "admin-site",
+    "fastapi-api",
+    "java-admin",
+    "customer-neon",
+    "admin-neon",
+    "redis-queue",
+  ]
+    .map((id) => servicesById.get(id))
+    .filter((item): item is ServiceItem => Boolean(item));
+
+  const sparklines: SparklineSeries[] = useMemo(
+    () =>
+      directProbes
+        .map((svc) => ({
+          id: svc.id,
+          name: svc.name,
+          state: svc.state,
+          points: historyMap[svc.id] || [],
+        }))
+        .filter((s) => s.points.length > 0),
+    [directProbes, historyMap]
+  );
+
+  const incidentIds = new Set([
     "website",
     "app-site",
     "studio-site",
@@ -1030,427 +1014,333 @@ export function AdminSystemOverviewView() {
     "contabo-vps",
   ]);
   const incidents = serviceItems.filter(
-    (item) => incidentSources.has(item.id) && (item.state === "DOWN" || item.state === "DEGRADED")
+    (item) => incidentIds.has(item.id) && (item.state === "DOWN" || item.state === "DEGRADED")
   );
-  const resourceValues = resources;
-  const cpuCount = numberValue(resourceValues?.cpu_count);
-  const loadAvg = numberValue(resourceValues?.load_avg_1m);
+  const unprobedServices = serviceItems.filter((item) => item.state === "UNSET");
+
+  const cpuCount = numberValue(resources?.cpu_count);
+  const loadAvg = numberValue(resources?.load_avg_1m);
   const cpuLoadPercent = cpuCount && loadAvg !== null ? Math.min(100, (loadAvg / cpuCount) * 100) : null;
-  const ramPercent = numberValue(resourceValues?.host_memory_used_percent);
-  const diskPercent = numberValue(resourceValues?.disk_used_percent);
-  const jvmPercent = numberValue(resourceValues?.memory_used_percent);
+  const ramPercent = numberValue(resources?.host_memory_used_percent);
+  const diskPercent = numberValue(resources?.disk_used_percent);
+  const uptimeSeconds = numberValue(resources?.uptime_seconds);
+
+  const stateForNode = useCallback(
+    (id: string): ServiceItem =>
+      servicesById.get(id) ?? {
+        id,
+        name: id,
+        category: "System",
+        role: "UNSET",
+        state: "UNSET",
+        url: null,
+        latencyMs: null,
+        checkedAt: null,
+        error: null,
+        summary: "UNSET",
+        source: "UNSET",
+        metrics: [],
+        group: "internal",
+      },
+    [servicesById]
+  );
 
   const tabItems: Array<{ id: DashboardTab; label: string; icon: LucideIcon }> = [
-    { id: "flow", label: isKm ? "លំហូរប្រព័ន្ធ" : "System Flow", icon: Workflow },
-    { id: "cloud", label: isKm ? "ប្រព័ន្ធ Cloud" : "Cloud Ecosystem", icon: Cloud },
-    { id: "latency", label: isKm ? "ល្បឿន និងធនធាន" : "Latency & Resources", icon: Activity },
-    { id: "incidents", label: isKm ? "បញ្ហា និងការជូនដំណឹង" : "Incidents & Alerts", icon: AlertTriangle },
+    { id: "flow", label: t("serverStatus.tabs.flow"), icon: Workflow },
+    { id: "cloud", label: t("serverStatus.tabs.cloud"), icon: Cloud },
+    { id: "latency", label: t("serverStatus.tabs.latency"), icon: Activity },
+    { id: "incidents", label: t("serverStatus.tabs.incidents"), icon: AlertTriangle },
   ];
 
-  const stateForNode = (id: string): ServiceItem => servicesById.get(id) ?? {
-    id,
-    name: id,
-    category: "System",
-    role: "Telemetry unavailable",
-    state: "UNSET",
-    url: null,
-    latencyMs: null,
-    checkedAt: null,
-    error: null,
-    summary: "No direct probe result",
-    source: "Not configured",
-    metrics: [],
-    group: "internal",
-  };
-
   const content = (
-    <>
+    <div className="min-h-full bg-[#000000] text-[#ededed]">
       <main className="min-w-0 max-w-full space-y-4 overflow-x-hidden pb-8">
-        <header className="flex min-w-0 flex-wrap items-center justify-between gap-4">
+        {/* Crisp Monochrome Header */}
+        <header className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70">
-              <Activity className="h-4 w-4" />
-              {isKm ? "ប្រតិបត្តិការ MusicKH" : "MusicKH Operations"}
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#71717a]">
+              <Activity className="h-3.5 w-3.5 text-[#ededed]" />
+              {t("serverStatus.eyebrow")}
             </div>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
-              {isKm ? "ស្ថានភាពម៉ាស៊ីនមេ" : "Server Status"}
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#ededed] sm:text-2xl">
+              {t("serverStatus.title")}
             </h1>
-            <p className="mt-1 text-xs text-zinc-500">
-              {isKm ? "ផលិតកម្ម · ព័ត៌មានពី health probes និង runtime APIs ពិត" : "Production stack · sourced from health probes and runtime APIs"}
-            </p>
+            <p className="mt-1 text-xs text-[#71717a]">{t("serverStatus.subtitle")}</p>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-[11px] tabular-nums text-zinc-500 sm:inline">
-              {isKm ? `បានពិនិត្យ ${secondsSinceCheck} វិនាទីមុន` : `Checked ${secondsSinceCheck}s ago`}
+            <span className="hidden font-mono text-[11px] tabular-nums text-[#71717a] sm:inline">
+              {t("serverStatus.checkedAgo").replace("{s}", String(secondsSinceCheck))}
             </span>
             <button
               type="button"
-              onClick={() => setAutoRefresh((value) => !value)}
-              className={`h-9 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition ${autoRefresh ? "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white"}`}
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition ${
+                autoRefresh
+                  ? "border-[#10b981]/30 bg-[#10b981]/10 text-[#10b981]"
+                  : "border-white/[0.08] bg-[#0a0a0a] text-[#a1a1aa] hover:border-white/[0.22] hover:text-[#ededed]"
+              }`}
             >
-              {autoRefresh
-                ? isKm ? "ផ្សាយផ្ទាល់ · 15 វិនាទី" : "Live updates · 15s"
-                : isKm ? "បានផ្អាកការធ្វើបច្ចុប្បន្នភាព" : "Updates paused"}
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: autoRefresh ? "#10b981" : "#52525b" }}
+              />
+              {autoRefresh ? t("serverStatus.liveBadge") : t("serverStatus.pausedBadge")}
             </button>
             <button
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-100 transition hover:border-fuchsia-300/30 hover:bg-fuchsia-400/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#ededed] px-3 text-xs font-semibold text-[#000000] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-              {isKm ? "ពិនិត្យម្ដងទៀត" : "Re-check all"}
+              {t("serverStatus.refreshBtn")}
             </button>
             <button
               type="button"
-              onClick={() => setFullscreen((value) => !value)}
-              title={fullscreen ? (isKm ? "ចាកចេញពីពេញអេក្រង់ (Esc)" : "Exit fullscreen (Esc)") : (isKm ? "បង្ហាញពេញអេក្រង់" : "Fullscreen wallboard")}
-              aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen wallboard"}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-300 transition hover:border-fuchsia-300/30 hover:text-white"
+              onClick={() => setFullscreen((v) => !v)}
+              aria-label={fullscreen ? t("serverStatus.exitFullscreenBtn") : t("serverStatus.fullscreenBtn")}
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.08] bg-[#0a0a0a] px-3 text-xs font-medium text-[#d4d4d8] transition hover:border-white/[0.22] hover:bg-[#141416] hover:text-white"
             >
               {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              <span className="hidden md:inline">{fullscreen ? (isKm ? "ចាកចេញ" : "Exit") : (isKm ? "ពេញអេក្រង់" : "Fullscreen")}</span>
+              <span className="hidden md:inline">
+                {fullscreen ? t("serverStatus.exitFullscreenBtn") : t("serverStatus.fullscreenBtn")}
+              </span>
             </button>
           </div>
         </header>
 
-        <nav className="flex w-full min-w-0 flex-wrap gap-1.5 rounded-xl border border-white/[0.06] bg-[#0c0c14] p-1.5" aria-label="System status tabs">
-          {tabItems.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold transition sm:flex-none ${
-                tab === id ? "bg-fuchsia-500/15 text-fuchsia-100 ring-1 ring-fuchsia-300/20" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-100"
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{label}</span>
-            </button>
-          ))}
+        {/* 4 Tabs — Solid #ededed Active Pill */}
+        <nav
+          className="flex w-full min-w-0 flex-wrap gap-1 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-1"
+          aria-label="Server status tabs"
+        >
+          {tabItems.map(({ id, label, icon: Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition sm:flex-none ${
+                  active
+                    ? "bg-[#ededed] text-[#000000]"
+                    : "text-[#a1a1aa] hover:bg-[#141416] hover:text-[#ededed]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
         </nav>
 
+        {/* Tab 1: System Flow */}
         {tab === "flow" && (
-          <section className="min-h-[640px] min-w-0 rounded-2xl border border-white/[0.06] bg-[#0b0b13] p-3 sm:p-5">
-            <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-white">System Flow</h2>
-                <p className="mt-1 text-xs text-zinc-500">Five production layers · select a node for measured details</p>
+                <h2 className="text-sm font-semibold text-[#ededed]">{t("serverStatus.flow.heading")}</h2>
+                <p className="mt-0.5 text-xs text-[#71717a]">{t("serverStatus.flow.subheading")}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {FLOW_FILTERS.map(({ id, labelEn, labelKm, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setFilter(id)}
-                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
-                      filter === id ? "border-fuchsia-300/30 bg-fuchsia-400/10 text-fuchsia-100" : "border-white/[0.06] bg-white/[0.02] text-zinc-500 hover:text-zinc-100"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {isKm ? labelKm : labelEn}
-                  </button>
-                ))}
+                {FLOW_FILTERS.map(({ id, labelKey, icon: Icon }) => {
+                  const active = filter === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setFilter(id)}
+                      className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition ${
+                        active
+                          ? "border-[#ededed] bg-[#ededed] text-[#000000]"
+                          : "border-white/[0.08] bg-[#0a0a0a] text-[#a1a1aa] hover:border-white/[0.22] hover:text-[#ededed]"
+                      }`}
+                    >
+                      <Icon className="h-3 w-3" />
+                      {t(labelKey)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="space-y-2">
-              {FLOW_LAYERS.map((layer, index) => (
-                <React.Fragment key={layer.number}>
-                  <section className="min-w-0 rounded-xl border border-white/[0.06] bg-[#10101a] p-3 sm:p-4">
-                    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-xs font-bold uppercase tracking-[0.11em] text-zinc-200">
-                        <span className="mr-2 font-mono text-fuchsia-200">{layer.number}</span>
-                        {layer.title}
-                      </h3>
-                      <p className="text-[10px] text-zinc-600">{layer.description}</p>
-                    </div>
-                    {index === 1 && (
-                      <div className="mb-3 grid grid-cols-2 gap-2 rounded-lg border border-white/[0.05] bg-[#0b0b13] p-2 sm:grid-cols-4">
-                        <span className="text-[10px] text-zinc-500">CPU load <b className="ml-1 font-mono tabular-nums text-zinc-200">{loadAvg === null ? "UNSET" : `${displayNumber(loadAvg, 2)} · 1m`}</b></span>
-                        <span className="text-[10px] text-zinc-500">RAM <b className="ml-1 font-mono tabular-nums text-zinc-200">{ramPercent === null ? "UNSET" : `${displayNumber(ramPercent)}%`}</b></span>
-                        <span className="text-[10px] text-zinc-500">Root disk <b className="ml-1 font-mono tabular-nums text-zinc-200">{diskPercent === null ? "UNSET" : `${displayNumber(diskPercent)}%`}</b></span>
-                        <span className="text-[10px] text-zinc-500">Host uptime <b className="ml-1 font-mono tabular-nums text-zinc-200">{resources?.uptime_seconds == null ? "UNSET" : `${displayNumber(numberValue(resources.uptime_seconds), 0)}s`}</b></span>
-                      </div>
-                    )}
-                    <div className={`grid min-w-0 gap-2 ${layer.nodes.length >= 5 ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : layer.nodes.length === 4 ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4" : "grid-cols-1 md:grid-cols-2"}`}>
-                      {layer.nodes.map((node) => {
-                        const item = stateForNode(node.serviceId);
-                        return (
-                          <FlowNodeCard
-                            key={node.serviceId}
-                            node={node}
-                            item={item}
-                            selected={selectedServiceId === node.serviceId}
-                            dimmed={filter !== "all" && !node.filters.includes(filter)}
-                            onSelect={() => setSelectedServiceId(node.serviceId)}
-                          />
-                        );
-                      })}
-                    </div>
-                  </section>
-                  {index < FLOW_LAYERS.length - 1 && (
-                    <div className={`flex h-7 items-center justify-center gap-2 transition-opacity ${filter === "all" || layer.connector.includes(filter) ? "opacity-100" : "opacity-20"}`}>
-                      <span className="h-5 w-px bg-gradient-to-b from-fuchsia-400/50 to-cyan-300/40" />
-                      <ArrowDown className="h-3.5 w-3.5 text-fuchsia-200/80" />
-                      <span className="h-5 w-px bg-gradient-to-b from-cyan-300/40 to-fuchsia-400/50" />
-                    </div>
-                  )}
-                </React.Fragment>
-              ))}
-            </div>
-          </section>
+
+            <SystemFlowMap
+              layers={FLOW_LAYERS}
+              filter={filter}
+              selectedServiceId={selectedServiceId}
+              fullscreen={fullscreen}
+              stateForNode={stateForNode}
+              onSelect={setSelectedServiceId}
+              t={t}
+              hostMetrics={{
+                load: loadAvg === null ? "UNSET" : `${displayNum(loadAvg, 2)}`,
+                ram: ramPercent === null ? "UNSET" : `${displayNum(ramPercent)}%`,
+                disk: diskPercent === null ? "UNSET" : `${displayNum(diskPercent)}%`,
+                uptime: uptimeSeconds === null ? "UNSET" : `${displayNum(uptimeSeconds, 0)}s`,
+              }}
+            />
+          </div>
         )}
 
+        {/* Tab 2: Cloud Ecosystem */}
         {tab === "cloud" && (
-          <div className="min-w-0 space-y-5">
-            <section className="rounded-2xl border border-white/[0.06] bg-[#0b0b13] p-3 sm:p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Cloud className="h-4 w-4 text-fuchsia-200" />
-                <div>
-                  <h2 className="text-sm font-bold text-white">External Cloud & SaaS Providers</h2>
-                  <p className="mt-1 text-[11px] text-zinc-500">Configured status is not treated as a successful health probe.</p>
-                </div>
-              </div>
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {externalProviders.map((item) => (
-                  <CloudServiceCard key={item.id} item={item} checkedLabel="Checked" locale={locale} onSelect={() => setSelectedServiceId(item.id)} />
-                ))}
-                {configuredProviders.map((item) => (
-                  <CloudServiceCard key={item.id} item={item} checkedLabel="Config checked" locale={locale} onSelect={() => setSelectedServiceId(item.id)} />
-                ))}
-              </div>
-              {configuredProviders.length === 0 && (
-                <p className="mt-3 rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 text-xs text-zinc-500">
-                  No external AI provider records were returned by the Admin provider inventory.
-                </p>
-              )}
-            </section>
-
-            <section className="rounded-2xl border border-white/[0.06] bg-[#0b0b13] p-3 sm:p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Server className="h-4 w-4 text-cyan-200" />
-                <div>
-                  <h2 className="text-sm font-bold text-white">Internal Services</h2>
-                  <p className="mt-1 text-[11px] text-zinc-500">Customer and Admin data/queue boundaries are shown separately.</p>
-                </div>
-              </div>
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {internalServices.map((item) => (
-                  <CloudServiceCard key={item.id} item={item} checkedLabel="Checked" locale={locale} onSelect={() => setSelectedServiceId(item.id)} />
-                ))}
-              </div>
-            </section>
-          </div>
+          <CloudEcosystemOrbit
+            externalProviders={externalProviders}
+            configuredProviders={configuredProviders}
+            locale={locale}
+            onSelectDetails={setSelectedServiceId}
+            t={t}
+          />
         )}
 
+        {/* Tab 3: Latency & Resources */}
         {tab === "latency" && (
-          <div className="min-w-0 space-y-4">
-            <section className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b0b13]">
-              <div className="border-b border-white/[0.06] p-4">
-                <h2 className="text-sm font-bold text-white">Response-time breakdown</h2>
-                <p className="mt-1 text-[11px] text-zinc-500">Domain/API RTT is measured from the server probe; DB and Redis values are measured by their health checks.</p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-                  <thead className="bg-white/[0.02] text-[10px] uppercase tracking-[0.1em] text-zinc-500">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Service</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Latency</th>
-                      <th className="px-4 py-3 font-semibold">Source</th>
-                      <th className="px-4 py-3 font-semibold">Last checked</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.04]">
-                    {directProbes.map((item) => (
-                      <tr key={item.id} className="cursor-pointer hover:bg-white/[0.025]" onClick={() => setSelectedServiceId(item.id)}>
-                        <td className="px-4 py-3 font-semibold text-zinc-100">{item.name}</td>
-                        <td className="px-4 py-3"><StatusBadge state={item.state} /></td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-zinc-200">{item.latencyMs === null ? "—" : `${displayNumber(item.latencyMs, 2)} ms`}</td>
-                        <td className="max-w-[260px] truncate px-4 py-3 text-zinc-500">{item.source}</td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-[10px] text-zinc-500">{formatTime(item.checkedAt, locale)}</td>
-                      </tr>
-                    ))}
-                    <tr className="cursor-pointer hover:bg-white/[0.025]" onClick={() => setSelectedServiceId("redis-queue")}>
-                      <td className="px-4 py-3 font-semibold text-zinc-100">Redis Job Queue · ping</td>
-                      <td className="px-4 py-3"><StatusBadge state={customerRedisState} /></td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-zinc-200">{readiness?.redisLatencyMs == null ? "—" : `${displayNumber(readiness.redisLatencyMs, 2)} ms`}</td>
-                      <td className="px-4 py-3 text-zinc-500">Customer API Redis health ping</td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-[10px] text-zinc-500">{formatTime(external?.apiReadiness.probe.checkedAt ?? null, locale)}</td>
-                    </tr>
-                    <tr className="cursor-pointer hover:bg-white/[0.025]" onClick={() => setSelectedServiceId("admin-neon")}>
-                      <td className="px-4 py-3 font-semibold text-zinc-100">Isolated Admin PostgreSQL</td>
-                      <td className="px-4 py-3"><StatusBadge state={db?.connected === true ? "LIVE" : db?.connected === false ? "DOWN" : dbResultState} /></td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-zinc-200">{db?.query_latency_ms == null ? "—" : `${displayNumber(numberValue(db.query_latency_ms), 2)} ms${db.cache_hit ? " · cached result" : ""}`}</td>
-                      <td className="px-4 py-3 text-zinc-500">Admin DB health query · cache flag from server</td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-[10px] text-zinc-500">{formatTime(checkedAtOf(telemetry?.database, db?.checked_at), locale)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-white/[0.06] bg-[#0b0b13] p-4">
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-white">Contabo VPS · Runtime resources</h2>
-                  <p className="mt-1 text-[11px] text-zinc-500">Java Admin telemetry · sampled {formatTime(checkedAtOf(telemetry?.resources, resources?.checked_at), locale)}</p>
-                </div>
-                <StatusBadge state={javaAdminState} />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <MetricBar label="CPU Load · 1m / vCPU" value={loadAvg === null || cpuCount === null ? "UNSET" : `${displayNumber(loadAvg, 2)} / ${displayNumber(cpuCount, 0)}`} percent={cpuLoadPercent} tone="bg-cyan-300" />
-                <MetricBar label="Host RAM" value={ramPercent === null ? "UNSET · not reported" : `${displayNumber(ramPercent)}%`} percent={ramPercent} tone="bg-emerald-300" />
-                <MetricBar label="Root filesystem" value={diskPercent === null ? "UNSET" : `${displayNumber(diskPercent)}%`} percent={diskPercent} tone="bg-amber-300" />
-                <MetricBar label="JVM Heap" value={jvmPercent === null ? "UNSET" : `${displayNumber(jvmPercent)}%`} percent={jvmPercent} tone="bg-fuchsia-300" />
-              </div>
-              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-zinc-500">Java Runtime <span className="ml-2 font-mono tabular-nums text-zinc-200">{javaRuntime ? `Java ${javaRuntime}` : "UNSET"}</span></div>
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-zinc-500">Host uptime <span className="ml-2 font-mono tabular-nums text-zinc-200">{resources?.uptime_seconds == null ? "UNSET" : `${displayNumber(numberValue(resources.uptime_seconds), 0)} s`}</span></div>
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-zinc-500">Cache <span className="ml-2 font-mono tabular-nums text-zinc-200">No resource cache reported</span></div>
-              </div>
-            </section>
-          </div>
+          <LatencyResourcesView
+            cpuLoadPercent={cpuLoadPercent}
+            loadAvg={loadAvg}
+            cpuCount={cpuCount}
+            diskPercent={diskPercent}
+            ramPercent={ramPercent}
+            uptimeSeconds={uptimeSeconds}
+            javaRuntime={javaRuntime}
+            sparklines={sparklines}
+            probedServices={directProbes}
+            onSelect={setSelectedServiceId}
+            t={t}
+          />
         )}
 
+        {/* Tab 4: Incidents & Alerts */}
         {tab === "incidents" && (
-          <section className="min-h-[360px] rounded-2xl border border-white/[0.06] bg-[#0b0b13] p-4 sm:p-5">
-            <div className="mb-4 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-200" />
-              <div>
-                <h2 className="text-sm font-bold text-white">Incidents & Alerts</h2>
-                <p className="mt-1 text-[11px] text-zinc-500">Only failed probes and real unavailable services are listed.</p>
-              </div>
-            </div>
-            {incidents.length === 0 ? (
-              <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.07] bg-white/[0.015] px-4 text-center">
-                <CheckCircle2 className="h-8 w-8 text-emerald-300/80" />
-                <h3 className="mt-3 text-sm font-semibold text-zinc-100">No active incidents</h3>
-                <p className="mt-1 max-w-md text-xs leading-5 text-zinc-500">
-                  No directly probed service is currently reporting DOWN or DEGRADED. UNSET means no health probe is wired, not that the service is healthy.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {incidents.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSelectedServiceId(item.id)}
-                    className="flex w-full min-w-0 items-start justify-between gap-3 rounded-xl border border-rose-400/10 bg-rose-400/[0.035] p-3 text-left transition hover:border-rose-300/25"
-                  >
-                    <span className="flex min-w-0 items-start gap-3">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-bold text-zinc-100">{item.name}</span>
-                        <span className="mt-1 block text-[11px] text-zinc-400">{item.error || item.summary}</span>
-                        <span className="mt-1 block font-mono text-[10px] tabular-nums text-zinc-600">{formatTime(item.checkedAt, locale)}</span>
-                      </span>
-                    </span>
-                    <StatusBadge state={item.state} />
-                  </button>
-                ))}
-              </div>
-            )}
-            {gpuState === "STANDBY" && (
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/10 bg-amber-400/[0.035] p-3 text-xs text-amber-100/80">
-                <Cpu className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>On-demand GPU worker is in STANDBY with zero active jobs. This is intentional and is not an incident.</span>
-              </div>
-            )}
-          </section>
-        )}
-
-        {telemetry?.probes.error && (
-          <p role="status" className="rounded-lg border border-amber-300/10 bg-amber-300/[0.04] px-3 py-2 text-[11px] text-amber-100/80">
-            Public service probes could not be loaded: {telemetry.probes.error}
-          </p>
+          <IncidentsTerminalView
+            incidents={incidents}
+            unprobedServices={unprobedServices}
+            gpuState={gpuState}
+            probeLogs={probeLogs}
+            logsPaused={logsPaused}
+            onToggleLogsPaused={() => setLogsPaused((v) => !v)}
+            locale={locale}
+            onSelect={setSelectedServiceId}
+            t={t}
+          />
         )}
       </main>
 
+      {/* Service Details Drawer */}
       {selectedService && (
-        <div className="fixed inset-0 z-[90] flex justify-end bg-black/50" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedServiceId(null);
-        }}>
+        <div
+          className="fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-[2px]"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedServiceId(null);
+          }}
+        >
           <aside
             role="dialog"
             aria-modal="true"
             aria-labelledby="system-service-details-title"
-            className="flex h-full w-full max-w-[440px] flex-col border-l border-white/[0.08] bg-[#0c0c14] shadow-2xl shadow-black/50"
+            className="flex h-full w-full max-w-[420px] flex-col border-l border-white/[0.08] bg-[#0a0a0a] shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] p-5">
+            <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] p-5">
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fuchsia-200/70">{selectedService.category}</div>
-                <h2 id="system-service-details-title" className="mt-1 text-lg font-bold text-white">{selectedService.name}</h2>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">{selectedService.role}</p>
+                <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717a]">
+                  {selectedService.category}
+                </div>
+                <h2 id="system-service-details-title" className="mt-1 text-base font-semibold text-[#ededed]">
+                  {selectedService.name}
+                </h2>
+                <p className="mt-1 text-xs text-[#71717a]">{selectedService.role}</p>
               </div>
-              <button type="button" onClick={() => setSelectedServiceId(null)} aria-label="Close service details" className="rounded-lg p-2 text-zinc-500 hover:bg-white/[0.05] hover:text-white">
+              <button
+                type="button"
+                onClick={() => setSelectedServiceId(null)}
+                aria-label={t("serverStatus.drawer.close")}
+                className="rounded-lg border border-white/[0.08] p-1.5 text-[#a1a1aa] hover:border-white/[0.22] hover:text-white"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-              <div className="flex items-center justify-between gap-3">
+
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+              <div className="flex items-center justify-between">
                 <StatusBadge state={selectedService.state} />
-                <span className="font-mono text-xs tabular-nums text-zinc-400">{selectedService.latencyMs === null ? "—" : `${displayNumber(selectedService.latencyMs, 2)} ms`}</span>
+                <span className="font-mono text-xs tabular-nums text-[#d4d4d8]">
+                  {selectedService.latencyMs === null ? "—" : `${displayNum(selectedService.latencyMs, 2)} ms`}
+                </span>
               </div>
-              <div className="space-y-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">Host / URL</div>
-                <div className="break-all rounded-lg border border-white/[0.06] bg-black/20 p-3 font-mono text-[11px] text-zinc-300">{selectedService.url || "Not configured / not directly probed"}</div>
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3">
-                  <div className="text-[10px] text-zinc-600">Last checked</div>
-                  <div className="mt-1 font-mono text-[11px] tabular-nums text-zinc-300">{formatTime(selectedService.checkedAt, locale)}</div>
-                </div>
-                <div className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3">
-                  <div className="text-[10px] text-zinc-600">Probe source</div>
-                  <div className="mt-1 text-[11px] text-zinc-300">{selectedService.source}</div>
-                </div>
-              </div>
+
               <div>
-                <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">Runtime details</div>
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#71717a]">
+                  {t("serverStatus.drawer.hostUrl")}
+                </div>
+                <div className="break-all rounded-lg border border-white/[0.08] bg-[#000000] p-3 font-mono text-[11px] text-[#d4d4d8]">
+                  {selectedService.url || t("serverStatus.drawer.notConfigured")}
+                </div>
+              </div>
+
+              <div className="grid gap-2">
+                <div className="rounded-lg border border-white/[0.08] bg-[#0f0f10] p-3">
+                  <div className="text-[10px] text-[#71717a]">{t("serverStatus.drawer.lastChecked")}</div>
+                  <div className="mt-1 font-mono text-[11px] tabular-nums text-[#ededed]">
+                    {formatTimestamp(selectedService.checkedAt, locale, t("serverStatus.drawer.notChecked"))}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/[0.08] bg-[#0f0f10] p-3">
+                  <div className="text-[10px] text-[#71717a]">{t("serverStatus.drawer.probeSource")}</div>
+                  <div className="mt-1 font-mono text-[11px] text-[#ededed]">{selectedService.source}</div>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#71717a]">
+                  {t("serverStatus.drawer.runtimeDetails")}
+                </div>
                 <div className="space-y-1.5">
                   {selectedService.metrics.map((metric) => (
-                    <div key={metric.label} className="flex items-start justify-between gap-3 rounded-lg border border-white/[0.04] px-3 py-2 text-xs">
-                      <span className="text-zinc-500">{metric.label}</span>
-                      <span className="max-w-[60%] break-words text-right font-mono tabular-nums text-zinc-200">{metric.value}</span>
+                    <div
+                      key={metric.label}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#0f0f10] px-3 py-2 text-xs"
+                    >
+                      <span className="text-[#71717a]">{metric.label}</span>
+                      <span className="font-mono tabular-nums text-[#ededed]">{metric.value}</span>
                     </div>
                   ))}
                 </div>
               </div>
+
               {selectedService.error && (
-                <div className="rounded-lg border border-rose-400/15 bg-rose-400/[0.04] p-3">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-rose-200">Probe result / reason</div>
-                  <p className="mt-1 break-words text-xs leading-5 text-rose-100/80">{selectedService.error}</p>
+                <div className="rounded-lg border border-[#ef4444]/30 bg-[#ef4444]/[0.06] p-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#fca5a5]">
+                    {t("serverStatus.drawer.probeReason")}
+                  </div>
+                  <p className="mt-1 break-words font-mono text-xs text-[#fecaca]">{selectedService.error}</p>
                 </div>
               )}
-              <p className="text-xs leading-5 text-zinc-500">{selectedService.summary}</p>
-              {selectedService.id === "redis-queue" && (
-                <p className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 text-[11px] leading-5 text-zinc-500">
-                  Active, queued, and failed job counts are UNSET because the current Customer API health contract does not expose them. No synthetic Admin metrics are substituted.
-                </p>
-              )}
+
+              <p className="text-xs leading-5 text-[#71717a]">{selectedService.summary}</p>
             </div>
-            <div className="border-t border-white/[0.06] p-4">
+
+            <div className="border-t border-white/[0.08] p-4">
               <button
                 type="button"
                 onClick={() => void load()}
                 disabled={loading}
-                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 text-xs font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-semibold text-[#000000] transition hover:bg-white disabled:opacity-50"
               >
                 {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                {isKm ? "ពិនិត្យឥឡូវ" : "Re-check Now"}
+                {t("serverStatus.drawer.recheckNow")}
               </button>
             </div>
           </aside>
         </div>
       )}
-    </>
+    </div>
   );
 
   if (fullscreen) {
     return (
-      <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#07070d] p-4 sm:p-6">
+      <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#000000] p-4 sm:p-6">
         <div className="mx-auto max-w-[1440px]">{content}</div>
       </div>
     );

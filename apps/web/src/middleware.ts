@@ -521,7 +521,11 @@ export async function middleware(request: NextRequest) {
       url.pathname = ADMIN_LEGACY_USER_REDIRECTS[pathname];
       return NextResponse.redirect(url);
     }
-    if (isStudioPath(pathname) && !(pathname in ADMIN_DASHBOARD_SUBPAGES)) {
+    if (
+      isStudioPath(pathname) &&
+      !(pathname in ADMIN_DASHBOARD_SUBPAGES) &&
+      getAdminCleanRewrite(pathname) === null
+    ) {
       return NextResponse.redirect(`${effectiveStudioOrigin}${pathname}${search}`);
     }
   }

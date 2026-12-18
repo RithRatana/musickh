@@ -687,5 +687,96 @@
         "accountPreferences": "Manage your profile, security, and studio preferences."
       }
     }
+  },
+  "serverStatus": {
+    "eyebrow": "MusicKH Operations",
+    "title": "Server Status",
+    "subtitle": "Production stack · sourced from live health probes and runtime APIs",
+    "checkedAgo": "Checked {s}s ago",
+    "liveBadge": "Live · 15s",
+    "pausedBadge": "Paused",
+    "refreshBtn": "Check Again",
+    "fullscreenBtn": "Fullscreen",
+    "exitFullscreenBtn": "Exit",
+    "tabs": {
+      "flow": "System Flow",
+      "cloud": "Cloud Ecosystem",
+      "latency": "Latency & Resources",
+      "incidents": "Incidents & Alerts"
+    },
+    "filters": {
+      "all": "All",
+      "website": "Website",
+      "studio": "Studio",
+      "admin": "Admin",
+      "ai": "AI & GPU"
+    },
+    "flow": {
+      "heading": "System Flow",
+      "subheading": "Five production layers · hover a node to trace wires, click for measured details",
+      "latencyLabel": "Latency",
+      "layers": {
+        "l01Title": "Edge & Frontends",
+        "l01Desc": "Public entry points and edge delivery",
+        "l02Title": "Contabo VPS · API & Control Plane",
+        "l02Desc": "Host telemetry measured by Java Admin Service",
+        "l03Title": "Data, Queue & Storage",
+        "l03Desc": "Customer data plane and isolated Admin control-plane data",
+        "l04Title": "AI Pipelines & Studio Tools",
+        "l04Desc": "Inference availability is never guessed from config alone",
+        "l05Title": "On-Demand GPU Worker",
+        "l05Desc": "Colab / Vast.ai · 1 job/GPU · Tesla T4"
+      }
+    },
+    "cloud": {
+      "heading": "Cloud Ecosystem",
+      "subheading": "External cloud & SaaS vendors around MusicKH Core",
+      "coreTitle": "MusicKH Core",
+      "coreSubtitle": "Control & Data Plane",
+      "vendorListTitle": "Vendor Status",
+      "configuredAiTitle": "Configured External AI APIs",
+      "noExternalAi": "No external AI provider records returned by Admin inventory.",
+      "openDetails": "Inspect details",
+      "openLink": "Open",
+      "checked": "Checked"
+    },
+    "latency": {
+      "cpuLoad": "CPU Load",
+      "diskUsage": "Disk Usage",
+      "ram": "RAM",
+      "hostUptime": "Host Uptime",
+      "sparklineTitle": "Live Probe Latency Stream",
+      "sparklineSubtitle": "Real rolling history from this session (no synthetic points)",
+      "waitingPolls": "Collecting real probe samples… next poll in 15s",
+      "rankingTitle": "Latency Ranking",
+      "rankingSubtitle": "Fastest to slowest · latest measured probe RTT",
+      "noMeasured": "No measured latency yet",
+      "samples": "{n} samples"
+    },
+    "incidents": {
+      "timelineTitle": "Incident Timeline",
+      "timelineSubtitle": "Only real non-healthy states returned by live probes",
+      "allHealthyTitle": "No active incidents",
+      "allHealthyDesc": "All directly probed services are currently reporting LIVE. UNSET indicates no read-only probe is wired.",
+      "standbyNote": "On-demand GPU worker is in STANDBY with zero active jobs. This is intentional and not an outage.",
+      "unprobedHeading": "Unprobed Services (UNSET)",
+      "terminalTitle": "probe-stream.log",
+      "filterAll": "All",
+      "filterWarnErr": "Warn/Err",
+      "pause": "Pause",
+      "resume": "Resume",
+      "emptyLog": "Waiting for live probe results…"
+    },
+    "drawer": {
+      "hostUrl": "Host / URL",
+      "notConfigured": "Not configured / not directly probed",
+      "lastChecked": "Last checked",
+      "notChecked": "Not checked",
+      "probeSource": "Probe source",
+      "runtimeDetails": "Runtime details",
+      "probeReason": "Probe result / reason",
+      "recheckNow": "Re-check Now",
+      "close": "Close details"
+    }
   }
 }

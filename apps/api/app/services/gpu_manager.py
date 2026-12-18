@@ -165,9 +165,17 @@ class RunPodPodAdapter(GPUProviderAdapter):
                 f"GPU daily spending limit (${self.settings.GPU_DAILY_SPEND_LIMIT_USD:.2f}) reached."
             )
 
-    def health_check(self) -> GPUWorkerStatus:
+    _READINESS_CACHE_TTL_SECONDS = 5.0
+    _readiness_cache: Dict[str, tuple[float, GPUWorkerStatus]] = {}
+
+    def health_check(self, lightweight: bool = False) -> GPUWorkerStatus:
         worker_url = self._effective_url()
-        if self._provider_name == "vast_ai" and self._effective_vast_api_key() and self._effective_vast_instance_id():
+        if (
+            not lightweight
+            and self._provider_name == "vast_ai"
+            and self._effective_vast_api_key()
+            and self._effective_vast_instance_id()
+        ):
             live_url = self._resolve_vast_worker_url()
             if live_url:
                 worker_url = live_url
@@ -179,10 +187,44 @@ class RunPodPodAdapter(GPUProviderAdapter):
                 daily_spend_limit_usd=self.settings.GPU_DAILY_SPEND_LIMIT_USD,
                 details={"error": "GPU worker URL not configured"},
             )
+        cache_key = f"{self._provider_name}:{worker_url}"
+        if lightweight:
+            cached = self._readiness_cache.get(cache_key)
+            if cached and (time.monotonic() - cached[0]) < self._READINESS_CACHE_TTL_SECONDS:
+                return cached[1]
+
+        timeout_sec = 2.5 if lightweight else 12.0
         try:
-            with httpx.Client(timeout=12.0) as client:
+            with httpx.Client(timeout=timeout_sec) as client:
                 base_url = worker_url.rstrip("/")
                 health_resp = client.get(f"{base_url}/health")
+                if lightweight:
+                    if health_resp.status_code == 200:
+                        health_data = health_resp.json()
+                        is_ok = str(health_data.get("status", "")).lower() == "ok"
+                        result = GPUWorkerStatus(
+                            provider=self._provider_name,
+                            online=is_ok,
+                            pod_id=self._active_pod_id or health_data.get("pod_id"),
+                            worker_url=worker_url,
+                            active_jobs=int(health_data.get("active_jobs", 0) or 0),
+                            max_concurrent_jobs=self.settings.GPU_MAX_CONCURRENT_JOBS,
+                            daily_spend_usd=self._daily_spend_usd,
+                            daily_spend_limit_usd=self.settings.GPU_DAILY_SPEND_LIMIT_USD,
+                            details={"health": health_data},
+                        )
+                    else:
+                        result = GPUWorkerStatus(
+                            provider=self._provider_name,
+                            online=False,
+                            worker_url=worker_url,
+                            daily_spend_usd=self._daily_spend_usd,
+                            daily_spend_limit_usd=self.settings.GPU_DAILY_SPEND_LIMIT_USD,
+                            details={"error": "GPU worker health probe failed", "health_status": health_resp.status_code},
+                        )
+                    self._readiness_cache[cache_key] = (time.monotonic(), result)
+                    return result
+
                 ready_resp = client.get(f"{base_url}/ready")
                 if health_resp.status_code == 200 and ready_resp.status_code == 200:
                     health_data = health_resp.json()
@@ -218,7 +260,7 @@ class RunPodPodAdapter(GPUProviderAdapter):
                     },
                 )
         except Exception as exc:
-            return GPUWorkerStatus(
+            result = GPUWorkerStatus(
                 provider=self._provider_name,
                 online=False,
                 pod_id=self._active_pod_id,
@@ -227,7 +269,9 @@ class RunPodPodAdapter(GPUProviderAdapter):
                 daily_spend_limit_usd=self.settings.GPU_DAILY_SPEND_LIMIT_USD,
                 details={"error": type(exc).__name__, "detail": str(exc)},
             )
-        return GPUWorkerStatus(provider=self._provider_name, online=False)
+            if lightweight:
+                self._readiness_cache[cache_key] = (time.monotonic(), result)
+            return result
 
     def ensure_worker_ready(self) -> GPUWorkerStatus:
         self.check_spending_limit()
@@ -369,25 +413,41 @@ def resolve_gpu_runtime(
 
     if vault_gpu.get("source") == "dashboard" and vault_gpu.get("configured"):
         vals = vault_gpu.get("values") or {}
+        worker_url = (vals.get("worker_url") or cfg.effective_gpu_worker_url or "").strip()
         raw_provider = (vals.get("provider") or "").strip().lower()
-        provider = raw_provider if raw_provider in ("runpod_pod", "vast_ai") else "vast_ai"
+        env_provider = (cfg.GPU_PROVIDER or "").strip().lower()
+        if raw_provider and raw_provider != "mock":
+            provider = raw_provider
+        elif "trycloudflare.com" in worker_url.lower():
+            provider = "colab"
+        elif env_provider and env_provider != "mock":
+            provider = env_provider
+        else:
+            provider = "runpod_pod"
         return {
             "source": "dashboard",
             "use_remote": True,
             "provider": provider,
-            "worker_url": (vals.get("worker_url") or "").strip(),
+            "worker_url": worker_url,
             "shared_secret": (vals.get("shared_secret") or cfg.GPU_WORKER_SHARED_SECRET or "").strip(),
             "api_key": (vals.get("api_key") or cfg.RUNPOD_API_KEY or "").strip(),
             "pod_template_id": (vals.get("pod_template_id") or cfg.RUNPOD_POD_TEMPLATE_ID or "").strip(),
             "gpu_type_id": (vals.get("gpu_type_id") or cfg.RUNPOD_GPU_TYPE_ID or "NVIDIA GeForce RTX 4090").strip(),
         }
 
-    use_remote = cfg.GPU_PROVIDER in ("runpod_pod", "vast_ai") and not cfg.AI_MOCK_MODE
+    env_provider = (cfg.GPU_PROVIDER or "").strip().lower()
+    worker_url = (cfg.effective_gpu_worker_url or "").strip()
+    use_remote = bool(env_provider and env_provider != "mock") and not cfg.AI_MOCK_MODE
+    effective_provider = (
+        "colab"
+        if use_remote and "trycloudflare.com" in worker_url.lower() and env_provider not in ("vast_ai", "colab")
+        else (env_provider if use_remote else "mock")
+    )
     return {
         "source": "env" if use_remote else "mock",
         "use_remote": use_remote,
-        "provider": cfg.GPU_PROVIDER if use_remote else "mock",
-        "worker_url": cfg.effective_gpu_worker_url,
+        "provider": effective_provider,
+        "worker_url": worker_url,
         "shared_secret": (cfg.GPU_WORKER_SHARED_SECRET or "").strip(),
         "api_key": (cfg.RUNPOD_API_KEY or "").strip(),
         "pod_template_id": (cfg.RUNPOD_POD_TEMPLATE_ID or "").strip(),

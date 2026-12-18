@@ -42,7 +42,11 @@ def readiness(db: Session = Depends(get_db)):
     redis_started = time.perf_counter()
     redis_ok = redis_service.is_healthy()
     redis_latency_ms = round((time.perf_counter() - redis_started) * 1000, 2)
-    gpu = get_gpu_manager(db=db).health_check()
+    manager = get_gpu_manager(db=db)
+    try:
+        gpu = manager.health_check(lightweight=True)
+    except TypeError:
+        gpu = manager.health_check()
     return {
         "status": "ready" if db_ok else "degraded",
         "database": db_ok,
