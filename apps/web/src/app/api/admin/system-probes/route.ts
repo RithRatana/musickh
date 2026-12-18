@@ -82,7 +82,12 @@ async function probeTarget(target: ProbeTarget): Promise<{
         httpStatus: response.status,
         latencyMs,
         checkedAt,
-        error: response.status >= 400 ? `HTTP ${response.status}` : null,
+        error:
+          response.status === 403
+            ? "HTTP 403 · Blocked by Cloudflare edge/WAF challenge"
+            : response.status >= 400
+              ? `HTTP ${response.status}`
+              : null,
         viaCloudflare: Boolean(response.headers.get("cf-ray")) || server === "cloudflare",
         viaVercel: Boolean(response.headers.get("x-vercel-id")),
       },
@@ -140,10 +145,10 @@ function readinessDetails(body: unknown): ReadinessDetails {
 
 export async function GET() {
   const [website, app, studio, admin, api, readiness] = await Promise.all([
-    probeTarget({ url: "https://musickh.com", method: "HEAD" }),
-    probeTarget({ url: "https://app.musickh.com", method: "HEAD" }),
-    probeTarget({ url: "https://studio.musickh.com", method: "HEAD" }),
-    probeTarget({ url: "https://admin.musickh.com", method: "HEAD" }),
+    probeTarget({ url: "https://musickh.com/api/health", method: "GET" }),
+    probeTarget({ url: "https://app.musickh.com/api/health", method: "GET" }),
+    probeTarget({ url: "https://studio.musickh.com/api/health", method: "GET" }),
+    probeTarget({ url: "https://admin.musickh.com/api/health", method: "GET" }),
     probeTarget({ url: "https://api.musickh.com/api/v1/health", method: "GET" }),
     probeTarget({ url: "https://api.musickh.com/api/v1/health/ready", method: "GET" }),
   ]);

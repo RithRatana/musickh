@@ -19,7 +19,7 @@ export default function NotFound() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent-pink)]">
             404 · {isKm ? "រកមិនឃើញទំព័រ" : "Page Not Found"}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-balance text-[var(--text-primary)]">
             {isKm ? "រកមិនឃើញទំព័រដែលអ្នកកំពុងស្វែងរកទេ" : "We couldn't find that page"}
           </h1>
           <p className="text-sm leading-6 text-[var(--text-secondary)]">

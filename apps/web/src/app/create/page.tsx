@@ -384,17 +384,17 @@ export default function CreateMusicPage() {
               value={selectedEngine}
               onChange={setSelectedEngine}
               ariaLabel={isKm ? "ជ្រើសរើសម៉ូដែល" : "Model"}
-              className="w-[132px] shrink-0"
-              triggerClassName="!h-7.5 !py-0 !px-2.5 text-[11px] whitespace-nowrap"
-              minMenuWidth={240}
+              className="w-auto min-w-[128px] shrink-0"
+              triggerClassName="!h-8 !rounded-lg !border-white/[0.08] !bg-white/[0.03] !px-3 text-[11px] whitespace-nowrap leading-none"
+              minMenuWidth={256}
               align="right"
               options={[
-                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសរើសម៉ូដែលល្អបំផុតដោយស្វ័យប្រវត្តិ" : "Automatically picks best engine" },
+                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសម៉ូដែលល្អបំផុត" : "Automatically picks best engine" },
                 { value: "suno_v3", label: "Suno V3", description: isKm ? "សំឡេងច្បាស់ និងភ្លេងសម្បូរបែប" : "Crisp vocals & rich arrangement" },
-                { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោពី Google" : "Structured vocals & full production" },
-                { value: "mureka", label: "Mureka V8", description: isKm ? "សុីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
+                { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោ Google" : "Structured vocals & full production" },
+                { value: "mureka", label: "Mureka V8", description: isKm ? "ស៊ីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
                 { value: "elevenlabs", label: "ElevenLabs Music", description: isKm ? "គ្រប់គ្រងសំឡេងលម្អិត" : "Polished songs with fine control" },
-                { value: "ace_step", label: "ACE-Step (GPU)", description: isKm ? "ដំណើរការលើ GPU ផ្ទាល់ខ្លួន" : "Self-hosted GPU studio model" },
+                { value: "ace_step", label: "ACE-Step (GPU)", description: isKm ? "ម៉ូដែលស្ទូឌីយោ GPU" : "Self-hosted GPU studio model" },
               ]}
             />
           </div>

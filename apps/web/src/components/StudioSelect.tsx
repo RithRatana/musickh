@@ -185,7 +185,7 @@ export function StudioSelect({
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
-            open ? "rotate-180 text-[#EC4899]" : "text-[#9D97BC]"
+            open ? "rotate-180 text-[#C084FC]" : "text-[#9D97BC]"
           }`}
         />
       </button>
@@ -287,7 +287,7 @@ export function StudioSelect({
                       </span>
                     </span>
                     {active && (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#EC4899]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#C084FC]" />
                     )}
                   </button>
                 );
@@ -347,7 +347,7 @@ export function StudioAccordion({
           )}
           <ChevronDown
             className={`h-4 w-4 transition-transform duration-150 ${
-              open ? "rotate-180 text-[#EC4899]" : "text-[#9D97BC]"
+              open ? "rotate-180 text-[#C084FC]" : "text-[#9D97BC]"
             }`}
           />
         </span>

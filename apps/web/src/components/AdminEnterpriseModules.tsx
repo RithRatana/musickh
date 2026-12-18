@@ -676,7 +676,7 @@ export function AdminWorkersModule({
     let cancelled = false;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     apiFetch<any>("/admin/workers/heartbeat", { method: "POST" })
-      .catch(() => apiFetch<any>("/admin/workers").catch(() => ({ online: false, is_mock: true })))
+      .catch(() => apiFetch<any>("/admin/workers").catch(() => ({ online: false, error: "Worker endpoint unreachable" })))
       .then((res) => {
         if (cancelled) return;
         const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
@@ -727,7 +727,7 @@ export function AdminWorkersModule({
       try {
         res = await apiFetch<any>("/admin/workers/heartbeat", { method: "POST" });
       } catch {
-        res = await apiFetch<any>("/admin/workers").catch(() => ({ online: false, is_mock: true }));
+        res = await apiFetch<any>("/admin/workers").catch(() => ({ online: false, error: "Worker endpoint unreachable" }));
       }
       const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
       setProbe(res);

@@ -41,8 +41,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       STORAGE_BACKEND: local
       LOCAL_STORAGE_PATH: /app/storage_data
-      AI_MOCK_MODE: "true"
-      GPU_PROVIDER: mock
+      AI_MOCK_MODE: "${AI_MOCK_MODE:-false}"
+      GPU_PROVIDER: "${GPU_PROVIDER:-runpod_pod}"
       RUN_DATABASE_MIGRATIONS: "false"
       ADMIN_DATABASE_JDBC_URL: ""
       ADMIN_DATABASE_USERNAME: ""
@@ -69,8 +69,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       STORAGE_BACKEND: local
       LOCAL_STORAGE_PATH: /app/storage_data
-      AI_MOCK_MODE: "true"
-      GPU_PROVIDER: mock
+      AI_MOCK_MODE: "${AI_MOCK_MODE:-false}"
+      GPU_PROVIDER: "${GPU_PROVIDER:-runpod_pod}"
       ADMIN_DATABASE_JDBC_URL: ""
       ADMIN_DATABASE_USERNAME: ""
       ADMIN_DATABASE_PASSWORD: ""

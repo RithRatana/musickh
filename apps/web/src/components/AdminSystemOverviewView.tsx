@@ -14,7 +14,9 @@ import {
   HardDrive,
   Layers,
   LoaderCircle,
+  Maximize2,
   Mic2,
+  Minimize2,
   RefreshCw,
   Server,
   Shield,
@@ -178,12 +180,12 @@ const API_PATHS = {
   providers: "/admin/ai/providers",
 } as const;
 
-const FLOW_FILTERS: Array<{ id: FlowFilter; label: string; icon: LucideIcon }> = [
-  { id: "all", label: "All", icon: Layers },
-  { id: "website", label: "Website", icon: Globe2 },
-  { id: "studio", label: "Studio", icon: Sparkles },
-  { id: "admin", label: "Admin", icon: Shield },
-  { id: "ai", label: "AI & GPU", icon: Cpu },
+const FLOW_FILTERS: Array<{ id: FlowFilter; labelEn: string; labelKm: string; icon: LucideIcon }> = [
+  { id: "all", labelEn: "All", labelKm: "ទាំងអស់", icon: Layers },
+  { id: "website", labelEn: "Website", labelKm: "គេហទំព័រ", icon: Globe2 },
+  { id: "studio", labelEn: "Studio", labelKm: "ស្ទូឌីយោ", icon: Sparkles },
+  { id: "admin", labelEn: "Admin", labelKm: "អ្នកគ្រប់គ្រង", icon: Shield },
+  { id: "ai", labelEn: "AI & GPU", labelKm: "AI និង GPU", icon: Cpu },
 ];
 
 const FLOW_LAYERS = [
@@ -387,9 +389,14 @@ function FlowNodeCard({
         </div>
         <StatusBadge state={item.state} />
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
-        <span className="truncate">{item.latencyMs === null ? "Latency —" : `${displayNumber(item.latencyMs, 2)} ms`}</span>
-        <span className="truncate">{item.error || item.summary}</span>
+      <div className="mt-3 space-y-1 border-t border-white/[0.05] pt-2 text-[10px]">
+        <div className="flex items-center justify-between gap-2 text-zinc-400">
+          <span>Latency</span>
+          <span className="font-mono tabular-nums text-zinc-200">
+            {item.latencyMs === null ? "—" : `${displayNumber(item.latencyMs, 2)} ms`}
+          </span>
+        </div>
+        <p className="line-clamp-2 leading-4 text-zinc-500">{item.error || item.summary}</p>
       </div>
     </button>
   );
@@ -448,6 +455,7 @@ export function AdminSystemOverviewView() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [secondsSinceCheck, setSecondsSinceCheck] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const loadInFlight = useRef(false);
 
   const timedJson = useCallback(async <T,>(url: string, useApiBase = true): Promise<ApiResult<T>> => {
@@ -531,6 +539,17 @@ export function AdminSystemOverviewView() {
     const timer = window.setInterval(() => void load(true), 15_000);
     return () => window.clearInterval(timer);
   }, [autoRefresh, load]);
+
+  useEffect(() => {
+    if (!fullscreen && !selectedServiceId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (selectedServiceId) setSelectedServiceId(null);
+      else if (fullscreen) setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [fullscreen, selectedServiceId]);
 
   const db = telemetry?.database.value ?? null;
   const resources = telemetry?.resources.value ?? null;
@@ -1022,10 +1041,10 @@ export function AdminSystemOverviewView() {
   const jvmPercent = numberValue(resourceValues?.memory_used_percent);
 
   const tabItems: Array<{ id: DashboardTab; label: string; icon: LucideIcon }> = [
-    { id: "flow", label: isKm ? "System Flow" : "System Flow", icon: Workflow },
-    { id: "cloud", label: isKm ? "Cloud Ecosystem" : "Cloud Ecosystem", icon: Cloud },
-    { id: "latency", label: isKm ? "Latency & Resources" : "Latency & Resources", icon: Activity },
-    { id: "incidents", label: isKm ? "Incidents & Alerts" : "Incidents & Alerts", icon: AlertTriangle },
+    { id: "flow", label: isKm ? "លំហូរប្រព័ន្ធ" : "System Flow", icon: Workflow },
+    { id: "cloud", label: isKm ? "ប្រព័ន្ធ Cloud" : "Cloud Ecosystem", icon: Cloud },
+    { id: "latency", label: isKm ? "ល្បឿន និងធនធាន" : "Latency & Resources", icon: Activity },
+    { id: "incidents", label: isKm ? "បញ្ហា និងការជូនដំណឹង" : "Incidents & Alerts", icon: AlertTriangle },
   ];
 
   const stateForNode = (id: string): ServiceItem => servicesById.get(id) ?? {
@@ -1044,39 +1063,53 @@ export function AdminSystemOverviewView() {
     group: "internal",
   };
 
-  return (
-    <AdminShell>
+  const content = (
+    <>
       <main className="min-w-0 max-w-full space-y-4 overflow-x-hidden pb-8">
         <header className="flex min-w-0 flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70">
               <Activity className="h-4 w-4" />
-              MusicKH Operations
+              {isKm ? "ប្រតិបត្តិការ MusicKH" : "MusicKH Operations"}
             </div>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">Server Status</h1>
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
+              {isKm ? "ស្ថានភាពម៉ាស៊ីនមេ" : "Server Status"}
+            </h1>
             <p className="mt-1 text-xs text-zinc-500">
               {isKm ? "ផលិតកម្ម · ព័ត៌មានពី health probes និង runtime APIs ពិត" : "Production stack · sourced from health probes and runtime APIs"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-[11px] text-zinc-500 sm:inline">
-              Checked {secondsSinceCheck}s ago
+            <span className="hidden text-[11px] tabular-nums text-zinc-500 sm:inline">
+              {isKm ? `បានពិនិត្យ ${secondsSinceCheck} វិនាទីមុន` : `Checked ${secondsSinceCheck}s ago`}
             </span>
             <button
               type="button"
               onClick={() => setAutoRefresh((value) => !value)}
-              className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${autoRefresh ? "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white"}`}
+              className={`h-9 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition ${autoRefresh ? "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-200" : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white"}`}
             >
-              {autoRefresh ? "Live updates · 15s" : "Updates paused"}
+              {autoRefresh
+                ? isKm ? "ផ្សាយផ្ទាល់ · 15 វិនាទី" : "Live updates · 15s"
+                : isKm ? "បានផ្អាកការធ្វើបច្ចុប្បន្នភាព" : "Updates paused"}
             </button>
             <button
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-100 transition hover:border-fuchsia-300/30 hover:bg-fuchsia-400/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-100 transition hover:border-fuchsia-300/30 hover:bg-fuchsia-400/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-              Re-check all
+              {isKm ? "ពិនិត្យម្ដងទៀត" : "Re-check all"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFullscreen((value) => !value)}
+              title={fullscreen ? (isKm ? "ចាកចេញពីពេញអេក្រង់ (Esc)" : "Exit fullscreen (Esc)") : (isKm ? "បង្ហាញពេញអេក្រង់" : "Fullscreen wallboard")}
+              aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen wallboard"}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-300 transition hover:border-fuchsia-300/30 hover:text-white"
+            >
+              {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              <span className="hidden md:inline">{fullscreen ? (isKm ? "ចាកចេញ" : "Exit") : (isKm ? "ពេញអេក្រង់" : "Fullscreen")}</span>
             </button>
           </div>
         </header>
@@ -1105,17 +1138,17 @@ export function AdminSystemOverviewView() {
                 <p className="mt-1 text-xs text-zinc-500">Five production layers · select a node for measured details</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {FLOW_FILTERS.map(({ id, label, icon: Icon }) => (
+                {FLOW_FILTERS.map(({ id, labelEn, labelKm, icon: Icon }) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setFilter(id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
                       filter === id ? "border-fuchsia-300/30 bg-fuchsia-400/10 text-fuchsia-100" : "border-white/[0.06] bg-white/[0.02] text-zinc-500 hover:text-zinc-100"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                    {label}
+                    {isKm ? labelKm : labelEn}
                   </button>
                 ))}
               </div>
@@ -1406,12 +1439,22 @@ export function AdminSystemOverviewView() {
                 className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-500 px-4 text-xs font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                Re-check Now
+                {isKm ? "ពិនិត្យឥឡូវ" : "Re-check Now"}
               </button>
             </div>
           </aside>
         </div>
       )}
-    </AdminShell>
+    </>
   );
+
+  if (fullscreen) {
+    return (
+      <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#07070d] p-4 sm:p-6">
+        <div className="mx-auto max-w-[1440px]">{content}</div>
+      </div>
+    );
+  }
+
+  return <AdminShell>{content}</AdminShell>;
 }
