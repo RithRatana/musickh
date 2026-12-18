@@ -6,6 +6,7 @@ Isolated RVC v2 adapter; reference-conditioned conversion uses SoulX-Singer-SVC.
 
 from __future__ import annotations
 
+import logging
 import subprocess
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -15,6 +16,9 @@ from typing import Optional
 import httpx
 
 from apps.workers.audio.processor import transcode_to_mp3
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -124,6 +128,21 @@ class RVCRemoteAdapter(RVCAdapter):
                 timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
                 with httpx.Client(timeout=timeout) as client:
                     resp = client.post(f"{self.worker_url}/infer/rvc", data=data, files=files, headers=headers)
+                    if resp.status_code == 422:
+                        detail_snippet = resp.text[:500]
+                        logger.warning("Remote /infer/rvc returned 422: %s", detail_snippet)
+                        if "file" in detail_snippet.lower():
+                            f.seek(0)
+                            compat_files = {"file": (upload_path.name, f, "application/octet-stream")}
+                            compat_data = {**data, "model": model_path}
+                            resp = client.post(
+                                f"{self.worker_url}/infer/rvc",
+                                data=compat_data,
+                                files=compat_files,
+                                headers=headers,
+                            )
+                            if resp.status_code == 422:
+                                logger.warning("Remote /infer/rvc compat retry also returned 422: %s", resp.text[:500])
                     resp.raise_for_status()
                     ctype = resp.headers.get("content-type", "").lower()
                     if "flac" in ctype:

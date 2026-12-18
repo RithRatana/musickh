@@ -73,6 +73,37 @@ class DemucsRemoteAdapter(SeparationAdapter):
                 timeout = httpx.Timeout(connect=30.0, read=600.0, write=300.0, pool=30.0)
                 with httpx.Client(timeout=timeout) as client:
                     resp = client.post(f"{self.worker_url}/infer/separate", data=data, files=files, headers=headers)
+                    if resp.status_code == 422:
+                        detail_snippet = resp.text[:500]
+                        logger.warning(
+                            "Remote /infer/separate returned 422 (engine=%s, stems=%s): %s",
+                            engine_name,
+                            stems_mode,
+                            detail_snippet,
+                        )
+                        if '"file"' in detail_snippet or "'file'" in detail_snippet or "file" in detail_snippet.lower():
+                            f.seek(0)
+                            compat_files = {"file": (upload_path.name, f, "application/octet-stream")}
+                            compat_data = {
+                                "engine_name": engine_name,
+                                "engine": engine_name,
+                                "model": engine_name.removeprefix("demucs_"),
+                                "stems_mode": stems_mode,
+                                "stems": stems_mode,
+                                "mode": stems_mode,
+                                "output_format": "flac",
+                            }
+                            resp = client.post(
+                                f"{self.worker_url}/infer/separate",
+                                data=compat_data,
+                                files=compat_files,
+                                headers=headers,
+                            )
+                            if resp.status_code == 422:
+                                logger.warning(
+                                    "Remote /infer/separate compat retry also returned 422: %s",
+                                    resp.text[:500],
+                                )
                     resp.raise_for_status()
                     with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
                         # Guard against Zip Slip path traversal

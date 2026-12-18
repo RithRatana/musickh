@@ -6,6 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from fastapi import UploadFile
+from fastapi.testclient import TestClient
 import httpx
 
 from apps.workers import gpu_server
@@ -130,6 +131,98 @@ class BsRoformerWorkerTests(TestCase):
             self.assertEqual(command[command.index("--index-rate") + 1], "0.65")
             self.assertEqual(command[command.index("--protect") + 1], "0.38")
             self.assertIn("--f0-autotune", command)
+
+    def test_post_infer_separate_accepts_demucs_adapter_payload_and_file_aliases(self):
+        async def save_upload(upload, destination):
+            Path(destination).write_bytes(await upload.read())
+
+        def fake_demucs_hot(source_path, out_dir):
+            voc = Path(out_dir) / "vocals.wav"
+            inst = Path(out_dir) / "no_vocals.wav"
+            voc.write_bytes(b"RIFFvocal")
+            inst.write_bytes(b"RIFFinst")
+            return voc, inst
+
+        def fake_encode(src_wav, dst, fmt):
+            Path(dst).write_bytes(Path(src_wav).read_bytes())
+            return Path(dst)
+
+        client = TestClient(gpu_server.app)
+        with (
+            patch.object(gpu_server, "_auth"),
+            patch.object(gpu_server, "_status", return_value={"checks": {"demucs_ready": True, "bs_roformer_ready": False}}),
+            patch.object(gpu_server, "_save", side_effect=save_upload),
+            patch.object(gpu_server, "_validate_audio_duration"),
+            patch.object(gpu_server, "_run_demucs_hot", side_effect=fake_demucs_hot),
+            patch.object(gpu_server, "_encode_audio", side_effect=fake_encode),
+            patch.object(gpu_server, "torch", None),
+        ):
+            # Exact payload sent by DemucsRemoteAdapter.separate()
+            resp = client.post(
+                "/infer/separate",
+                data={"engine_name": "demucs_htdemucs", "stems_mode": "2stems", "output_format": "flac"},
+                files={"audio": ("normalized_source.wav", b"RIFFfakewav", "application/octet-stream")},
+            )
+            self.assertEqual(resp.status_code, 200, resp.text)
+            with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+                self.assertEqual(set(zf.namelist()), {"vocals.flac", "instrumental.flac"})
+
+            # Alias payload using file / model / mode
+            resp_alias = client.post(
+                "/infer/separate",
+                data={"model": "htdemucs", "mode": "2stems", "output_format": "wav"},
+                files={"file": ("normalized_source.wav", b"RIFFfakewav", "application/octet-stream")},
+            )
+            self.assertEqual(resp_alias.status_code, 200, resp_alias.text)
+            with zipfile.ZipFile(io.BytesIO(resp_alias.content)) as zf:
+                self.assertEqual(set(zf.namelist()), {"vocals.wav", "instrumental.wav"})
+
+    def test_demucs_adapter_retries_with_file_field_on_422(self):
+        import tempfile
+
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("vocals.flac", b"fLaCvocal")
+            zf.writestr("instrumental.flac", b"fLaCinst")
+        zip_bytes = zip_buf.getvalue()
+
+        seen_calls: list[dict] = []
+
+        class _CompatServerClient:
+            def __init__(self, **_kwargs) -> None:
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args) -> None:
+                return None
+
+            def post(self, url, data=None, files=None, headers=None):
+                seen_calls.append({"url": url, "data": dict(data or {}), "file_keys": list((files or {}).keys())})
+                req = httpx.Request("POST", url)
+                if "file" not in (files or {}):
+                    return httpx.Response(
+                        422,
+                        request=req,
+                        json={"detail": [{"loc": ["body", "file"], "msg": "Field required", "type": "missing"}]},
+                    )
+                return httpx.Response(200, request=req, content=zip_bytes)
+
+        with tempfile.TemporaryDirectory(prefix="musickh-sep-retry-") as tmp:
+            root = Path(tmp)
+            src = root / "normalized_source.wav"
+            src.write_bytes(b"RIFFfake")
+            with patch("apps.workers.separation.demucs_adapter.httpx.Client", _CompatServerClient):
+                res = DemucsRemoteAdapter("https://demo.trycloudflare.com", "secret-val").separate(
+                    src, "demucs_htdemucs", "2stems", root
+                )
+            self.assertTrue(res.vocals_path.is_file())
+            self.assertTrue(res.instrumental_path.is_file())
+            self.assertEqual(len(seen_calls), 2)
+            self.assertEqual(seen_calls[0]["file_keys"], ["audio"])
+            self.assertEqual(seen_calls[1]["file_keys"], ["file"])
+            self.assertEqual(seen_calls[1]["data"]["stems"], "2stems")
 
 
 if __name__ == "__main__":

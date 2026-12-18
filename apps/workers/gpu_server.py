@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import importlib.util
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -22,10 +23,22 @@ try:
     import torch
 except ImportError:  # The worker image must provide PyTorch; local checks may not.
     torch = None  # type: ignore[assignment]
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
 
+logger = logging.getLogger(__name__)
 app = FastAPI(title="MusicKH AI — Authenticated Song Cover GPU Worker")
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    safe_errors = [
+        {"loc": list(err.get("loc", ())), "type": err.get("type", ""), "msg": err.get("msg", "")}
+        for err in exc.errors()
+    ]
+    logger.warning("Validation error (422) on %s %s: %s", request.method, request.url.path, safe_errors)
+    return JSONResponse(status_code=422, content={"detail": safe_errors})
 MAX_UPLOAD_BYTES = int(os.getenv("GPU_WORKER_MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))
 INFERENCE_TIMEOUT_SECONDS = int(os.getenv("GPU_WORKER_INFERENCE_TIMEOUT_SECONDS", "600"))
 MAX_CONCURRENT_JOBS = max(1, int(os.getenv("GPU_WORKER_MAX_CONCURRENT_JOBS", "1")))
@@ -715,8 +728,10 @@ def _encode_audio(src_wav: Path, dst: Path, fmt: str) -> Path:
 
 @app.post("/infer/rvc")
 async def infer_rvc(
-    audio: UploadFile = File(...),
-    model_path: str = Form(...),
+    audio: Optional[UploadFile] = File(default=None),
+    file: Optional[UploadFile] = File(default=None),
+    model_path: Optional[str] = Form(default=None),
+    model: Optional[str] = Form(default=None),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
     index_rate: float = Form(default=0.40),
@@ -729,12 +744,18 @@ async def infer_rvc(
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     _auth(x_worker_secret)
+    upload_audio = audio or file
+    if upload_audio is None:
+        raise HTTPException(422, "Missing required audio file upload ('audio' or 'file').")
+    effective_model_path = (model_path or model or "").strip()
+    if not effective_model_path:
+        raise HTTPException(422, "Missing required RVC model path ('model_path').")
     runtime_status = _status()
     if not runtime_status["checks"]["rvc_ready"]:
         raise HTTPException(503, "GPU worker is not ready for RVC inference.")
-    model = _inside(model_path, RVC_MODELS, "model_path")
+    model_file = _inside(effective_model_path, RVC_MODELS, "model_path")
     index = _inside(index_path, RVC_MODELS, "index_path") if index_path else None
-    model_sha, index_sha = _validate_rvc_assets(model, index)
+    model_sha, index_sha = _validate_rvc_assets(model_file, index)
     if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5 or not 0 <= rms_mix_rate <= 1:
         raise HTTPException(400, "RVC parameters are outside the allowed range.")
     fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
@@ -747,10 +768,10 @@ async def infer_rvc(
         try:
             with tempfile.TemporaryDirectory(prefix="musickh-rvc-") as tmp:
                 root = Path(tmp)
-                ext = Path(audio.filename or "input.wav").suffix.lower() or ".wav"
+                ext = Path(upload_audio.filename or "input.wav").suffix.lower() or ".wav"
                 raw_source = root / f"raw_input{ext}"
                 source, output = root / "input.wav", root / "output.wav"
-                await _save(audio, raw_source)
+                await _save(upload_audio, raw_source)
                 _validate_audio_duration(raw_source)
                 if ext != ".wav":
                     await asyncio.to_thread(_ensure_wav, raw_source, source)
@@ -763,7 +784,7 @@ async def infer_rvc(
                 rvc_runner = _run_rvc_applio if runtime_status["checks"]["applio_runtime"] else _run_rvc_hot
                 await asyncio.to_thread(
                     rvc_runner,
-                    model,
+                    model_file,
                     index,
                     source,
                     output,
@@ -777,7 +798,7 @@ async def infer_rvc(
                 )
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
-                _loaded_rvc.add(model.name)
+                _loaded_rvc.add(model_file.name)
                 final_out = output
                 media_type = "audio/wav"
                 if fmt in ("mp3", "flac"):
@@ -884,29 +905,39 @@ async def infer_soulx_svc(
 
 @app.post("/infer/separate")
 async def infer_separate(
-    audio: UploadFile = File(...),
-    engine_name: str = Form(default="demucs_htdemucs"),
-    stems_mode: str = Form(default="2stems"),
+    audio: Optional[UploadFile] = File(default=None),
+    file: Optional[UploadFile] = File(default=None),
+    engine_name: Optional[str] = Form(default=None),
+    engine: Optional[str] = Form(default=None),
+    model: Optional[str] = Form(default=None),
+    stems_mode: Optional[str] = Form(default=None),
+    stems: Optional[str] = Form(default=None),
+    mode: Optional[str] = Form(default=None),
     output_format: str = Form(default="wav"),
     x_worker_secret: Optional[str] = Header(default=None),
 ):
     _auth(x_worker_secret)
+    upload_audio = audio or file
+    if upload_audio is None:
+        raise HTTPException(422, "Missing required audio file upload ('audio' or 'file').")
+    eff_engine = (engine_name or engine or model or "demucs_htdemucs").strip() or "demucs_htdemucs"
+    eff_stems = (stems_mode or stems or mode or "2stems").strip() or "2stems"
     status = _status()
-    if stems_mode != "2stems":
+    if eff_stems != "2stems":
         raise HTTPException(400, "Only 2stems vocal/instrumental separation is supported.")
     fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
         fmt = "wav"
 
-    use_roformer = engine_name == "bs_roformer"
+    use_roformer = eff_engine == "bs_roformer"
     if use_roformer:
         if not status["checks"]["bs_roformer_ready"]:
             raise HTTPException(503, "GPU worker is not ready for BS-RoFormer separation.")
     else:
         if not status["checks"]["demucs_ready"]:
             raise HTTPException(503, "GPU worker is not ready for Demucs inference.")
-        model = engine_name.removeprefix("demucs_")
-        if model != DEMUCS_NAME:
+        demucs_model = eff_engine.removeprefix("demucs_")
+        if demucs_model != DEMUCS_NAME:
             raise HTTPException(400, "Only the configured local Demucs two-stem model is enabled.")
 
     global _active_jobs
@@ -916,11 +947,11 @@ async def infer_separate(
         try:
             with tempfile.TemporaryDirectory(prefix="musickh-sep-") as tmp:
                 root = Path(tmp)
-                ext = Path(audio.filename or "input.wav").suffix.lower() or ".wav"
+                ext = Path(upload_audio.filename or "input.wav").suffix.lower() or ".wav"
                 raw_source = root / f"raw_input{ext}"
                 source, out_dir = root / "input.wav", root / "out"
                 out_dir.mkdir(parents=True, exist_ok=True)
-                await _save(audio, raw_source)
+                await _save(upload_audio, raw_source)
                 _validate_audio_duration(raw_source)
                 if ext != ".wav":
                     await asyncio.to_thread(_ensure_wav, raw_source, source)
