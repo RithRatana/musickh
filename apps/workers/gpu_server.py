@@ -375,10 +375,16 @@ def _inside(path: str, root: Path, label: str) -> Path:
     candidates = [raw if raw.is_absolute() else root / raw]
     if not raw.is_absolute():
         candidates.extend([root / raw.name, root / "models" / "rvc" / "weights" / raw.name])
+    first_valid: Optional[Path] = None
     for candidate in candidates:
         resolved = candidate.resolve()
         if resolved == root or root in resolved.parents:
-            return resolved
+            if resolved.is_file():
+                return resolved
+            if first_valid is None:
+                first_valid = resolved
+    if first_valid is not None:
+        return first_valid
     raise HTTPException(400, f"{label} must be inside the configured model root.")
 
 
