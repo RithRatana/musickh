@@ -88,6 +88,11 @@ import {
 } from "@/lib/admin-navigation";
 import { canAccessAdminGroup, isAdminProfile, normalizeAdminProfile } from "@/lib/admin-permissions";
 import { resolveAdminPageTitle } from "@/lib/page-titles";
+import {
+  deriveGpuWorkerState,
+  formatGpuProviderName,
+  type GpuWorkerProbeInput,
+} from "@/components/AdminSystemOverview/types";
 import styles from "./AdminShell.module.css";
 
 const GROUP_ICONS: Record<AdminGroupIconKey, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
@@ -374,21 +379,44 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               if (!cancelled) setAlerts(nextAlerts);
             })
             .catch(() => {});
-          apiFetch<any>("/admin/overview")
-            .then((ov) => {
-              if (!ov) return;
-              const gpu = ov?.infrastructure?.gpu_worker;
-              const isMock = Boolean(ov?.infrastructure?.is_mock_mode);
-              const online = Boolean(gpu?.online) && !isMock;
-              const label = isMock
-                ? "Mock"
-                : online
-                  ? typeof gpu?.latency_ms === "number"
-                    ? `${gpu.latency_ms}ms`
-                    : "Online"
-                  : "Standby";
-              cachedAdminGpuPill = { online, label };
-              if (!cancelled) setGpuPill(cachedAdminGpuPill);
+          fetch("/api/admin/system-probes", {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((probes: { services?: { apiReadiness?: { details?: { gpuWorker?: GpuWorkerProbeInput } } } } | null) => {
+              const gpuWorker = probes?.services?.apiReadiness?.details?.gpuWorker;
+              const derived = deriveGpuWorkerState(gpuWorker);
+              if (derived !== "UNSET") {
+                const online = derived === "LIVE";
+                const label =
+                  derived === "LIVE"
+                    ? formatGpuProviderName(gpuWorker?.provider)
+                    : derived === "DOWN"
+                      ? "Offline"
+                      : "Standby";
+                cachedAdminGpuPill = { online, label };
+                if (!cancelled) setGpuPill(cachedAdminGpuPill);
+                return;
+              }
+              return apiFetch<any>("/admin/overview").then((ov) => {
+                if (!ov) return;
+                const gpu = ov?.infrastructure?.gpu_worker as GpuWorkerProbeInput | undefined;
+                const isMock = Boolean(ov?.infrastructure?.is_mock_mode);
+                const fallbackState = isMock ? "STANDBY" : deriveGpuWorkerState(gpu);
+                const online = fallbackState === "LIVE";
+                const label = isMock
+                  ? "Mock"
+                  : online
+                    ? formatGpuProviderName(gpu?.provider)
+                    : fallbackState === "DOWN"
+                      ? "Offline"
+                      : "Standby";
+                cachedAdminGpuPill = { online, label };
+                if (!cancelled) setGpuPill(cachedAdminGpuPill);
+              });
             })
             .catch(() => {});
         }

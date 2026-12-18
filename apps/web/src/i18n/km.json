@@ -700,12 +700,12 @@
     "exitFullscreenBtn": "ចាកចេញ",
     "tabs": {
       "flow": "លំហូរប្រព័ន្ធ",
-      "cloud": "ប្រព័ន្ធ Cloud",
+      "cloud": "ប្រព័ន្ធសេវាកម្ម",
       "latency": "ល្បឿន និងធនធាន",
       "incidents": "បញ្ហា និងការជូនដំណឹង"
     },
     "filters": {
-      "all": "ទាំងអស់",
+      "all": "ទាំងអស់ (15)",
       "website": "គេហទំព័រ",
       "studio": "ស្ទូឌីយោ",
       "admin": "អ្នកគ្រប់គ្រង",
@@ -713,24 +713,26 @@
     },
     "flow": {
       "heading": "លំហូរប្រព័ន្ធ",
-      "subheading": "ស្រទាប់ប្រព័ន្ធទាំង ៥ · ដាក់ព្រួញលើកាតដើម្បីមើលខ្សែភ្ជាប់ ចុចដើម្បីមើលព័ត៌មានលម្អិត",
+      "subheading": "ជួរឈរទាំង ៥ · ដាក់ព្រួញលើកាតដើម្បីមើលខ្សែភ្ជាប់ ចុចដើម្បីមើលព័ត៌មានលម្អិត",
       "latencyLabel": "ល្បឿនឆ្លើយតប",
+      "fit": "សមល្មម",
+      "resetView": "កំណត់ទិដ្ឋភាពដើម",
       "layers": {
-        "l01Title": "ច្រកចូល និងគេហទំព័រខាងមុខ",
-        "l01Desc": "ច្រកចូលសាធារណៈ និងការចែកចាយតាម Cloudflare",
-        "l02Title": "Contabo VPS · API និងប្រព័ន្ធគ្រប់គ្រង",
-        "l02Desc": "ទិន្នន័យធនធានម៉ាស៊ីនវាស់ដោយ Java Admin Service",
-        "l03Title": "មូលដ្ឋានទិន្នន័យ ជួរការងារ និងកន្លែងផ្ទុក",
-        "l03Desc": "ទិន្នន័យអតិថិជន និងទិន្នន័យអ្នកគ្រប់គ្រងដាច់ដោយឡែក",
-        "l04Title": "ប្រព័ន្ធ AI និងឧបករណ៍ស្ទូឌីយោ",
-        "l04Desc": "ស្ថានភាពដំណើរការ AI មិនត្រូវបានស្មានពីការកំណត់ឡើយ",
-        "l05Title": "ម៉ាស៊ីន GPU តាមតម្រូវការ",
-        "l05Desc": "Colab / Vast.ai · ១ ការងារ/GPU · Tesla T4"
+        "l01Title": "01 · EDGE & WAF",
+        "l01Desc": "ច្រកចូលសាធារណៈ និង Cloudflare WAF",
+        "l02Title": "02 · VERCEL FRONTENDS",
+        "l02Desc": "គេហទំព័រ Next.js លើ Vercel",
+        "l03Title": "03 · CONTABO VPS",
+        "l03Desc": "API និងទិន្នន័យធនធានម៉ាស៊ីន VPS",
+        "l04Title": "04 · DATA & STORAGE",
+        "l04Desc": "Neon PostgreSQL, Redis និង Cloudflare R2",
+        "l05Title": "05 · AI & GPU WORKER",
+        "l05Desc": "ប្រព័ន្ធ AI និងម៉ាស៊ីន GPU Tesla T4"
       }
     },
     "cloud": {
-      "heading": "ប្រព័ន្ធ Cloud",
-      "subheading": "អ្នកផ្ដល់សេវា Cloud និង SaaS ខាងក្រៅជុំវិញ MusicKH Core",
+      "heading": "ប្រព័ន្ធសេវាកម្ម",
+      "subheading": "អ្នកផ្ដល់សេវាខាងក្រៅជុំវិញ MusicKH Core",
       "coreTitle": "MusicKH Core",
       "coreSubtitle": "ប្រព័ន្ធគ្រប់គ្រង និងទិន្នន័យ",
       "vendorListTitle": "ស្ថានភាពអ្នកផ្ដល់សេវា",

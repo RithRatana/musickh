@@ -1,8 +1,34 @@
-import type { LucideIcon } from "lucide-react";
-
 export type ServiceState = "LIVE" | "STANDBY" | "UNSET" | "DOWN" | "DEGRADED";
 export type DashboardTab = "flow" | "cloud" | "latency" | "incidents";
 export type FlowFilter = "all" | "website" | "studio" | "admin" | "ai";
+
+export interface GpuWorkerProbeInput {
+  provider?: string | null;
+  online?: boolean | null;
+  activeJobs?: number | null;
+  active_jobs?: number | null;
+}
+
+/**
+ * Single typed selector for GPU Worker status across the global Admin topbar pill,
+ * Tab 1 System Flow, Tab 2 Service Ecosystem, and Tab 4 Incidents.
+ */
+export function deriveGpuWorkerState(gpu?: GpuWorkerProbeInput | null): ServiceState {
+  if (!gpu || gpu.online === null || gpu.online === undefined) return "UNSET";
+  if (gpu.online === true) return "LIVE";
+  const jobs = gpu.activeJobs ?? gpu.active_jobs ?? 0;
+  if (typeof jobs === "number" && jobs > 0) return "DOWN";
+  return "STANDBY";
+}
+
+export function formatGpuProviderName(provider?: string | null): string {
+  const normalized = (provider || "").trim().toLowerCase();
+  if (normalized === "google_colab" || normalized === "colab") return "Google Colab";
+  if (normalized === "vast_ai" || normalized === "vast") return "Vast.ai";
+  if (normalized === "runpod_pod" || normalized === "runpod") return "RunPod";
+  if (normalized === "mock") return "Mock";
+  return provider?.trim() || "Colab / Vast.ai";
+}
 
 export interface ServiceItem {
   id: string;
@@ -19,26 +45,6 @@ export interface ServiceItem {
   metrics: Array<{ label: string; value: string }>;
   link?: string;
   group: "external" | "internal";
-}
-
-export interface FlowNodeDef {
-  serviceId: string;
-  title: string;
-  subtitle: string;
-  icon: LucideIcon;
-  filters: FlowFilter[];
-}
-
-export interface FlowLayerDef {
-  number: string;
-  titleKey: string;
-  descKey: string;
-  nodes: FlowNodeDef[];
-}
-
-export interface FlowEdgeDef {
-  from: string;
-  to: string;
 }
 
 export interface ProbeLogEntry {
@@ -64,30 +70,82 @@ export const STATE_COLORS: Record<ServiceState, string> = {
   UNSET: "#52525b",
 };
 
-export const FLOW_EDGES: FlowEdgeDef[] = [
-  // Layer 01 -> Layer 02
-  { from: "cloudflare-edge", to: "fastapi-api" },
-  { from: "website", to: "fastapi-api" },
-  { from: "app-site", to: "fastapi-api" },
-  { from: "studio-site", to: "fastapi-api" },
-  { from: "admin-site", to: "java-admin" },
-  // Layer 02 -> Layer 03
-  { from: "fastapi-api", to: "customer-neon" },
-  { from: "fastapi-api", to: "redis-queue" },
-  { from: "fastapi-api", to: "r2-storage" },
-  { from: "java-admin", to: "admin-neon" },
-  { from: "java-admin", to: "admin-redis" },
-  // Layer 03 -> Layer 04
-  { from: "redis-queue", to: "ai-music" },
-  { from: "redis-queue", to: "ai-cover" },
-  { from: "redis-queue", to: "stem-splitter" },
-  { from: "r2-storage", to: "ai-lyrics" },
-  { from: "r2-storage", to: "ai-video" },
-  { from: "customer-neon", to: "browser-tools" },
-  // Layer 04 -> Layer 05
-  { from: "ai-music", to: "gpu-worker" },
-  { from: "ai-cover", to: "gpu-worker" },
-  { from: "stem-splitter", to: "gpu-worker" },
+export interface FiberColDef {
+  x: number;
+  labelKey: string;
+}
+
+export interface FiberNodeDef {
+  id: string;
+  serviceId: string;
+  col: number;
+  y: number;
+  title: string;
+  subtitle: string;
+  filters: FlowFilter[];
+}
+
+export interface FiberEdgeDef {
+  from: string;
+  to: string;
+  busX: number;
+}
+
+export const FIBER_NW = 184;
+export const FIBER_NH = 60;
+
+export const FIBER_COLS: FiberColDef[] = [
+  { x: 24, labelKey: "serverStatus.flow.layers.l01Title" },
+  { x: 268, labelKey: "serverStatus.flow.layers.l02Title" },
+  { x: 526, labelKey: "serverStatus.flow.layers.l03Title" },
+  { x: 778, labelKey: "serverStatus.flow.layers.l04Title" },
+  { x: 1032, labelKey: "serverStatus.flow.layers.l05Title" },
+];
+
+export const FIBER_NODES: FiberNodeDef[] = [
+  { id: "cf", serviceId: "cloudflare-edge", col: 0, y: 235, title: "Cloudflare Edge", subtitle: "DNS · WAF · Rate Limit", filters: ["website", "studio", "admin", "ai"] },
+
+  { id: "web", serviceId: "website", col: 1, y: 82, title: "Public Website", subtitle: "musickh.com", filters: ["website"] },
+  { id: "auth", serviceId: "app-site", col: 1, y: 184, title: "Public App & Auth", subtitle: "app.musickh.com", filters: ["website", "studio", "admin"] },
+  { id: "studio", serviceId: "studio-site", col: 1, y: 286, title: "AI Studio", subtitle: "studio.musickh.com", filters: ["studio", "ai"] },
+  { id: "admin", serviceId: "admin-site", col: 1, y: 388, title: "Admin Console", subtitle: "admin.musickh.com", filters: ["admin"] },
+
+  { id: "fastapi", serviceId: "fastapi-api", col: 2, y: 170, title: "FastAPI Gateway", subtitle: "api.musickh.com", filters: ["website", "studio", "ai"] },
+  { id: "java", serviceId: "java-admin", col: 2, y: 315, title: "Java Admin Service", subtitle: "admin-service · JVM", filters: ["admin"] },
+
+  { id: "pg", serviceId: "customer-neon", col: 3, y: 118, title: "Neon PostgreSQL", subtitle: "Customer & Admin DB", filters: ["website", "studio", "admin"] },
+  { id: "redis", serviceId: "redis-queue", col: 3, y: 235, title: "Redis Job Queue", subtitle: "redis:7-alpine", filters: ["studio", "ai", "admin"] },
+  { id: "r2", serviceId: "r2-storage", col: 3, y: 352, title: "Cloudflare R2", subtitle: "Audio & .pth/.index", filters: ["studio", "ai"] },
+
+  { id: "music", serviceId: "ai-music", col: 4, y: 58, title: "AI Music", subtitle: "ACE-Step", filters: ["studio", "ai"] },
+  { id: "cover", serviceId: "ai-cover", col: 4, y: 146, title: "AI Song Cover", subtitle: "SoulX / RVC v2", filters: ["studio", "ai"] },
+  { id: "stem", serviceId: "stem-splitter", col: 4, y: 234, title: "Stem Splitter", subtitle: "BS-RoFormer / Demucs", filters: ["studio", "ai"] },
+  { id: "dsp", serviceId: "browser-tools", col: 4, y: 322, title: "Browser Audio Tools", subtitle: "Mix · BPM · Pitch", filters: ["studio"] },
+  { id: "gpu", serviceId: "gpu-worker", col: 4, y: 410, title: "GPU Worker", subtitle: "Google Colab · Tesla T4", filters: ["studio", "ai"] },
+];
+
+export const FIBER_EDGES: FiberEdgeDef[] = [
+  { from: "cf", to: "web", busX: 236 },
+  { from: "cf", to: "auth", busX: 236 },
+  { from: "cf", to: "studio", busX: 236 },
+  { from: "cf", to: "admin", busX: 236 },
+
+  { from: "web", to: "fastapi", busX: 486 },
+  { from: "auth", to: "fastapi", busX: 486 },
+  { from: "studio", to: "fastapi", busX: 486 },
+  { from: "admin", to: "java", busX: 498 },
+
+  { from: "fastapi", to: "pg", busX: 740 },
+  { from: "fastapi", to: "redis", busX: 740 },
+  { from: "fastapi", to: "r2", busX: 740 },
+  { from: "java", to: "pg", busX: 754 },
+  { from: "java", to: "redis", busX: 754 },
+
+  { from: "redis", to: "music", busX: 992 },
+  { from: "redis", to: "cover", busX: 992 },
+  { from: "redis", to: "stem", busX: 992 },
+  { from: "redis", to: "gpu", busX: 992 },
+  { from: "r2", to: "gpu", busX: 1006 },
 ];
 
 export function displayNum(value: number | null, digits = 1): string {

@@ -5,19 +5,10 @@ import {
   Activity,
   AlertTriangle,
   Cloud,
-  Cpu,
-  Database,
-  Globe2,
-  HardDrive,
-  Layers,
   LoaderCircle,
   Maximize2,
-  Mic2,
   Minimize2,
   RefreshCw,
-  Server,
-  Shield,
-  Sparkles,
   Workflow,
   X,
 } from "lucide-react";
@@ -25,17 +16,19 @@ import type { LucideIcon } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getApiBase } from "@/lib/api";
+import styles from "./AdminSystemOverview/AdminSystemMonitor.module.css";
 import { CloudEcosystemOrbit } from "./AdminSystemOverview/CloudEcosystemOrbit";
 import { IncidentsTerminalView } from "./AdminSystemOverview/IncidentsTerminalView";
 import { LatencyResourcesView } from "./AdminSystemOverview/LatencyResourcesView";
 import { StatusBadge } from "./AdminSystemOverview/StatusBadge";
 import { SystemFlowMap } from "./AdminSystemOverview/SystemFlowMap";
 import {
+  deriveGpuWorkerState,
   displayNum,
+  formatGpuProviderName,
   formatTimestamp,
   type DashboardTab,
   type FlowFilter,
-  type FlowLayerDef,
   type ProbeLogEntry,
   type ServiceItem,
   type ServiceState,
@@ -160,71 +153,6 @@ const API_PATHS = {
   settings: "/admin/settings",
   providers: "/admin/ai/providers",
 } as const;
-
-const FLOW_FILTERS: Array<{ id: FlowFilter; labelKey: string; icon: LucideIcon }> = [
-  { id: "all", labelKey: "serverStatus.filters.all", icon: Layers },
-  { id: "website", labelKey: "serverStatus.filters.website", icon: Globe2 },
-  { id: "studio", labelKey: "serverStatus.filters.studio", icon: Sparkles },
-  { id: "admin", labelKey: "serverStatus.filters.admin", icon: Shield },
-  { id: "ai", labelKey: "serverStatus.filters.ai", icon: Cpu },
-];
-
-const FLOW_LAYERS: FlowLayerDef[] = [
-  {
-    number: "01",
-    titleKey: "serverStatus.flow.layers.l01Title",
-    descKey: "serverStatus.flow.layers.l01Desc",
-    nodes: [
-      { serviceId: "cloudflare-edge", title: "Cloudflare Edge", subtitle: "DNS · WAF · Rate Limits", icon: Shield, filters: ["website", "studio", "admin", "ai"] },
-      { serviceId: "website", title: "musickh.com", subtitle: "Vercel · Next.js", icon: Globe2, filters: ["website"] },
-      { serviceId: "app-site", title: "app.musickh.com", subtitle: "Vercel · Next.js", icon: Globe2, filters: ["website"] },
-      { serviceId: "studio-site", title: "studio.musickh.com", subtitle: "Vercel · Next.js", icon: Sparkles, filters: ["studio"] },
-      { serviceId: "admin-site", title: "admin.musickh.com", subtitle: "Vercel · Next.js", icon: Workflow, filters: ["admin"] },
-    ],
-  },
-  {
-    number: "02",
-    titleKey: "serverStatus.flow.layers.l02Title",
-    descKey: "serverStatus.flow.layers.l02Desc",
-    nodes: [
-      { serviceId: "fastapi-api", title: "FastAPI Backend Gateway", subtitle: "api.musickh.com", icon: Server, filters: ["website", "studio", "ai"] },
-      { serviceId: "java-admin", title: "Java Admin Service", subtitle: "admin-service · JVM", icon: Cpu, filters: ["admin"] },
-    ],
-  },
-  {
-    number: "03",
-    titleKey: "serverStatus.flow.layers.l03Title",
-    descKey: "serverStatus.flow.layers.l03Desc",
-    nodes: [
-      { serviceId: "customer-neon", title: "Neon PostgreSQL", subtitle: "Customer DB", icon: Database, filters: ["website", "studio", "ai"] },
-      { serviceId: "admin-neon", title: "Admin PostgreSQL", subtitle: "Isolated Admin DB", icon: Database, filters: ["admin"] },
-      { serviceId: "redis-queue", title: "Redis Job Queue", subtitle: "Customer API Redis", icon: Layers, filters: ["studio", "ai"] },
-      { serviceId: "admin-redis", title: "Admin Redis", subtitle: "Control-plane cache", icon: Layers, filters: ["admin"] },
-      { serviceId: "r2-storage", title: "Cloudflare R2", subtitle: "Audio & .pth/.index", icon: HardDrive, filters: ["studio", "ai"] },
-    ],
-  },
-  {
-    number: "04",
-    titleKey: "serverStatus.flow.layers.l04Title",
-    descKey: "serverStatus.flow.layers.l04Desc",
-    nodes: [
-      { serviceId: "ai-music", title: "ACE-Step", subtitle: "AI Music", icon: Sparkles, filters: ["studio", "ai"] },
-      { serviceId: "ai-cover", title: "SoulX-SVC / RVC v2", subtitle: "AI Song Cover", icon: Mic2, filters: ["studio", "ai"] },
-      { serviceId: "stem-splitter", title: "BS-RoFormer / Demucs", subtitle: "Stem Splitter", icon: Layers, filters: ["studio", "ai"] },
-      { serviceId: "ai-lyrics", title: "AI Lyrics", subtitle: "LLM Pipeline", icon: Workflow, filters: ["studio", "ai"] },
-      { serviceId: "ai-video", title: "AI Video", subtitle: "Video Pipeline", icon: Activity, filters: ["studio", "ai"] },
-      { serviceId: "browser-tools", title: "Web Audio DSP", subtitle: "Mix · BPM · Pitch · Convert", icon: Activity, filters: ["studio"] },
-    ],
-  },
-  {
-    number: "05",
-    titleKey: "serverStatus.flow.layers.l05Title",
-    descKey: "serverStatus.flow.layers.l05Desc",
-    nodes: [
-      { serviceId: "gpu-worker", title: "Colab / Vast.ai GPU", subtitle: "Tesla T4 · 1 job/GPU", icon: Cpu, filters: ["ai"] },
-    ],
-  },
-];
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -352,7 +280,7 @@ export function AdminSystemOverviewView() {
         setTelemetry(nextTelemetry);
         setSecondsSinceCheck(0);
 
-        // Append real measured latencies to rolling sparkline history (max 30 samples)
+        // Append real measured latencies to rolling sparkline history (max 24 samples)
         const ext = probes.value?.services;
         const ready = ext?.apiReadiness.details;
         const newPoints: Array<[string, number | null | undefined]> = [
@@ -371,7 +299,7 @@ export function AdminSystemOverviewView() {
           for (const [id, val] of newPoints) {
             if (typeof val === "number" && Number.isFinite(val)) {
               const existing = next[id] || [];
-              next[id] = [...existing.slice(-29), val];
+              next[id] = [...existing.slice(-23), val];
             }
           }
           return next;
@@ -495,14 +423,8 @@ export function AdminSystemOverviewView() {
   const customerDatabaseState = booleanState(readiness?.database);
   const customerRedisState = booleanState(readiness?.redis);
   const activeGpuJobs = readiness?.gpuWorker.activeJobs ?? null;
-  const gpuState: ServiceState =
-    readiness?.gpuWorker.online === true
-      ? "LIVE"
-      : readiness?.gpuWorker.online === false && activeGpuJobs === 0
-        ? "STANDBY"
-        : readiness?.gpuWorker.online === false && activeGpuJobs !== null && activeGpuJobs > 0
-          ? "DOWN"
-          : "UNSET";
+  const gpuState: ServiceState = deriveGpuWorkerState(readiness?.gpuWorker);
+  const gpuProviderName = formatGpuProviderName(readiness?.gpuWorker.provider);
 
   const publicDomains = [websiteProbe, appProbe, studioProbe, adminProbe].filter(
     (probe): probe is HttpProbe => probe !== null
@@ -810,7 +732,7 @@ export function AdminSystemOverviewView() {
 
     const vast: ServiceItem = {
       id: "gpu-worker",
-      name: "Colab / Vast.ai GPU",
+      name: `${gpuProviderName} GPU`,
       category: "GPU",
       role: "Tesla T4 · 1 job/GPU",
       state: gpuState,
@@ -825,12 +747,12 @@ export function AdminSystemOverviewView() {
             : "Standby on demand (0 active jobs)"
           : gpuState === "LIVE"
             ? isKm
-              ? `កំពុងដំណើរការ (${readiness?.gpuWorker.provider || "GPU"})`
-              : `Online (${readiness?.gpuWorker.provider || "GPU"})`
+              ? `កំពុងដំណើរការ (${gpuProviderName})`
+              : `Online (${gpuProviderName})`
             : "UNSET",
       source: "GET /api/v1/health/ready",
       metrics: [
-        { label: "Provider", value: readiness?.gpuWorker.provider || "UNSET" },
+        { label: "Provider", value: gpuProviderName },
         { label: isKm ? "ការងារសកម្ម" : "Active jobs", value: activeGpuJobs == null ? "UNSET" : String(activeGpuJobs) },
       ],
       group: "external",
@@ -949,6 +871,7 @@ export function AdminSystemOverviewView() {
     db,
     dbResultState,
     external,
+    gpuProviderName,
     gpuState,
     isKm,
     javaAdminState,
@@ -1052,11 +975,21 @@ export function AdminSystemOverviewView() {
     { id: "incidents", label: t("serverStatus.tabs.incidents"), icon: AlertTriangle },
   ];
 
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const nextIdx =
+      event.key === "ArrowRight"
+        ? (index + 1) % tabItems.length
+        : (index - 1 + tabItems.length) % tabItems.length;
+    setTab(tabItems[nextIdx].id);
+  };
+
   const content = (
-    <div className="min-h-full bg-[#000000] text-[#ededed]">
-      <main className="min-w-0 max-w-full space-y-4 overflow-x-hidden pb-8">
+    <div className={`bg-[#000000] text-[#ededed] ${fullscreen ? "flex h-full min-h-0 flex-col" : "min-h-full"}`}>
+      <main className={`min-w-0 max-w-full overflow-x-hidden ${fullscreen ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-3.5 pb-6"}`}>
         {/* Crisp Monochrome Header */}
-        <header className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+        <header className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#71717a]">
               <Activity className="h-3.5 w-3.5 text-[#ededed]" />
@@ -1065,7 +998,7 @@ export function AdminSystemOverviewView() {
             <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#ededed] sm:text-2xl">
               {t("serverStatus.title")}
             </h1>
-            <p className="mt-1 text-xs text-[#71717a]">{t("serverStatus.subtitle")}</p>
+            <p className="mt-0.5 text-xs text-[#71717a]">{t("serverStatus.subtitle")}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1110,18 +1043,25 @@ export function AdminSystemOverviewView() {
           </div>
         </header>
 
-        {/* 4 Tabs — Solid #ededed Active Pill */}
-        <nav
-          className="flex w-full min-w-0 flex-wrap gap-1 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-1"
-          aria-label="Server status tabs"
+        {/* 4 Tabs — Solid #ededed Active Pill with ARIA tablist + ArrowLeft/ArrowRight */}
+        <div
+          role="tablist"
+          aria-label={t("serverStatus.title")}
+          className="flex w-full min-w-0 shrink-0 flex-wrap gap-1 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-1"
         >
-          {tabItems.map(({ id, label, icon: Icon }) => {
+          {tabItems.map(({ id, label, icon: Icon }, index) => {
             const active = tab === id;
             return (
               <button
                 key={id}
+                id={`server-status-tab-${id}`}
+                role="tab"
                 type="button"
+                aria-selected={active}
+                aria-controls={`server-status-panel-${id}`}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setTab(id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition sm:flex-none ${
                   active
                     ? "bg-[#ededed] text-[#000000]"
@@ -1133,43 +1073,20 @@ export function AdminSystemOverviewView() {
               </button>
             );
           })}
-        </nav>
+        </div>
 
-        {/* Tab 1: System Flow */}
-        {tab === "flow" && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-[#ededed]">{t("serverStatus.flow.heading")}</h2>
-                <p className="mt-0.5 text-xs text-[#71717a]">{t("serverStatus.flow.subheading")}</p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {FLOW_FILTERS.map(({ id, labelKey, icon: Icon }) => {
-                  const active = filter === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setFilter(id)}
-                      className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition ${
-                        active
-                          ? "border-[#ededed] bg-[#ededed] text-[#000000]"
-                          : "border-white/[0.08] bg-[#0a0a0a] text-[#a1a1aa] hover:border-white/[0.22] hover:text-[#ededed]"
-                      }`}
-                    >
-                      <Icon className="h-3 w-3" />
-                      {t(labelKey)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+        {/* Unified Zero-CLS Monitor Frame locked across ALL 4 Tabs */}
+        <div
+          id={`server-status-panel-${tab}`}
+          role="tabpanel"
+          aria-labelledby={`server-status-tab-${tab}`}
+          className={`${styles.monitorFrame} ${fullscreen ? styles.monitorFrameFullscreen : ""}`}
+        >
+          {tab === "flow" && (
             <SystemFlowMap
-              layers={FLOW_LAYERS}
               filter={filter}
+              onFilterChange={setFilter}
               selectedServiceId={selectedServiceId}
-              fullscreen={fullscreen}
               stateForNode={stateForNode}
               onSelect={setSelectedServiceId}
               t={t}
@@ -1180,51 +1097,48 @@ export function AdminSystemOverviewView() {
                 uptime: uptimeSeconds === null ? "UNSET" : `${displayNum(uptimeSeconds, 0)}s`,
               }}
             />
-          </div>
-        )}
+          )}
 
-        {/* Tab 2: Cloud Ecosystem */}
-        {tab === "cloud" && (
-          <CloudEcosystemOrbit
-            externalProviders={externalProviders}
-            configuredProviders={configuredProviders}
-            locale={locale}
-            onSelectDetails={setSelectedServiceId}
-            t={t}
-          />
-        )}
+          {tab === "cloud" && (
+            <CloudEcosystemOrbit
+              externalProviders={externalProviders}
+              configuredProviders={configuredProviders}
+              locale={locale}
+              onSelectDetails={setSelectedServiceId}
+              t={t}
+            />
+          )}
 
-        {/* Tab 3: Latency & Resources */}
-        {tab === "latency" && (
-          <LatencyResourcesView
-            cpuLoadPercent={cpuLoadPercent}
-            loadAvg={loadAvg}
-            cpuCount={cpuCount}
-            diskPercent={diskPercent}
-            ramPercent={ramPercent}
-            uptimeSeconds={uptimeSeconds}
-            javaRuntime={javaRuntime}
-            sparklines={sparklines}
-            probedServices={directProbes}
-            onSelect={setSelectedServiceId}
-            t={t}
-          />
-        )}
+          {tab === "latency" && (
+            <LatencyResourcesView
+              cpuLoadPercent={cpuLoadPercent}
+              loadAvg={loadAvg}
+              cpuCount={cpuCount}
+              diskPercent={diskPercent}
+              ramPercent={ramPercent}
+              uptimeSeconds={uptimeSeconds}
+              javaRuntime={javaRuntime}
+              sparklines={sparklines}
+              probedServices={directProbes}
+              onSelect={setSelectedServiceId}
+              t={t}
+            />
+          )}
 
-        {/* Tab 4: Incidents & Alerts */}
-        {tab === "incidents" && (
-          <IncidentsTerminalView
-            incidents={incidents}
-            unprobedServices={unprobedServices}
-            gpuState={gpuState}
-            probeLogs={probeLogs}
-            logsPaused={logsPaused}
-            onToggleLogsPaused={() => setLogsPaused((v) => !v)}
-            locale={locale}
-            onSelect={setSelectedServiceId}
-            t={t}
-          />
-        )}
+          {tab === "incidents" && (
+            <IncidentsTerminalView
+              incidents={incidents}
+              unprobedServices={unprobedServices}
+              gpuState={gpuState}
+              probeLogs={probeLogs}
+              logsPaused={logsPaused}
+              onToggleLogsPaused={() => setLogsPaused((v) => !v)}
+              locale={locale}
+              onSelect={setSelectedServiceId}
+              t={t}
+            />
+          )}
+        </div>
       </main>
 
       {/* Service Details Drawer */}
@@ -1340,8 +1254,8 @@ export function AdminSystemOverviewView() {
 
   if (fullscreen) {
     return (
-      <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#000000] p-4 sm:p-6">
-        <div className="mx-auto max-w-[1440px]">{content}</div>
+      <div className="fixed inset-0 z-[80] flex h-screen w-screen flex-col overflow-hidden bg-[#000000] p-4">
+        <div className="flex min-h-0 w-full flex-1 flex-col">{content}</div>
       </div>
     );
   }

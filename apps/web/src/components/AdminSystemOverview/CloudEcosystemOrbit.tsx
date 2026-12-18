@@ -33,6 +33,7 @@ export function CloudEcosystemOrbit({
     (item): item is ServiceItem => Boolean(item)
   );
   const [focusedId, setFocusedId] = useState<string>(orbitVendors[0]?.id ?? "cloudflare-edge");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -44,175 +45,205 @@ export function CloudEcosystemOrbit({
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  const cx = 260;
-  const cy = 210;
-  const radius = 148;
+  const activeId = hoveredId ?? focusedId;
+  const cx = 300;
+  const cy = 235;
+  const radius = 166;
   const focusedVendor =
-    orbitVendors.find((item) => item.id === focusedId) ||
-    configuredProviders.find((item) => item.id === focusedId) ||
+    orbitVendors.find((item) => item.id === activeId) ||
+    configuredProviders.find((item) => item.id === activeId) ||
     orbitVendors[0] ||
     null;
 
   return (
-    <div className="space-y-4">
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        {/* Left: Radial Hub-and-Spoke Orbit SVG */}
-        <section className="flex min-w-0 flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-4">
-          <div className="mb-2">
-            <h2 className="text-sm font-semibold text-[#ededed]">{t("serverStatus.cloud.heading")}</h2>
-            <p className="mt-0.5 text-xs text-[#71717a]">{t("serverStatus.cloud.subheading")}</p>
-          </div>
+    <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.95fr)] lg:divide-x lg:divide-white/[0.08]">
+      {/* Left: Radial Hub-and-Spoke Orbit SVG */}
+      <section className="flex h-full min-h-0 flex-col justify-between bg-[#050505] p-4">
+        <div className="shrink-0">
+          <h2 className="text-sm font-semibold text-[#ededed]">{t("serverStatus.cloud.heading")}</h2>
+          <p className="mt-0.5 text-xs text-[#71717a]">{t("serverStatus.cloud.subheading")}</p>
+        </div>
 
-          <div className="flex items-center justify-center overflow-hidden">
-            <svg viewBox="0 0 520 420" className="h-[340px] w-full max-w-[520px]" role="img" aria-label="Cloud Ecosystem Topology">
-              {/* Rotating dashed orbit rings */}
-              <circle
-                cx={cx}
-                cy={cy}
-                r={radius}
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeDasharray="4 6"
-                className={styles.orbitRingSlow}
-              />
-              <circle
-                cx={cx}
-                cy={cy}
-                r={86}
-                fill="none"
-                stroke="rgba(255,255,255,0.06)"
-                strokeDasharray="2 5"
-                className={styles.orbitRingReverse}
-              />
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden py-1">
+          <svg
+            viewBox="0 0 600 470"
+            preserveAspectRatio="xMidYMid meet"
+            className="h-full max-h-[380px] w-full max-w-[580px]"
+            role="img"
+            aria-label={t("serverStatus.cloud.heading")}
+          >
+            <defs>
+              <filter id="orbit-glow" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="2.4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
 
-              {/* Spokes from MusicKH Core to each vendor */}
-              {orbitVendors.map((vendor, index) => {
-                const angle = (index / Math.max(1, orbitVendors.length)) * Math.PI * 2 - Math.PI / 2;
-                const vx = cx + Math.cos(angle) * radius;
-                const vy = cy + Math.sin(angle) * radius;
-                const isFocused = vendor.id === focusedId;
-                const color = STATE_COLORS[vendor.state];
-                const isLive = vendor.state === "LIVE";
-                const spokePath = `M ${cx} ${cy} L ${vx.toFixed(1)} ${vy.toFixed(1)}`;
+            {/* Rotating dashed orbit rings centered at (300, 235) */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={radius}
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeDasharray="4 6"
+              className={styles.orbitRingSlow}
+            />
+            <circle
+              cx={cx}
+              cy={cy}
+              r={96}
+              fill="none"
+              stroke="rgba(255,255,255,0.06)"
+              strokeDasharray="2 5"
+              className={styles.orbitRingReverse}
+            />
 
-                return (
-                  <g key={vendor.id}>
-                    <path
-                      d={spokePath}
-                      fill="none"
-                      stroke={color}
-                      strokeWidth={isFocused ? 2 : 1.1}
-                      strokeOpacity={isFocused ? 1 : 0.42}
-                      strokeDasharray={isLive ? undefined : "4 4"}
-                    />
-                    {isLive && !reducedMotion && (
-                      <circle r={isFocused ? 3 : 2.25} fill="#10b981">
-                        <animateMotion
-                          dur={`${2.4 + (index % 3) * 0.5}s`}
-                          repeatCount="indefinite"
-                          path={spokePath}
-                        />
-                      </circle>
-                    )}
-                  </g>
-                );
-              })}
+            {/* Spokes from MusicKH Core to each vendor */}
+            {orbitVendors.map((vendor, index) => {
+              const angle = (index / Math.max(1, orbitVendors.length)) * Math.PI * 2 - Math.PI / 2;
+              const vx = cx + Math.cos(angle) * radius;
+              const vy = cy + Math.sin(angle) * radius;
+              const isHighlighted = vendor.id === activeId;
+              const color = STATE_COLORS[vendor.state];
+              const isLive = vendor.state === "LIVE";
+              const spokePath = `M ${cx} ${cy} L ${vx.toFixed(1)} ${vy.toFixed(1)}`;
+              const spokeId = `orbit-spoke-${index}`;
 
-              {/* Center Hub: MusicKH Core */}
-              <g>
-                <circle cx={cx} cy={cy} r={48} fill="#0f0f10" stroke="rgba(255,255,255,0.22)" strokeWidth="1.25" />
-                <text x={cx} y={cy - 4} textAnchor="middle" fill="#ededed" fontSize="11" fontWeight="600">
-                  {t("serverStatus.cloud.coreTitle")}
-                </text>
-                <text x={cx} y={cy + 12} textAnchor="middle" fill="#71717a" fontSize="8.5">
-                  {t("serverStatus.cloud.coreSubtitle")}
-                </text>
-              </g>
+              return (
+                <g key={vendor.id}>
+                  <path
+                    id={spokeId}
+                    d={spokePath}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={isHighlighted ? 2.1 : 1.15}
+                    strokeOpacity={isHighlighted ? 1 : hoveredId ? 0.18 : 0.42}
+                    strokeDasharray={isLive ? undefined : "4 4"}
+                  />
+                  {isLive && !reducedMotion && (
+                    <circle
+                      r={isHighlighted ? 3.2 : 2.3}
+                      fill="#10b981"
+                      filter="url(#orbit-glow)"
+                      opacity={hoveredId && !isHighlighted ? 0.2 : 1}
+                    >
+                      <animateMotion dur={`${2.2 + (index % 3) * 0.45}s`} repeatCount="indefinite">
+                        <mpath href={`#${spokeId}`} />
+                      </animateMotion>
+                    </circle>
+                  )}
+                </g>
+              );
+            })}
 
-              {/* Vendor Nodes */}
-              {orbitVendors.map((vendor, index) => {
-                const angle = (index / Math.max(1, orbitVendors.length)) * Math.PI * 2 - Math.PI / 2;
-                const vx = cx + Math.cos(angle) * radius;
-                const vy = cy + Math.sin(angle) * radius;
-                const isFocused = vendor.id === focusedId;
-                const color = STATE_COLORS[vendor.state];
-                const shortName = vendor.name.replace(" · 4 vCPU", "").replace("PostgreSQL", "DB");
+            {/* Center Hub: MusicKH Core */}
+            <g>
+              <circle cx={cx} cy={cy} r={50} fill="#0f0f10" stroke="rgba(255,255,255,0.22)" strokeWidth="1.25" />
+              <text x={cx} y={cy - 4} textAnchor="middle" fill="#ededed" fontSize="11.5" fontWeight="600">
+                {t("serverStatus.cloud.coreTitle")}
+              </text>
+              <text x={cx} y={cy + 12} textAnchor="middle" fill="#71717a" fontSize="8.8">
+                {t("serverStatus.cloud.coreSubtitle")}
+              </text>
+            </g>
 
-                return (
-                  <g
-                    key={`node-${vendor.id}`}
-                    onClick={() => setFocusedId(vendor.id)}
-                    className="cursor-pointer"
-                  >
-                    <rect
-                      x={vx - 54}
-                      y={vy - 20}
-                      width={108}
-                      height={40}
-                      rx={8}
-                      fill={isFocused ? "#141416" : "#0f0f10"}
-                      stroke={isFocused ? "#ededed" : "rgba(255,255,255,0.12)"}
-                      strokeWidth={isFocused ? 1.4 : 1}
-                    />
-                    <circle cx={vx - 41} cy={vy - 5} r={3.5} fill={color} />
-                    <text x={vx - 32} y={vy - 2} fill="#ededed" fontSize="9.5" fontWeight="600">
-                      {shortName.slice(0, 14)}
-                    </text>
-                    <text x={vx - 32} y={vy + 11} fill="#71717a" fontSize="8.5" fontFamily="monospace">
-                      {vendor.latencyMs === null ? vendor.state : `${displayNum(vendor.latencyMs, 1)} ms`}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+            {/* Vendor Nodes */}
+            {orbitVendors.map((vendor, index) => {
+              const angle = (index / Math.max(1, orbitVendors.length)) * Math.PI * 2 - Math.PI / 2;
+              const vx = cx + Math.cos(angle) * radius;
+              const vy = cy + Math.sin(angle) * radius;
+              const isHighlighted = vendor.id === activeId;
+              const dimmed = hoveredId !== null && !isHighlighted;
+              const color = STATE_COLORS[vendor.state];
+              const shortName = vendor.name.replace(" · 4 vCPU", "").replace("PostgreSQL", "DB");
 
-          {/* Focused Vendor Quick Bar */}
-          {focusedVendor && (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#0f0f10] px-3.5 py-2.5">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-xs font-semibold text-[#ededed]">{focusedVendor.name}</span>
-                  <StatusBadge state={focusedVendor.state} />
-                </div>
-                <p className="mt-0.5 truncate text-[11px] text-[#71717a]">{focusedVendor.error || focusedVendor.summary}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs tabular-nums text-[#a1a1aa]">
-                  {focusedVendor.latencyMs === null ? "— ms" : `${displayNum(focusedVendor.latencyMs, 2)} ms`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onSelectDetails(focusedVendor.id)}
-                  className="h-7 rounded-md bg-[#ededed] px-2.5 text-[11px] font-semibold text-[#000000] transition hover:bg-white"
+              return (
+                <g
+                  key={`node-${vendor.id}`}
+                  onClick={() => setFocusedId(vendor.id)}
+                  onMouseEnter={() => setHoveredId(vendor.id)}
+                  onMouseLeave={() => setHoveredId((prev) => (prev === vendor.id ? null : prev))}
+                  style={{ opacity: dimmed ? 0.28 : 1, transition: "opacity 0.16s ease", cursor: "pointer" }}
                 >
-                  {t("serverStatus.cloud.openDetails")}
-                </button>
+                  <rect
+                    x={vx - 62}
+                    y={vy - 21}
+                    width={124}
+                    height={42}
+                    rx={8}
+                    fill={isHighlighted ? "#141416" : "#0f0f10"}
+                    stroke={isHighlighted ? "#ededed" : "rgba(255,255,255,0.12)"}
+                    strokeWidth={isHighlighted ? 1.4 : 1}
+                  />
+                  <circle cx={vx - 49} cy={vy - 5} r={3.5} fill={color} />
+                  <text x={vx - 40} y={vy - 2} fill="#ededed" fontSize="9.8" fontWeight="600">
+                    {shortName.length > 15 ? `${shortName.slice(0, 14)}…` : shortName}
+                  </text>
+                  <text x={vx - 40} y={vy + 12} fill="#71717a" fontSize="8.5" fontFamily="ui-monospace, monospace">
+                    {vendor.latencyMs === null ? vendor.state : `${displayNum(vendor.latencyMs, 1)} ms`}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Focused Vendor Quick Bar */}
+        {focusedVendor && (
+          <div className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#0f0f10] px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-xs font-semibold text-[#ededed]">{focusedVendor.name}</span>
+                <StatusBadge state={focusedVendor.state} />
               </div>
+              <p className="mt-0.5 truncate text-[11px] text-[#71717a]">{focusedVendor.error || focusedVendor.summary}</p>
             </div>
-          )}
-        </section>
-
-        {/* Right: Compact Vendor Status List */}
-        <section className="flex min-w-0 flex-col rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#a1a1aa]">
-              {t("serverStatus.cloud.vendorListTitle")}
-            </h3>
-            <span className="font-mono text-[10px] text-[#71717a]">{orbitVendors.length}</span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs tabular-nums text-[#a1a1aa]">
+                {focusedVendor.latencyMs === null ? "— ms" : `${displayNum(focusedVendor.latencyMs, 2)} ms`}
+              </span>
+              <button
+                type="button"
+                onClick={() => onSelectDetails(focusedVendor.id)}
+                className="h-7 rounded-md bg-[#ededed] px-2.5 text-[11px] font-semibold text-[#000000] transition hover:bg-white"
+              >
+                {t("serverStatus.cloud.openDetails")}
+              </button>
+            </div>
           </div>
+        )}
+      </section>
 
+      {/* Right: Scrollable Service Status Ledger */}
+      <section className="flex h-full min-h-0 flex-col bg-[#0a0a0a]">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#a1a1aa]">
+            {t("serverStatus.cloud.vendorListTitle")}
+          </h3>
+          <span className="font-mono text-[10px] tabular-nums text-[#71717a]">{orbitVendors.length}</span>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           <div className="space-y-1.5">
             {orbitVendors.map((vendor) => {
-              const active = vendor.id === focusedId;
+              const active = vendor.id === activeId;
               return (
                 <div
                   key={vendor.id}
                   onClick={() => setFocusedId(vendor.id)}
+                  onMouseEnter={() => setHoveredId(vendor.id)}
+                  onMouseLeave={() => setHoveredId((prev) => (prev === vendor.id ? null : prev))}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") setFocusedId(vendor.id);
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setFocusedId(vendor.id);
+                    }
                   }}
                   className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition ${
                     active
@@ -257,36 +288,36 @@ export function CloudEcosystemOrbit({
               );
             })}
           </div>
-        </section>
-      </div>
 
-      {/* Configured External AI Providers */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#a1a1aa]">
-          {t("serverStatus.cloud.configuredAiTitle")}
-        </h3>
-        {configuredProviders.length === 0 ? (
-          <p className="rounded-lg border border-white/[0.06] bg-[#0f0f10] px-3 py-2.5 text-xs text-[#71717a]">
-            {t("serverStatus.cloud.noExternalAi")}
-          </p>
-        ) : (
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {configuredProviders.map((provider) => (
-              <button
-                key={provider.id}
-                type="button"
-                onClick={() => onSelectDetails(provider.id)}
-                className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#0f0f10] p-3 text-left transition hover:border-white/[0.22] hover:bg-[#141416]"
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#ededed]">{provider.name}</div>
-                  <div className="mt-0.5 truncate text-[10px] text-[#71717a]">{provider.role}</div>
-                </div>
-                <StatusBadge state={provider.state} />
-              </button>
-            ))}
+          {/* Configured External AI Providers */}
+          <div className="border-t border-white/[0.08] pt-3">
+            <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#71717a]">
+              {t("serverStatus.cloud.configuredAiTitle")}
+            </h4>
+            {configuredProviders.length === 0 ? (
+              <p className="rounded-lg border border-white/[0.06] bg-[#0f0f10] px-3 py-2.5 text-xs text-[#71717a]">
+                {t("serverStatus.cloud.noExternalAi")}
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {configuredProviders.map((provider) => (
+                  <button
+                    key={provider.id}
+                    type="button"
+                    onClick={() => onSelectDetails(provider.id)}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#0f0f10] px-3 py-2 text-left transition hover:border-white/[0.22] hover:bg-[#141416]"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[#ededed]">{provider.name}</div>
+                      <div className="mt-0.5 truncate text-[10px] text-[#71717a]">{provider.role}</div>
+                    </div>
+                    <StatusBadge state={provider.state} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </section>
     </div>
   );

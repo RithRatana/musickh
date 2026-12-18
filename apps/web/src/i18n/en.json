@@ -700,12 +700,12 @@
     "exitFullscreenBtn": "Exit",
     "tabs": {
       "flow": "System Flow",
-      "cloud": "Cloud Ecosystem",
+      "cloud": "Service Ecosystem",
       "latency": "Latency & Resources",
       "incidents": "Incidents & Alerts"
     },
     "filters": {
-      "all": "All",
+      "all": "All (15)",
       "website": "Website",
       "studio": "Studio",
       "admin": "Admin",
@@ -713,24 +713,26 @@
     },
     "flow": {
       "heading": "System Flow",
-      "subheading": "Five production layers · hover a node to trace wires, click for measured details",
+      "subheading": "Five production columns · hover a node to trace wires, click for measured details",
       "latencyLabel": "Latency",
+      "fit": "Fit",
+      "resetView": "Reset View",
       "layers": {
-        "l01Title": "Edge & Frontends",
+        "l01Title": "01 · EDGE & WAF",
         "l01Desc": "Public entry points and edge delivery",
-        "l02Title": "Contabo VPS · API & Control Plane",
-        "l02Desc": "Host telemetry measured by Java Admin Service",
-        "l03Title": "Data, Queue & Storage",
-        "l03Desc": "Customer data plane and isolated Admin control-plane data",
-        "l04Title": "AI Pipelines & Studio Tools",
-        "l04Desc": "Inference availability is never guessed from config alone",
-        "l05Title": "On-Demand GPU Worker",
-        "l05Desc": "Colab / Vast.ai · 1 job/GPU · Tesla T4"
+        "l02Title": "02 · VERCEL FRONTENDS",
+        "l02Desc": "Next.js frontend deployments",
+        "l03Title": "03 · CONTABO VPS",
+        "l03Desc": "Host telemetry measured by Java Admin Service",
+        "l04Title": "04 · DATA & STORAGE",
+        "l04Desc": "Neon PostgreSQL, Redis, and Cloudflare R2",
+        "l05Title": "05 · AI & GPU WORKER",
+        "l05Desc": "AI pipelines & on-demand Tesla T4 worker"
       }
     },
     "cloud": {
-      "heading": "Cloud Ecosystem",
-      "subheading": "External cloud & SaaS vendors around MusicKH Core",
+      "heading": "Service Ecosystem",
+      "subheading": "External cloud & SaaS vendors orbiting MusicKH Core",
       "coreTitle": "MusicKH Core",
       "coreSubtitle": "Control & Data Plane",
       "vendorListTitle": "Vendor Status",

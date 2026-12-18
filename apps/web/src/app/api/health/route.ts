@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   return NextResponse.json(
-    { ok: true, service: "musickh-web", status: "ok", timestamp: new Date().toISOString() },
+    { ok: true },
     {
       status: 200,
       headers: { "Cache-Control": "no-store" },
