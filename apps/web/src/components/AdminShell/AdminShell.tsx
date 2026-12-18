@@ -89,8 +89,10 @@ import {
 import { canAccessAdminGroup, isAdminProfile, normalizeAdminProfile } from "@/lib/admin-permissions";
 import { resolveAdminPageTitle } from "@/lib/page-titles";
 import {
+  buildGpuPillFromProbe,
   deriveGpuWorkerState,
   formatGpuProviderName,
+  GPU_STATUS_SYNC_EVENT,
   type GpuWorkerProbeInput,
 } from "@/components/AdminSystemOverview/types";
 import styles from "./AdminShell.module.css";
@@ -387,17 +389,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           })
             .then((res) => (res.ok ? res.json() : null))
             .then((probes: { services?: { apiReadiness?: { details?: { gpuWorker?: GpuWorkerProbeInput } } } } | null) => {
-              const gpuWorker = probes?.services?.apiReadiness?.details?.gpuWorker;
-              const derived = deriveGpuWorkerState(gpuWorker);
-              if (derived !== "UNSET") {
-                const online = derived === "LIVE";
-                const label =
-                  derived === "LIVE"
-                    ? formatGpuProviderName(gpuWorker?.provider)
-                    : derived === "DOWN"
-                      ? "Offline"
-                      : "Standby";
-                cachedAdminGpuPill = { online, label };
+              const pill = buildGpuPillFromProbe(probes?.services?.apiReadiness?.details?.gpuWorker);
+              if (pill) {
+                cachedAdminGpuPill = pill;
                 if (!cancelled) setGpuPill(cachedAdminGpuPill);
                 return;
               }
@@ -445,6 +439,50 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [router]);
+
+  // Keep global Admin header GPU pill synchronized with SystemFlowMap on the exact same 15s poll cycle
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    let lastSyncedAt = 0;
+
+    const handleSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ online: boolean; label: string } | null>).detail;
+      if (!detail) return;
+      lastSyncedAt = Date.now();
+      cachedAdminGpuPill = detail;
+      setGpuPill(detail);
+    };
+
+    const pollGpuPill = () => {
+      if (Date.now() - lastSyncedAt < 12_000) return;
+      fetch("/api/admin/system-probes", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((probes: { services?: { apiReadiness?: { details?: { gpuWorker?: GpuWorkerProbeInput } } } } | null) => {
+          if (cancelled) return;
+          const pill = buildGpuPillFromProbe(probes?.services?.apiReadiness?.details?.gpuWorker);
+          if (pill) {
+            lastSyncedAt = Date.now();
+            cachedAdminGpuPill = pill;
+            setGpuPill(pill);
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener(GPU_STATUS_SYNC_EVENT, handleSync);
+    const interval = window.setInterval(pollGpuPill, 15_000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(GPU_STATUS_SYNC_EVENT, handleSync);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     setPendingHref(null);

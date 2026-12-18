@@ -30,6 +30,21 @@ export function formatGpuProviderName(provider?: string | null): string {
   return provider?.trim() || "Colab / Vast.ai";
 }
 
+export const GPU_STATUS_SYNC_EVENT = "musickh:gpu-status";
+
+export function buildGpuPillFromProbe(gpu?: GpuWorkerProbeInput | null): { online: boolean; label: string } | null {
+  const derived = deriveGpuWorkerState(gpu);
+  if (derived === "UNSET") return null;
+  const online = derived === "LIVE";
+  const label =
+    derived === "LIVE"
+      ? formatGpuProviderName(gpu?.provider)
+      : derived === "DOWN"
+        ? "Offline"
+        : "Standby";
+  return { online, label };
+}
+
 export interface ServiceItem {
   id: string;
   name: string;
@@ -120,7 +135,7 @@ export const FIBER_NODES: FiberNodeDef[] = [
   { id: "music", serviceId: "ai-music", col: 4, y: 58, title: "AI Music", subtitle: "ACE-Step", filters: ["studio", "ai"] },
   { id: "cover", serviceId: "ai-cover", col: 4, y: 146, title: "AI Song Cover", subtitle: "SoulX / RVC v2", filters: ["studio", "ai"] },
   { id: "stem", serviceId: "stem-splitter", col: 4, y: 234, title: "Stem Splitter", subtitle: "BS-RoFormer / Demucs", filters: ["studio", "ai"] },
-  { id: "dsp", serviceId: "browser-tools", col: 4, y: 322, title: "Browser Audio Tools", subtitle: "Mix · BPM · Pitch", filters: ["studio"] },
+  { id: "dsp", serviceId: "browser-tools", col: 4, y: 322, title: "Audio Tools", subtitle: "Mix · BPM · Pitch", filters: ["studio"] },
   { id: "gpu", serviceId: "gpu-worker", col: 4, y: 410, title: "GPU Worker", subtitle: "Google Colab · Tesla T4", filters: ["studio", "ai"] },
 ];
 

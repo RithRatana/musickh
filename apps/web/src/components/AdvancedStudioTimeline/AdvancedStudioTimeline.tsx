@@ -1277,7 +1277,7 @@ export function AdvancedStudioTimeline({
               onClick={addTrack}
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-3 text-xs font-semibold text-white hover:brightness-110"
             >
-              <Plus className="h-3.5 w-3.5" /> {isKm ? "បន្ថែម Track" : "Track"}
+              <Plus className="h-3.5 w-3.5" /> {isKm ? "បន្ថែមឆានែល" : "Track"}
             </button>
           </div>
         </div>
@@ -1912,7 +1912,7 @@ export function AdvancedStudioTimeline({
                 </div>
                 <div>
                   <div className="flex justify-between text-[10px] text-slate-400">
-                    <span>{isKm ? "កម្រិតកំណត់ Limiter" : "True Peak Limiter Ceiling"}</span>
+                    <span className="truncate">{isKm ? "កម្រិតកំណត់កំពូល" : "True Peak Limiter Ceiling"}</span>
                     <span className="font-mono tabular-nums text-amber-200">{master.limiterCeilingDb.toFixed(1)} dBTP</span>
                   </div>
                   <StudioSlider

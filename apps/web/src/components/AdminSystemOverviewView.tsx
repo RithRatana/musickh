@@ -23,10 +23,12 @@ import { LatencyResourcesView } from "./AdminSystemOverview/LatencyResourcesView
 import { StatusBadge } from "./AdminSystemOverview/StatusBadge";
 import { SystemFlowMap } from "./AdminSystemOverview/SystemFlowMap";
 import {
+  buildGpuPillFromProbe,
   deriveGpuWorkerState,
   displayNum,
   formatGpuProviderName,
   formatTimestamp,
+  GPU_STATUS_SYNC_EVENT,
   type DashboardTab,
   type FlowFilter,
   type ProbeLogEntry,
@@ -283,6 +285,12 @@ export function AdminSystemOverviewView() {
         // Append real measured latencies to rolling sparkline history (max 24 samples)
         const ext = probes.value?.services;
         const ready = ext?.apiReadiness.details;
+        if (typeof window !== "undefined") {
+          const pill = buildGpuPillFromProbe(ready?.gpuWorker);
+          if (pill) {
+            window.dispatchEvent(new CustomEvent(GPU_STATUS_SYNC_EVENT, { detail: pill }));
+          }
+        }
         const newPoints: Array<[string, number | null | undefined]> = [
           ["website", ext?.website.latencyMs],
           ["app-site", ext?.app.latencyMs],

@@ -24,6 +24,19 @@ import httpx
 from app.core.config import Settings, get_settings
 
 
+DIRECT_TUNNEL_PROVIDERS = frozenset({"google_colab", "colab", "kaggle_gpu", "kaggle", "direct_tunnel"})
+
+
+def is_direct_tunnel_target(provider: Optional[str], worker_url: Optional[str]) -> bool:
+    normalized = (provider or "").strip().lower()
+    url = (worker_url or "").strip().lower()
+    if normalized in DIRECT_TUNNEL_PROVIDERS:
+        return True
+    if "trycloudflare.com" in url:
+        return True
+    return False
+
+
 @dataclass
 class GPUWorkerStatus:
     provider: str
@@ -85,13 +98,21 @@ class RunPodPodAdapter(GPUProviderAdapter):
     def __init__(self, settings: Settings, runtime_override: Optional[Dict[str, Any]] = None) -> None:
         self.settings = settings
         self._rt = runtime_override or {}
-        self._provider_name: str = str(self._rt.get("provider") or settings.GPU_PROVIDER or "runpod_pod")
+        self._provider_name: str = str(self._rt.get("provider") or settings.GPU_PROVIDER or "runpod_pod").strip().lower()
         self._daily_spend_usd: float = 0.0
         self._last_activity_ts: float = time.time()
         self._active_pod_id: Optional[str] = None
 
     def _effective_url(self) -> str:
         return str(self._rt.get("worker_url") or self.settings.effective_gpu_worker_url or "").strip()
+
+    def _is_direct_tunnel(self) -> bool:
+        return is_direct_tunnel_target(self._provider_name, self._effective_url())
+
+    def _is_vast_provider(self) -> bool:
+        if self._is_direct_tunnel():
+            return False
+        return self._provider_name == "vast_ai"
 
     def _effective_api_key(self) -> str:
         return str(self._rt.get("api_key") or self.settings.RUNPOD_API_KEY or "").strip()
@@ -129,9 +150,11 @@ class RunPodPodAdapter(GPUProviderAdapter):
         return self._last_activity_ts
 
     def _resolve_vast_worker_url(self) -> str:
+        if not self._is_vast_provider():
+            return self._effective_url()
         api_key = self._effective_vast_api_key()
         inst_id = self._effective_vast_instance_id()
-        if not api_key or not inst_id:
+        if not api_key or not inst_id or not inst_id.isdigit():
             return self._effective_url()
         try:
             with httpx.Client(timeout=10.0) as client:
@@ -172,7 +195,7 @@ class RunPodPodAdapter(GPUProviderAdapter):
         worker_url = self._effective_url()
         if (
             not lightweight
-            and self._provider_name == "vast_ai"
+            and self._is_vast_provider()
             and self._effective_vast_api_key()
             and self._effective_vast_instance_id()
         ):
@@ -275,6 +298,26 @@ class RunPodPodAdapter(GPUProviderAdapter):
 
     def ensure_worker_ready(self) -> GPUWorkerStatus:
         self.check_spending_limit()
+        if self._is_direct_tunnel():
+            # Direct HTTP tunnel workers (Google Colab, Kaggle GPU, Cloudflare Quick Tunnel)
+            # are externally managed — verify GET /health directly and NEVER call Vast.ai or RunPod APIs.
+            status = self.health_check(lightweight=True)
+            if not status.online and self._effective_url():
+                for _ in range(2):
+                    time.sleep(2)
+                    self._readiness_cache.pop(f"{self._provider_name}:{self._effective_url()}", None)
+                    status = self.health_check(lightweight=True)
+                    if status.online:
+                        break
+            if status.online:
+                if status.active_jobs >= self.settings.GPU_MAX_CONCURRENT_JOBS:
+                    raise RuntimeError("GPU worker is at maximum concurrent job capacity.")
+                self._touch_activity_ts()
+                return status
+            raise RuntimeError(
+                f"Direct tunnel GPU worker ({status.worker_url or 'unconfigured'}) is offline or not ready: {status.details}"
+            )
+
         status = self.health_check()
         if not status.online and self._effective_url():
             for _ in range(2):
@@ -288,10 +331,10 @@ class RunPodPodAdapter(GPUProviderAdapter):
             self._touch_activity_ts()
             return status
 
-        if self._provider_name == "vast_ai":
+        if self._is_vast_provider():
             vast_key = self._effective_vast_api_key()
             vast_id = self._effective_vast_instance_id()
-            if not vast_key or not vast_id:
+            if not vast_key or not vast_id or not vast_id.isdigit():
                 raise RuntimeError(
                     "Vast.ai GPU worker is offline or not ready. Start your Vast.ai instance and verify the URL in Admin > Integrations."
                 )
@@ -360,14 +403,16 @@ class RunPodPodAdapter(GPUProviderAdapter):
         raise TimeoutError("RunPod GPU worker failed to become healthy before startup timeout.")
 
     def shutdown_if_idle(self, idle_seconds: Optional[int] = None) -> bool:
+        if self._is_direct_tunnel():
+            return False
         limit = idle_seconds or self.settings.GPU_IDLE_SHUTDOWN_SECONDS
         last_ts = self._get_last_activity_ts()
         if (time.time() - last_ts) < limit:
             return False
-        if self._provider_name == "vast_ai":
+        if self._is_vast_provider():
             vast_key = self._effective_vast_api_key()
             vast_id = self._effective_vast_instance_id()
-            if not vast_key or not vast_id:
+            if not vast_key or not vast_id or not vast_id.isdigit():
                 return False
             st = self.health_check()
             if not st.online or st.active_jobs > 0:
@@ -416,10 +461,12 @@ def resolve_gpu_runtime(
         worker_url = (vals.get("worker_url") or cfg.effective_gpu_worker_url or "").strip()
         raw_provider = (vals.get("provider") or "").strip().lower()
         env_provider = (cfg.GPU_PROVIDER or "").strip().lower()
-        if raw_provider and raw_provider != "mock":
+        if raw_provider in DIRECT_TUNNEL_PROVIDERS:
             provider = raw_provider
         elif "trycloudflare.com" in worker_url.lower():
-            provider = "colab"
+            provider = env_provider if env_provider in DIRECT_TUNNEL_PROVIDERS else "colab"
+        elif raw_provider and raw_provider != "mock":
+            provider = raw_provider
         elif env_provider and env_provider != "mock":
             provider = env_provider
         else:
@@ -438,11 +485,14 @@ def resolve_gpu_runtime(
     env_provider = (cfg.GPU_PROVIDER or "").strip().lower()
     worker_url = (cfg.effective_gpu_worker_url or "").strip()
     use_remote = bool(env_provider and env_provider != "mock") and not cfg.AI_MOCK_MODE
-    effective_provider = (
-        "colab"
-        if use_remote and "trycloudflare.com" in worker_url.lower() and env_provider not in ("vast_ai", "colab")
-        else (env_provider if use_remote else "mock")
-    )
+    if not use_remote:
+        effective_provider = "mock"
+    elif env_provider in DIRECT_TUNNEL_PROVIDERS:
+        effective_provider = env_provider
+    elif "trycloudflare.com" in worker_url.lower():
+        effective_provider = "colab"
+    else:
+        effective_provider = env_provider
     return {
         "source": "env" if use_remote else "mock",
         "use_remote": use_remote,
