@@ -124,42 +124,42 @@ const CREATION_MODES: CreationMode[] = [
 const AUDIO_TOOLS: AudioToolCard[] = [
   {
     title: "Stem Splitter",
-    titleKm: "បំបែកសំឡេង Stems",
+    titleKm: "ឧបករណ៍បំបែកសម្លេង",
     description: "Separate vocals & stems",
-    descriptionKm: "បំបែកសំឡេងច្រៀង និងភ្លេង",
+    descriptionKm: "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធ",
     href: "/stem-splitter",
     toolKeys: ["stem_separation", "vocal_separation"],
     Icon: AudioWaveform,
   },
   {
     title: "Mix & Master",
-    titleKm: "លាយ និងសម្រួលសំឡេង",
+    titleKm: "លាយ និង សម្រួលសំឡេង",
     description: "Browser mixing & LUFS",
-    descriptionKm: "លាយសំឡេង និងកំណត់ LUFS",
+    descriptionKm: "លាយសំឡេងច្រៀង និងភ្លេង",
     href: "/mix-master",
     Icon: Wand2,
   },
   {
     title: "BPM & Key",
-    titleKm: "រក BPM និង Key",
+    titleKm: "ចង្វាក់ & តុងភ្លេង",
     description: "Detect tempo & key",
-    descriptionKm: "វិភាគចង្វាក់ និងកម្រិតសំឡេង",
+    descriptionKm: "វិភាគចង្វាក់ និងតុងភ្លេង",
     href: "/bpm-key",
     Icon: Gauge,
   },
   {
     title: "Pitch & Speed",
-    titleKm: "កែ Pitch និងល្បឿន",
+    titleKm: "កម្ពស់សំឡេង និង ល្បឿន",
     description: "Shift pitch & tempo",
-    descriptionKm: "ប្ដូរកម្រិតសំឡេង និងល្បឿន",
+    descriptionKm: "ប្តូរសំឡេងខ្ពស់ទាប និងល្បឿនបទ",
     href: "/pitch-speed",
     Icon: Music2,
   },
   {
     title: "Audio Converter",
-    titleKm: "បំប្លែងឯកសារសំឡេង",
+    titleKm: "បម្លែងឯកសារសំឡេង",
     description: "Convert MP3, WAV, FLAC",
-    descriptionKm: "បំប្លែង MP3, WAV, FLAC",
+    descriptionKm: "បម្លែងទ្រង់ទ្រាយឯកសារសំឡេង",
     href: "/audio-converter",
     Icon: FileAudio,
   },
@@ -252,8 +252,8 @@ export default function DashboardPage() {
     <AppShell>
       <div className={`${styles.dashboardCanvas} w-full px-1 sm:px-2`}>
         <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-5 sm:gap-6">
-          <header className="text-center">
-            <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
+          <header className="flex min-h-[2.75rem] items-center justify-center text-center">
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white md:text-4xl">
               {isKm ? "វេទិកាតន្ត្រី AI គ្រប់មុខងារ" : "All-in-One AI Music Platform"}
             </h1>
           </header>
@@ -261,7 +261,7 @@ export default function DashboardPage() {
           <div
             role="tablist"
             aria-label={isKm ? "ជ្រើសរើសឧបករណ៍បង្កើត" : "Choose a creation tool"}
-            className="grid w-full max-w-[32rem] grid-cols-2 gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1 backdrop-blur-sm sm:inline-flex sm:w-auto sm:max-w-none sm:rounded-full"
+            className="grid w-full max-w-[32rem] grid-cols-2 gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1 backdrop-blur-sm sm:inline-flex sm:w-auto sm:max-w-none sm:items-center sm:rounded-full"
           >
             {CREATION_MODES.map((mode) => {
               const status = getToolAvailabilityForMode(mode, toolAvailability);
@@ -281,7 +281,7 @@ export default function DashboardPage() {
                   aria-disabled={blocked}
                   disabled={blocked}
                   onClick={() => setActiveModeId(mode.id)}
-                  className={`inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-all sm:px-3.5 ${
+                  className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium leading-none transition-all sm:px-3.5 ${
                     active
                       ? "bg-violet-500/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
                       : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
@@ -318,22 +318,22 @@ export default function DashboardPage() {
               aria-label={isKm ? activeMode.placeholderKm : activeMode.placeholder}
               className={`${styles.composerTextarea} block min-h-36 w-full resize-none border-0 bg-transparent p-5 text-sm leading-6 text-white outline-none placeholder:text-zinc-500 shadow-none ring-0`}
             />
-            <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
+            <div className="flex min-h-[3.25rem] items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-2.5">
               <button
                 type="button"
                 onClick={handleInspiration}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs leading-none text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
               >
-                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{isKm ? "គំនិតបំផុស AI" : "AI Inspiration"}</span>
               </button>
               <button
                 type="submit"
                 disabled={activeModeAvailability !== "enabled"}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-4 text-xs font-medium text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:bg-violet-600/40 disabled:text-white/60"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-violet-600 px-4 text-xs font-medium leading-none text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:bg-violet-600/40 disabled:text-white/60"
               >
                 <span>{isKm ? "បង្កើត" : "Create"}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
             </div>
           </form>
@@ -350,7 +350,7 @@ export default function DashboardPage() {
                   : "enabled";
                 const blocked = status !== "enabled";
                 const statusText = availabilityLabel(status, isKm);
-                const cardClassName = `${styles.toolCard} group flex h-full flex-col justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-500/35 hover:bg-white/[0.04] ${
+                const cardClassName = `${styles.toolCard} group flex h-full min-h-[108px] flex-col justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-500/35 hover:bg-white/[0.04] ${
                   blocked ? "opacity-55" : ""
                 }`;
 

@@ -524,12 +524,12 @@ export default function MixingMasteringPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-black/20 p-0.5">
+            <div className="inline-flex h-9 shrink-0 items-center rounded-lg border border-white/[0.08] bg-black/20 p-0.5">
               <button
                 type="button"
                 onClick={() => changeStudioMode("simple")}
                 aria-pressed={studioMode === "simple"}
-                className={`h-8 rounded-md px-3 text-[11px] transition-colors ${studioMode === "simple" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}
+                className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[11px] leading-none transition-colors ${studioMode === "simple" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}
               >
                 {isKm ? "ងាយស្រួល" : "Simple"}
               </button>
@@ -537,7 +537,7 @@ export default function MixingMasteringPage() {
                 type="button"
                 onClick={() => changeStudioMode("advanced")}
                 aria-pressed={studioMode === "advanced"}
-                className={`h-8 rounded-md px-3 text-[11px] transition-colors ${studioMode === "advanced" ? "bg-violet-500/25 text-violet-200" : "text-slate-400 hover:text-white"}`}
+                className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[11px] leading-none transition-colors ${studioMode === "advanced" ? "bg-violet-500/25 text-violet-200" : "text-slate-400 hover:text-white"}`}
               >
                 {isKm ? "ស្ទូឌីយោ" : "Studio"}
               </button>
@@ -546,14 +546,14 @@ export default function MixingMasteringPage() {
               type="button"
               onClick={() => setBypass((v) => !v)}
               disabled={!activeHasAudio}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-medium transition-colors disabled:opacity-40 ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[11px] font-medium leading-none transition-colors disabled:opacity-40 ${
                 bypass
                   ? "border-amber-500/40 bg-amber-500/15 text-amber-200"
                   : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:text-white"
               }`}
               title="Compare Mastered (B) and Bypass (A)"
             >
-              <Headphones className="h-3.5 w-3.5" />
+              <Headphones className="h-3.5 w-3.5 shrink-0" />
               <span>{bypass ? (isKm ? "ដើម (A)" : "Bypass (A)") : isKm ? "សម្រួលរួច (B)" : "Mastered (B)"}</span>
             </button>
 
@@ -561,9 +561,9 @@ export default function MixingMasteringPage() {
               type="button"
               onClick={handleExportWav}
               disabled={!activeHasAudio || exporting}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-[11px] font-medium text-white transition-colors hover:bg-white/[0.08] disabled:opacity-40"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-[11px] font-medium leading-none text-white transition-colors hover:bg-white/[0.08] disabled:opacity-40"
             >
-              <Download className="h-3.5 w-3.5 text-[#C084FC]" />
+              <Download className="h-3.5 w-3.5 shrink-0 text-[#C084FC]" />
               <span>{exporting ? (isKm ? "កំពុងបង្កើត..." : "Rendering...") : isKm ? "នាំចេញ WAV" : "Export WAV"}</span>
             </button>
 
@@ -571,9 +571,9 @@ export default function MixingMasteringPage() {
               type="button"
               onClick={handleSaveToLibrary}
               disabled={!activeHasAudio || savingLib}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-[11px] font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-[11px] font-medium leading-none text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
             >
-              <Save className="h-3.5 w-3.5" />
+              <Save className="h-3.5 w-3.5 shrink-0" />
               <span>{savingLib ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក" : "Save"}</span>
             </button>
           </div>

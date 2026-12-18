@@ -359,18 +359,18 @@ export default function CreateMusicPage() {
               <button
                 type="button"
                 onClick={() => setMode("simple")}
-                className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                className={`inline-flex h-7 items-center whitespace-nowrap rounded-md px-3 text-[11px] font-semibold leading-none transition-colors ${
                   mode === "simple"
                     ? "bg-[#9333EA]/25 text-white border border-[#A855F7]/35"
                     : "text-slate-400 hover:text-white border border-transparent"
                 }`}
               >
-                {isKm ? "សរសេរ Prompt" : "Prompt"}
+                {isKm ? "សរសេរគំនិត" : "Prompt"}
               </button>
               <button
                 type="button"
                 onClick={() => setMode("custom")}
-                className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                className={`inline-flex h-7 items-center whitespace-nowrap rounded-md px-3 text-[11px] font-semibold leading-none transition-colors ${
                   mode === "custom"
                     ? "bg-[#9333EA]/25 text-white border border-[#A855F7]/35"
                     : "text-slate-400 hover:text-white border border-transparent"
@@ -383,13 +383,13 @@ export default function CreateMusicPage() {
             <StudioSelect
               value={selectedEngine}
               onChange={setSelectedEngine}
-              ariaLabel={isKm ? "ជ្រើសរើស Model" : "Model"}
+              ariaLabel={isKm ? "ជ្រើសរើសម៉ូដែល" : "Model"}
               className="w-[132px] shrink-0"
               triggerClassName="!h-7.5 !py-0 !px-2.5 text-[11px] whitespace-nowrap"
               minMenuWidth={240}
               align="right"
               options={[
-                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសម៉ូដែលល្អបំផុតស្វ័យប្រវត្តិ" : "Automatically picks best engine" },
+                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសរើសម៉ូដែលល្អបំផុតដោយស្វ័យប្រវត្តិ" : "Automatically picks best engine" },
                 { value: "suno_v3", label: "Suno V3", description: isKm ? "សំឡេងច្បាស់ និងភ្លេងសម្បូរបែប" : "Crisp vocals & rich arrangement" },
                 { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោពី Google" : "Structured vocals & full production" },
                 { value: "mureka", label: "Mureka V8", description: isKm ? "សុីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
@@ -442,7 +442,7 @@ export default function CreateMusicPage() {
                 role="switch"
                 aria-checked={instrumentalOnly}
                 onClick={() => handleInstrumentalChange(!instrumentalOnly)}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium leading-none transition-colors ${
                   instrumentalOnly
                     ? "border-[#A855F7]/50 bg-[#9333EA]/20 text-[#E9D5FF]"
                     : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:border-white/[0.16] hover:text-white"
