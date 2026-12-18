@@ -9,6 +9,10 @@ import importlib.util
 import json
 import logging
 import os
+
+# PyTorch 2.6+ defaults torch.load(..., weights_only=True), which breaks Demucs/RVC pickled checkpoints.
+os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
+
 import shutil
 import subprocess
 import sys
@@ -23,6 +27,14 @@ try:
     import torch
 except ImportError:  # The worker image must provide PyTorch; local checks may not.
     torch = None  # type: ignore[assignment]
+
+if torch is not None and hasattr(torch, "serialization") and hasattr(torch.serialization, "add_safe_globals"):
+    try:
+        from demucs.htdemucs import HTDemucs  # type: ignore[import-not-found]
+
+        torch.serialization.add_safe_globals([HTDemucs])
+    except Exception:
+        pass
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
