@@ -213,7 +213,7 @@ export function connectMixerChannel(
     deEsser.type = "peaking";
     deEsser.frequency.value = 6500;
     deEsser.Q.value = 2.4;
-    deEsser.gain.value = isVocal && settings.deEsserEnabled ? -settings.deEsser * 7.5 : 0;
+    deEsser.gain.value = settings.deEsserEnabled && settings.deEsser > 0 ? -settings.deEsser * 7.5 : 0;
 
     const high = ctx.createBiquadFilter();
     high.type = "highshelf";

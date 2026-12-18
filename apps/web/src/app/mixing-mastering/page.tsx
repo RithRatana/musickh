@@ -169,11 +169,13 @@ export default function MixingMasteringPage() {
   const simpleTransportToggleRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
-    const resolvedMode = modeParam === "advanced" ? "advanced" : "simple";
+    const isStudio = modeParam === "studio" || modeParam === "advanced";
+    const resolvedMode = isStudio ? "advanced" : "simple";
+    const canonicalModeParam = isStudio ? "studio" : "simple";
     setStudioMode(resolvedMode);
-    if (modeParam !== resolvedMode) {
+    if (modeParam !== canonicalModeParam) {
       const params = new URLSearchParams(searchString);
-      params.set("mode", resolvedMode);
+      params.set("mode", canonicalModeParam);
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     }
   }, [modeParam, pathname, router, searchString]);
@@ -190,7 +192,7 @@ export default function MixingMasteringPage() {
     }
     setStudioMode(mode);
     const params = new URLSearchParams(searchString);
-    params.set("mode", mode);
+    params.set("mode", mode === "advanced" ? "studio" : "simple");
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
@@ -514,10 +516,10 @@ export default function MixingMasteringPage() {
               <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center shrink-0">
                 <Sliders className="h-3.5 w-3.5" />
               </span>
-              <span>Mixing &amp; Mastering Studio</span>
+              <span>{isKm ? "ស្ទូឌីយោលាយ និងសម្រួលសំឡេង" : "Mixing & Mastering Studio"}</span>
             </h1>
             <p className="mt-1 text-[11px] text-slate-400">
-              Dual-bus console &amp; FL Studio-style DAW workspace
+              {isKm ? "កុងសូល Dual-bus និងកន្លែងធ្វើការ DAW បែប FL Studio" : "Dual-bus console & FL Studio-style DAW workspace"}
             </p>
           </div>
 
@@ -529,7 +531,7 @@ export default function MixingMasteringPage() {
                 aria-pressed={studioMode === "simple"}
                 className={`h-8 rounded-md px-3 text-[11px] transition-colors ${studioMode === "simple" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}
               >
-                Simple
+                {isKm ? "ងាយស្រួល" : "Simple"}
               </button>
               <button
                 type="button"
@@ -537,7 +539,7 @@ export default function MixingMasteringPage() {
                 aria-pressed={studioMode === "advanced"}
                 className={`h-8 rounded-md px-3 text-[11px] transition-colors ${studioMode === "advanced" ? "bg-violet-500/25 text-violet-200" : "text-slate-400 hover:text-white"}`}
               >
-                Advanced / Studio
+                {isKm ? "ស្ទូឌីយោ" : "Studio"}
               </button>
             </div>
             <button
@@ -552,7 +554,7 @@ export default function MixingMasteringPage() {
               title="Compare Mastered (B) and Bypass (A)"
             >
               <Headphones className="h-3.5 w-3.5" />
-              <span>{bypass ? "Bypass (A)" : "Mastered (B)"}</span>
+              <span>{bypass ? (isKm ? "ដើម (A)" : "Bypass (A)") : isKm ? "សម្រួលរួច (B)" : "Mastered (B)"}</span>
             </button>
 
             <button
@@ -562,7 +564,7 @@ export default function MixingMasteringPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-[11px] font-medium text-white transition-colors hover:bg-white/[0.08] disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5 text-[#C084FC]" />
-              <span>{exporting ? "Rendering..." : "Export WAV"}</span>
+              <span>{exporting ? (isKm ? "កំពុងបង្កើត..." : "Rendering...") : isKm ? "នាំចេញ WAV" : "Export WAV"}</span>
             </button>
 
             <button
@@ -572,7 +574,7 @@ export default function MixingMasteringPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-[11px] font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{savingLib ? "Saving..." : "Save"}</span>
+              <span>{savingLib ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក" : "Save"}</span>
             </button>
           </div>
         </div>

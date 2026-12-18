@@ -5,60 +5,58 @@
   min-height: calc(100dvh - 7rem);
   flex-direction: column;
   justify-content: center;
-  overflow: hidden;
-  background: #050507;
+  background: transparent;
 }
 
-.featureScroller {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
+.dashboardCanvas::before {
+  content: "";
+  position: absolute;
+  inset: -4rem 0 auto 0;
+  height: 26rem;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 55% 65% at 50% 35%,
+    rgba(139, 92, 246, 0.12) 0%,
+    rgba(124, 58, 237, 0.04) 45%,
+    transparent 75%
+  );
 }
 
-.featureScroller::-webkit-scrollbar {
-  display: none;
+.dashboardCanvas .composerTextarea,
+.dashboardCanvas .composerTextarea:hover,
+.dashboardCanvas .composerTextarea:focus,
+.dashboardCanvas .composerTextarea:focus-visible {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  resize: none !important;
 }
 
-.featureCardItem {
-  display: block;
-  min-width: 0;
-  flex: 0 0 13.75rem;
-  scroll-snap-align: start;
-}
-
-.featureCard {
+.toolCard {
   position: relative;
-  display: flex;
-  min-height: 7.25rem;
-  width: 100%;
-  flex-direction: column;
-  justify-content: flex-start;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0.75rem;
-  padding: 0.875rem;
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease;
-  background-color: rgba(255, 255, 255, 0.015);
 }
 
-.featureCard:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.18);
-  background-color: rgba(255, 255, 255, 0.035);
+.toolCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  background: radial-gradient(
+    200px circle at 50% 0%,
+    rgba(139, 92, 246, 0.14),
+    rgba(255, 255, 255, 0.04) 48%,
+    transparent 75%
+  );
 }
 
-@media (min-width: 1280px) {
-  .featureCardItem {
-    min-width: 0;
-    flex-basis: calc((100% - 3rem) / 5);
-  }
+.toolCard:hover::before {
+  opacity: 1;
 }
 
 @media (max-width: 639px) {
