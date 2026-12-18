@@ -19,6 +19,7 @@ if [ ! -x "$MAIN_PY" ]; then
   MAIN_PY="$(which python3)"
   MAIN_PIP="$MAIN_PY -m pip"
 fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "==> [1/6] Installing system tools (ffmpeg, git, curl, libsndfile1, cloudflared)..."
 apt-get update -qq
@@ -62,6 +63,7 @@ $MAIN_PIP install --quiet \
   "click" \
   "tqdm" \
   "boto3" \
+  "audio-separator>=0.24.0" \
   "ffmpeg-python" \
   "faiss-cpu" \
   "praat-parselmouth" \
@@ -71,7 +73,7 @@ $MAIN_PIP install --quiet \
   "omegaconf==2.3.0"
 
 echo "==> [3/6] Cloning RVC & ACE-Step runtimes..."
-mkdir -p /opt/kh-gpu-worker /opt/demucs-models /opt/rvc/assets/hubert_base /opt/rvc/assets/rmvpe /opt/rvc/assets/weights /opt/applio /opt/ace-step/checkpoints
+mkdir -p /opt/kh-gpu-worker /opt/demucs-models /opt/bs-roformer-models /opt/rvc/assets/hubert_base /opt/rvc/assets/rmvpe /opt/rvc/assets/weights /opt/applio /opt/ace-step/checkpoints
 if [ ! -d /opt/rvc/.git ]; then
   git clone --filter=blob:none https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI /opt/rvc
 fi
@@ -117,46 +119,7 @@ print("Base & ACE-Step weights ready.")
 PY
 
 echo "==> [5/6] Syncing Khmer RVC voice weights from Cloudflare R2 (if R2_* env vars provided)..."
-if [ -n "${R2_ACCOUNT_ID:-}" ] && [ -n "${R2_BUCKET_NAME:-}" ] && [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ]; then
-  $MAIN_PY - <<'PY'
-import os, boto3
-from pathlib import Path
-
-endpoint = f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com"
-s3 = boto3.client(
-    "s3",
-    endpoint_url=endpoint,
-    aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
-    aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
-    region_name="auto",
-)
-bucket = os.environ["R2_BUCKET_NAME"]
-dest_dir = Path("/opt/rvc/assets/weights")
-dest_dir.mkdir(parents=True, exist_ok=True)
-resp = s3.list_objects_v2(Bucket=bucket, Prefix="models/rvc/weights/")
-for obj in resp.get("Contents", []):
-    key = obj["Key"]
-    fname = os.path.basename(key)
-    if not fname:
-        continue
-    target = dest_dir / fname
-    if target.is_file():
-        if target.stat().st_size == obj["Size"]:
-            print(f"Cached RVC asset {fname}; retaining existing file")
-        else:
-            print(f"ERROR: existing {fname} size differs from R2; refusing to overwrite")
-            raise SystemExit(2)
-        continue
-    print(f"Downloading r2://{bucket}/{key} -> {target}")
-    s3.download_file(bucket, key, str(target))
-    if target.stat().st_size != obj["Size"]:
-        target.unlink(missing_ok=True)
-        raise SystemExit(f"ERROR: downloaded size mismatch for {fname}")
-print("R2 Khmer RVC voice sync complete.")
-PY
-else
-  echo "Skipping R2 pull (R2_* env vars not set; using existing /opt/rvc/assets/weights)."
-fi
+"$MAIN_PY" "$SCRIPT_DIR/sync_rvc_models_from_r2.py"
 
 echo "==> [6/6] Writing worker config & launching uvicorn on port 10100..."
 if [ -f /opt/kh-gpu-worker/.env.worker ] && grep -q "^GPU_WORKER_SHARED_SECRET=" /opt/kh-gpu-worker/.env.worker; then
@@ -177,13 +140,17 @@ DEMUCS_MODEL_DIR=/opt/demucs-models
 DEMUCS_MODEL_NAME=htdemucs
 DEMUCS_MODEL_FILE=955717e8-8726e21a.th
 RVC_RUNTIME_ROOT=/opt/rvc
-RVC_MODEL_DIR=/opt/rvc/assets/weights
+RVC_MODEL_ROOT=${RVC_MODEL_ROOT:-/opt/rvc/assets/weights}
+RVC_REQUIRED_MODEL_FILES=${RVC_REQUIRED_MODEL_FILES:-}
 APPLIO_RUNTIME_ROOT=/opt/applio
 APPLIO_PYTHON=/opt/applio-venv/bin/python
 APPLIO_CLI=/opt/applio/rvc/infer/infer.py
+BS_ROFORMER_ENABLED=${BS_ROFORMER_ENABLED:-true}
+BS_ROFORMER_MODEL=${BS_ROFORMER_MODEL:-model_bs_roformer_ep_317_sdr_12.9755.ckpt}
+BS_ROFORMER_MODEL_DIR=${BS_ROFORMER_MODEL_DIR:-/opt/bs-roformer-models}
+BS_ROFORMER_PYTHON=${MAIN_PY}
 SOULX_ENABLED=false
-BS_ROFORMER_ENABLED=false
-GPU_WORKER_MAX_CONCURRENCY=1
+GPU_WORKER_MAX_CONCURRENT_JOBS=1
 MAX_AUDIO_SECONDS=240
 EOF
 chmod 600 /opt/kh-gpu-worker/.env.worker

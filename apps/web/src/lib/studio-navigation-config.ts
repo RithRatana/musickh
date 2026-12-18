@@ -20,7 +20,7 @@ export interface ApprovedStudioNavGroup {
 
 /**
  * The user-facing Studio information architecture. `href` values are stable
- * public aliases; middleware maps them to the existing guarded application
+ * canonical Studio URLs; middleware maps them to the existing guarded application
  * routes. Backend menu keys are retained so Admin-published status/access data
  * can still be merged into this presentation model.
  */
@@ -30,7 +30,7 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     labelKey: "studioNav.approved.groups.main",
     icon: "House",
     items: [
-      { id: "home", backendKey: "home", labelKey: "studioNav.approved.items.home", descriptionKey: "studioNav.approved.descriptions.home", icon: "House", href: "/studio" },
+      { id: "home", backendKey: "home", labelKey: "studioNav.approved.items.home", descriptionKey: "studioNav.approved.descriptions.home", icon: "House", href: "/dashboard" },
     ],
   },
   {
@@ -38,9 +38,9 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     labelKey: "studioNav.approved.groups.aiStudio",
     icon: "Sparkles",
     items: [
-      { id: "ai-music-generator", backendKey: "ai_music_generator", labelKey: "studioNav.approved.items.aiMusicGenerator", descriptionKey: "studioNav.approved.descriptions.aiMusicGenerator", icon: "Music2", href: "/music-studio" },
-      { id: "ai-voice-studio", backendKey: "voice_studio", labelKey: "studioNav.approved.items.aiVoiceStudio", descriptionKey: "studioNav.approved.descriptions.aiVoiceStudio", icon: "Mic2", href: "/conversion-studio" },
-      { id: "ai-lyrics-generator", backendKey: "lyrics_to_song", labelKey: "studioNav.approved.items.aiLyricsGenerator", descriptionKey: "studioNav.approved.descriptions.aiLyricsGenerator", icon: "PenLine", href: "/lyrics-studio" },
+      { id: "ai-music-generator", backendKey: "ai_music_generator", labelKey: "studioNav.approved.items.aiMusicGenerator", descriptionKey: "studioNav.approved.descriptions.aiMusicGenerator", icon: "Music2", href: "/ai-music" },
+      { id: "ai-voice-studio", backendKey: "voice_studio", labelKey: "studioNav.approved.items.aiVoiceStudio", descriptionKey: "studioNav.approved.descriptions.aiVoiceStudio", icon: "Mic2", href: "/ai-song-cover" },
+      { id: "ai-lyrics-generator", backendKey: "lyrics_to_song", labelKey: "studioNav.approved.items.aiLyricsGenerator", descriptionKey: "studioNav.approved.descriptions.aiLyricsGenerator", icon: "PenLine", href: "/ai-lyrics" },
     ],
   },
   {
@@ -48,7 +48,7 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
     labelKey: "studioNav.approved.groups.audioTools",
     icon: "Sliders",
     items: [
-      { id: "ai-audio-tools", backendKey: "audio_tools", labelKey: "studioNav.approved.items.aiAudioTools", descriptionKey: "studioNav.approved.descriptions.aiAudioTools", icon: "AudioWaveform", href: "/vocal-separator" },
+      { id: "ai-audio-tools", backendKey: "audio_tools", labelKey: "studioNav.approved.items.aiAudioTools", descriptionKey: "studioNav.approved.descriptions.aiAudioTools", icon: "AudioWaveform", href: "/stem-splitter" },
       { id: "audio-enhancer", backendKey: "audio_enhancement", labelKey: "studioNav.approved.items.audioEnhancer", descriptionKey: "studioNav.approved.descriptions.audioEnhancer", icon: "Wand2", href: "/audio-enhancer" },
       { id: "audio-converter", backendKey: "audio_converter", labelKey: "studioNav.approved.items.audioConverter", descriptionKey: "studioNav.approved.descriptions.audioConverter", icon: "Repeat", href: "/audio-converter" },
     ],
@@ -76,32 +76,44 @@ export const APPROVED_STUDIO_NAVIGATION: ApprovedStudioNavGroup[] = [
 ];
 
 const PUBLIC_TO_CANONICAL: Record<string, string> = {
-  "/studio": "/",
-  "/music-generator": "/music-studio",
-  "/ai-music-generator": "/music-studio",
-  "/studio/create": "/music-studio",
-  "/create": "/music-studio",
-  "/studio/lyrics": "/lyrics-studio",
-  "/dashboard/lyrics-studio": "/lyrics-studio",
-  "/studio/voice-studio": "/conversion-studio",
-  "/studio/song-conversion": "/conversion-studio",
-  "/dashboard/voice-conversion": "/conversion-studio",
-  "/voice-conversion": "/conversion-studio",
+  "/": "/dashboard",
+  "/studio": "/dashboard",
+  "/music-generator": "/ai-music",
+  "/ai-music-generator": "/ai-music",
+  "/studio/create": "/ai-music",
+  "/create": "/ai-music",
+  "/music-studio": "/ai-music",
+  "/studio/lyrics": "/ai-lyrics",
+  "/dashboard/lyrics-studio": "/ai-lyrics",
+  "/lyrics-studio": "/ai-lyrics",
+  "/studio/voice-studio": "/ai-song-cover",
+  "/studio/song-conversion": "/ai-song-cover",
+  "/dashboard/voice-conversion": "/ai-song-cover",
+  "/dashboard/voice-studio": "/ai-song-cover",
+  "/voice-conversion": "/ai-song-cover",
+  "/conversion-studio": "/ai-song-cover",
   "/dashboard/ai-video": "/ai-video",
-  "/dashboard/ai-music": "/create",
-  "/dashboard/ai-cover": "/dashboard/voice-conversion",
-  "/dashboard/ai-lyrics": "/dashboard/lyrics-studio",
-  "/vocal-separator": "/separation",
+  "/dashboard/ai-music": "/ai-music",
+  "/dashboard/ai-cover": "/ai-song-cover",
+  "/dashboard/ai-lyrics": "/ai-lyrics",
+  "/vocal-separator": "/stem-splitter",
+  "/separation": "/stem-splitter",
+  "/stem-separation": "/stem-splitter",
+  "/vocal-separation": "/stem-splitter",
   "/audio-enhancer": "/dashboard/audio-enhancement",
-  "/audio-converter": "/convert-audio",
+  "/dashboard/audio-enhancement": "/audio-enhancer",
+  "/convert-audio": "/audio-converter",
+  "/mixing-mastering": "/mix-master",
   "/studio/cover": "/library",
   "/cover-art-studio": "/library",
   "/dashboard/cover-art-studio": "/library",
-  "/batch": "/music-studio",
+  "/batch": "/ai-music",
   "/dashboard/queue": "/history",
   "/queue": "/history",
-  "/settings/general": "/general",
-  "/studio/audio-tools": "/separation",
+  "/settings/general": "/settings",
+  "/general": "/settings",
+  "/profile": "/settings",
+  "/studio/audio-tools": "/stem-splitter",
   "/studio/songs": "/library",
   "/studio/projects": "/projects",
   "/studio/favorites": "/library",

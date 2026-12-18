@@ -340,6 +340,19 @@ export default function CreateMusicPage() {
               <h1 className="text-xs font-bold text-white truncate hidden sm:block">
                 {t("create.title")}
               </h1>
+              <button
+                type="button"
+                onClick={() => {
+                  setPrompt("");
+                  setLyrics("");
+                  setTitle("");
+                }}
+                title={isKm ? "សម្អាត" : "Reset"}
+                aria-label={isKm ? "សម្អាត" : "Reset"}
+                className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.02] hover:border-white/[0.16] text-slate-300 hover:text-white transition-colors"
+              >
+                <RotateCcw className="h-3 w-3" />
+              </button>
             </div>
 
             <div className="inline-flex rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5 shrink-0">
@@ -577,8 +590,9 @@ export default function CreateMusicPage() {
                 />
               </div>
             </div>
-            {/* Scrollable Bottom Create Footer */}
-            <div className="pt-3 mt-1 border-t border-white/[0.06] space-y-2 pb-2">
+          </div>
+
+          <div className="shrink-0 px-4 pt-2.5 pb-4 border-t border-white/[0.08] space-y-2">
             {toolBlockedReason && (
               <div className="rounded-lg border border-pink-500/30 bg-pink-500/10 px-3 py-1.5 text-[11px] text-pink-200">
                 {toolBlockedReason}
@@ -598,29 +612,12 @@ export default function CreateMusicPage() {
               </span>
             </label>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setPrompt("");
-                  setLyrics("");
-                  setTitle("");
-                }}
-                title={isKm ? "សម្អាត" : "Reset"}
-                className="h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.02] hover:border-white/[0.16] text-slate-300 hover:text-white transition-colors"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-              <div className="flex-1 min-w-0">
-                <GenerateButton
-                  submitting={submitting}
-                  disabled={!canSubmit || !copyrightConsent || Boolean(toolBlockedReason)}
-                  estimatedCost={estimatedCost}
-                  isKm={isKm}
-                />
-              </div>
-            </div>
-            </div>
+            <GenerateButton
+              submitting={submitting}
+              disabled={!canSubmit || !copyrightConsent || Boolean(toolBlockedReason)}
+              estimatedCost={estimatedCost}
+              isKm={isKm}
+            />
           </div>
         </form>
 

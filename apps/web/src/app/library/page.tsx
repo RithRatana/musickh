@@ -306,7 +306,7 @@ export default function ProjectLibraryPage() {
               <span>{isKm ? "បង្កើតគម្រោង" : "Create Project"}</span>
             </button>
             <Link
-              href="/music-studio"
+              href="/ai-music"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] px-3 text-xs font-medium text-slate-200 transition-colors"
             >
               <Plus className="h-3.5 w-3.5 text-[#C084FC]" />

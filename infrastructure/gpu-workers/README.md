@@ -31,3 +31,20 @@ This directory provides ready-to-use deployment templates for running `apps/work
    ```bash
    docker compose -f infrastructure/docker-compose/docker-compose.contabo.yml up -d --force-recreate api worker
    ```
+
+## RVC model assets and separation fallback
+
+The Vast worker setup syncs `.pth` and `.index` files from the
+`models/rvc/weights/` R2 prefix when all `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`,
+`R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` environment variables are set.
+It paginates the prefix and reports synced model filenames and byte sizes
+without printing credentials. Set `RVC_REQUIRED_MODEL_FILES` to a
+comma-separated list of required filenames (for example `voice.pth,voice.index`)
+to make startup fail if any requested file is absent from R2 or the local model
+directory.
+
+BS-RoFormer is enabled by default in the GPU worker templates, but is selected
+only when its runtime and configured checkpoint pass `/ready` checks. If
+readiness fails or inference is unavailable, the worker records the fallback
+and retries separation with Demucs `htdemucs`. Keep the BS-RoFormer checkpoint
+in the configured model directory; Demucs remains the safe fallback.

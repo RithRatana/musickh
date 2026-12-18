@@ -174,11 +174,11 @@ PY""",
         "SOULX_MODEL_PATH": "/opt/soulx-singer/pretrained_models/model-svc.pt",
         "SOULX_RMVPE_MODEL_PATH": "/opt/soulx-singer/pretrained_models/rmvpe/rmvpe.pt",
         "SOULX_F0_PREPARER_PATH": "/opt/kh-gpu-worker/soulx/prepare_f0.py",
-        "GPU_WORKER_MAX_CONCURRENT_JOBS": "2",
+        "GPU_WORKER_MAX_CONCURRENT_JOBS": "1",
         "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
     },
 )
-@modal.concurrent(max_inputs=2)
+@modal.concurrent(max_inputs=1)
 @modal.asgi_app()
 def fastapi_app():
     import importlib.util

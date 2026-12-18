@@ -83,6 +83,7 @@ musickh-ai/
 
 ### 3.1 Frontend (`apps/web/`)
 - Public marketing pages, Auth UI, User Dashboard, Music Studio (preserving all 10 official tools), Music Library, Subscription & Credit UI, and the 118-page Admin Console.
+- Canonical Studio URLs are host-scoped to `studio.musickh.com`: `/dashboard`, `/ai-music`, `/ai-song-cover`, `/ai-lyrics`, `/ai-video`, `/stem-splitter`, `/mix-master`, `/bpm-key`, `/pitch-speed`, `/audio-converter`, `/library`, and `/settings`. Legacy Studio URLs use 308 redirects on the Studio host; public SEO routes on `app.musickh.com` remain separate.
 - Strictly communicates via authenticated backend APIs (`api-gateway` / `/api/v1/**`). Never accesses internal databases directly and never holds database credentials.
 - Enforces the current Studio policy: only `AI MusicKH` is visible in Music Studio by default; external AI providers and music engines are managed exclusively in the Admin Console.
 

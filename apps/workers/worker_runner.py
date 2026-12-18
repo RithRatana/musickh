@@ -569,6 +569,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
         else:
             rvc_adapter = RVCRemoteAdapter(worker_url, worker_secret)
         bs_roformer_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("bs_roformer_ready", False))
+        # Readiness is the preflight; the adapter retries with Demucs if BS-RoFormer fails at inference time.
         sep_adapter = BSRoFormerRemoteAdapter(worker_url, worker_secret) if bs_roformer_ready else DemucsRemoteAdapter(worker_url, worker_secret)
         sep_engine = "bs_roformer" if bs_roformer_ready else "demucs_htdemucs"
         music_adapter = ACEStepRemoteAdapter(worker_url, worker_secret)

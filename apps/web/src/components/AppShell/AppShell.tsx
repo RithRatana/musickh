@@ -132,19 +132,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const normalizeItem = (item: StudioNavNode): StudioNavNode => {
       const isMusicStudio =
         item.menu_key === "ai_music_generator" ||
+        item.route_path === "/ai-music" ||
         item.route_path === "/music-generator" ||
         item.route_path === "/ai-music-generator" ||
         item.route_path === "/music-studio";
       const isConversionStudio =
         item.menu_key === "ai_voice_studio" ||
         item.menu_key === "voice_studio" ||
+        item.route_path === "/ai-song-cover" ||
         item.route_path === "/voice-conversion" ||
         item.route_path === "/dashboard/voice-conversion" ||
         item.route_path === "/conversion-studio";
       if (isMusicStudio) {
         return {
           ...item,
-          route_path: "/dashboard/ai-music",
+          route_path: "/ai-music",
           label_en: "AI Music",
           label_km: "បង្កើតតន្ត្រី AI",
         };
@@ -152,13 +154,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const isLyricsStudio =
         item.menu_key === "ai_lyrics_generator" ||
         item.menu_key === "lyrics_studio" ||
+        item.route_path === "/ai-lyrics" ||
         item.route_path === "/dashboard/lyrics-studio" ||
         item.route_path === "/lyrics-studio" ||
         item.route_path === "/dashboard/ai-lyrics";
       if (isLyricsStudio) {
         return {
           ...item,
-          route_path: "/dashboard/ai-lyrics",
+          route_path: "/ai-lyrics",
           label_en: "AI Lyrics",
           label_km: "ទំនុកច្រៀង AI",
         };
@@ -170,7 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (isAiVideo) {
         return {
           ...item,
-          route_path: "/dashboard/ai-video",
+          route_path: "/ai-video",
           label_en: "AI Video",
           label_km: "បង្កើតវីដេអូ AI",
         };
@@ -216,7 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (isConversionStudio) {
         return {
           ...item,
-          route_path: "/dashboard/ai-cover",
+          route_path: "/ai-song-cover",
           label_en: "AI Song Cover",
           label_km: "បំប្លែងចម្រៀង AI",
         };
@@ -242,7 +245,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       base.label_en === "studioNav.approved.groups.audioTools" ||
       (base.label_en || "").trim().toUpperCase() === "AUDIO TOOLS" ||
       (node.children || []).some((c) =>
-        ["/separation", "/vocal-separator", "/convert-audio", "/audio-converter"].includes(c.route_path || "")
+        [
+          "/separation",
+          "/vocal-separator",
+          "/convert-audio",
+          "/audio-converter",
+          "/stem-splitter",
+          "/mix-master",
+        ].includes(c.route_path || "")
       );
     const isCreateGroup =
       base.menu_key === "create_music" ||
@@ -251,7 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isCreateGroup) {
       const normalizedChildren = (node.children || []).map(normalizeItem);
       const hasAiVideo = normalizedChildren.some(
-        (c) => c.menu_key === "ai_video" || c.route_path === "/dashboard/ai-video"
+        (c) => c.menu_key === "ai_video" || c.route_path === "/ai-video"
       );
       if (!hasAiVideo) {
         normalizedChildren.push({
@@ -263,7 +273,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           description_en: "Generate AI music videos & lyric visuals",
           description_km: "បង្កើតវីដេអូចម្រៀង និងវីដេអូទំនុកច្រៀងដោយ AI",
           icon: "Video",
-          route_path: "/dashboard/ai-video",
+          route_path: "/ai-video",
           is_external: false,
           display_order: 4,
           is_visible: true,
@@ -289,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           description_en: "Separate vocals, instrumental, and stems",
           description_km: "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធ",
           icon: "AudioWaveform",
-          route_path: "/separation",
+          route_path: "/stem-splitter",
           is_external: false,
           display_order: 1,
           is_visible: true,
@@ -310,7 +320,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           description_en: "FL-style dual-bus mixer, EQ, FX & streaming master",
           description_km: "លាយ Vocal + ភ្លេង ជាមួយ EQ, Reverb & Mastering",
           icon: "Sliders",
-          route_path: "/mixing-mastering",
+          route_path: "/mix-master",
           is_external: false,
           display_order: 2,
           is_visible: true,
@@ -373,7 +383,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           description_en: "Convert MP3, WAV, FLAC, OGG & M4A",
           description_km: "បម្លែងទ្រង់ទ្រាយឯកសារសំឡេង",
           icon: "Repeat",
-          route_path: "/convert-audio",
+          route_path: "/audio-converter",
           is_external: false,
           display_order: 5,
           is_visible: true,
@@ -769,6 +779,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const isSplitPaneWorkspace =
+    pathname === "/ai-music" ||
+    pathname === "/ai-song-cover" ||
+    pathname === "/ai-lyrics" ||
+    pathname === "/stem-splitter" ||
+    pathname === "/mix-master" ||
+    pathname === "/audio-converter" ||
     pathname === "/music-studio" ||
     pathname === "/ai-music-generator" ||
     pathname === "/create" ||
@@ -793,7 +809,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <div className={`pt-0.5 pb-3 border-b border-[#252D5C] ${isCompact ? "px-1 flex justify-center" : "px-2"}`}>
         <Link
-          href="/"
+          href="/dashboard"
           prefetch={true}
           onClick={onNavigate}
           className={`relative flex items-center gap-2 group ${isCompact ? "justify-center" : "justify-between"}`}
@@ -1290,9 +1306,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       : "This feature is currently disabled by platform administrators."}
               </p>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
-                {pathname !== "/voice-conversion" && pathname !== "/dashboard/voice-conversion" && (
+                {pathname !== "/ai-song-cover" && (
                   <Link
-                    href="/voice-conversion"
+                    href="/ai-song-cover"
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B026FF] hover:bg-[#D896FF] px-4 py-2 text-xs font-semibold text-[#080B1A] transition"
                   >
                     <Sparkles className="h-3.5 w-3.5" />

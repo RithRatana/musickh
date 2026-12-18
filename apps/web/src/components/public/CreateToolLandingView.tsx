@@ -47,7 +47,7 @@ interface CreateToolSpec {
 const CREATE_TOOLS: Record<CreateToolSlug, CreateToolSpec> = {
   "ai-music-generator": {
     slug: "ai-music-generator",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Sparkles,
     badgeKm: "បង្កើតតន្ត្រី · AI Music Generator",
     badgeEn: "Create · AI Music Generator",
@@ -125,7 +125,7 @@ const CREATE_TOOLS: Record<CreateToolSlug, CreateToolSpec> = {
   },
   "lyrics-generator": {
     slug: "lyrics-generator",
-    studioPath: "/lyrics-studio",
+    studioPath: "/ai-lyrics",
     icon: FileText,
     badgeKm: "បង្កើតតន្ត្រី · Lyrics Generator",
     badgeEn: "Create · Lyrics Generator",
@@ -203,7 +203,7 @@ const CREATE_TOOLS: Record<CreateToolSlug, CreateToolSpec> = {
   },
   "instrumental-generator": {
     slug: "instrumental-generator",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Disc3,
     badgeKm: "បង្កើតតន្ត្រី · Instrumental Generator",
     badgeEn: "Create · Instrumental Generator",
@@ -281,7 +281,7 @@ const CREATE_TOOLS: Record<CreateToolSlug, CreateToolSpec> = {
   },
   "song-extension": {
     slug: "song-extension",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Music2,
     badgeKm: "បង្កើតតន្ត្រី · Song Extension",
     badgeEn: "Create · Song Extension",
@@ -353,7 +353,7 @@ const CREATE_TOOLS: Record<CreateToolSlug, CreateToolSpec> = {
   },
   "music-remix": {
     slug: "music-remix",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Wand2,
     badgeKm: "បង្កើតតន្ត្រី · Music Remix",
     badgeEn: "Create · Music Remix",
@@ -425,7 +425,7 @@ const CREATE_TOOLS: Record<CreateToolSlug, CreateToolSpec> = {
   },
   "music-cover-generator": {
     slug: "music-cover-generator",
-    studioPath: "/voice-conversion",
+    studioPath: "/ai-song-cover",
     icon: Mic2,
     badgeKm: "បង្កើតតន្ត្រី · Music Cover Generator",
     badgeEn: "Create · Music Cover Generator",

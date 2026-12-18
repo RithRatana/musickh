@@ -87,7 +87,7 @@ const STUDIO_TOOLS: StudioTool[] = [
 export function AiStudioHub() {
   const { locale } = useI18n();
   const isKm = locale === "km";
-  const studioCreateHref = useStudioHref("/create");
+  const studioCreateHref = useStudioHref("/ai-music");
   const localizeHref = (href: string) =>
     isKm && href.startsWith("/") && !href.startsWith("/kh") ? `/kh${href}` : href;
 

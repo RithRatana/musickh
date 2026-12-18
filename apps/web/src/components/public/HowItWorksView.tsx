@@ -18,6 +18,7 @@ import {
 import { PublicPageShell } from "@/components/PublicPageShell";
 import { PublicPageHeader } from "@/components/PublicPageHeader";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useStudioHref } from "@/lib/use-site-urls";
 
 type WorkflowMode = "music" | "voice" | "audio";
 
@@ -90,7 +91,7 @@ const WORKFLOW_TABS: Array<{
       "Customize genre, mood, and optional Instrumental-only generation",
       "Automatically saved to your private Music Library for instant playback and export",
     ],
-    ctaHref: "/ai-music-generator",
+    ctaHref: "/ai-music",
     ctaKm: "សាកល្បង AI Music Generator",
     ctaEn: "Explore AI Music Generator",
   },
@@ -113,7 +114,7 @@ const WORKFLOW_TABS: Array<{
       "Download the full Master mix, isolated Vocals, or clean Instrumental track",
       "Optional 100% original studio backing arrangement aligned to your vocal",
     ],
-    ctaHref: "/voice-conversion",
+    ctaHref: "/ai-song-cover",
     ctaKm: "សាកល្បង Voice Conversion",
     ctaEn: "Explore Voice Conversion",
   },
@@ -136,7 +137,7 @@ const WORKFLOW_TABS: Array<{
       "Audio Enhancer applies noise reduction, vocal EQ clarity, and loudness normalization",
       "Audio Converter exports across MP3, WAV, FLAC, OGG, and M4A formats",
     ],
-    ctaHref: "/vocal-separation",
+    ctaHref: "/stem-splitter",
     ctaKm: "មើលឧបករណ៍សំឡេង",
     ctaEn: "Explore Audio Tools",
   },
@@ -154,6 +155,7 @@ export function HowItWorksView() {
   };
 
   const currentWorkflow = WORKFLOW_TABS.find((t) => t.id === activeTab) || WORKFLOW_TABS[0];
+  const studioCtaHref = useStudioHref(currentWorkflow.ctaHref);
 
   return (
     <PublicPageShell>
@@ -269,7 +271,7 @@ export function HowItWorksView() {
             </ul>
             <div className="pt-2">
               <Link
-                href={localizeHref(currentWorkflow.ctaHref)}
+                href={studioCtaHref}
                 className="inline-flex h-9.5 items-center gap-2 rounded-lg btn-primary px-4 text-xs font-semibold"
               >
                 <span>{isKm ? currentWorkflow.ctaKm : currentWorkflow.ctaEn}</span>

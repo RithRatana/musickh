@@ -88,7 +88,7 @@ const DOC_SECTIONS: DocSection[] = [
       "Enable Instrumental mode when you need backing tracks without lead vocals.",
       "Organize finished outputs into Studio Projects and Playlists for rapid iteration.",
     ],
-    studioPath: "/create",
+    studioPath: "/ai-music",
   },
   {
     id: "voice-studio",
@@ -115,7 +115,7 @@ const DOC_SECTIONS: DocSection[] = [
     ],
     noteKm: "ហាមប្រើប្រាស់សំឡេងបុគ្គលណាម្នាក់ដោយគ្មានការអនុញ្ញាតជាលាយលក្ខណ៍អក្សរពីម្ចាស់សំឡេង។",
     noteEn: "Never convert or clone a voice without explicit authorization from the voice owner.",
-    studioPath: "/voice-conversion",
+    studioPath: "/ai-song-cover",
   },
   {
     id: "audio-dsp",
@@ -138,7 +138,7 @@ const DOC_SECTIONS: DocSection[] = [
       "Audio Enhancer: Reduce background noise and balance loudness for cleaner vocal recordings.",
       "Audio Converter & Trimmer: Convert between WAV, MP3, FLAC, and OGG, or trim exact time ranges.",
     ],
-    studioPath: "/separation",
+    studioPath: "/stem-splitter",
   },
   {
     id: "security-rights",

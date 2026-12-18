@@ -43,7 +43,7 @@ const STYLE_CATALOG: StyleCard[] = [
     moodKm: "ស្រទន់ · ហ្គីតា · ព្យាណូកក់ក្តៅ",
     moodEn: "Warm · Fingerpicked Guitar · Soft Piano",
     promptEn: "Khmer acoustic pop ballad, warm nylon guitar, soft electric piano, intimate vocal melody, 92 BPM",
-    studioPath: "/create",
+    studioPath: "/ai-music",
   },
   {
     id: "pinpeat-modern-fusion",
@@ -54,7 +54,7 @@ const STYLE_CATALOG: StyleCard[] = [
     moodKm: "ឧបករណ៍បុរាណខ្មែរ + Electronic ទំនើប",
     moodEn: "Traditional Khmer Percussion · Modern Synth",
     promptEn: "Modern Cambodian pinpeat fusion with cinematic bass, crisp percussion, atmospheric pads, 104 BPM",
-    studioPath: "/create",
+    studioPath: "/ai-music",
   },
   {
     id: "phnom-penh-lofi",
@@ -65,7 +65,7 @@ const STYLE_CATALOG: StyleCard[] = [
     moodKm: "សម្រាក · សិក្សា · ភ្លៀងពេលល្ងាច",
     moodEn: "Chill · Study · Rainy Evening Groove",
     promptEn: "Relaxing lo-fi hip-hop instrumental, dusty vinyl crackle, mellow Rhodes chords, gentle rain ambience, 78 BPM",
-    studioPath: "/create",
+    studioPath: "/ai-music",
   },
   {
     id: "modern-khmer-ballad",
@@ -76,7 +76,7 @@ const STYLE_CATALOG: StyleCard[] = [
     moodKm: "មនោសញ្ចេតនា · Strings · Piano",
     moodEn: "Emotional · Orchestral Strings · Grand Piano",
     promptEn: "Emotional romantic ballad, grand piano intro, lush string swell, expressive vocal phrasing, 74 BPM",
-    studioPath: "/create",
+    studioPath: "/ai-music",
   },
   {
     id: "indie-pop-synth",
@@ -87,7 +87,7 @@ const STYLE_CATALOG: StyleCard[] = [
     moodKm: "ស្រស់ស្រាយ · Retro Synth · Bassline",
     moodEn: "Upbeat · Retro Analog Synth · Groovy Bass",
     promptEn: "Dreamy indie synth-pop, shimmering arpeggios, punchy retro drums, nostalgic night drive vibe, 116 BPM",
-    studioPath: "/create",
+    studioPath: "/ai-music",
   },
   {
     id: "authorized-rvc-cover",
@@ -98,21 +98,18 @@ const STYLE_CATALOG: StyleCard[] = [
     moodKm: "បម្លែងសំឡេង RVC + បំបែកភ្លេងសុទ្ធ",
     moodEn: "Dry Vocal Conversion · Demucs Backing Mix",
     promptEn: "Use Vocal Separation to isolate vocals, then apply an authorized RVC voice model with matched pitch shift.",
-    studioPath: "/voice-conversion",
+    studioPath: "/ai-song-cover",
   },
 ];
 
 function StudioActionLink({
   path,
   label,
-  isKm,
 }: {
   path: string;
   label: string;
-  isKm: boolean;
 }) {
-  const publicPath = path === "/create" ? "/ai-music-generator" : path;
-  const href = isKm ? `/kh${publicPath}` : publicPath;
+  const href = useStudioHref(path);
   return (
     <Link
       href={href}
@@ -211,7 +208,6 @@ export function DiscoverStyleBlueprintsSection({
               <StudioActionLink
                 path={card.studioPath}
                 label={isKm ? "សាកល្បងក្នុង Studio" : "Try in Studio"}
-                isKm={isKm}
               />
               <Link href={isKm ? "/kh/tutorials" : "/tutorials"} className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition">
                 {isKm ? "មើលមេរៀន →" : "Guide →"}
@@ -227,7 +223,7 @@ export function DiscoverStyleBlueprintsSection({
 export function DiscoverHubView({ mode }: { mode: DiscoverMode }) {
   const { locale } = useI18n();
   const isKm = locale === "km";
-  const studioHomeHref = useStudioHref("/create");
+  const studioHomeHref = useStudioHref("/ai-music");
 
   const meta = {
     explore: {

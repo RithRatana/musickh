@@ -590,7 +590,7 @@ def admin_list_voice_models(admin: User = Depends(require_admin), db: Session = 
             },
             {
                 "id": "rvc-v2",
-                "name": "RVC v2 / Seed-VC Voice Conversion",
+                "name": "RVC v2 / SoulX-Singer-SVC Voice Conversion",
                 "provider": effective_provider,
                 "status": "connected" if gpu_ready else ("mock_dev" if not settings.is_production else "unavailable"),
                 "worker_configured": bool(worker_url and "localhost" not in worker_url and "127.0.0.1" not in worker_url),

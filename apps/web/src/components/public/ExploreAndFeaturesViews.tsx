@@ -27,6 +27,7 @@ import { PublicPageShell } from "@/components/PublicPageShell";
 import { PublicPageHeader } from "@/components/PublicPageHeader";
 import { DiscoverStyleBlueprintsSection } from "@/components/public/DiscoverHubView";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useStudioHref } from "@/lib/use-site-urls";
 
 const EXPLORE_TRACKS = [
   {
@@ -175,10 +176,27 @@ const EXPLORE_TRACKS = [
   },
 ];
 
+function StudioRouteLink({
+  path,
+  className,
+  children,
+}: {
+  path: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const href = useStudioHref(path);
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export function ExploreView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
-  const createStyleHref = isKm ? "/kh/ai-music-generator" : "/ai-music-generator";
+  const createStyleHref = useStudioHref("/ai-music");
   const [genreFilter, setGenreFilter] = useState<string>("all");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -390,7 +408,7 @@ export function FeaturesView() {
       titleEn: "AI Music Generator",
       descKm: "សរសេរទំនុកច្រៀងខ្មែរ ឬអង់គ្លេស ឬពណ៌នាស្ទីលភ្លេងដើម្បីបង្កើតបទចម្រៀងដើមថ្មី។",
       descEn: "Write Khmer or English lyrics or describe instrumentation to synthesize an original track.",
-      href: "/create",
+      href: "/ai-music",
     },
     {
       id: "song-voice-converter",
@@ -401,7 +419,7 @@ export function FeaturesView() {
       titleEn: "Song Voice Converter",
       descKm: "បំបែកសំឡេងច្រៀង ក្លូនដោយគំរូមានអាជ្ញាប័ណ្ណ ហើយផ្គុំភ្លេងសុទ្ធដើមវិញដោយស្វ័យប្រវត្តិ។",
       descEn: "Separate vocals with Demucs, convert singing vocals using authorized models, and remix back onto the original instrumental.",
-      href: "/voice-conversion",
+      href: "/ai-song-cover",
     },
     {
       id: "voice-studio",
@@ -412,7 +430,7 @@ export function FeaturesView() {
       titleEn: "Voice Studio",
       descKm: "គ្រប់គ្រង និងជ្រើសរើសគំរូសំឡេងដែលមានអាជ្ញាប័ណ្ណសម្រាប់ក្លូនសំឡេងច្រៀងពេញមួយបទ។",
       descEn: "Browse authorized voice models, launch full-song singing voice conversion, and review model licensing.",
-      href: "/dashboard/voice-studio",
+      href: "/ai-song-cover",
     },
     {
       id: "vocal-separator",
@@ -423,7 +441,7 @@ export function FeaturesView() {
       titleEn: "Vocal Separator",
       descKm: "បំបែកបទចម្រៀងទៅជាសំឡេងច្រៀងសុទ្ធ (Vocals) និងភ្លេងសុទ្ធ (Instrumental) ដោយស្វ័យប្រវត្តិ។",
       descEn: "Separate any song into clean Vocals and Instrumental stems automatically.",
-      href: "/separation",
+      href: "/stem-splitter",
     },
     {
       id: "audio-enhancer",
@@ -456,7 +474,7 @@ export function FeaturesView() {
       titleEn: "Lyrics Studio",
       descKm: "សរសេរ រៀបចំរចនាសម្ព័ន្ធ [Verse] [Chorus] កំណត់ពេលវេលា LRC និងនាំចេញទំនុកច្រៀងសម្រាប់ AI Music Studio។",
       descEn: "Edit Khmer and English lyrics, format song structure tags, align LRC timestamps, and export for AI Music Studio.",
-      href: "/lyrics-studio",
+      href: "/ai-lyrics",
     },
     {
       id: "cover-art-studio",
@@ -467,7 +485,7 @@ export function FeaturesView() {
       titleEn: "Cover Art Studio",
       descKm: "បញ្ចូលរូបគម្រប កាត់ទំហំការ៉េស្វ័យប្រវត្តិ (512px / 1024px / 1400px) និងកែសម្រួលចំណងជើងបទចម្រៀងក្នុង Library។",
       descEn: "Upload artwork, square-crop & resize (512px / 1024px / 1400px), and attach covers + metadata to tracks in your library.",
-      href: "/cover-art-studio",
+      href: "/library",
     },
     {
       id: "batch-studio",
@@ -478,7 +496,7 @@ export function FeaturesView() {
       titleEn: "Batch Studio",
       descKm: "បញ្ជូនសំណើបង្កើតបទចម្រៀង AI ច្រើនបទព្រមគ្នាទៅកាន់ GPU Queue។",
       descEn: "Submit multiple AI music generation prompts together to the GPU Queue.",
-      href: "/batch",
+      href: "/ai-music",
     },
     {
       id: "music-library",
@@ -505,7 +523,7 @@ export function FeaturesView() {
       titleEn: "Write & Structure Lyrics",
       descKm: "រៀប [Verse] [Chorus] ជាភាសាខ្មែរ ឬអង់គ្លេស និងនាំចេញជា LRC។",
       descEn: "Draft Khmer or English lyrics with structure tags and LRC timing.",
-      href: "/lyrics-studio",
+      href: "/ai-lyrics",
     },
     {
       step: "02",
@@ -513,7 +531,7 @@ export function FeaturesView() {
       titleEn: "Generate Original Music",
       descKm: "បង្កើតបទចម្រៀងដើម ឬបញ្ជូនជាបាច់ទៅកាន់ GPU Queue។",
       descEn: "Synthesize original songs or queue multiple prompts in Batch Studio.",
-      href: "/create",
+      href: "/ai-music",
     },
     {
       step: "03",
@@ -521,7 +539,7 @@ export function FeaturesView() {
       titleEn: "Separate & Convert Voice",
       descKm: "បំបែក Vocals/Instrumental ដោយ Demucs និងក្លូនសំឡេងមានអាជ្ញាប័ណ្ណ។",
       descEn: "Isolate stems with Demucs and apply authorized singing voice models.",
-      href: "/voice-conversion",
+      href: "/ai-song-cover",
     },
     {
       step: "04",
@@ -631,10 +649,10 @@ export function FeaturesView() {
                   {isKm ? f.descKm : f.descEn}
                 </p>
               </div>
-              <Link href={f.href} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF] hover:underline">
+              <StudioRouteLink path={f.href} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF] hover:underline">
                 <span>{isKm ? "ស្វែងយល់បន្ថែម" : "Explore Feature"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              </StudioRouteLink>
             </div>
           );
         })}
@@ -652,9 +670,9 @@ export function FeaturesView() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {workflowSteps.map((item) => (
-            <Link
+            <StudioRouteLink
               key={item.step}
-              href={item.href}
+              path={item.href}
               className="studio-panel card-hover rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-[#B026FF]/40"
             >
               <div className="space-y-2">
@@ -670,7 +688,7 @@ export function FeaturesView() {
                 {isKm ? "បើកឧបករណ៍" : "Open Tool"}
                 <ArrowRight className="h-3 w-3" />
               </span>
-            </Link>
+            </StudioRouteLink>
           ))}
         </div>
       </section>

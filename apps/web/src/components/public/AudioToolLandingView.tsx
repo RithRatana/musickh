@@ -45,7 +45,7 @@ interface ToolSpec {
 const AUDIO_TOOLS: Record<AudioToolSlug, ToolSpec> = {
   "vocal-separation": {
     slug: "vocal-separation",
-    studioPath: "/separation",
+    studioPath: "/stem-splitter",
     icon: AudioWaveform,
     badgeKm: "ឧបករណ៍អូឌីយ៉ូ · បំបែកសំឡេងច្រៀង",
     badgeEn: "Audio Tool · Vocal Separation",
@@ -123,7 +123,7 @@ const AUDIO_TOOLS: Record<AudioToolSlug, ToolSpec> = {
   },
   "stem-separation": {
     slug: "stem-separation",
-    studioPath: "/separation",
+    studioPath: "/stem-splitter",
     icon: Disc3,
     badgeKm: "ឧបករណ៍អូឌីយ៉ូ · បំបែក 4-Stems",
     badgeEn: "Audio Tool · Multi-Stem Separation",
@@ -273,7 +273,7 @@ const AUDIO_TOOLS: Record<AudioToolSlug, ToolSpec> = {
   },
   "audio-converter": {
     slug: "audio-converter",
-    studioPath: "/convert-audio",
+    studioPath: "/audio-converter",
     icon: FileAudio,
     badgeKm: "ឧបករណ៍អូឌីយ៉ូ · បម្លែងទម្រង់",
     badgeEn: "Audio Tool · Audio Converter",

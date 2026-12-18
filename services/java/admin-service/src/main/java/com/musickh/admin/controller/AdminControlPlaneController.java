@@ -22,7 +22,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
 
@@ -291,7 +294,9 @@ public class AdminControlPlaneController {
         long now = System.currentTimeMillis();
         Map<String, Object> cached = dbHealthCache;
         if (cached != null && dbHealthExpiresAtMs > now) {
-            return cached;
+            Map<String, Object> cachedResponse = new LinkedHashMap<>(cached);
+            cachedResponse.put("cache_hit", true);
+            return cachedResponse;
         }
         boolean connected = false;
         String dbVersion = "PostgreSQL";
@@ -300,10 +305,17 @@ public class AdminControlPlaneController {
         String migrationVersion = "unknown";
         Map<String, Long> rowCounts = new LinkedHashMap<>();
 
+        double queryLatencyMs = 0.0;
         try {
-            Map<String, Object> baseRow = jdbc.queryForMap(
-                    "SELECT current_database() AS db_name, version() AS db_version, "
-                            + "(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public') AS tbl_cnt");
+            long queryStarted = System.nanoTime();
+            Map<String, Object> baseRow;
+            try {
+                baseRow = jdbc.queryForMap(
+                        "SELECT current_database() AS db_name, version() AS db_version, "
+                                + "(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public') AS tbl_cnt");
+            } finally {
+                queryLatencyMs = Math.round((System.nanoTime() - queryStarted) / 10_000.0) / 100.0;
+            }
             dbName = String.valueOf(baseRow.getOrDefault("db_name", "musickh_admin"));
             dbVersion = String.valueOf(baseRow.getOrDefault("db_version", "PostgreSQL"));
             tableCount = baseRow.get("tbl_cnt") instanceof Number n ? n.longValue() : 0L;
@@ -347,6 +359,8 @@ public class AdminControlPlaneController {
         body.put("tables_count", tableCount);
         body.put("row_counts", rowCounts);
         body.put("checked_at", Instant.now().toString());
+        body.put("query_latency_ms", queryLatencyMs);
+        body.put("cache_hit", false);
         if (connected) {
             dbHealthCache = body;
             dbHealthExpiresAtMs = now + 30_000L;
@@ -361,25 +375,52 @@ public class AdminControlPlaneController {
         double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
         long maxMem = rt.maxMemory();
         long usedMem = rt.totalMemory() - rt.freeMemory();
-        double memPct = maxMem > 0 ? Math.round((usedMem * 1000.0) / maxMem) / 10.0 : 0.0;
+        Double memPct = maxMem > 0 ? Math.round((usedMem * 1000.0) / maxMem) / 10.0 : null;
+        Long hostMemoryTotalBytes = null;
+        Long hostMemoryUsedBytes = null;
+        Double hostMemoryUsedPercent = null;
+        java.lang.management.OperatingSystemMXBean osBean = ManagementFactory.getOperatingSystemMXBean();
+        if (osBean instanceof com.sun.management.OperatingSystemMXBean extendedOsBean) {
+            long totalBytes = extendedOsBean.getTotalMemorySize();
+            long freeBytes = extendedOsBean.getFreeMemorySize();
+            if (totalBytes > 0 && freeBytes >= 0) {
+                hostMemoryTotalBytes = totalBytes;
+                hostMemoryUsedBytes = totalBytes - freeBytes;
+                hostMemoryUsedPercent = Math.round(((totalBytes - freeBytes) * 1000.0) / totalBytes) / 10.0;
+            }
+        }
 
         File root = new File("/");
         long totalDisk = root.getTotalSpace();
         long freeDisk = root.getUsableSpace();
-        double diskPct = totalDisk > 0 ? Math.round(((totalDisk - freeDisk) * 1000.0) / totalDisk) / 10.0 : 0.0;
+        Double diskPct = totalDisk > 0 ? Math.round(((totalDisk - freeDisk) * 1000.0) / totalDisk) / 10.0 : null;
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("cpu_count", cpus);
-        body.put("load_avg_1m", load >= 0 ? Math.round(load * 100.0) / 100.0 : 0.0);
+        body.put("load_avg_1m", load >= 0 ? Math.round(load * 100.0) / 100.0 : null);
         body.put("disk_used_percent", diskPct);
         body.put("memory_used_percent", memPct);
+        body.put("host_memory_total_bytes", hostMemoryTotalBytes);
+        body.put("host_memory_used_bytes", hostMemoryUsedBytes);
+        body.put("host_memory_used_percent", hostMemoryUsedPercent);
         body.put("platform", System.getProperty("os.name", "Linux") + " (" + System.getProperty("os.arch", "amd64") + ")");
         body.put("os", System.getProperty("os.name", "Linux"));
         body.put("java_version", System.getProperty("java.version", "21+"));
-        body.put("python_version", "Java " + System.getProperty("java.version", "21+"));
-        body.put("uptime_seconds", ManagementFactory.getRuntimeMXBean().getUptime() / 1000L);
+        body.put("uptime_seconds", readHostUptimeSeconds());
         body.put("checked_at", Instant.now().toString());
         return body;
+    }
+
+    private Long readHostUptimeSeconds() {
+        try {
+            String uptime = Files.readString(Path.of("/proc/uptime")).trim();
+            if (uptime.isEmpty()) {
+                return null;
+            }
+            return (long) Double.parseDouble(uptime.split("\\s+", 2)[0]);
+        } catch (IOException | NumberFormatException ignored) {
+            return null;
+        }
     }
 
     @GetMapping("/extended/cloud-services")

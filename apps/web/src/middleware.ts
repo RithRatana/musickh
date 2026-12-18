@@ -30,21 +30,80 @@ const STUDIO_PREFIXES = [
 ];
 
 const STUDIO_ROUTE_ALIASES: Record<string, string> = {
-  "/studio": "/",
-  "/studio/create": "/music-studio",
-  "/studio/lyrics": "/lyrics-studio",
-  "/studio/voice-studio": "/conversion-studio",
-  "/studio/song-conversion": "/conversion-studio",
   "/studio/cover": "/library",
-  "/studio/audio-tools": "/vocal-separator",
-  "/studio/songs": "/library",
   "/studio/projects": "/projects",
   "/studio/favorites": "/library",
   "/studio/recently-played": "/history",
   "/studio/credits": "/credits",
   "/studio/subscription": "/subscription",
-  "/studio/settings": "/settings",
   "/studio/help": "/support",
+};
+
+const CANONICAL_STUDIO_PATHS = new Set([
+  "/dashboard",
+  "/ai-music",
+  "/ai-song-cover",
+  "/ai-lyrics",
+  "/ai-video",
+  "/stem-splitter",
+  "/mix-master",
+  "/bpm-key",
+  "/pitch-speed",
+  "/audio-converter",
+  "/library",
+  "/settings",
+]);
+
+const STUDIO_LEGACY_REDIRECTS: Record<string, string> = {
+  "/": "/dashboard",
+  "/create": "/ai-music",
+  "/ai-music-generator": "/ai-music",
+  "/music-generator": "/ai-music",
+  "/music-studio": "/ai-music",
+  "/dashboard/ai-music": "/ai-music",
+  "/studio/create": "/ai-music",
+  "/studio/lyrics": "/ai-lyrics",
+  "/studio/voice-studio": "/ai-song-cover",
+  "/studio/song-conversion": "/ai-song-cover",
+  "/studio/audio-tools": "/stem-splitter",
+  "/studio/songs": "/library",
+  "/studio/settings": "/settings",
+  "/dashboard/song-conversion": "/ai-song-cover",
+  "/dashboard/voice-studio": "/ai-song-cover",
+  "/voice-conversion": "/ai-song-cover",
+  "/dashboard/voice-conversion": "/ai-song-cover",
+  "/dashboard/ai-cover": "/ai-song-cover",
+  "/conversion-studio": "/ai-song-cover",
+  "/dashboard/lyrics-studio": "/ai-lyrics",
+  "/lyrics-studio": "/ai-lyrics",
+  "/dashboard/ai-lyrics": "/ai-lyrics",
+  "/dashboard/ai-video": "/ai-video",
+  "/dashboard/audio-enhancement": "/audio-enhancer",
+  "/separation": "/stem-splitter",
+  "/stem-separation": "/stem-splitter",
+  "/vocal-separation": "/stem-splitter",
+  "/vocal-separator": "/stem-splitter",
+  "/mixing-mastering": "/mix-master",
+  "/convert-audio": "/audio-converter",
+  "/dashboard/cover-art-studio": "/library",
+  "/cover-art-studio": "/library",
+  "/batch": "/ai-music",
+  "/dashboard/queue": "/history",
+  "/queue": "/history",
+  "/settings/general": "/settings",
+  "/general": "/settings",
+  "/profile": "/settings",
+  "/studio": "/dashboard",
+};
+
+const STUDIO_CLEAN_REWRITES: Record<string, string> = {
+  "/audio-enhancer": "/dashboard/audio-enhancement",
+  "/ai-music": "/create",
+  "/ai-song-cover": "/dashboard/voice-conversion",
+  "/ai-lyrics": "/dashboard/lyrics-studio",
+  "/stem-splitter": "/separation",
+  "/mix-master": "/mixing-mastering",
+  "/audio-converter": "/convert-audio",
 };
 
 function isStudioPath(pathname: string): boolean {
@@ -349,13 +408,10 @@ export async function middleware(request: NextRequest) {
       effectivePath !== "/voice-conversion" &&
       effectivePath !== "/support"
     ) {
-      const studioPath =
-        effectivePath === "/dashboard"
-          ? "/"
-          : effectivePath === "/create"
-            ? "/ai-music-generator"
-            : effectivePath;
-      return NextResponse.redirect(`${effectiveStudioOrigin}${studioPath}${search}`);
+      const studioPath = Object.hasOwn(STUDIO_LEGACY_REDIRECTS, effectivePath)
+        ? STUDIO_LEGACY_REDIRECTS[effectivePath]
+        : effectivePath;
+      return NextResponse.redirect(`${effectiveStudioOrigin}${studioPath}${search}`, { status: 308 });
     }
     if (isAdminPath(effectivePath)) {
       return NextResponse.redirect(`${effectiveAdminOrigin}/dashboard`);
@@ -401,6 +457,11 @@ export async function middleware(request: NextRequest) {
   if (isStudioHost && isAdminPath(pathname)) {
     return NextResponse.redirect(`${effectiveAdminOrigin}/dashboard`);
   }
+  if (isStudioHost && Object.hasOwn(STUDIO_LEGACY_REDIRECTS, pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = STUDIO_LEGACY_REDIRECTS[pathname];
+    return applyNoStoreHeaders(NextResponse.redirect(url, { status: 308 }));
+  }
   if (hostname === "studio.musickh.com" && (pathname === "/login" || pathname === "/register")) {
     return NextResponse.redirect(`${appOrigin}${pathname}${search}`);
   }
@@ -412,7 +473,7 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = studioAlias;
     if (pathname === "/studio/favorites") url.searchParams.set("filter", "favorites");
-    return NextResponse.redirect(url);
+    return applyNoStoreHeaders(NextResponse.redirect(url, { status: 308 }));
   }
 
   // 3. Host-based routing on admin.musickh.com / admin.localhost
@@ -469,9 +530,9 @@ export async function middleware(request: NextRequest) {
   const requiresStudioAuth =
     !isAdminHost &&
     (isStudioPath(pathname) ||
-      (isStudioHost && (pathname === "/" || pathname === "/ai-music-generator")));
+      (isStudioHost && CANONICAL_STUDIO_PATHS.has(pathname)));
   if (requiresStudioAuth) {
-    const targetPath = pathname === "/dashboard" ? `/${search}` : `${pathname}${search}`;
+    const targetPath = `${pathname}${search}`;
     const khSession = request.cookies.get("kh_session")?.value;
 
     const buildLoginRedirect = (clearCookie: boolean) => {
@@ -502,48 +563,7 @@ export async function middleware(request: NextRequest) {
       return buildLoginRedirect(studioStatus === "unauthorized");
     }
 
-    // Canonicalize legacy /dashboard/* and removed tool URLs to clean top-level Studio routes
-    const STUDIO_CANONICAL_REDIRECTS: Record<string, string> = {
-      "/dashboard/song-conversion": "/conversion-studio",
-      "/dashboard/voice-conversion": "/conversion-studio",
-      "/voice-conversion": "/conversion-studio",
-      "/dashboard/lyrics-studio": "/lyrics-studio",
-      "/dashboard/audio-enhancement": "/audio-enhancer",
-      "/convert-audio": "/audio-converter",
-      "/separation": "/vocal-separator",
-      "/dashboard/cover-art-studio": "/library",
-      "/cover-art-studio": "/library",
-      "/batch": "/music-generator",
-      "/dashboard/queue": "/history",
-      "/queue": "/history",
-      "/settings/general": "/settings",
-      "/general": "/settings",
-      "/profile": "/settings",
-      "/create": "/music-studio",
-      "/ai-music-generator": "/music-studio",
-      "/music-generator": "/music-studio",
-    };
-    if (isStudioHost && pathname in STUDIO_CANONICAL_REDIRECTS) {
-      const url = request.nextUrl.clone();
-      url.pathname = STUDIO_CANONICAL_REDIRECTS[pathname];
-      return applyNoStoreHeaders(NextResponse.redirect(url));
-    }
-
-    // Rewrite clean top-level Studio routes to their underlying Next.js pages
-    const STUDIO_CLEAN_REWRITES: Record<string, string> = {
-      "/": "/dashboard",
-      "/music-studio": "/create",
-      "/vocal-separator": "/separation",
-      "/audio-enhancer": "/dashboard/audio-enhancement",
-      "/audio-converter": "/convert-audio",
-      "/lyrics-studio": "/dashboard/lyrics-studio",
-      "/conversion-studio": "/dashboard/voice-conversion",
-      "/dashboard/ai-music": "/create",
-      "/dashboard/ai-cover": "/dashboard/voice-conversion",
-      "/dashboard/ai-lyrics": "/dashboard/lyrics-studio",
-      "/dashboard/ai-video": "/ai-video",
-    };
-    if (isStudioHost && pathname in STUDIO_CLEAN_REWRITES) {
+    if (isStudioHost && Object.hasOwn(STUDIO_CLEAN_REWRITES, pathname)) {
       const url = request.nextUrl.clone();
       url.pathname = STUDIO_CLEAN_REWRITES[pathname];
       return applyNoStoreHeaders(NextResponse.rewrite(url));

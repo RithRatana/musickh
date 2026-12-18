@@ -305,6 +305,7 @@ interface StudioAccordionProps {
   summary?: string;
   icon?: React.ReactNode;
   defaultOpen?: boolean;
+  compact?: boolean;
   children: React.ReactNode;
 }
 
@@ -313,6 +314,7 @@ export function StudioAccordion({
   summary,
   icon,
   defaultOpen = false,
+  compact = false,
   children,
 }: StudioAccordionProps) {
   const [open, setOpen] = useState(defaultOpen);
@@ -329,7 +331,9 @@ export function StudioAccordion({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left rounded-lg hover:bg-[#192044]/40 transition"
+        className={`w-full flex items-center justify-between text-left rounded-lg hover:bg-[#192044]/40 transition ${
+          compact ? "px-3 py-2 gap-2 text-xs" : "px-3.5 py-2.5 gap-3"
+        }`}
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon && <span className="text-[#C084FC] shrink-0">{icon}</span>}
@@ -349,7 +353,11 @@ export function StudioAccordion({
         </span>
       </button>
       {open && (
-        <div className="px-3.5 pb-3.5 pt-1 border-t border-white/[0.06]">
+        <div
+          className={`border-t border-white/[0.06] ${
+            compact ? "px-3 pb-3 pt-2 space-y-2" : "px-3.5 pb-3.5 pt-1"
+          }`}
+        >
           {children}
         </div>
       )}

@@ -25,7 +25,7 @@ const STUDIO_FEATURES: StudioFeature[] = [
     descKm: "បង្កើតបទចម្រៀងពេញលេញជាមួយសំឡេងច្រៀង និងភ្លេងដោយម៉ាស៊ីន AI។",
     descEn: "Synthesize full-length songs with vocals and instrumentation from text prompts.",
     href: "/ai-music-generator",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Sparkles,
   },
   {
@@ -35,7 +35,7 @@ const STUDIO_FEATURES: StudioFeature[] = [
     descKm: "បម្លែងសំឡេងច្រៀងដោយប្រើគំរូសំឡេងដែលមានការអនុញ្ញាត និងការការពារ។",
     descEn: "Transform singing vocals with authorized studio and Khmer voice models.",
     href: "/voice-conversion",
-    studioPath: "/voice-conversion",
+    studioPath: "/ai-song-cover",
     icon: Mic2,
   },
   {
@@ -45,7 +45,7 @@ const STUDIO_FEATURES: StudioFeature[] = [
     descKm: "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធយ៉ាងច្បាស់ដោយម៉ាស៊ីន Demucs។",
     descEn: "Isolate clean vocals and instrumental stems using Demucs audio separation.",
     href: "/vocal-separation",
-    studioPath: "/separation",
+    studioPath: "/stem-splitter",
     icon: AudioWaveform,
   },
   {
@@ -55,7 +55,7 @@ const STUDIO_FEATURES: StudioFeature[] = [
     descKm: "បង្កើតភ្លេងសុទ្ធគុណភាពស្ទូឌីយោសម្រាប់ចម្រៀង និងមាតិកាសំឡេង។",
     descEn: "Generate backing tracks and instrumentals without lead vocals.",
     href: "/instrumental-generator",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Disc3,
   },
   {
@@ -65,7 +65,7 @@ const STUDIO_FEATURES: StudioFeature[] = [
     descKm: "កែច្នៃ និងពង្រីកបទចម្រៀងរបស់អ្នកនៅក្នុង Music Studio។",
     descEn: "Create fresh arrangements and extend musical ideas inside Studio.",
     href: "/music-remix",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Wand2,
   },
   {

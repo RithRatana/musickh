@@ -68,7 +68,7 @@ const TUTORIALS: TutorialGuide[] = [
     ],
     tipKm: "ការបញ្ជាក់ឧបករណ៍ភ្លេង ២–៣ មុខ និងអារម្មណ៍បទឱ្យច្បាស់ ជួយឱ្យលទ្ធផលពិរោះជាងការសរសេរវែងពេក។",
     tipEn: "Specifying 2–3 core instruments plus mood produces cleaner arrangements than overly long prompts.",
-    studioPath: "/create",
+    studioPath: "/ai-music",
     icon: Music2,
   },
   {
@@ -96,7 +96,7 @@ const TUTORIALS: TutorialGuide[] = [
     ],
     tipKm: "សំឡេងដើមដែលគ្មាន Echo/Reverb ខ្លាំង នឹងផ្ដល់លទ្ធផល RVC ច្បាស់ និងធម្មជាតិបំផុត។",
     tipEn: "Dry vocals with minimal room echo or reverb always yield the most natural RVC timbre.",
-    studioPath: "/voice-conversion",
+    studioPath: "/ai-song-cover",
     icon: Mic2,
   },
   {
@@ -124,7 +124,7 @@ const TUTORIALS: TutorialGuide[] = [
     ],
     tipKm: "ការ Upload ឯកសារ WAV ឬ FLAC គុណភាពដើម ជួយឱ្យការបំបែកសំឡេងច្រៀងស្អាតជាង MP3 bitrate ទាប។",
     tipEn: "Uploading lossless WAV or FLAC sources produces noticeably cleaner vocal isolation than low-bitrate MP3s.",
-    studioPath: "/separation",
+    studioPath: "/stem-splitter",
     icon: AudioWaveform,
   },
   {
@@ -152,7 +152,7 @@ const TUTORIALS: TutorialGuide[] = [
     ],
     tipKm: "ប្រើ Chorus ខ្លីៗ ៤ ជួរដែលងាយចាំ ដើម្បីឱ្យបទចម្រៀងមានចំណុចទាក់ទាញច្បាស់។",
     tipEn: "A concise 4-line Chorus with a clear melodic hook makes AI arrangements much more memorable.",
-    studioPath: "/lyrics-studio",
+    studioPath: "/ai-lyrics",
     icon: FileText,
   },
   {
@@ -208,7 +208,7 @@ const TUTORIALS: TutorialGuide[] = [
     ],
     tipKm: "រក្សាទុកឯកសារ Master ជា WAV ជានិច្ច ហើយបម្លែងជា MP3 តែពេលត្រូវបង្ហោះចែករំលែក។",
     tipEn: "Always archive your master export in WAV, and convert to MP3 only for final distribution.",
-    studioPath: "/convert-audio",
+    studioPath: "/audio-converter",
     icon: FileAudio,
   },
 ];

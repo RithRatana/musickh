@@ -1,6 +1,6 @@
 """
-Isolated Voice Conversion Adapters (RVC v2 + Zero-Shot Seed-VC).
-- RVCRemoteAdapter: RVC .pth or Zero-Shot 30-45s reference voice cloning on remote NVIDIA GPU.
+Isolated RVC v2 adapter; reference-conditioned conversion uses SoulX-Singer-SVC.
+- RVCRemoteAdapter: RVC .pth conversion on a remote NVIDIA GPU.
 - MockRVCAdapter: Local CPU / Apple Silicon dev mode using FFmpeg pitch & formant DSP.
 """
 
@@ -157,7 +157,7 @@ class RVCRemoteAdapter(RVCAdapter):
         if reference_path is not None and reference_path.exists():
             raise RuntimeError(
                 "Reference-conditioned conversion is not supported by the real RVC worker; "
-                "use an authorized RVC model instead of Seed-VC/TTS."
+                "use an authorized RVC model or the SoulX-Singer-SVC route."
             )
 
         duration = self._probe_duration(source_path)

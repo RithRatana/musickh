@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   Download,
@@ -24,69 +25,20 @@ import { StudioSlider } from "@/components/StudioSlider";
 import { useToast } from "@/components/ToastProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { apiFetch } from "@/lib/api";
-import { createImpulseResponse, encodeAudioBufferToWav } from "@/lib/audio-wav-export";
+import { encodeAudioBufferToWav } from "@/lib/audio-wav-export";
+import {
+  connectMasterBus,
+  connectMixerChannel,
+  DEFAULT_BEAT_SETTINGS,
+  DEFAULT_VOCAL_SETTINGS,
+  REVERB_SPACES,
+  type ChannelSettings,
+  type MasterSettings,
+  type ReverbSpace,
+} from "@/lib/mixing-mastering-dsp";
 
-type ReverbSpace = "room" | "hall" | "plate" | "booth";
-
-interface ChannelSettings {
-  volume: number; // 0..1.5
-  pan: number; // -1..1
-  muted: boolean;
-  solo: boolean;
-  lowDb: number; // -12..12
-  midDb: number; // -12..12
-  highDb: number; // -12..12
-  highpassHz: number; // 20..200
-  deEsser: number; // 0..1
-  compAmount: number; // 0..1
-  reverbWet: number; // 0..0.8
-  reverbSpace: ReverbSpace;
-  delayWet: number; // 0..0.5
-  delayMs: number; // 80..500
-}
-
-interface MasterSettings {
-  gain: number; // 0.5..1.5
-  punch: number; // 0..1
-  warmth: number; // 0..1
-  limiterCeilingDb: number; // -3..0
-  targetLufs: -14 | -11 | -9 | -16;
-  vocalPocket: boolean;
-}
-
-const DEFAULT_VOCAL: ChannelSettings = {
-  volume: 1.0,
-  pan: 0,
-  muted: false,
-  solo: false,
-  lowDb: -1,
-  midDb: 2.5,
-  highDb: 3,
-  highpassHz: 90,
-  deEsser: 0.25,
-  compAmount: 0.45,
-  reverbWet: 0.18,
-  reverbSpace: "hall",
-  delayWet: 0.08,
-  delayMs: 220,
-};
-
-const DEFAULT_BEAT: ChannelSettings = {
-  volume: 0.92,
-  pan: 0,
-  muted: false,
-  solo: false,
-  lowDb: 1.5,
-  midDb: -1.5,
-  highDb: 1,
-  highpassHz: 30,
-  deEsser: 0,
-  compAmount: 0.25,
-  reverbWet: 0,
-  reverbSpace: "room",
-  delayWet: 0,
-  delayMs: 200,
-};
+const DEFAULT_VOCAL = DEFAULT_VOCAL_SETTINGS;
+const DEFAULT_BEAT = DEFAULT_BEAT_SETTINGS;
 
 const DEFAULT_MASTER: MasterSettings = {
   gain: 1.05,
@@ -160,30 +112,11 @@ const PRESETS: Record<
   },
 };
 
-const REVERB_SPACES: Record<ReverbSpace, { duration: number; decay: number; labelEn: string; labelKm: string }> = {
-  room: { duration: 1.1, decay: 3.0, labelEn: "Small Room", labelKm: "បន្ទប់តូច" },
-  hall: { duration: 2.1, decay: 2.4, labelEn: "Warm Hall", labelKm: "សាលកក់ក្ដៅ" },
-  plate: { duration: 1.6, decay: 1.9, labelEn: "Concert Plate", labelKm: "ស្ទូឌីយោ Plate" },
-  booth: { duration: 0.65, decay: 4.0, labelEn: "Studio Booth", labelKm: "បន្ទប់អាត់សំឡេង" },
-};
-
-function makeWarmthCurve(amount: number) {
-  const n = 256;
-  const buf = new ArrayBuffer(n * 4);
-  const curve = new Float32Array(buf);
-  const k = amount * 6;
-  for (let i = 0; i < n; i++) {
-    const x = (i * 2) / n - 1;
-    curve[i] = k <= 0.01 ? x : ((1 + k) * x) / (1 + k * Math.abs(x));
-  }
-  return curve;
-}
-
 function fmtTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }
 
 function fmtPan(pan: number): string {
@@ -192,9 +125,16 @@ function fmtPan(pan: number): string {
   return pan < 0 ? `L${pct}` : `R${pct}`;
 }
 
+type AdvancedRenderer = () => Promise<{ blob: Blob; baseName: string }>;
+
 export default function MixingMasteringPage() {
   const { locale } = useI18n();
   const { pushToast } = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const modeParam = searchParams.get("mode");
+  const searchString = searchParams.toString();
   const isKm = locale === "km";
 
   const [vocalFile, setVocalFile] = useState<File | null>(null);
@@ -209,11 +149,13 @@ export default function MixingMasteringPage() {
   const [activePreset, setActivePreset] = useState<PresetKey>("ballad");
   const [bypass, setBypass] = useState(false);
   const [studioMode, setStudioMode] = useState<"simple" | "advanced">("simple");
+  const [advancedHasAudio, setAdvancedHasAudio] = useState(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [meterL, setMeterL] = useState(0);
   const [meterR, setMeterR] = useState(0);
+  const [waveform, setWaveform] = useState<number[]>(() => Array.from({ length: 20 }, () => 0.08));
   const [exporting, setExporting] = useState(false);
   const [savingLib, setSavingLib] = useState(false);
 
@@ -222,6 +164,35 @@ export default function MixingMasteringPage() {
   const startWallRef = useRef(0);
   const startOffsetRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const advancedRendererRef = useRef<AdvancedRenderer | null>(null);
+  const advancedTransportToggleRef = useRef<(() => void) | null>(null);
+  const simpleTransportToggleRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    const resolvedMode = modeParam === "advanced" ? "advanced" : "simple";
+    setStudioMode(resolvedMode);
+    if (modeParam !== resolvedMode) {
+      const params = new URLSearchParams(searchString);
+      params.set("mode", resolvedMode);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    }
+  }, [modeParam, pathname, router, searchString]);
+
+  const changeStudioMode = (mode: "simple" | "advanced") => {
+    if (studioMode === "simple" && isPlaying && ctxRef.current) {
+      const position = Math.min(
+        totalDuration,
+        ctxRef.current.currentTime - startWallRef.current + startOffsetRef.current
+      );
+      startOffsetRef.current = position;
+      setCurrentTime(position);
+      stopPlayback(false);
+    }
+    setStudioMode(mode);
+    const params = new URLSearchParams(searchString);
+    params.set("mode", mode);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   const totalDuration = Math.max(vocalBuffer?.duration || 0, beatBuffer?.duration || 0);
 
@@ -253,7 +224,7 @@ export default function MixingMasteringPage() {
     [isKm]
   );
 
-  const ensureCtx = () => {
+  const ensureCtx = useCallback(() => {
     if (!ctxRef.current) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctxRef.current = new AC();
@@ -262,7 +233,7 @@ export default function MixingMasteringPage() {
       void ctxRef.current.resume();
     }
     return ctxRef.current;
-  };
+  }, []);
 
   const stopPlayback = useCallback((resetOffset = false) => {
     sourcesRef.current.forEach((s) => {
@@ -281,6 +252,7 @@ export default function MixingMasteringPage() {
     setIsPlaying(false);
     setMeterL(0);
     setMeterR(0);
+    setWaveform(Array.from({ length: 20 }, () => 0.08));
     if (resetOffset) {
       startOffsetRef.current = 0;
       setCurrentTime(0);
@@ -318,210 +290,134 @@ export default function MixingMasteringPage() {
     }
   };
 
-  const buildGraph = (
-    ctx: BaseAudioContext,
-    vBuf: AudioBuffer | null,
-    bBuf: AudioBuffer | null,
-    offsetSec: number,
-    destination: AudioNode,
-    analyser?: AnalyserNode
-  ) => {
-    const masterGain = ctx.createGain();
-    const lufsBoost =
-      masterCfg.targetLufs === -9
-        ? 1.28
-        : masterCfg.targetLufs === -11
-          ? 1.18
-          : masterCfg.targetLufs === -16
-            ? 0.92
-            : 1.0;
-    masterGain.gain.value = bypass ? 1.0 : masterCfg.gain * lufsBoost;
-
-    const warmthShaper = ctx.createWaveShaper();
-    warmthShaper.curve = makeWarmthCurve(bypass ? 0 : masterCfg.warmth);
-    warmthShaper.oversample = "2x";
-
-    const masterComp = ctx.createDynamicsCompressor();
-    if (bypass) {
-      masterComp.threshold.value = 0;
-      masterComp.ratio.value = 1;
-    } else {
-      masterComp.threshold.value = -16 - masterCfg.punch * 10;
-      masterComp.knee.value = 8;
-      masterComp.ratio.value = 1.5 + masterCfg.punch * 3.5;
-      masterComp.attack.value = 0.008;
-      masterComp.release.value = 0.14;
-    }
-
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = masterCfg.limiterCeilingDb;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.001;
-    limiter.release.value = 0.05;
-
-    masterGain.connect(warmthShaper);
-    warmthShaper.connect(masterComp);
-    masterComp.connect(limiter);
-    if (analyser) {
-      limiter.connect(analyser);
-      analyser.connect(destination);
-    } else {
-      limiter.connect(destination);
-    }
-
-    const anySolo = (vBuf && vocalCfg.solo) || (bBuf && beatCfg.solo);
-
-    const connectChannel = (buf: AudioBuffer, cfg: ChannelSettings, isVocal: boolean) => {
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-
-      const effectiveMute = cfg.muted || (anySolo && !cfg.solo);
-      const chGain = ctx.createGain();
-      chGain.gain.value = effectiveMute ? 0 : bypass ? 1 : cfg.volume;
-
-      if (bypass) {
-        src.connect(chGain);
-        chGain.connect(masterGain);
-        src.start(0, Math.min(offsetSec, Math.max(0, buf.duration - 0.05)));
-        return src;
+  const buildGraph = useCallback(
+    (
+      ctx: BaseAudioContext,
+      vBuf: AudioBuffer | null,
+      bBuf: AudioBuffer | null,
+      offsetSec: number,
+      destination: AudioNode,
+      analyser?: AnalyserNode
+    ) => {
+      const masterGain = connectMasterBus(ctx, masterCfg, destination, bypass, analyser);
+      const anySolo = (vBuf && vocalCfg.solo) || (bBuf && beatCfg.solo);
+      const created: AudioBufferSourceNode[] = [];
+      if (vBuf) {
+        created.push(
+          connectMixerChannel(ctx, vBuf, vocalCfg, {
+            destination: masterGain,
+            isVocal: true,
+            hasVocal: Boolean(vBuf),
+            vocalPocket: masterCfg.vocalPocket,
+            bypass,
+            anySolo: Boolean(anySolo),
+            start: { offset: Math.min(offsetSec, Math.max(0, vBuf.duration - 0.05)) },
+          })
+        );
       }
-
-      const hp = ctx.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.value = cfg.highpassHz;
-
-      const low = ctx.createBiquadFilter();
-      low.type = "lowshelf";
-      low.frequency.value = 100;
-      low.gain.value = cfg.lowDb;
-
-      const mid = ctx.createBiquadFilter();
-      mid.type = "peaking";
-      mid.frequency.value = 2500;
-      mid.Q.value = 1.1;
-      mid.gain.value = !isVocal && masterCfg.vocalPocket && vBuf ? cfg.midDb - 2.5 : cfg.midDb;
-
-      const deEss = ctx.createBiquadFilter();
-      deEss.type = "peaking";
-      deEss.frequency.value = 6500;
-      deEss.Q.value = 2.4;
-      deEss.gain.value = isVocal ? -cfg.deEsser * 7.5 : 0;
-
-      const high = ctx.createBiquadFilter();
-      high.type = "highshelf";
-      high.frequency.value = 8000;
-      high.gain.value = cfg.highDb;
-
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -12 - cfg.compAmount * 18;
-      comp.ratio.value = 1 + cfg.compAmount * 5;
-      comp.attack.value = 0.005;
-      comp.release.value = 0.12;
-
-      const panner = ctx.createStereoPanner();
-      panner.pan.value = cfg.pan;
-
-      src.connect(hp);
-      hp.connect(low);
-      low.connect(mid);
-      mid.connect(deEss);
-      deEss.connect(high);
-      high.connect(comp);
-      comp.connect(panner);
-      panner.connect(chGain);
-      chGain.connect(masterGain);
-
-      if (cfg.reverbWet > 0.01) {
-        const space = REVERB_SPACES[cfg.reverbSpace] || REVERB_SPACES.hall;
-        const convolver = ctx.createConvolver();
-        convolver.buffer = createImpulseResponse(ctx, space.duration, space.decay);
-        const wetGain = ctx.createGain();
-        wetGain.gain.value = effectiveMute ? 0 : cfg.reverbWet * cfg.volume;
-        comp.connect(convolver);
-        convolver.connect(wetGain);
-        wetGain.connect(masterGain);
+      if (bBuf) {
+        created.push(
+          connectMixerChannel(ctx, bBuf, beatCfg, {
+            destination: masterGain,
+            hasVocal: Boolean(vBuf),
+            vocalPocket: masterCfg.vocalPocket,
+            bypass,
+            anySolo: Boolean(anySolo),
+            start: { offset: Math.min(offsetSec, Math.max(0, bBuf.duration - 0.05)) },
+          })
+        );
       }
+      return created;
+    },
+    [beatCfg, bypass, masterCfg, vocalCfg]
+  );
 
-      if (cfg.delayWet > 0.01) {
-        const delay = ctx.createDelay(1.0);
-        delay.delayTime.value = cfg.delayMs / 1000;
-        const fb = ctx.createGain();
-        fb.gain.value = 0.28;
-        const dWet = ctx.createGain();
-        dWet.gain.value = effectiveMute ? 0 : cfg.delayWet * cfg.volume;
-        comp.connect(delay);
-        delay.connect(fb);
-        fb.connect(delay);
-        delay.connect(dWet);
-        dWet.connect(masterGain);
-      }
+  const startPlayback = useCallback(
+    (offsetSec = startOffsetRef.current) => {
+      if (!vocalBuffer && !beatBuffer) return;
+      stopPlayback(false);
+      const ctx = ensureCtx();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
 
-      src.start(0, Math.min(offsetSec, Math.max(0, buf.duration - 0.05)));
-      return src;
-    };
+      const clamped = Math.max(0, Math.min(offsetSec, Math.max(0, totalDuration - 0.05)));
+      startOffsetRef.current = clamped;
+      startWallRef.current = ctx.currentTime;
 
-    const created: AudioBufferSourceNode[] = [];
-    if (vBuf) created.push(connectChannel(vBuf, vocalCfg, true));
-    if (bBuf) created.push(connectChannel(bBuf, beatCfg, false));
-    return created;
-  };
+      const nodes = buildGraph(ctx, vocalBuffer, beatBuffer, clamped, ctx.destination, analyser);
+      sourcesRef.current = nodes;
+      setIsPlaying(true);
 
-  const startPlayback = (offsetSec = startOffsetRef.current) => {
-    if (!vocalBuffer && !beatBuffer) return;
-    stopPlayback(false);
-    const ctx = ensureCtx();
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-
-    const clamped = Math.max(0, Math.min(offsetSec, Math.max(0, totalDuration - 0.05)));
-    startOffsetRef.current = clamped;
-    startWallRef.current = ctx.currentTime;
-
-    const nodes = buildGraph(ctx, vocalBuffer, beatBuffer, clamped, ctx.destination, analyser);
-    sourcesRef.current = nodes;
-    setIsPlaying(true);
-
-    const dataArr = new Uint8Array(analyser.frequencyBinCount);
-    const tick = () => {
-      if (!ctxRef.current) return;
-      const elapsed = ctxRef.current.currentTime - startWallRef.current + startOffsetRef.current;
-      if (elapsed >= totalDuration) {
-        stopPlayback(true);
-        return;
-      }
-      setCurrentTime(elapsed);
-      analyser.getByteTimeDomainData(dataArr);
-      let peakA = 0;
-      let peakB = 0;
-      for (let i = 0; i < dataArr.length; i++) {
-        const v = Math.abs(dataArr[i] - 128) / 128;
-        if (i % 2 === 0) {
-          if (v > peakA) peakA = v;
-        } else if (v > peakB) {
-          peakB = v;
+      const dataArr = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        if (!ctxRef.current) return;
+        const elapsed = ctxRef.current.currentTime - startWallRef.current + startOffsetRef.current;
+        if (elapsed >= totalDuration) {
+          stopPlayback(true);
+          return;
         }
-      }
-      setMeterL(Math.min(100, Math.round(peakA * 140)));
-      setMeterR(Math.min(100, Math.round(peakB * 140)));
+        setCurrentTime(elapsed);
+        analyser.getByteTimeDomainData(dataArr);
+        let peakA = 0;
+        let peakB = 0;
+        for (let i = 0; i < dataArr.length; i++) {
+          const v = Math.abs(dataArr[i] - 128) / 128;
+          if (i % 2 === 0) {
+            if (v > peakA) peakA = v;
+          } else if (v > peakB) {
+            peakB = v;
+          }
+        }
+        setMeterL(Math.min(100, Math.round(peakA * 140)));
+        setMeterR(Math.min(100, Math.round(peakB * 140)));
+        const points = Array.from({ length: 20 }, (_, index) => {
+          const start = Math.floor((index / 20) * dataArr.length);
+          const end = Math.max(start + 1, Math.floor(((index + 1) / 20) * dataArr.length));
+          let peak = 0;
+          for (let sample = start; sample < end; sample += 1) {
+            peak = Math.max(peak, Math.abs(dataArr[sample] - 128) / 128);
+          }
+          return Math.max(0.08, peak);
+        });
+        setWaveform(points);
+        rafRef.current = requestAnimationFrame(tick);
+      };
       rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-  };
+    },
+    [beatBuffer, buildGraph, ensureCtx, stopPlayback, totalDuration, vocalBuffer]
+  );
 
-  const togglePlay = () => {
+  const togglePlay = useCallback(() => {
     if (isPlaying) {
       if (ctxRef.current) {
-        startOffsetRef.current = Math.min(
-          totalDuration,
-          ctxRef.current.currentTime - startWallRef.current + startOffsetRef.current
-        );
+        startOffsetRef.current = Math.min(totalDuration, ctxRef.current.currentTime - startWallRef.current + startOffsetRef.current);
       }
       stopPlayback(false);
     } else {
       startPlayback(startOffsetRef.current);
     }
-  };
+  }, [isPlaying, startPlayback, stopPlayback, totalDuration]);
+  useEffect(() => {
+    simpleTransportToggleRef.current = togglePlay;
+  }, [togglePlay]);
+
+  useEffect(() => {
+    const handleSpacebar = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (
+        target.isContentEditable ||
+        target.closest("button, a, input, textarea, select, [role='button'], [role='slider']")
+      )) {
+        return;
+      }
+      event.preventDefault();
+      if (studioMode === "advanced") advancedTransportToggleRef.current?.();
+      else simpleTransportToggleRef.current();
+    };
+    window.addEventListener("keydown", handleSpacebar);
+    return () => window.removeEventListener("keydown", handleSpacebar);
+  }, [studioMode]);
 
   const applyPreset = (key: PresetKey) => {
     const p = PRESETS[key];
@@ -540,16 +436,27 @@ export default function MixingMasteringPage() {
     return encodeAudioBufferToWav(rendered);
   };
 
+  const renderCurrentWav = async (): Promise<{ blob: Blob; baseName: string }> => {
+    if (studioMode === "advanced") {
+      if (!advancedRendererRef.current) {
+        throw new Error("Advanced project is not ready to render.");
+      }
+      return advancedRendererRef.current();
+    }
+    const blob = await renderMasterWav();
+    const baseName = (vocalFile?.name || beatFile?.name || "musickh-master").replace(/\.[^.]+$/, "");
+    return { blob, baseName };
+  };
+
   const handleExportWav = async () => {
-    if (!vocalBuffer && !beatBuffer) return;
+    if (!activeHasAudio) return;
     setExporting(true);
     try {
-      const wavBlob = await renderMasterWav();
+      const { blob: wavBlob, baseName } = await renderCurrentWav();
       const url = URL.createObjectURL(wavBlob);
       const a = document.createElement("a");
       a.href = url;
-      const base = (vocalFile?.name || beatFile?.name || "musickh-master").replace(/\.[^.]+$/, "");
-      a.download = `${base}-master-${masterCfg.targetLufs}LUFS.wav`;
+      a.download = `${baseName}-master-${masterCfg.targetLufs}LUFS.wav`;
       a.click();
       URL.revokeObjectURL(url);
       pushToast(isKm ? "បានទាញយក Master WAV រួចរាល់" : "Master WAV exported.", "success");
@@ -561,14 +468,13 @@ export default function MixingMasteringPage() {
   };
 
   const handleSaveToLibrary = async () => {
-    if (!vocalBuffer && !beatBuffer) return;
+    if (!activeHasAudio) return;
     setSavingLib(true);
     try {
-      const wavBlob = await renderMasterWav();
-      const base = (vocalFile?.name || beatFile?.name || "musickh-master").replace(/\.[^.]+$/, "");
+      const { blob: wavBlob, baseName } = await renderCurrentWav();
       const fd = new FormData();
-      fd.append("file", wavBlob, `${base}-master.wav`);
-      fd.append("title", `${base} (Mastered)`);
+      fd.append("file", wavBlob, `${baseName}-master.wav`);
+      fd.append("title", `${baseName} (Mastered)`);
       fd.append("source_type", "mix_master");
       await apiFetch("/library/files/upload", { method: "POST", body: fd });
       pushToast(isKm ? "បានរក្សាទុកចូល My Songs" : "Saved to My Songs.", "success");
@@ -579,99 +485,122 @@ export default function MixingMasteringPage() {
     }
   };
 
+  const handleAdvancedRendererChange = useCallback((renderer: AdvancedRenderer | null) => {
+    advancedRendererRef.current = renderer;
+  }, []);
+  const handleAdvancedHasAudioChange = useCallback((available: boolean) => {
+    setAdvancedHasAudio(available);
+  }, []);
+  const handleAdvancedTransportToggleChange = useCallback((toggle: (() => void) | null) => {
+    advancedTransportToggleRef.current = toggle;
+  }, []);
+  const handleAdvancedPlayheadChange = useCallback((time: number) => {
+    startOffsetRef.current = time;
+    setCurrentTime(time);
+  }, []);
+  const handleAdvancedError = useCallback((message: string) => {
+    pushToast(message, "error");
+  }, [pushToast]);
+
   const hasAudio = Boolean(vocalBuffer || beatBuffer);
+  const activeHasAudio = hasAudio || (studioMode === "advanced" && advancedHasAudio);
 
   return (
     <AppShell>
-      <div className="w-full space-y-4">
-        {/* Clean Cardless Studio Header */}
-        <div className="pb-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+      <div className="w-full space-y-3">
+        <div className="flex flex-col gap-3 border-b border-white/[0.06] pb-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <h1 className="text-sm font-semibold text-white flex items-center gap-2">
+            <h1 className="flex items-center gap-2 text-sm font-semibold text-white">
               <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center shrink-0">
                 <Sliders className="h-3.5 w-3.5" />
               </span>
-              <span>{isKm ? "ស្ទូឌីយោ Mix & Master កម្រិតខ្ពស់" : "Mixing & Mastering Studio"}</span>
+              <span>Mixing &amp; Mastering Studio</span>
             </h1>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {isKm
-                ? "បញ្ចូលសំឡេងច្រៀង និងភ្លេង រួចកែ EQ, De-Esser, Pan, Reverb និង Limiter ក្នុង Browser ភ្លាមៗ"
-                : "Dual-bus console with 3-band EQ, De-Esser, Stereo Pan, Tape Warmth & LUFS Limiter"}
+            <p className="mt-1 text-[11px] text-slate-400">
+              Dual-bus console &amp; FL Studio-style DAW workspace
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="inline-flex h-8 items-center rounded-lg border border-white/[0.08] bg-black/20 p-0.5">
-              <button type="button" onClick={() => setStudioMode("simple")} className={`h-7 rounded-md px-2.5 text-[11px] ${studioMode === "simple" ? "bg-white/10 text-white" : "text-slate-400"}`}>Simple</button>
-              <button type="button" onClick={() => setStudioMode("advanced")} className={`h-7 rounded-md px-2.5 text-[11px] ${studioMode === "advanced" ? "bg-violet-500/25 text-violet-200" : "text-slate-400"}`}>Advanced / Studio</button>
+            <div className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-black/20 p-0.5">
+              <button
+                type="button"
+                onClick={() => changeStudioMode("simple")}
+                aria-pressed={studioMode === "simple"}
+                className={`h-8 rounded-md px-3 text-[11px] transition-colors ${studioMode === "simple" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"}`}
+              >
+                Simple
+              </button>
+              <button
+                type="button"
+                onClick={() => changeStudioMode("advanced")}
+                aria-pressed={studioMode === "advanced"}
+                className={`h-8 rounded-md px-3 text-[11px] transition-colors ${studioMode === "advanced" ? "bg-violet-500/25 text-violet-200" : "text-slate-400 hover:text-white"}`}
+              >
+                Advanced / Studio
+              </button>
             </div>
-            {studioMode === "simple" && (
-            <>
-            <button
-              type="button"
-              onClick={togglePlay}
-              disabled={!hasAudio || decoding}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#9333EA] hover:bg-[#A855F7] px-3.5 text-xs font-semibold text-white disabled:opacity-40 transition-colors"
-            >
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span>{isPlaying ? (isKm ? "ផ្អាក" : "Pause") : (isKm ? "ចាក់ស្ដាប់" : "Play Mix")}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => stopPlayback(true)}
-              disabled={!hasAudio}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.02] text-slate-300 hover:text-white disabled:opacity-40"
-              title="Stop"
-            >
-              <Square className="h-3.5 w-3.5" />
-            </button>
-
             <button
               type="button"
               onClick={() => setBypass((v) => !v)}
-              disabled={!hasAudio}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+              disabled={!activeHasAudio}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-medium transition-colors disabled:opacity-40 ${
                 bypass
                   ? "border-amber-500/40 bg-amber-500/15 text-amber-200"
                   : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:text-white"
               }`}
-              title="Compare Mastered (B) vs Original (A)"
+              title="Compare Mastered (B) and Bypass (A)"
             >
               <Headphones className="h-3.5 w-3.5" />
-              <span>{bypass ? (isKm ? "ដើម (A)" : "Original (A)") : (isKm ? "Master (B)" : "Mastered (B)")}</span>
+              <span>{bypass ? "Bypass (A)" : "Mastered (B)"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportWav}
-              disabled={!hasAudio || exporting}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] px-3 text-[11px] font-medium text-white disabled:opacity-40 transition-colors"
+              disabled={!activeHasAudio || exporting}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-[11px] font-medium text-white transition-colors hover:bg-white/[0.08] disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5 text-[#C084FC]" />
-              <span>{exporting ? (isKm ? "កំពុងបង្កើត..." : "Rendering...") : (isKm ? "ទាញយក WAV" : "Export WAV")}</span>
+              <span>{exporting ? "Rendering..." : "Export WAV"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleSaveToLibrary}
-              disabled={!hasAudio || savingLib}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] px-2.5 text-[11px] font-medium text-slate-300 hover:text-white disabled:opacity-40"
+              disabled={!activeHasAudio || savingLib}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-[11px] font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{savingLib ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : (isKm ? "រក្សាទុក" : "Save")}</span>
+              <span>{savingLib ? "Saving..." : "Save"}</span>
             </button>
-            </>
-            )}
           </div>
         </div>
 
         {studioMode === "simple" && (
         <>
         {/* Cardless Transport + Peak Meter + Preset Dropdown */}
-        <div className="pb-3 border-b border-white/[0.06] flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+        <div className="pb-2.5 border-b border-white/[0.06] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <span className="text-[11px] font-mono text-slate-400 tabular-nums shrink-0">
+            <button
+              type="button"
+              onClick={togglePlay}
+              disabled={!hasAudio || decoding}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white transition hover:bg-violet-500 disabled:opacity-40"
+            >
+              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              {isPlaying ? "Pause Mix" : "Play Mix"}
+            </button>
+            <button
+              type="button"
+              onClick={() => stopPlayback(true)}
+              disabled={!hasAudio}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.02] text-slate-300 transition hover:text-white disabled:opacity-40"
+              aria-label="Stop playback"
+            >
+              <Square className="h-3.5 w-3.5" />
+            </button>
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-slate-400">
               {fmtTime(currentTime)} / {fmtTime(totalDuration)}
             </span>
             <div className="flex-1 min-w-[120px]">
@@ -693,6 +622,15 @@ export default function MixingMasteringPage() {
 
             {/* Dual L/R Peak Meter */}
             <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <div aria-label="Live waveform" className="flex h-7 w-16 items-center gap-0.5">
+                {waveform.map((amplitude, index) => (
+                  <span
+                    key={`wave-${index}`}
+                    className="w-0.5 rounded-full bg-violet-400/80"
+                    style={{ height: `${Math.max(3, Math.round(amplitude * 24))}px` }}
+                  />
+                ))}
+              </div>
               <Activity className="h-3.5 w-3.5 text-[#C084FC]" />
               <div className="space-y-1">
                 <div className="w-20 h-1 rounded-full bg-white/[0.07] overflow-hidden">
@@ -724,7 +662,7 @@ export default function MixingMasteringPage() {
               onChange={(v) => applyPreset(v as PresetKey)}
               options={presetOptions}
               icon={<Sparkles className="h-3.5 w-3.5" />}
-              triggerClassName="h-8 text-[11px]"
+              triggerClassName="h-9 text-[11px]"
               minMenuWidth={0}
             />
           </div>
@@ -1128,7 +1066,7 @@ export default function MixingMasteringPage() {
               </div>
               <button
                 type="button"
-                onClick={() => applyPreset("ballad")}
+                onClick={() => setMasterCfg(DEFAULT_MASTER)}
                 className="inline-flex h-6 items-center gap-1 rounded border border-white/[0.08] bg-white/[0.02] px-2 text-[10px] text-slate-300 hover:text-white"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -1211,8 +1149,7 @@ export default function MixingMasteringPage() {
               </div>
 
               <div className="pt-2 border-t border-white/[0.05] flex items-center justify-between text-[10px] text-slate-400">
-                <span>Zero-latency Browser DSP · Double-click slider to reset</span>
-                <span className="text-slate-300 font-medium shrink-0">44.1 / 48 kHz WAV</span>
+                <span>Zero-latency Browser DSP · Double-click slider to reset · 44.1 / 48 kHz WAV</span>
               </div>
             </div>
           </div>
@@ -1221,26 +1158,24 @@ export default function MixingMasteringPage() {
         )}
         {studioMode === "advanced" && (
           <AdvancedStudioTimeline
-            master={{
-              gain: masterCfg.gain,
-              punch: masterCfg.punch,
-              warmth: masterCfg.warmth,
-              limiterCeilingDb: masterCfg.limiterCeilingDb,
-              targetLufs: masterCfg.targetLufs,
-              vocalPocket: masterCfg.vocalPocket,
-            }}
-            setMaster={(updater) => setMasterCfg((current) => ({ ...current, ...updater({
-              gain: current.gain,
-              punch: current.punch,
-              warmth: current.warmth,
-              limiterCeilingDb: current.limiterCeilingDb,
-              targetLufs: current.targetLufs,
-              vocalPocket: current.vocalPocket,
-            }) }))}
+            master={masterCfg}
+            setMaster={setMasterCfg}
+            vocal={vocalCfg}
+            setVocal={setVocalCfg}
+            beat={beatCfg}
+            setBeat={setBeatCfg}
+            bypass={bypass}
             simpleVocalFile={vocalFile}
             simpleBeatFile={beatFile}
             simpleVocalBuffer={vocalBuffer}
             simpleBeatBuffer={beatBuffer}
+            initialPlayheadSec={currentTime}
+            onLoadSimpleFile={loadAudioFile}
+            onRendererChange={handleAdvancedRendererChange}
+            onHasAudioChange={handleAdvancedHasAudioChange}
+            onTransportToggleChange={handleAdvancedTransportToggleChange}
+            onPlayheadChange={handleAdvancedPlayheadChange}
+            onError={handleAdvancedError}
           />
         )}
       </div>

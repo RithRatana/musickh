@@ -30,7 +30,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition> = {
     titleKm: "បង្កើតតន្ត្រី AI",
     descriptionEn: "Create original music from prompts.",
     descriptionKm: "បង្កើតតន្ត្រីដើមពីការពណ៌នា។",
-    studioRoute: "/create",
+    studioRoute: "/ai-music",
     providerLinks: [{ label: "AI Providers · AI Music", href: "/ai-providers/ai-music" }],
     defaults: [
       { key: "default_duration", labelEn: "Default duration (seconds)", labelKm: "រយៈពេលលំនាំដើម (វិនាទី)", type: "number" },
@@ -43,7 +43,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition> = {
     titleKm: "ប្ដូរសំឡេង AI Cover",
     descriptionEn: "Create a song cover with a licensed voice and GPU pipeline.",
     descriptionKm: "បង្កើតចម្រៀង Cover ដោយសំឡេងមានការអនុញ្ញាត និង GPU pipeline។",
-    studioRoute: "/voice-conversion",
+    studioRoute: "/ai-song-cover",
     providerLinks: [
       { label: "AI Providers · AI Song Cover", href: "/ai-providers/ai-song-cover" },
       { label: "GPU Workers", href: "/infrastructure/gpu-workers" },
@@ -60,7 +60,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition> = {
     titleKm: "សរសេរទំនុកចម្រៀង",
     descriptionEn: "Generate lyrics and song structures.",
     descriptionKm: "បង្កើតទំនុកចម្រៀង និងរចនាសម្ព័ន្ធបទ។",
-    studioRoute: "/dashboard/lyrics-studio",
+    studioRoute: "/ai-lyrics",
     providerLinks: [{ label: "AI Providers · AI Lyrics", href: "/ai-providers/ai-lyrics" }],
     defaults: [
       { key: "default_llm_model", labelEn: "Default LLM model", labelKm: "ម៉ូដែល LLM លំនាំដើម", type: "text" },
@@ -87,7 +87,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition> = {
     titleKm: "បំបែកសំឡេង",
     descriptionEn: "Separate vocals and instruments.",
     descriptionKm: "បំបែកសំឡេងចម្រៀង និងភ្លេង។",
-    studioRoute: "/separation",
+    studioRoute: "/stem-splitter",
     providerLinks: [{ label: "GPU Workers", href: "/infrastructure/gpu-workers" }],
     defaults: [{ key: "stem_preset", labelEn: "Stem preset", labelKm: "Stem preset", type: "select", options: ["2 stems", "4 stems", "5 stems"] }],
   },
@@ -97,7 +97,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition> = {
     titleKm: "លាយ & កែគុណភាព",
     descriptionEn: "Mix and master audio for release.",
     descriptionKm: "លាយ និងកែលម្អសំឡេងសម្រាប់ចេញផ្សាយ។",
-    studioRoute: "/mixing-mastering",
+    studioRoute: "/mix-master",
     providerLinks: [{ label: "AI Providers", href: "/ai-providers" }],
     defaults: [
       { key: "target_lufs", labelEn: "Target LUFS", labelKm: "LUFS គោល", type: "number" },
@@ -133,7 +133,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition> = {
     titleKm: "បម្លែងឯកសារអូឌីយ៉ូ",
     descriptionEn: "Convert audio between formats.",
     descriptionKm: "បម្លែងឯកសារអូឌីយ៉ូទៅទម្រង់ផ្សេង។",
-    studioRoute: "/convert-audio",
+    studioRoute: "/audio-converter",
     providerLinks: [{ label: "AI Providers", href: "/ai-providers" }],
     defaults: [
       { key: "allowed_formats", labelEn: "Allowed formats (MP3/WAV/FLAC/OGG/M4A)", labelKm: "ទម្រង់អនុញ្ញាត (MP3/WAV/FLAC/OGG/M4A)", type: "text" },

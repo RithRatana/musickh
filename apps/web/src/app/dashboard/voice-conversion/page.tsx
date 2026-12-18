@@ -607,7 +607,7 @@ export default function FullSongVoiceConversionStudioPage() {
 
   return (
     <AppShell>
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 lg:h-full lg:overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5 lg:h-full lg:overflow-hidden">
         {/* LEFT PANE: Full-Height Split-Pane Voice Conversion Controls */}
         <form
           onSubmit={handleStartConversion}
@@ -666,7 +666,7 @@ export default function FullSongVoiceConversionStudioPage() {
               </div>
             )}
             {/* STEP 1: Upload Song A */}
-            <section className="p-4 space-y-3">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-semibold text-xs text-white flex items-center gap-2">
                   <span
@@ -749,7 +749,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   />
                 </label>
               ) : (
-                <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-white/[0.16] transition-colors p-4 space-y-3">
+                <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-white/[0.16] transition-colors p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="h-8 w-8 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-300 inline-flex items-center justify-center shrink-0">
@@ -797,7 +797,7 @@ export default function FullSongVoiceConversionStudioPage() {
             </section>
 
             {/* STEP 2: Target Voice Model / Voice B */}
-            <section className="p-4 space-y-3">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold text-xs text-white flex items-center gap-2">
                   <span
@@ -893,7 +893,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       />
                     </label>
                   ) : (
-                    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-white/[0.16] transition-colors p-4 space-y-3">
+                    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-white/[0.16] transition-colors p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="h-8 w-8 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-300 inline-flex items-center justify-center shrink-0">
@@ -920,7 +920,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   )}
                 </>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {availableLangs.length > 1 && (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -998,7 +998,7 @@ export default function FullSongVoiceConversionStudioPage() {
             </section>
 
             {/* STEP 3: Auto Instrumental / Advanced Flip Panel */}
-            <section className="p-4 space-y-3">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-semibold text-xs text-white flex items-center gap-2">
                   <span className="h-5 w-5 rounded-md bg-[#9333EA]/20 text-[#D8B4FE] text-[10px] font-bold inline-flex items-center justify-center">
@@ -1023,8 +1023,8 @@ export default function FullSongVoiceConversionStudioPage() {
 
               {showAdvanced ? (
                 /* Flipped View: Clean Advanced Settings */
-                <div className="border-t border-white/[0.06] pt-3.5 space-y-3.5">
-                  <div className="grid sm:grid-cols-2 gap-3">
+                <div className="border-t border-white/[0.06] pt-3 space-y-3">
+                  <div className="grid sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-[11px] text-[#9D97BC] mb-1">
                         {isKm ? "ទម្រង់លទ្ធផល" : "Output Mode"}
@@ -1042,7 +1042,7 @@ export default function FullSongVoiceConversionStudioPage() {
                               | "stems_zip",
                           )
                         }
-                        triggerClassName="h-8 rounded-lg text-xs"
+                        triggerClassName="!h-8 !px-2.5 rounded-lg text-xs"
                         options={[
                           {
                             value: "final_mix",
@@ -1076,7 +1076,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         value={visibility}
                         ariaLabel={isKm ? "ភាពឯកជន" : "Visibility"}
                         onChange={(val) => setVisibility(val as "private" | "public")}
-                        triggerClassName="h-8 rounded-lg text-xs"
+                        triggerClassName="!h-8 !px-2.5 rounded-lg text-xs"
                         options={[
                           { value: "private", label: isKm ? "ឯកជន" : "Private", icon: <Lock className="h-3.5 w-3.5" /> },
                           { value: "public", label: isKm ? "សាធារណៈ" : "Public", icon: <Globe className="h-3.5 w-3.5" /> },
@@ -1104,7 +1104,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         value={conversionQuality}
                         ariaLabel={t("common.conversionQuality")}
                         onChange={(val) => setConversionQuality(val as "standard" | "high")}
-                        triggerClassName="h-8 rounded-lg text-xs"
+                        triggerClassName="!h-8 !px-2.5 rounded-lg text-xs"
                         minMenuWidth={160}
                         options={[
                           { value: "high", label: isKm ? "ខ្ពស់ (ស្ទូឌីយោ)" : "High (Studio)" },
@@ -1114,7 +1114,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     </div>
 
                     <div>
-                      <div className="flex justify-between text-[11px] text-[#9D97BC] mb-0.5">
+                      <div className="flex justify-between gap-1 text-[11px] text-[#9D97BC] mb-0.5">
                         <span>{isKm ? "ភាពច្បាស់ Model (Index)" : "Model Strength (Index)"}</span>
                         <span className="text-[#C084FC] font-medium tabular-nums">{indexRate.toFixed(2)}</span>
                       </div>
@@ -1130,7 +1130,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     </div>
 
                     <div>
-                      <div className="flex justify-between text-[11px] text-[#9D97BC] mb-0.5">
+                      <div className="flex justify-between gap-1 text-[11px] text-[#9D97BC] mb-0.5">
                         <span>{isKm ? "ការពារព្យញ្ជនៈ (Protect)" : "Consonant Protect"}</span>
                         <span className="text-[#C084FC] font-medium tabular-nums">{protectRatio.toFixed(2)}</span>
                       </div>
@@ -1145,7 +1145,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       />
                     </div>
                     <div>
-                      <div className="flex justify-between text-[11px] text-[#9D97BC] mb-0.5">
+                      <div className="flex justify-between gap-1 text-[11px] text-[#9D97BC] mb-0.5">
                         <span>{isKm ? "កម្លាំងស្រែក (Vocal Belt Power)" : "Vocal Belt Power"}</span>
                         <span className="text-[#C084FC] font-medium tabular-nums">{beltingStrength}%</span>
                       </div>
@@ -1167,8 +1167,9 @@ export default function FullSongVoiceConversionStudioPage() {
                       summary={`${pitchShift > 0 ? `+${pitchShift}` : pitchShift} ${isKm ? "សេមីតូន" : "st"}`}
                       icon={<Sliders className="h-3.5 w-3.5" />}
                       defaultOpen={false}
+                      compact
                     >
-                      <div className="pt-3 space-y-2.5">
+                      <div className="space-y-2">
                         <StudioSlider
                           value={pitchShift}
                           min={-12}
@@ -1208,8 +1209,9 @@ export default function FullSongVoiceConversionStudioPage() {
                     summary={`${vocalReverb === "auto" ? "Studio" : vocalReverb === "lush_hall" ? "Hall" : vocalReverb === "off" ? "Dry" : "Studio"} · ${vocalAutotune === "off" ? "Tune Off" : vocalAutotune}`}
                     icon={<Sliders className="h-3.5 w-3.5" />}
                     defaultOpen={false}
+                    compact
                   >
-                    <div className="pt-3 grid sm:grid-cols-3 gap-2.5">
+                    <div className="grid sm:grid-cols-3 gap-2">
                       <StudioSelect
                         label={isKm ? "Reverb សំឡេងច្រៀង" : "Vocal Reverb"}
                         value={vocalReverb}
@@ -1254,16 +1256,14 @@ export default function FullSongVoiceConversionStudioPage() {
                 </div>
               ) : (
                 /* Default View: Instrumental Mode + Arrangement + Pitch */
-                <div className="space-y-3">
-                  {/* Instrumental Mode Selector: Original vs AI Original Backing (100% Copyright-Free) */}
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 space-y-2.5">
+                <div className="space-y-2.5">
+                  {/* Instrumental mode labels describe ACE-Step conditioning, not a measured mix ratio. */}
+                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-[#E5E2F5]">
                         {isKm ? "ប្រភេទភ្លេង (Instrumental Mode)" : "Instrumental Mode"}
                       </span>
-                      <span className="text-[10px] font-mono text-[#9D97BC]">
-                        {instrumentalMode === "ai_original" ? "ACE-Step 1.5 Turbo" : "Standard"}
-                      </span>
+                      <span className="text-[10px] font-mono text-[#9D97BC]">ACE-Step</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
@@ -1276,10 +1276,12 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          Melody-Guided Cover (40/60)
+                          {isKm ? "Cover តាម Melody" : "Melody-Guided Cover"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          Follows the original melody · 60% new AI instrumental
+                          {isKm
+                            ? "ACE-Step ប្រើ Melody និងពេលវេលាសំឡេងច្រៀង ហើយអាចប្រើភ្លេងដែលបានបំបែកជាគំរូ។ កម្លាំងគំរូមិនមែនជាភាគរយនៃការលាយសំឡេងទេ។"
+                            : "ACE-Step uses vocal melody and timing cues and may use the separated backing as a template. Template strength is conditioning, not a fixed mix ratio."}
                         </div>
                       </button>
                       <button
@@ -1292,10 +1294,12 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          Fully New Instrumental
+                          {isKm ? "ភ្លេងរៀបចំថ្មីដោយ ACE-Step" : "New ACE-Step Arrangement"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          100% new AI instrumental, no original guide
+                          {isKm
+                            ? "ប្រើ Style Prompt សម្រាប់ការរៀបចំថ្មី ប៉ុន្តែ ACE-Step អាចយោងភ្លេងដើមដែលបានបំបែកតាមកម្លាំងគំរូ។"
+                            : "Style-prompted arrangement; ACE-Step may still condition on the separated source backing through template strength."}
                         </div>
                       </button>
                     </div>
@@ -1343,8 +1347,9 @@ export default function FullSongVoiceConversionStudioPage() {
               )}
             </section>
 
-            {/* Scrollable Bottom CTA Footer */}
-            <div className="pt-3 mt-1 border-t border-white/[0.06] space-y-2 pb-2">
+          </div>
+
+          <div className="shrink-0 px-4 pt-2.5 pb-4 border-t border-white/[0.08] space-y-1.5">
             <label className="flex items-center gap-2 text-[11px] text-[#9D97BC] cursor-pointer hover:text-slate-200 transition">
               <input
                 type="checkbox"
@@ -1376,7 +1381,7 @@ export default function FullSongVoiceConversionStudioPage() {
                 !voiceBReady ||
                 !rightsConfirmed
               }
-              className="w-full h-10 rounded-lg bg-gradient-to-r from-[#9333EA] to-[#EC4899] text-white text-xs font-semibold shadow-[0_6px_20px_rgba(236,72,153,0.25)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 transition flex items-center justify-center gap-2"
+              className="w-full h-9 rounded-lg font-semibold text-xs text-white inline-flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:brightness-100"
             >
               <Mic2 className="h-3.5 w-3.5" />
               <span>
@@ -1389,7 +1394,6 @@ export default function FullSongVoiceConversionStudioPage() {
                   : "Convert & Generate Original Track"}
               </span>
             </button>
-            </div>
           </div>
         </form>
 

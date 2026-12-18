@@ -144,7 +144,7 @@ export function GenerateButton({
     <button
       type="submit"
       disabled={submitting || disabled}
-      className="w-full h-9 rounded-lg btn-primary font-semibold text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-45"
+      className="w-full h-9 rounded-lg font-semibold text-xs text-white inline-flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:brightness-100"
     >
       {submitting ? (
         <>

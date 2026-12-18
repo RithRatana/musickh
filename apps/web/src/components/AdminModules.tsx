@@ -303,10 +303,10 @@ export function AdminPaymentsModule({
 }
 
 const CORE_5_STUDIO_TOOLS = [
-  { key: "ai_music_generator", km: "ការបង្កើតចម្រៀង", en: "AI Music Generator", route: "/create" },
-  { key: "lyrics_generator", km: "ការបង្កើតទំនុកច្រៀង", en: "AI Lyrics Generator", route: "/dashboard/lyrics-studio" },
-  { key: "voice_conversion", km: "ការបំម្លែងសម្លេង", en: "AI Voice Conversion", route: "/dashboard/voice-conversion" },
-  { key: "vocal_separation", km: "ការសម្រួលសម្លេង", en: "Audio Enhancement & Mastering", route: "/separation" },
+  { key: "ai_music_generator", km: "តន្ត្រី AI", en: "AI Music", route: "/ai-music" },
+  { key: "lyrics_generator", km: "ទំនុកច្រៀង AI", en: "AI Lyrics", route: "/ai-lyrics" },
+  { key: "voice_conversion", km: "ចម្រៀង Cover AI", en: "AI Song Cover", route: "/ai-song-cover" },
+  { key: "vocal_separation", km: "បំបែកសំឡេងច្រៀង", en: "Stem Splitter", route: "/stem-splitter" },
 ] as const;
 
 export function AdminToolsModule({

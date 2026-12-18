@@ -132,7 +132,7 @@ export default function CreditsUsagePage() {
                 <span>{isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}</span>
               </button>
               <Link
-                href="/ai-music-generator"
+                href="/ai-music"
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#B026FF] hover:bg-[#8A12D6] px-3.5 text-xs font-semibold text-white transition"
               >
                 <Sparkles className="h-3.5 w-3.5" />

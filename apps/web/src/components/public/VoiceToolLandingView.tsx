@@ -114,7 +114,7 @@ const VOICE_TOOLS: Record<VoiceToolSlug, VoiceToolSpec> = {
   },
   "voice-conversion": {
     slug: "voice-conversion",
-    studioPath: "/voice-conversion",
+    studioPath: "/ai-song-cover",
     icon: AudioWaveform,
     badgeKm: "ស្ទូឌីយោសំឡេង · បម្លែងសំឡេង RVC v2",
     badgeEn: "Voice Studio · RVC v2 Voice Conversion",

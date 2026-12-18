@@ -113,7 +113,7 @@ export function isAllowedRedirectUrl(target: string): boolean {
  */
 export function getStudioDestination(path = "/"): string {
   const safePath = path.startsWith("/") && !path.startsWith("//") ? path : "/";
-  const normalizedPath = safePath === "/dashboard" ? "/" : safePath;
+  const normalizedPath = safePath === "/" ? "/dashboard" : safePath;
   if (typeof window === "undefined") return normalizedPath;
   const host = window.location.hostname.toLowerCase();
   const port = window.location.port ? `:${window.location.port}` : "";

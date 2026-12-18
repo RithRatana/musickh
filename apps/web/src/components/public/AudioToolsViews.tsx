@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { PublicPageShell } from "@/components/PublicPageShell";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useStudioHref } from "@/lib/use-site-urls";
 
 export function AudioToolsHubView() {
   const { locale } = useI18n();
@@ -97,6 +98,7 @@ export function AudioToolsHubView() {
 export function AudioSeparationView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const stemSplitterHref = useStudioHref("/stem-splitter");
 
   return (
     <PublicPageShell
@@ -108,7 +110,7 @@ export function AudioSeparationView() {
       <section className="space-y-5 max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>{isKm ? "ដំណើរការផ្ទាល់ (6 ក្រេឌីត / បទ)" : "Live in Studio (/separation • 6 Credits)"}</span>
+          <span>{isKm ? "ដំណើរការផ្ទាល់ (6 ក្រេឌីត / បទ)" : "Live in Studio (/stem-splitter • 6 Credits)"}</span>
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
           {isKm ? "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធដោយ Demucs" : "Vocal Separation & Instrumental Extraction"}
@@ -119,7 +121,7 @@ export function AudioSeparationView() {
             : "Use Demucs htdemucs or UVR MDX to isolate clean acapella vocals for voice cloning or extract crisp backing instrumentals for karaoke and remixing."}
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link href="/separation" className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
+          <Link href={stemSplitterHref} className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
             <span>{isKm ? "បើកឧបករណ៍បំបែកសំឡេង" : "Open Stem Separation"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
@@ -158,6 +160,7 @@ export function AudioSeparationView() {
 export function AudioProcessingView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const audioConverterHref = useStudioHref("/audio-converter");
 
   return (
     <PublicPageShell
@@ -169,7 +172,7 @@ export function AudioProcessingView() {
       <section className="space-y-5 max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>{isKm ? "ដំណើរការផ្ទាល់ • ឥតគិតក្រេឌីត" : "Live in Studio (/convert-audio • 0 Credits)"}</span>
+          <span>{isKm ? "ដំណើរការផ្ទាល់ • ឥតគិតក្រេឌីត" : "Live in Studio (/audio-converter • 0 Credits)"}</span>
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
           {isKm ? "បម្លែងទ្រង់ទ្រាយសំឡេង FFmpeg កម្រិតស្ទូឌីយោ" : "Studio Audio Processing & Format Converter"}
@@ -180,7 +183,7 @@ export function AudioProcessingView() {
             : "Instantly transcode audio between MP3, WAV, FLAC, OGG, and M4A with studio bitrate and sample-rate presets—completely free of credit deductions."}
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link href="/convert-audio" className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
+          <Link href={audioConverterHref} className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
             <span>{isKm ? "បើកឧបករណ៍បម្លែងសំឡេង" : "Open Audio Converter"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>

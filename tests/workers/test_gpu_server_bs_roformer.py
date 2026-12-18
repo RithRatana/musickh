@@ -6,11 +6,48 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from fastapi import UploadFile
+import httpx
 
 from apps.workers import gpu_server
+from apps.workers.separation.demucs_adapter import (
+    BSRoFormerRemoteAdapter,
+    DemucsRemoteAdapter,
+    SeparationResult,
+)
 
 
 class BsRoformerWorkerTests(TestCase):
+    def test_adapter_falls_back_to_demucs_after_bs_roformer_http_502(self):
+        source = Path("source.wav")
+        output_dir = Path("output")
+        request = httpx.Request("POST", "https://worker/infer/separate")
+
+        def fake_separate(adapter, source_path, engine_name, stems_mode, dest):
+            if engine_name == "bs_roformer":
+                response = httpx.Response(502, request=request)
+                raise httpx.HTTPStatusError("inference failed", request=request, response=response)
+            return SeparationResult(Path("vocals.flac"), Path("instrumental.flac"), "audio/flac", engine_name)
+
+        with patch.object(DemucsRemoteAdapter, "separate", new=fake_separate):
+            result = BSRoFormerRemoteAdapter("https://worker", "secret").separate(
+                source, "bs_roformer", "2stems", output_dir
+            )
+
+        self.assertIn("fallback-after-bs_roformer-http_502", result.engine_used)
+
+    def test_adapter_falls_back_to_demucs_when_bs_roformer_worker_is_unreachable(self):
+        def fake_separate(adapter, source_path, engine_name, stems_mode, dest):
+            if engine_name == "bs_roformer":
+                raise httpx.ConnectError("worker unavailable")
+            return SeparationResult(Path("vocals.flac"), Path("instrumental.flac"), "audio/flac", engine_name)
+
+        with patch.object(DemucsRemoteAdapter, "separate", new=fake_separate):
+            result = BSRoFormerRemoteAdapter("https://worker", "secret").separate(
+                Path("source.wav"), "bs_roformer", "2stems", Path("output")
+            )
+
+        self.assertIn("fallback-after-bs_roformer-ConnectError", result.engine_used)
+
     def test_separation_invokes_audio_separator_entry_point(self):
         captured_command = []
 

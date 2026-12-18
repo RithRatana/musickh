@@ -5,7 +5,7 @@ import { getStudioDestination, OFFICIAL_DOMAINS } from "@/lib/site-url";
 
 function normalizeStudioPath(path: string): string {
   const safePath = path.startsWith("/") && !path.startsWith("//") ? path : "/";
-  return safePath === "/dashboard" ? "/" : safePath;
+  return safePath === "/" ? "/dashboard" : safePath;
 }
 
 /**

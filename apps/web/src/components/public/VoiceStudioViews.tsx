@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { PublicPageShell } from "@/components/PublicPageShell";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useStudioHref } from "@/lib/use-site-urls";
 
 const VOICE_MODELS = [
   {
@@ -60,24 +61,25 @@ const VOICE_MODELS = [
 export function VoiceStudioHubView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const songCoverHref = useStudioHref("/ai-song-cover");
 
   return (
     <PublicPageShell breadcrumbs={[{ labelKm: "ស្ទូឌីយោសំឡេង", labelEn: "Voice Studio" }]}>
       <section className="space-y-5 max-w-3xl">
         <div className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/25 bg-[#B026FF]/10 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <Mic2 className="h-3.5 w-3.5" />
-          <span>{isKm ? "ស្ទូឌីយោសំឡេងខ្មែរ RVC v2 & Zero-Shot" : "Khmer Voice Studio • RVC v2 & Seed-VC"}</span>
+          <span>{isKm ? "ស្ទូឌីយោសំឡេងខ្មែរ RVC v2 & SoulX-Singer-SVC" : "Khmer Voice Studio • RVC v2 & SoulX-Singer-SVC"}</span>
         </div>
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
           {isKm ? "ក្លូនសំឡេងតារាផលិតកម្មពេញមួយបទ ដោយមានការអនុញ្ញាត" : "Authorized Full-Song Voice Cloning & Studio Models"}
         </h1>
         <p className="text-base text-[var(--text-muted)] leading-relaxed">
           {isKm
-            ? "ប្ដូរសំឡេងច្រៀងលើបទចម្រៀងពេញមួយបទដោយប្រើគំរូតារា RVC ឬសំឡេងគំរូ ៣០–៤៥ វិនាទី។ ប្រព័ន្ធនឹងបំបែកសំឡេងច្រៀង ក្លូន ហើយផ្គុំភ្លេងដើមវិញដោយស្វ័យប្រវត្តិ។"
-            : "Convert vocals across an entire song using licensed RVC v2 studio models or a 30–45s consented artist reference—with automated Demucs separation and FFmpeg remixing."}
+            ? "ប្ដូរសំឡេងច្រៀងពេញមួយបទដោយប្រើគំរូ RVC v2 ដែលមានអាជ្ញាប័ណ្ណ ឬសំឡេងយោងដែលមានការអនុញ្ញាតរយៈពេល ១៥–៦០ វិនាទីតាមរយៈ SoulX-Singer-SVC។"
+            : "Convert vocals across a full song with licensed RVC v2 models or an authorized 15–60s reference using SoulX-Singer-SVC, with automated Demucs separation and FFmpeg mixing."}
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link href="/voice-conversion" className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
+          <Link href={songCoverHref} className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
             <span>{isKm ? "បើកស្ទូឌីយោក្លូនសំឡេង" : "Launch Voice Conversion"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
@@ -110,8 +112,8 @@ export function VoiceStudioHubView() {
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
               {isKm
-                ? "គាំទ្រទាំងគំរូ RVC និងសំឡេងគំរូ 30–45s Zero-Shot ជាមួយការកំណត់ Pitch Shift, Index Rate, RMVPE និងការផ្គុំភ្លេងសុទ្ធវិញដោយស្វ័យប្រវត្តិ។"
-                : "Supports both licensed RVC models and 30–45s zero-shot samples with Pitch Shift, Index Rate, RMVPE F0 extraction, and automatic instrumental remixing."}
+                ? "គាំទ្រគំរូ RVC ដែលមានអាជ្ញាប័ណ្ណ និងសំឡេងយោងដែលមានការអនុញ្ញាតរយៈពេល ១៥–៦០ វិនាទីតាមរយៈ SoulX-Singer-SVC។"
+                : "Supports licensed RVC models and authorized 15–60s reference audio through SoulX-Singer-SVC, with RMVPE pitch tracking and automatic instrumental mixing."}
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B026FF]">
@@ -153,6 +155,7 @@ export function VoiceStudioHubView() {
 export function VoiceStudioConvertView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const songCoverHref = useStudioHref("/ai-song-cover");
 
   return (
     <PublicPageShell
@@ -164,7 +167,7 @@ export function VoiceStudioConvertView() {
       <section className="space-y-5 max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>{isKm ? "ដំណើរការផ្ទាល់ (8 ក្រេឌីត / បទ)" : "Live in Studio (/voice-conversion • 8 Credits)"}</span>
+          <span>{isKm ? "ដំណើរការផ្ទាល់ (8 ក្រេឌីត / បទ)" : "Live in Studio (/ai-song-cover • 8 Credits)"}</span>
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
           {isKm ? "ប្រព័ន្ធក្លូនសំឡេងពេញមួយបទ (Full-Song Voice Cloning)" : "Full-Song Voice Conversion Pipeline"}
@@ -175,7 +178,7 @@ export function VoiceStudioConvertView() {
             : "Upload a full song and pair it with a 30–45s reference clip or licensed RVC model. Our 3-stage pipeline isolates vocals, converts pitch/timbre, and remixes the master track."}
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link href="/voice-conversion" className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
+          <Link href={songCoverHref} className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
             <span>{isKm ? "ចាប់ផ្ដើមក្លូនសំឡេង" : "Open Voice Conversion"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
@@ -199,8 +202,8 @@ export function VoiceStudioConvertView() {
           },
           {
             step: "02",
-            titleKm: "ក្លូនសំឡេង RVC v2 / Seed-VC",
-            titleEn: "RVC v2 / Zero-Shot Seed-VC",
+            titleKm: "បម្លែងសំឡេង RVC v2 / SoulX-Singer-SVC",
+            titleEn: "RVC v2 / SoulX-Singer-SVC",
             descKm: "បម្លែងសំឡេងច្រៀងដោយប្រើ RMVPE/CREPE/Harvest F0, Pitch Shift (-24 ដល់ +24) និង Index Rate។",
             descEn: "Converts vocals using RMVPE/CREPE/Harvest pitch tracking, semitone shift, and index blending.",
           },
@@ -247,6 +250,7 @@ export function VoiceStudioConvertView() {
 export function VoiceStudioModelsView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const songCoverHref = useStudioHref("/ai-song-cover");
   const [langFilter, setLangFilter] = useState<"all" | "km" | "en">("all");
 
   const visibleModels = VOICE_MODELS.filter((m) => {
@@ -316,7 +320,7 @@ export function VoiceStudioModelsView() {
 
             <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)] text-xs">
               <span className="text-[var(--text-muted)] font-medium">{m.pitchHint}</span>
-              <Link href="/voice-conversion" className="font-bold text-[#B026FF] hover:underline">
+              <Link href={songCoverHref} className="font-bold text-[#B026FF] hover:underline">
                 {isKm ? "ប្រើក្នុងស្ទូឌីយោ →" : "Use Model →"}
               </Link>
             </div>

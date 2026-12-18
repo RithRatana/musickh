@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -28,18 +30,25 @@ def liveness():
 @router.get("/ready")
 def readiness(db: Session = Depends(get_db)):
     db_ok = False
+    database_started = time.perf_counter()
     try:
         db.execute(text("SELECT 1"))
         db_ok = True
     except Exception:
         db_ok = False
+    database_latency_ms = round((time.perf_counter() - database_started) * 1000, 2)
 
-    redis_ok = JobQueueService().is_healthy()
+    redis_service = JobQueueService()
+    redis_started = time.perf_counter()
+    redis_ok = redis_service.is_healthy()
+    redis_latency_ms = round((time.perf_counter() - redis_started) * 1000, 2)
     gpu = get_gpu_manager(db=db).health_check()
     return {
         "status": "ready" if db_ok else "degraded",
         "database": db_ok,
+        "database_latency_ms": database_latency_ms,
         "redis": redis_ok,
+        "redis_latency_ms": redis_latency_ms,
         "gpu_worker": {
             "provider": gpu.provider,
             "online": gpu.online,

@@ -180,7 +180,7 @@ export default function LyricsStudioPage() {
         lyrics: pane.text,
       })
     );
-    router.push("/create");
+    router.push("/ai-music");
   };
 
   const gridClass =

@@ -231,11 +231,11 @@ export default function SeparationPage() {
             </div>
           </div>
 
-          <div className="shrink-0 p-4 border-t border-white/[0.06] bg-transparent">
+          <div className="shrink-0 px-4 pt-2.5 pb-4 border-t border-white/[0.08] bg-transparent">
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-9.5 rounded-lg btn-primary font-semibold px-5 text-xs disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              className="w-full h-9 rounded-lg font-semibold text-xs text-white inline-flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:brightness-100"
             >
               <AudioWaveform className="h-3.5 w-3.5" />
               <span>{submitting ? t("separation.submitting") : t("separation.submitBtn")}</span>

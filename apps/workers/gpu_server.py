@@ -28,13 +28,16 @@ from fastapi.responses import Response
 app = FastAPI(title="MusicKH AI — Authenticated Song Cover GPU Worker")
 MAX_UPLOAD_BYTES = int(os.getenv("GPU_WORKER_MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))
 INFERENCE_TIMEOUT_SECONDS = int(os.getenv("GPU_WORKER_INFERENCE_TIMEOUT_SECONDS", "600"))
-MAX_CONCURRENT_JOBS = max(1, int(os.getenv("GPU_WORKER_MAX_CONCURRENT_JOBS", "2")))
+MAX_CONCURRENT_JOBS = max(1, int(os.getenv("GPU_WORKER_MAX_CONCURRENT_JOBS", "1")))
 MAX_AUDIO_SECONDS = int(os.getenv("GPU_WORKER_MAX_AUDIO_SECONDS", "600"))
 WORKER_SECRET = os.getenv("GPU_WORKER_SHARED_SECRET", "").strip()
 REQUIRED_GPU_NAME = os.getenv("GPU_WORKER_REQUIRED_GPU_NAME", "").strip().lower()
 RVC_ROOT = Path(os.getenv("RVC_RUNTIME_ROOT", "/opt/rvc")).resolve()
 RVC_CLI = Path(os.getenv("RVC_CLI_PATH", str(RVC_ROOT / "infer" / "cli.py"))).resolve()
 RVC_MODELS = Path(os.getenv("RVC_MODEL_ROOT", str(RVC_ROOT / "assets" / "weights"))).resolve()
+RVC_REQUIRED_MODEL_FILES = tuple(
+    name.strip() for name in os.getenv("RVC_REQUIRED_MODEL_FILES", "").split(",") if name.strip()
+)
 RVC_HUBERT_ROOT = Path(os.getenv("RVC_HUBERT_ROOT", str(RVC_ROOT / "assets" / "hubert_base"))).resolve()
 RVC_RMVPE_FILE = Path(os.getenv("RVC_RMVPE_FILE", str(RVC_ROOT / "assets" / "rmvpe" / "rmvpe.pt"))).resolve()
 APPLIO_ROOT = Path(os.getenv("APPLIO_RUNTIME_ROOT", "/opt/applio")).resolve()
@@ -59,7 +62,7 @@ SOULX_F0_PREPARER = Path(os.getenv("SOULX_F0_PREPARER_PATH", "/opt/kh-gpu-worker
 SOULX_MIN_REFERENCE_SECONDS = int(os.getenv("SOULX_MIN_REFERENCE_SECONDS", "15"))
 SOULX_MAX_REFERENCE_SECONDS = int(os.getenv("SOULX_MAX_REFERENCE_SECONDS", "60"))
 SOULX_N_STEPS = int(os.getenv("SOULX_N_STEPS", "32"))
-BS_ROFORMER_ENABLED = os.getenv("BS_ROFORMER_ENABLED", "false").strip().lower() == "true"
+BS_ROFORMER_ENABLED = os.getenv("BS_ROFORMER_ENABLED", "true").strip().lower() == "true"
 BS_ROFORMER_MODEL = os.getenv("BS_ROFORMER_MODEL", "model_bs_roformer_ep_317_sdr_12.9755.ckpt").strip()
 BS_ROFORMER_MODEL_DIR = Path(os.getenv("BS_ROFORMER_MODEL_DIR", "/opt/bs-roformer-models")).resolve()
 BS_ROFORMER_PYTHON = os.getenv("BS_ROFORMER_PYTHON", sys.executable).strip()
@@ -364,12 +367,12 @@ def _sha256(path: Path) -> str:
 
 def _validate_rvc_assets(model: Path, index: Optional[Path]) -> tuple[str, Optional[str]]:
     if not model.is_file() or model.stat().st_size < 1024 * 1024:
-        raise HTTPException(503, "RVC checkpoint is missing or too small to be a valid model.")
+        raise HTTPException(503, f"RVC checkpoint '{model.name}' is missing or too small to be a valid model.")
     model_sha = _sha256(model)
     index_sha = None
     if index:
         if not index.is_file() or index.stat().st_size < 1024:
-            raise HTTPException(503, "RVC retrieval index is missing or invalid.")
+            raise HTTPException(503, f"RVC retrieval index '{index.name}' is missing or invalid.")
         index_sha = _sha256(index)
     return model_sha, index_sha
 
@@ -481,6 +484,20 @@ def _status() -> dict:
         cuda, cuda_version, gpu, vram_alloc_mb, vram_total_mb, torch_error = False, None, None, 0.0, 0.0, type(exc).__name__
     gpu_name_ok = not REQUIRED_GPU_NAME or (gpu is not None and REQUIRED_GPU_NAME in gpu.lower())
     soulx_model = _inside(SOULX_MODEL, SOULX_MODEL_ROOT, "SOULX_MODEL_PATH") if SOULX_MODEL else SOULX_MODEL_ROOT / "missing"
+    required_model_files = {}
+    for filename in RVC_REQUIRED_MODEL_FILES:
+        candidate = (RVC_MODELS / filename).resolve()
+        min_size = 1024 * 1024 if Path(filename).suffix.lower() == ".pth" else 1024
+        is_safe_filename = (
+            Path(filename).name == filename
+            and Path(filename).suffix.lower() in {".pth", ".index"}
+            and RVC_MODELS in candidate.parents
+        )
+        try:
+            file_is_ready = candidate.is_file() and candidate.stat().st_size >= min_size
+        except OSError:
+            file_is_ready = False
+        required_model_files[filename] = bool(is_safe_filename and file_is_ready)
     checks = {
         "shared_secret_configured": bool(WORKER_SECRET),
         "cuda_available": cuda,
@@ -494,6 +511,8 @@ def _status() -> dict:
         "rvc_runtime": RVC_ROOT.is_dir() and RVC_CLI.is_file(),
         "applio_runtime": APPLIO_ROOT.is_dir() and APPLIO_CLI.is_file() and Path(APPLIO_PYTHON).is_file(),
         "rvc_model_repository": _has_files(RVC_MODELS, RVC_MARKER),
+        "rvc_required_model_files": required_model_files,
+        "rvc_required_models_ready": all(required_model_files.values()),
         "rvc_hubert_assets": _has_files(RVC_HUBERT_ROOT, ""),
         "rvc_rmvpe_asset": RVC_RMVPE_FILE.is_file(),
         "demucs_runtime": importlib.util.find_spec("demucs") is not None,
@@ -585,7 +604,7 @@ def _status() -> dict:
     checks["rvc_runtime_ready"] = all(
         checks[key] for key in (
             "shared_secret_configured", "cuda_available", "rvc_model_repository",
-            "rvc_hubert_assets", "rvc_rmvpe_asset",
+            "rvc_required_models_ready", "rvc_hubert_assets", "rvc_rmvpe_asset",
             "gpu_name_matches_requirement", "ffprobe_available",
         )
     )

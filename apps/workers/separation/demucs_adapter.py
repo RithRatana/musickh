@@ -7,6 +7,7 @@ Vocal / Instrumental Separation Adapter (Demucs / UVR).
 from __future__ import annotations
 
 import io
+import logging
 import subprocess
 import zipfile
 from abc import ABC, abstractmethod
@@ -14,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -160,8 +163,13 @@ class BSRoFormerRemoteAdapter(DemucsRemoteAdapter):
         try:
             return super().separate(source_path, "bs_roformer", stems_mode, output_dir)
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code in (400, 501, 503):
-                res = super().separate(source_path, "demucs_htdemucs", stems_mode, output_dir)
-                res.engine_used = "demucs_htdemucs-fallback-remote-gpu"
-                return res
-            raise
+            if exc.response.status_code not in (500, 501, 502, 503, 504):
+                raise
+            reason = f"http_{exc.response.status_code}"
+        except httpx.RequestError as exc:
+            reason = type(exc).__name__
+
+        logger.warning("BS-RoFormer unavailable (%s); retrying separation with Demucs htdemucs.", reason)
+        res = super().separate(source_path, "demucs_htdemucs", stems_mode, output_dir)
+        res.engine_used = f"demucs_htdemucs-fallback-after-bs_roformer-{reason}"
+        return res

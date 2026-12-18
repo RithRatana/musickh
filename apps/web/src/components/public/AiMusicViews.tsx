@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PublicPageShell } from "@/components/PublicPageShell";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useStudioHref } from "@/lib/use-site-urls";
 
 const SAMPLE_PROMPTS = [
   {
@@ -45,6 +46,7 @@ const SAMPLE_PROMPTS = [
 export function AiMusicHubView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const studioMusicHref = useStudioHref("/ai-music");
   const [selectedPromptIdx, setSelectedPromptIdx] = useState(0);
   const currentPrompt = SAMPLE_PROMPTS[selectedPromptIdx];
 
@@ -67,7 +69,7 @@ export function AiMusicHubView() {
           </p>
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
-              href="/create"
+              href={studioMusicHref}
               className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold transition"
             >
               <span>{isKm ? "បើកស្ទូឌីយោបង្កើតបទ" : "Launch Music Creator"}</span>
@@ -117,7 +119,7 @@ export function AiMusicHubView() {
 
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span className="tabular-nums font-semibold text-[#B026FF]">{currentPrompt.bpm} BPM • 10–20 Credits</span>
-            <Link href="/create" className="font-semibold text-[#B026FF] hover:underline">
+            <Link href={studioMusicHref} className="font-semibold text-[#B026FF] hover:underline">
               {isKm ? "ប្រើក្នុងស្ទូឌីយោ →" : "Use in Studio →"}
             </Link>
           </div>
@@ -187,6 +189,7 @@ export function AiMusicHubView() {
 export function AiMusicCreateView() {
   const { locale } = useI18n();
   const isKm = locale === "km";
+  const studioMusicHref = useStudioHref("/ai-music");
 
   return (
     <PublicPageShell
@@ -198,7 +201,7 @@ export function AiMusicCreateView() {
       <section className="space-y-5 max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-lg border border-[#B026FF]/35 bg-[#B026FF]/12 px-3 py-1 text-xs font-semibold text-[#B026FF]">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>{isKm ? "ដំណើរការផ្ទាល់ក្នុងស្ទូឌីយោ" : "Live in Studio (/create)"}</span>
+          <span>{isKm ? "ដំណើរការផ្ទាល់ក្នុងស្ទូឌីយោ" : "Live in Studio (/ai-music)"}</span>
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
           {isKm ? "បង្កើតតន្ត្រី AI ជាមួយទំនុកច្រៀងខ្មែរ" : "Create AI Music with Khmer Lyrics & Custom Controls"}
@@ -209,7 +212,7 @@ export function AiMusicCreateView() {
             : "Choose Simple Mode for rapid ideation or Custom Mode to structure [Intro], [Verse], and [Chorus] lyrics, BPM, duration, and project folders."}
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Link href="/create" className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
+          <Link href={studioMusicHref} className="inline-flex h-11 items-center gap-2 rounded-lg btn-logo px-6 text-sm font-bold">
             <span>{isKm ? "ចូលទៅបង្កើតបទឥឡូវ" : "Open Create Studio"}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
