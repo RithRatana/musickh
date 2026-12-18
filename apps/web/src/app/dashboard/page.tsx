@@ -14,7 +14,6 @@ import {
   Lock,
   Mic2,
   Music2,
-  Sparkles,
   Wand2,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -120,8 +119,6 @@ const FEATURE_CARDS = [
     href: "/ai-music",
     toolKeys: ["ai_music_generator"],
     Icon: Music2,
-    tint: "from-cyan-500/[0.14] to-blue-500/[0.04] border-cyan-300/15",
-    iconTint: "text-cyan-100",
   },
   {
     title: "AI Song Cover",
@@ -129,8 +126,6 @@ const FEATURE_CARDS = [
     href: "/ai-song-cover",
     toolKeys: ["voice_conversion"],
     Icon: Mic2,
-    tint: "from-violet-500/[0.16] to-purple-500/[0.04] border-violet-300/15",
-    iconTint: "text-violet-100",
   },
   {
     title: "AI Lyrics",
@@ -138,8 +133,6 @@ const FEATURE_CARDS = [
     href: "/ai-lyrics",
     toolKeys: ["lyrics_generator"],
     Icon: FileText,
-    tint: "from-indigo-500/[0.16] to-violet-500/[0.04] border-indigo-300/15",
-    iconTint: "text-indigo-100",
   },
   {
     title: "AI Video",
@@ -147,8 +140,6 @@ const FEATURE_CARDS = [
     href: "/ai-video",
     toolKeys: ["ai_video"],
     Icon: Clapperboard,
-    tint: "from-amber-500/[0.14] to-yellow-500/[0.04] border-amber-300/15",
-    iconTint: "text-amber-100",
   },
   {
     title: "Stem Splitter",
@@ -156,40 +147,30 @@ const FEATURE_CARDS = [
     href: "/stem-splitter",
     toolKeys: ["stem_separation", "vocal_separation"],
     Icon: AudioWaveform,
-    tint: "from-emerald-500/[0.14] to-teal-500/[0.04] border-emerald-300/15",
-    iconTint: "text-emerald-100",
   },
   {
     title: "Mix & Master",
     description: "Dual-bus & FL-style browser mastering.",
     href: "/mix-master",
     Icon: Wand2,
-    tint: "from-pink-500/[0.14] to-purple-500/[0.04] border-pink-300/15",
-    iconTint: "text-pink-100",
   },
   {
     title: "BPM & Key",
     description: "Detect tempo, scale, and musical key.",
     href: "/bpm-key",
     Icon: Gauge,
-    tint: "from-sky-500/[0.14] to-cyan-500/[0.04] border-sky-300/15",
-    iconTint: "text-sky-100",
   },
   {
     title: "Pitch & Speed",
     description: "Shift pitch and tempo with zero fuss.",
     href: "/pitch-speed",
     Icon: Music2,
-    tint: "from-orange-500/[0.14] to-amber-500/[0.04] border-orange-300/15",
-    iconTint: "text-orange-100",
   },
   {
     title: "Audio Converter",
     description: "Convert MP3, WAV, FLAC, and M4A fast.",
     href: "/audio-converter",
     Icon: FileAudio,
-    tint: "from-slate-400/[0.14] to-blue-500/[0.04] border-slate-300/15",
-    iconTint: "text-slate-100",
   },
 ];
 
@@ -287,10 +268,9 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className={`${styles.dashboardCanvas} w-full px-1 sm:px-2`}>
-        <div className={styles.ambientGlow} aria-hidden="true" />
         <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-5 sm:gap-6">
           <header className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-[#F5F3FF] sm:text-3xl">
+            <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
               {isKm ? "វេទិកាតន្ត្រី AI គ្រប់មុខងារ" : "All-in-One AI Music Platform"}
             </h1>
           </header>
@@ -298,7 +278,7 @@ export default function DashboardPage() {
           <div
             role="tablist"
             aria-label={isKm ? "ជ្រើសរើសឧបករណ៍បង្កើត" : "Choose a creation tool"}
-            className="grid w-full max-w-2xl grid-cols-2 rounded-2xl border border-white/[0.08] bg-[#0c0c15]/90 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.22)] sm:inline-flex sm:w-auto sm:rounded-full"
+            className="grid w-full max-w-[28rem] grid-cols-2 gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-1 sm:inline-flex sm:w-auto sm:max-w-none"
           >
             {CREATION_MODES.map((mode) => {
               const status = getToolAvailabilityForMode(mode, toolAvailability);
@@ -318,16 +298,16 @@ export default function DashboardPage() {
                   aria-disabled={blocked}
                   disabled={blocked}
                   onClick={() => setActiveModeId(mode.id)}
-                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold transition sm:rounded-full sm:px-4 sm:text-xs ${
+                  className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 text-xs font-medium transition-colors sm:px-3 ${
                     active
-                      ? "bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 text-white shadow-[0_4px_18px_rgba(168,85,247,0.22)]"
-                      : "text-[#B8B3D1] hover:bg-white/[0.06] hover:text-white"
+                      ? "border-white/[0.12] bg-white/10 text-white"
+                      : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
                   } ${blocked ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {blocked ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <Icon className="h-3.5 w-3.5 shrink-0" />}
-                  <span>{isKm ? mode.labelKm : mode.label}</span>
+                  <span className="min-w-0 truncate">{isKm ? mode.labelKm : mode.label}</span>
                   {statusText && (
-                    <span className="hidden rounded-full border border-white/10 bg-black/20 px-1.5 py-0.5 text-[9px] font-medium sm:inline">
+                    <span className="max-w-[4.25rem] truncate whitespace-nowrap rounded border border-white/[0.08] px-1.5 py-0.5 text-[10px] font-normal text-zinc-500">
                       {statusText}
                     </span>
                   )}
@@ -341,36 +321,33 @@ export default function DashboardPage() {
             role="tabpanel"
             aria-labelledby={`create-mode-${activeMode.id}`}
             onSubmit={handleQuickCreate}
-            className="w-full max-w-3xl rounded-2xl border border-violet-300/15 bg-[#11111b]/90 p-3 shadow-[0_18px_48px_rgba(0,0,0,0.28)] backdrop-blur-md transition focus-within:border-violet-300/40 focus-within:shadow-[0_0_34px_rgba(147,51,234,0.12)] sm:p-4"
+            className="w-full max-w-2xl overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.02] transition-colors hover:border-white/[0.14] focus-within:border-white/[0.25]"
           >
-            <div className="flex items-start gap-3">
-              <Sparkles className="mt-2 h-4 w-4 shrink-0 text-violet-300" />
-              <textarea
-                data-bare-input="true"
-                rows={4}
-                value={quickPrompt}
-                onChange={(event) => {
-                  setQuickPrompt(event.target.value);
-                  setInspirationStyle(undefined);
-                }}
-                placeholder={isKm ? activeMode.placeholderKm : activeMode.placeholder}
-                aria-label={isKm ? activeMode.placeholderKm : activeMode.placeholder}
-                className="min-h-28 w-full resize-y bg-transparent py-1 text-sm leading-6 text-[#F5F3FF] outline-none placeholder:text-[#817b9f] sm:min-h-32"
-              />
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3">
+            <textarea
+              data-bare-input="true"
+              rows={4}
+              value={quickPrompt}
+              onChange={(event) => {
+                setQuickPrompt(event.target.value);
+                setInspirationStyle(undefined);
+              }}
+              placeholder={isKm ? activeMode.placeholderKm : activeMode.placeholder}
+              aria-label={isKm ? activeMode.placeholderKm : activeMode.placeholder}
+              className="block min-h-36 w-full resize-none border-0 bg-transparent p-5 text-sm leading-6 text-white outline-none placeholder:text-zinc-500 focus:ring-0"
+            />
+            <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
               <button
                 type="button"
                 onClick={handleInspiration}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-300/20 bg-violet-400/[0.08] px-3 text-xs font-medium text-violet-100 transition hover:border-violet-300/40 hover:bg-violet-400/[0.14]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white"
               >
-                <Wand2 className="h-3.5 w-3.5" />
+                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKm ? "គំនិតបំផុស AI" : "AI Inspiration"}</span>
               </button>
               <button
                 type="submit"
                 disabled={activeModeAvailability !== "enabled"}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-4 text-xs font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white px-4 text-xs font-medium text-black transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span>{isKm ? "បង្កើត" : "Create"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -389,22 +366,22 @@ export default function DashboardPage() {
                   const blocked = status !== "enabled";
                   const statusText = availabilityLabel(status, isKm);
                   const content = (
-                    <div className={`${styles.featureCard} group bg-gradient-to-br ${card.tint} ${blocked ? "opacity-55" : ""}`}>
-                      <div className="relative z-10 max-w-[90%]">
-                        <div className="text-xs font-bold text-[#F5F3FF] transition-colors group-hover:text-white sm:text-sm">
+                    <div className={`${styles.featureCard} group ${blocked ? "opacity-55" : ""}`}>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Icon className="h-4 w-4 shrink-0 text-zinc-300 transition-colors group-hover:text-white" aria-hidden="true" />
+                        <div className="truncate text-sm font-medium text-white">
                           {card.title}
                         </div>
-                        <p className="mt-1.5 text-[11px] leading-4 text-[#B8B3D1]">
-                          {card.description}
-                        </p>
-                        {statusText && (
-                          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/20 px-2 py-0.5 text-[9px] font-medium text-[#c7c1dc]">
-                            <Lock className="h-2.5 w-2.5" />
-                            {statusText}
-                          </span>
-                        )}
                       </div>
-                      <Icon className={`absolute bottom-3 right-3 h-12 w-12 ${card.iconTint} opacity-[0.14] transition group-hover:scale-105 group-hover:opacity-25`} />
+                      <p className="mt-2 truncate text-xs text-zinc-500 transition-colors group-hover:text-zinc-400">
+                        {card.description}
+                      </p>
+                      {statusText && (
+                        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded border border-white/[0.08] px-1.5 py-0.5 text-[10px] text-zinc-500">
+                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                          {statusText}
+                        </span>
+                      )}
                     </div>
                   );
 
@@ -423,7 +400,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={scrollFeatureCards}
                 aria-label={isKm ? "បង្ហាញឧបករណ៍បន្ទាប់" : "Scroll to more Studio tools"}
-                className="my-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.1] bg-[#15131f]/90 text-[#d7d0ea] shadow-lg transition hover:border-violet-300/35 hover:bg-violet-500/15 hover:text-white"
+                className="my-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.1] bg-black/80 text-zinc-300 backdrop-blur-sm transition-colors hover:border-white/[0.25] hover:text-white"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
