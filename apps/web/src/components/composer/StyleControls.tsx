@@ -103,7 +103,7 @@ export function StyleSelector({
         {showExclude && (
           <div>
             <label className="block text-[11px] text-[#A1A1AA] mb-1">
-              {isKm ? "ស្ទីលដែលមិនចង់បាន (Exclude)" : "Exclude Styles"}
+              {isKm ? "ស្ទីលដែលមិនចង់បាន" : "Exclude Styles"}
             </label>
             <input
               type="text"
@@ -132,7 +132,7 @@ export function MoodSelector({
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs font-bold text-[#FAFAFA]">
         <Heart className="h-3.5 w-3.5 text-[#B026FF]" />
-        <span>{isKm ? "អារម្មណ៍ (Mood)" : "Mood"}</span>
+        <span>{isKm ? "អារម្មណ៍" : "Mood"}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {MOOD_CHIPS.map((m) => {

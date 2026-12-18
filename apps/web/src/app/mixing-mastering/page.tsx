@@ -1078,7 +1078,7 @@ export default function MixingMasteringPage() {
 
             <div className="space-y-3 text-[11px]">
               <StudioSelect
-                label={isKm ? "កម្រិតស្តង់ដារ Streaming (Target LUFS)" : "Target Streaming Loudness"}
+                label={isKm ? "កម្រិតស្តង់ដារ Streaming" : "Target Streaming Loudness"}
                 value={String(masterCfg.targetLufs)}
                 onChange={(v) => setMasterCfg((m) => ({ ...m, targetLufs: Number(v) as -14 | -11 | -9 | -16 }))}
                 options={lufsOptions}
@@ -1104,7 +1104,7 @@ export default function MixingMasteringPage() {
 
               <div>
                 <div className="flex justify-between text-slate-400 mb-0.5">
-                  <span>{isKm ? "កម្លាំងបុក (Punch)" : "Master Bus Punch / Glue"}</span>
+                  <span>{isKm ? "កម្លាំងបុក" : "Master Bus Punch / Glue"}</span>
                   <span className="text-slate-200 tabular-nums">{Math.round(masterCfg.punch * 100)}%</span>
                 </div>
                 <StudioSlider
@@ -1120,7 +1120,7 @@ export default function MixingMasteringPage() {
 
               <div>
                 <div className="flex justify-between text-slate-400 mb-0.5">
-                  <span>{isKm ? "ភាពកក់ក្ដៅ (Warmth)" : "Analog Tape Warmth"}</span>
+                  <span>{isKm ? "ភាពកក់ក្ដៅ" : "Analog Tape Warmth"}</span>
                   <span className="text-slate-200 tabular-nums">{Math.round(masterCfg.warmth * 100)}%</span>
                 </div>
                 <StudioSlider
@@ -1136,7 +1136,7 @@ export default function MixingMasteringPage() {
 
               <div>
                 <div className="flex justify-between text-slate-400 mb-0.5">
-                  <span>{isKm ? "កម្រិតកំណត់ (Limiter)" : "True Peak Limiter Ceiling"}</span>
+                  <span>{isKm ? "កម្រិតកំណត់ Limiter" : "True Peak Limiter Ceiling"}</span>
                   <span className="text-amber-300 tabular-nums">{masterCfg.limiterCeilingDb.toFixed(1)} dBTP</span>
                 </div>
                 <StudioSlider

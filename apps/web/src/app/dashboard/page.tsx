@@ -42,7 +42,9 @@ interface CreationMode {
 
 interface AudioToolCard {
   title: string;
+  titleKm: string;
   description: string;
+  descriptionKm: string;
   href: string;
   toolKeys?: string[];
   Icon: typeof AudioWaveform;
@@ -122,32 +124,42 @@ const CREATION_MODES: CreationMode[] = [
 const AUDIO_TOOLS: AudioToolCard[] = [
   {
     title: "Stem Splitter",
+    titleKm: "បំបែកសំឡេង Stems",
     description: "Separate vocals & stems",
+    descriptionKm: "បំបែកសំឡេងច្រៀង និងភ្លេង",
     href: "/stem-splitter",
     toolKeys: ["stem_separation", "vocal_separation"],
     Icon: AudioWaveform,
   },
   {
     title: "Mix & Master",
+    titleKm: "លាយ និងសម្រួលសំឡេង",
     description: "Browser mixing & LUFS",
+    descriptionKm: "លាយសំឡេង និងកំណត់ LUFS",
     href: "/mix-master",
     Icon: Wand2,
   },
   {
     title: "BPM & Key",
+    titleKm: "រក BPM និង Key",
     description: "Detect tempo & key",
+    descriptionKm: "វិភាគចង្វាក់ និងកម្រិតសំឡេង",
     href: "/bpm-key",
     Icon: Gauge,
   },
   {
     title: "Pitch & Speed",
+    titleKm: "កែ Pitch និងល្បឿន",
     description: "Shift pitch & tempo",
+    descriptionKm: "ប្ដូរកម្រិតសំឡេង និងល្បឿន",
     href: "/pitch-speed",
     Icon: Music2,
   },
   {
     title: "Audio Converter",
+    titleKm: "បំប្លែងឯកសារសំឡេង",
     description: "Convert MP3, WAV, FLAC",
+    descriptionKm: "បំប្លែង MP3, WAV, FLAC",
     href: "/audio-converter",
     Icon: FileAudio,
   },
@@ -249,7 +261,7 @@ export default function DashboardPage() {
           <div
             role="tablist"
             aria-label={isKm ? "ជ្រើសរើសឧបករណ៍បង្កើត" : "Choose a creation tool"}
-            className="grid w-full max-w-[32rem] grid-cols-2 gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-1 sm:inline-flex sm:w-auto sm:max-w-none"
+            className="grid w-full max-w-[32rem] grid-cols-2 gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1 backdrop-blur-sm sm:inline-flex sm:w-auto sm:max-w-none sm:rounded-full"
           >
             {CREATION_MODES.map((mode) => {
               const status = getToolAvailabilityForMode(mode, toolAvailability);
@@ -269,16 +281,16 @@ export default function DashboardPage() {
                   aria-disabled={blocked}
                   disabled={blocked}
                   onClick={() => setActiveModeId(mode.id)}
-                  className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-xs font-medium transition-colors sm:px-3 ${
+                  className={`inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-all sm:px-3.5 ${
                     active
-                      ? "border-violet-500/35 bg-white/[0.09] text-white"
-                      : "border-transparent text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                      ? "bg-violet-500/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                      : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
                   } ${blocked ? "cursor-not-allowed opacity-55" : ""}`}
                 >
                   {blocked ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <Icon className="h-3.5 w-3.5 shrink-0" />}
                   <span className="whitespace-nowrap">{isKm ? mode.labelKm : mode.label}</span>
                   {statusText && (
-                    <span className="whitespace-nowrap shrink-0 rounded border border-white/[0.08] px-1.5 py-0.5 text-[10px] font-normal text-zinc-400">
+                    <span className="whitespace-nowrap shrink-0 rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] font-normal text-zinc-400">
                       {statusText}
                     </span>
                   )}
@@ -328,7 +340,7 @@ export default function DashboardPage() {
 
           <section aria-label={isKm ? "ឧបករណ៍សំឡេង" : "Audio Tools"} className="w-full pt-2">
             <h2 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-              AUDIO TOOLS
+              {isKm ? "ឧបករណ៍សំឡេង" : "AUDIO TOOLS"}
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               {AUDIO_TOOLS.map((tool) => {
@@ -345,19 +357,20 @@ export default function DashboardPage() {
                 const inner = (
                   <>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <Icon
-                          className="h-4 w-4 shrink-0 text-zinc-300 transition-colors group-hover:text-violet-300"
-                          aria-hidden="true"
-                        />
-                        <div className="text-sm font-medium text-white">{tool.title}</div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] text-zinc-300 transition-colors group-hover:border-violet-500/30 group-hover:bg-violet-500/10 group-hover:text-violet-300">
+                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                        <div className="text-sm font-medium text-white">
+                          {isKm ? tool.titleKm : tool.title}
+                        </div>
                       </div>
-                      <p className="mt-2 text-xs leading-5 text-zinc-400 transition-colors group-hover:text-zinc-300">
-                        {tool.description}
+                      <p className="mt-2.5 text-xs leading-5 text-zinc-400 transition-colors group-hover:text-zinc-300">
+                        {isKm ? tool.descriptionKm : tool.description}
                       </p>
                     </div>
                     {statusText && (
-                      <span className="mt-2 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded border border-white/[0.08] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                      <span className="mt-2 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-zinc-400">
                         <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         {statusText}
                       </span>

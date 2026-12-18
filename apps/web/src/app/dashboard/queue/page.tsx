@@ -61,7 +61,7 @@ export default function QueueAndJobsPage() {
 
   return (
     <StudioToolShell
-      title={isKm ? "ជួរ និងការងារ (Queue & Jobs)" : "Queue & Active Jobs"}
+      title={isKm ? "ជួរ និងការងារ" : "Queue & Active Jobs"}
       description={
         isKm
           ? "តាមដានការងារផលិតតន្ត្រី ក្លូនសំឡេង និងបំបែកសំឡេងក្នុងពេលជាក់ស្ដែង ព្រមទាំងអាចបោះបង់ និងទទួលក្រេឌីតសងវិញ។"

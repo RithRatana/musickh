@@ -113,7 +113,7 @@ export function AdvancedSettings({
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-              {isKm ? "ល្បឿនចង្វាក់ (BPM)" : "Tempo (BPM)"}
+              {isKm ? "ល្បឿនចង្វាក់ BPM" : "Tempo (BPM)"}
             </label>
             <input
               type="number"

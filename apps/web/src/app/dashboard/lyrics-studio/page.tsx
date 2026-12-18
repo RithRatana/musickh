@@ -262,10 +262,10 @@ export default function LyricsStudioPage() {
               value={mood}
               onChange={setMood}
               options={[
-                { value: "romantic", label: isKm ? "មនោសញ្ចេតនា (Romantic)" : "Romantic" },
-                { value: "sad", label: isKm ? "កំសត់ (Melancholy)" : "Melancholy / Sad" },
-                { value: "happy", label: isKm ? "សប្បាយរីករាយ (Upbeat)" : "Upbeat / Party" },
-                { value: "motivational", label: isKm ? "លើកទឹកចិត្ត (Inspiring)" : "Inspiring" },
+                { value: "romantic", label: isKm ? "មនោសញ្ចេតនា" : "Romantic" },
+                { value: "sad", label: isKm ? "កំសត់" : "Melancholy / Sad" },
+                { value: "happy", label: isKm ? "សប្បាយរីករាយ" : "Upbeat / Party" },
+                { value: "motivational", label: isKm ? "លើកទឹកចិត្ត" : "Inspiring" },
               ]}
               triggerClassName="!h-8 !px-2.5 text-[11px]"
               minMenuWidth={0}

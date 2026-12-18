@@ -26,7 +26,7 @@ export function LyricsEditor({
         <div className="flex items-center gap-1.5">
           <FileText className="h-3.5 w-3.5 text-[#C084FC]" />
           <h2 className="text-xs font-semibold text-white">
-            {isKm ? "ទំនុកច្រៀង (Lyrics)" : "Lyrics"}
+            {isKm ? "ទំនុកច្រៀង" : "Lyrics"}
           </h2>
         </div>
 

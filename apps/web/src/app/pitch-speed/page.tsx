@@ -30,7 +30,7 @@ export default function PitchSpeedPage() {
 
   const presetOptions = useMemo<StudioSelectOption[]>(
     () => [
-      { value: "custom", label: isKm ? "កំណត់ដោយខ្លួនឯង (Custom)" : "Custom Settings" },
+      { value: "custom", label: isKm ? "កំណត់ដោយខ្លួនឯង" : "Custom Settings" },
       { value: "slowed", label: "Slowed + Reverb (-2 st · 0.85x)" },
       { value: "nightcore", label: "Nightcore (+3 st · 1.20x)" },
       { value: "male_to_female", label: isKm ? "បុរស → ស្រី (+4 st)" : "Male → Female (+4 st)" },
@@ -244,7 +244,7 @@ export default function PitchSpeedPage() {
           <div className="grid sm:grid-cols-3 gap-6 text-xs">
             <div>
               <div className="flex justify-between text-slate-300 mb-1">
-                <span>{isKm ? "កម្រិតសំឡេង (Pitch)" : "Pitch (Key)"}</span>
+                <span>{isKm ? "កម្រិតសំឡេង" : "Pitch (Key)"}</span>
                 <span className="font-semibold text-[#C084FC] tabular-nums">{semitones > 0 ? `+${semitones}` : semitones} st</span>
               </div>
               <StudioSlider
@@ -263,7 +263,7 @@ export default function PitchSpeedPage() {
 
             <div>
               <div className="flex justify-between text-slate-300 mb-1">
-                <span>{isKm ? "ល្បឿន (Speed)" : "Speed (Tempo)"}</span>
+                <span>{isKm ? "ល្បឿន" : "Speed (Tempo)"}</span>
                 <span className="font-semibold text-[#C084FC] tabular-nums">{speed.toFixed(2)}x</span>
               </div>
               <StudioSlider
@@ -282,7 +282,7 @@ export default function PitchSpeedPage() {
 
             <div>
               <div className="flex justify-between text-slate-300 mb-1">
-                <span>{isKm ? "សំឡេងអេកូ (Reverb)" : "Reverb"}</span>
+                <span>{isKm ? "សំឡេងលាន់" : "Reverb"}</span>
                 <span className="font-semibold text-[#C084FC] tabular-nums">{Math.round(reverbWet * 100)}%</span>
               </div>
               <StudioSlider

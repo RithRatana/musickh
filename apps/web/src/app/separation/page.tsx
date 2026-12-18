@@ -53,7 +53,7 @@ export default function SeparationPage() {
     {
       value: "2stems",
       label: t("separation.twoStems"),
-      description: isKm ? "សម្លេងច្រៀង + ភ្លេងសុទ្ធ (Karaoke / Acapella)" : "Vocals + Instrumental (Karaoke & Acapella)",
+      description: isKm ? "សម្លេងច្រៀង + ភ្លេងសុទ្ធ" : "Vocals + Instrumental (Karaoke & Acapella)",
       badge: "2 Stems",
     },
     {
@@ -67,14 +67,14 @@ export default function SeparationPage() {
   const outputStemBadges =
     stemsMode === "4stems"
       ? [
-          { label: isKm ? "សម្លេងច្រៀង (Vocals)" : "Vocals", color: "text-[#D8B4FE] border-[#A855F7]/30 bg-[#9333EA]/12" },
-          { label: isKm ? "ស្គរ (Drums)" : "Drums", color: "text-[#F9A8D4] border-[#EC4899]/30 bg-[#EC4899]/12" },
-          { label: isKm ? "បាស (Bass)" : "Bass", color: "text-[#93C5FD] border-[#3B82F6]/30 bg-[#3B82F6]/12" },
-          { label: isKm ? "ឧបករណ៍ផ្សេងៗ (Other)" : "Other", color: "text-[#6EE7B7] border-[#10B981]/30 bg-[#10B981]/12" },
+          { label: isKm ? "សម្លេងច្រៀង" : "Vocals", color: "text-[#D8B4FE] border-[#A855F7]/30 bg-[#9333EA]/12" },
+          { label: isKm ? "ស្គរ" : "Drums", color: "text-[#F9A8D4] border-[#EC4899]/30 bg-[#EC4899]/12" },
+          { label: isKm ? "បាស" : "Bass", color: "text-[#93C5FD] border-[#3B82F6]/30 bg-[#3B82F6]/12" },
+          { label: isKm ? "ឧបករណ៍ផ្សេងៗ" : "Other", color: "text-[#6EE7B7] border-[#10B981]/30 bg-[#10B981]/12" },
         ]
       : [
-          { label: isKm ? "សម្លេងច្រៀង (Vocals)" : "Vocals", color: "text-[#D8B4FE] border-[#A855F7]/30 bg-[#9333EA]/12" },
-          { label: isKm ? "ភ្លេងសុទ្ធ (Instrumental)" : "Instrumental", color: "text-[#6EE7B7] border-[#10B981]/30 bg-[#10B981]/12" },
+          { label: isKm ? "សម្លេងច្រៀង" : "Vocals", color: "text-[#D8B4FE] border-[#A855F7]/30 bg-[#9333EA]/12" },
+          { label: isKm ? "ភ្លេងសុទ្ធ" : "Instrumental", color: "text-[#6EE7B7] border-[#10B981]/30 bg-[#10B981]/12" },
         ];
 
   const loadJobs = useCallback(async () => {

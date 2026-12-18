@@ -1219,8 +1219,8 @@ export default function FullSongVoiceConversionStudioPage() {
                         minMenuWidth={0}
                         triggerClassName="h-8 text-[11px]"
                         options={[
-                          { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto" },
-                          { value: "off", label: isKm ? "បិទ (Off)" : "Off" },
+                          { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto" },
+                          { value: "off", label: isKm ? "បិទ" : "Off" },
                           { value: "studio", label: "Studio" },
                           { value: "lush_hall", label: "Hall" },
                         ]}
@@ -1232,7 +1232,7 @@ export default function FullSongVoiceConversionStudioPage() {
                         minMenuWidth={0}
                         triggerClassName="h-8 text-[11px]"
                         options={[
-                          { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto" },
+                          { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto" },
                           { value: "blend", label: "Blend" },
                           { value: "balanced", label: "Balanced" },
                           { value: "lead", label: "Lead" },
@@ -1245,8 +1245,8 @@ export default function FullSongVoiceConversionStudioPage() {
                         minMenuWidth={0}
                         triggerClassName="h-8 text-[11px]"
                         options={[
-                          { value: "off", label: isKm ? "បិទ (Off)" : "Off" },
-                          { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto" },
+                          { value: "off", label: isKm ? "បិទ" : "Off" },
+                          { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto" },
                           { value: "natural", label: "Natural" },
                           { value: "strong", label: "Strong" },
                         ]}
@@ -1261,7 +1261,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-[#E5E2F5]">
-                        {isKm ? "ប្រភេទភ្លេង (Instrumental Mode)" : "Instrumental Mode"}
+                        {isKm ? "ប្រភេទភ្លេង" : "Instrumental Mode"}
                       </span>
                       <span className="text-[10px] font-mono text-[#9D97BC]">ACE-Step</span>
                     </div>

@@ -121,7 +121,7 @@ export default function AudioEditorPage() {
 
   return (
     <StudioToolShell
-      title={isKm ? "កាត់តសំឡេង (Audio Editor)" : "Audio Editor"}
+      title={isKm ? "កាត់តសំឡេង" : "Audio Editor"}
       description={
         isKm
           ? "កាត់ Trim/Cut, តភ្ជាប់ Merge, លាយ Mix សំឡេងច្រៀង និងភ្លេងសុទ្ធ, កែសម្រួលកម្រិតសំឡេង, Fade In/Out និង Audio Effects ដោយ FFmpeg ផ្ទាល់។"

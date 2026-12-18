@@ -112,7 +112,7 @@ export default function AudioEnhancementPage() {
               <label className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3.5 py-3 text-xs cursor-pointer hover:border-white/[0.16] transition">
                 <div className="min-w-0">
                   <div className="font-semibold text-[#F5F3FF]">
-                    {isKm ? "កាត់បន្ថយសំឡេងរំខាន (Denoising)" : "Noise Reduction (afftdn)"}
+                    {isKm ? "កាត់បន្ថយសំឡេងរំខាន" : "Noise Reduction (afftdn)"}
                   </div>
                   <div className="text-[11px] text-[#8E88AD] mt-0.5">
                     {isKm ? "កាត់សំឡេងរំខានផ្ទៃខាងក្រោយ" : "Reduce steady background hiss and room noise"}
@@ -147,7 +147,7 @@ export default function AudioEnhancementPage() {
               <label className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3.5 py-3 text-xs cursor-pointer hover:border-white/[0.16] transition">
                 <div className="min-w-0">
                   <div className="font-semibold text-[#F5F3FF]">
-                    {isKm ? "សម្អាតសំឡេងច្រៀង (Vocal Cleaning)" : "Vocal Cleaning (Highpass + Presence EQ)"}
+                    {isKm ? "សម្អាតសំឡេងច្រៀង" : "Vocal Cleaning (Highpass + Presence EQ)"}
                   </div>
                   <div className="text-[11px] text-[#8E88AD] mt-0.5">
                     {isKm ? "កាត់សំឡេងរំញ័រទាប និងបង្កើនភាពច្បាស់នៃសំឡេង" : "Removes low rumble and enhances vocal clarity"}

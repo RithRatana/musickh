@@ -389,7 +389,7 @@ export default function CreateMusicPage() {
               minMenuWidth={240}
               align="right"
               options={[
-                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ (Auto)" : "Auto (Best)", description: isKm ? "ជ្រើស Model ល្អបំផុតស្វ័យប្រវត្តិ" : "Automatically picks best engine" },
+                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសម៉ូដែលល្អបំផុតស្វ័យប្រវត្តិ" : "Automatically picks best engine" },
                 { value: "suno_v3", label: "Suno V3", description: isKm ? "សំឡេងច្បាស់ និងភ្លេងសម្បូរបែប" : "Crisp vocals & rich arrangement" },
                 { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោពី Google" : "Structured vocals & full production" },
                 { value: "mureka", label: "Mureka V8", description: isKm ? "សុីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
@@ -449,14 +449,14 @@ export default function CreateMusicPage() {
                 }`}
               >
                 <Music2 className="h-3 w-3" />
-                <span>{isKm ? "ភ្លេងសុទ្ធ (Instrumental)" : "Instrumental Only"}</span>
+                <span>{isKm ? "ភ្លេងសុទ្ធ" : "Instrumental Only"}</span>
               </button>
             </div>
 
             {/* Inspiration Genre Chips */}
             <div className="space-y-1.5 border-t border-white/[0.06] pt-3">
               <div className="text-[11px] font-medium text-slate-400">
-                {isKm ? "ស្ទីលភ្លេងពេញនិយម (Inspiration)" : "Inspiration"}
+                {isKm ? "ស្ទីលភ្លេងពេញនិយម" : "Inspiration"}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[
@@ -581,7 +581,7 @@ export default function CreateMusicPage() {
                   ariaLabel={isKm ? "រក្សាទុកក្នុងគម្រោង" : "Save to Project"}
                   onChange={setProjectId}
                   options={[
-                    { value: "", label: isKm ? "ទូទៅ (Workspace)" : "Workspace" },
+                    { value: "", label: isKm ? "កន្លែងធ្វើការទូទៅ" : "Workspace" },
                     ...projects.map((p) => ({ value: p.id, label: p.name || p.title || p.id })),
                   ]}
                   triggerClassName="!h-8.5 !rounded-lg !px-2.5 text-[11px]"

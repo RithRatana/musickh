@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Copy,
+  PanelRightClose,
+  PanelRightOpen,
   Pause,
   Play,
   Plus,
@@ -334,6 +336,10 @@ export function AdvancedStudioTimeline({
   const [dragOverTrackId, setDragOverTrackId] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [mixerHeightPct, setMixerHeightPct] = useState(42);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+
+  const dawContainerRef = useRef<HTMLDivElement | null>(null);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const sourcesRef = useRef<AudioBufferSourceNode[]>([]);
@@ -1117,8 +1123,14 @@ export function AdvancedStudioTimeline({
   }, [playheadSec, selectedClip, tracks]);
 
   return (
-    <div className="flex h-[calc(100dvh-9.75rem)] min-h-[460px] flex-col gap-2 overflow-hidden text-white">
-      <section className="flex min-h-0 flex-[47] flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a12]">
+    <div
+      ref={dawContainerRef}
+      className="flex h-[calc(100dvh-9.75rem)] min-h-[460px] flex-col overflow-hidden text-white"
+    >
+      <section
+        className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a12]"
+        style={{ height: `calc(${100 - mixerHeightPct}% - 5px)` }}
+      >
         <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-3 py-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -1605,22 +1617,55 @@ export function AdvancedStudioTimeline({
         </div>
       </section>
 
-      <section className="flex min-h-0 flex-[53] gap-2 overflow-hidden">
+      {/* Draggable Vertical Split Handle */}
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={isKm ? "ទាញដើម្បីប្ដូរទំហំ Playlist និង Mixer" : "Resize Playlist and Mixer panels"}
+        tabIndex={0}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          const container = dawContainerRef.current;
+          if (!container) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          const rect = container.getBoundingClientRect();
+          const onMove = (moveEvent: PointerEvent) => {
+            const relY = moveEvent.clientY - rect.top;
+            const topPct = (relY / Math.max(1, rect.height)) * 100;
+            const nextMixerPct = Math.max(22, Math.min(70, 100 - topPct));
+            setMixerHeightPct(nextMixerPct);
+          };
+          const onUp = () => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        }}
+        className="group flex h-2.5 shrink-0 cursor-row-resize items-center justify-center"
+      >
+        <span className="h-1 w-12 rounded-full bg-white/15 transition-colors group-hover:bg-violet-400/70" />
+      </div>
+
+      <section
+        className="flex min-h-0 gap-2 overflow-hidden"
+        style={{ height: `calc(${mixerHeightPct}% - 5px)` }}
+      >
         <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-white/[0.08] bg-[#0a0a12]">
-          <div className="flex h-full min-w-max items-stretch gap-1.5 p-2">
+          <div className="flex h-full min-w-max items-stretch gap-1 p-1.5">
             {/* Master Strip */}
             <div
               role="button"
               tabIndex={0}
               onClick={() => setSelectedChannel("master")}
-              className={`flex w-[108px] shrink-0 flex-col items-center gap-1 rounded-lg border px-2 py-2 ${
+              className={`flex w-[88px] shrink-0 flex-col items-center gap-0.5 rounded-lg border px-1.5 py-1.5 ${
                 selectedChannel === "master"
                   ? "border-amber-400/60 bg-amber-400/[0.06]"
                   : "border-white/[0.08] bg-white/[0.02]"
               }`}
             >
               <span className="max-w-full truncate text-[10px] font-semibold text-amber-200">Master</span>
-              <div className="flex w-full items-center justify-center gap-2 py-0.5">
+              <div className="flex w-full items-center justify-center gap-1.5 py-0.5">
                 <LedPeakMeter
                   ref={(el) => {
                     meterRefs.current.master = el;
@@ -1639,11 +1684,11 @@ export function AdvancedStudioTimeline({
                   }}
                   onPointerDown={pushHistory}
                   onChange={(event) => setMaster((current) => ({ ...current, gain: Number(event.target.value) }))}
-                  className="h-24 w-5 accent-amber-400 [direction:rtl] [writing-mode:vertical-lr]"
+                  className="h-[72px] w-4 accent-amber-400 [direction:rtl] [writing-mode:vertical-lr]"
                 />
               </div>
               <span className="font-mono text-[9px] tabular-nums text-zinc-300">{formatDb(master.gain)}</span>
-              <div className="mt-auto w-full space-y-0.5 border-t border-white/[0.06] pt-1 text-center font-mono text-[9px] tabular-nums">
+              <div className="mt-1 w-full space-y-0.5 border-t border-white/[0.06] pt-1 text-center font-mono text-[8px] tabular-nums">
                 <div className="flex justify-between text-zinc-400">
                   <span>PK</span>
                   <span ref={masterPeakDbRef} className="text-amber-200">-∞ dB</span>
@@ -1671,7 +1716,7 @@ export function AdvancedStudioTimeline({
                   role="button"
                   tabIndex={0}
                   onClick={() => setSelectedChannel(track.id)}
-                  className={`flex w-[94px] shrink-0 flex-col items-center gap-1 rounded-lg border px-2 py-2 ${
+                  className={`flex w-[76px] shrink-0 flex-col items-center gap-0.5 rounded-lg border px-1.5 py-1.5 ${
                     selected ? "bg-white/[0.04]" : "border-white/[0.08] bg-white/[0.02]"
                   }`}
                   style={{ borderColor: selected ? `${track.color}aa` : undefined }}
@@ -1680,7 +1725,7 @@ export function AdvancedStudioTimeline({
                     {track.name}
                   </span>
                   <span className="font-mono text-[8px] text-zinc-500">{insertLabel}</span>
-                  <div className="flex w-full items-center justify-center gap-2">
+                  <div className="flex w-full items-center justify-center gap-1.5">
                     <LedPeakMeter
                       compact
                       ref={(el) => {
@@ -1705,7 +1750,7 @@ export function AdvancedStudioTimeline({
                       onChange={(event) =>
                         updateSettings(track, (current) => ({ ...current, volume: Number(event.target.value) }))
                       }
-                      className="h-20 w-5 accent-violet-400 [direction:rtl] [writing-mode:vertical-lr]"
+                      className="h-16 w-4 accent-violet-400 [direction:rtl] [writing-mode:vertical-lr]"
                       onClick={(event) => event.stopPropagation()}
                     />
                   </div>
@@ -1718,7 +1763,7 @@ export function AdvancedStudioTimeline({
                         event.stopPropagation();
                         updateSettings(track, (current) => ({ ...current, muted: !current.muted }), true);
                       }}
-                      className={`h-5 flex-1 rounded border text-[9px] font-bold ${
+                      className={`h-4 flex-1 rounded border text-[8px] font-bold ${
                         config.muted ? "border-rose-400/40 bg-rose-500/15 text-rose-200" : "border-white/[0.08] text-zinc-500"
                       }`}
                     >
@@ -1731,14 +1776,14 @@ export function AdvancedStudioTimeline({
                         event.stopPropagation();
                         updateSettings(track, (current) => ({ ...current, solo: !current.solo }), true);
                       }}
-                      className={`h-5 flex-1 rounded border text-[9px] font-bold ${
+                      className={`h-4 flex-1 rounded border text-[8px] font-bold ${
                         config.solo ? "border-amber-400/40 bg-amber-500/15 text-amber-200" : "border-white/[0.08] text-zinc-500"
                       }`}
                     >
                       S
                     </button>
                   </div>
-                  <span className="mt-auto w-full text-center font-mono text-[9px] tabular-nums text-zinc-500">
+                  <span className="mt-0.5 w-full text-center font-mono text-[8px] tabular-nums text-zinc-500">
                     {formatPan(config.pan)}
                   </span>
                   <StudioSlider
@@ -1757,27 +1802,52 @@ export function AdvancedStudioTimeline({
           </div>
         </div>
 
-        {/* Right Inspector: Master FX Rack or 6-Slot Insert FX Rack */}
+        {/* Right Inspector: Master FX Rack or 6-Slot Insert FX Rack (Collapsible) */}
+        {!inspectorOpen ? (
+          <button
+            type="button"
+            onClick={() => setInspectorOpen(true)}
+            title={isKm ? "បើកផ្ទាំង FX" : "Open FX Inspector"}
+            aria-label={isKm ? "បើកផ្ទាំង FX" : "Open FX Inspector"}
+            className="flex w-9 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#0a0a12] text-zinc-400 transition-colors hover:border-violet-500/40 hover:bg-white/[0.04] hover:text-white"
+          >
+            <PanelRightOpen className="h-4 w-4 text-violet-300" />
+            <span className="font-mono text-[9px] uppercase tracking-widest [writing-mode:vertical-rl]">
+              FX
+            </span>
+          </button>
+        ) : (
         <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a12]">
           {selectedChannel === "master" ? (
             <>
               <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.08] px-3">
                 <div>
                   <div className="text-xs font-semibold text-amber-200">
-                    {isKm ? "ឧបករណ៍កែសំឡេងមេ (Master)" : "Master FX Rack"}
+                    {isKm ? "ឧបករណ៍កែសំឡេងមេ" : "Master FX Rack"}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    pushHistory();
-                    setMaster(DEFAULT_MASTER);
-                  }}
-                  title={isKm ? "កំណត់ Master ឡើងវិញ" : "Reset master settings"}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/[0.08] text-zinc-400 hover:text-white"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pushHistory();
+                      setMaster(DEFAULT_MASTER);
+                    }}
+                    title={isKm ? "កំណត់ Master ឡើងវិញ" : "Reset master settings"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/[0.08] text-zinc-400 hover:text-white"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInspectorOpen(false)}
+                    title={isKm ? "បិទផ្ទាំង FX" : "Collapse FX Inspector"}
+                    aria-label={isKm ? "បិទផ្ទាំង FX" : "Collapse FX Inspector"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/[0.08] text-zinc-400 hover:text-white"
+                  >
+                    <PanelRightClose className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
               <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2.5 py-2">
                 <StudioSelect
@@ -1842,7 +1912,7 @@ export function AdvancedStudioTimeline({
                 </div>
                 <div>
                   <div className="flex justify-between text-[10px] text-slate-400">
-                    <span>{isKm ? "កម្រិតកំណត់ (Limiter)" : "True Peak Limiter Ceiling"}</span>
+                    <span>{isKm ? "កម្រិតកំណត់ Limiter" : "True Peak Limiter Ceiling"}</span>
                     <span className="font-mono tabular-nums text-amber-200">{master.limiterCeilingDb.toFixed(1)} dBTP</span>
                   </div>
                   <StudioSlider
@@ -1880,31 +1950,42 @@ export function AdvancedStudioTimeline({
                     {selectedTrack.name} · {isKm ? "FX ៦ រន្ធ" : "Insert FX (1-6)"}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateSettings(
-                      selectedTrack,
-                      () =>
-                        selectedTrack.sourceChannel === "vocal"
-                          ? DEFAULT_VOCAL_SETTINGS
-                          : selectedTrack.sourceChannel === "beat"
-                            ? DEFAULT_BEAT_SETTINGS
-                            : DEFAULT_CHANNEL_SETTINGS,
-                      true
-                    )
-                  }
-                  title={isKm ? "កំណត់ FX ឡើងវិញ" : "Reset channel effects"}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/[0.08] text-zinc-400 hover:text-white"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSettings(
+                        selectedTrack,
+                        () =>
+                          selectedTrack.sourceChannel === "vocal"
+                            ? DEFAULT_VOCAL_SETTINGS
+                            : selectedTrack.sourceChannel === "beat"
+                              ? DEFAULT_BEAT_SETTINGS
+                              : DEFAULT_CHANNEL_SETTINGS,
+                        true
+                      )
+                    }
+                    title={isKm ? "កំណត់ FX ឡើងវិញ" : "Reset channel effects"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/[0.08] text-zinc-400 hover:text-white"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInspectorOpen(false)}
+                    title={isKm ? "បិទផ្ទាំង FX" : "Collapse FX Inspector"}
+                    aria-label={isKm ? "បិទផ្ទាំង FX" : "Collapse FX Inspector"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/[0.08] text-zinc-400 hover:text-white"
+                  >
+                    <PanelRightClose className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
               <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2">
                 {renderFxSlot(
                   selectedTrack,
                   1,
-                  isKm ? "កាត់បាសរំខាន (HPF)" : "HPF / De-Mud",
+                  isKm ? "កាត់បាសរំខាន HPF" : "HPF / De-Mud",
                   "hpfEnabled",
                   <div>
                     <div className="flex justify-between text-[10px] text-zinc-400">
@@ -1993,7 +2074,7 @@ export function AdvancedStudioTimeline({
                 {renderFxSlot(
                   selectedTrack,
                   4,
-                  isKm ? "បង្ហាប់សំឡេង (Comp)" : "Compressor",
+                  isKm ? "បង្ហាប់សំឡេង" : "Compressor",
                   "compressorEnabled",
                   <div>
                     <div className="flex justify-between text-[10px] text-zinc-400">
@@ -2015,16 +2096,16 @@ export function AdvancedStudioTimeline({
                 {renderFxSlot(
                   selectedTrack,
                   5,
-                  isKm ? "សំឡេងលាន់ (Reverb)" : "Studio Reverb",
+                  isKm ? "សំឡេងលាន់ Reverb" : "Studio Reverb",
                   "reverbEnabled",
                   <>
                     <div>
                       <div className="flex justify-between text-[10px] text-zinc-400">
-                        <span>{isKm ? "សើម (Wet)" : "Reverb wet"}</span>
+                        <span>{isKm ? "កម្រិតសើម" : "Reverb wet"}</span>
                         <span className="font-mono tabular-nums text-zinc-200">{Math.round(selectedTrackConfig.reverbWet * 100)}%</span>
                       </div>
                       <StudioSlider
-                        ariaLabel={isKm ? "សើម (Wet)" : "Reverb wet"}
+                        ariaLabel={isKm ? "កម្រិតសើម" : "Reverb wet"}
                         value={selectedTrackConfig.reverbWet}
                         min={0}
                         max={0.8}
@@ -2052,16 +2133,16 @@ export function AdvancedStudioTimeline({
                 {renderFxSlot(
                   selectedTrack,
                   6,
-                  isKm ? "សំឡេងអេកូ (Delay)" : `Echo / Delay (${selectedTrackConfig.delayMs}ms)`,
+                  isKm ? "សំឡេងអេកូ Delay" : `Echo / Delay (${selectedTrackConfig.delayMs}ms)`,
                   "delayEnabled",
                   <>
                     <div>
                       <div className="flex justify-between text-[10px] text-zinc-400">
-                        <span>{isKm ? "សើម (Wet)" : "Delay wet"}</span>
+                        <span>{isKm ? "កម្រិតសើម" : "Delay wet"}</span>
                         <span className="font-mono tabular-nums text-zinc-200">{Math.round(selectedTrackConfig.delayWet * 100)}%</span>
                       </div>
                       <StudioSlider
-                        ariaLabel={isKm ? "សើម (Wet)" : "Delay wet"}
+                        ariaLabel={isKm ? "កម្រិតសើម" : "Delay wet"}
                         value={selectedTrackConfig.delayWet}
                         min={0}
                         max={0.5}
@@ -2091,6 +2172,7 @@ export function AdvancedStudioTimeline({
             </>
           )}
         </aside>
+        )}
       </section>
     </div>
   );

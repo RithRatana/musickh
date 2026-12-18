@@ -53,8 +53,8 @@ export const LedPeakMeter = React.forwardRef<LedPeakMeterHandle, { compact?: boo
 
     return (
       <div
-        className={`flex flex-col-reverse items-center gap-[1.5px] rounded bg-black/50 p-[2px] ${
-          compact ? "h-20 w-2.5" : "h-24 w-3"
+        className={`flex flex-col-reverse items-center gap-[1px] rounded bg-black/50 p-[1.5px] ${
+          compact ? "h-16 w-2" : "h-[72px] w-2.5"
         }`}
         aria-hidden="true"
       >

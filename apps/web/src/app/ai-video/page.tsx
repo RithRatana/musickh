@@ -190,10 +190,10 @@ export default function AiVideoStudioPage() {
                 value={cameraMotion}
                 onChange={setCameraMotion}
                 options={[
-                  { value: "smooth-pan", label: isKm ? "រំកិលយឺតៗ (Smooth Pan)" : "Smooth Pan" },
-                  { value: "slow-zoom", label: isKm ? "ពង្រីកចូលយឺត (Slow Zoom)" : "Slow Zoom In" },
-                  { value: "drone-orbit", label: isKm ? "ដ្រូនបង្វិល (Drone Orbit)" : "Drone Orbit" },
-                  { value: "static", label: isKm ? "នឹងថ្កល់ (Static Shot)" : "Static Shot" },
+                  { value: "smooth-pan", label: isKm ? "រំកិលយឺតៗ" : "Smooth Pan" },
+                  { value: "slow-zoom", label: isKm ? "ពង្រីកចូលយឺត" : "Slow Zoom In" },
+                  { value: "drone-orbit", label: isKm ? "ដ្រូនបង្វិល" : "Drone Orbit" },
+                  { value: "static", label: isKm ? "នឹងថ្កល់" : "Static Shot" },
                 ]}
                 minMenuWidth={0}
               />
@@ -220,7 +220,7 @@ export default function AiVideoStudioPage() {
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-[#F5F3FF]">{imageName}</p>
                         <p className="text-[11px] text-[#8E89B0]">
-                          {isKm ? "រូបភាពចាប់ផ្ដើម (Start Frame)" : "Start Frame Reference"}
+                          {isKm ? "រូបភាពចាប់ផ្ដើម" : "Start Frame Reference"}
                         </p>
                       </div>
                     </div>
