@@ -780,5 +780,9 @@
       "recheckNow": "Re-check Now",
       "close": "Close details"
     }
+  },
+  "songCover": {
+    "arrangementOriginal": "Original Instrumental (Demucs)",
+    "arrangementOriginalDesc": "Keep the real Demucs-separated instrumental and apply RVC voice conversion directly."
   }
 }

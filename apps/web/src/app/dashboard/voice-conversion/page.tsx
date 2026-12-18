@@ -163,7 +163,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [refAsset, setRefAsset] = useState<AnalyzedAudio | null>(null);
 
   // Settings (Suno-tuned defaults for strong belting high notes across ALL models)
-  const [instrumentalMode, setInstrumentalMode] = useState<"suno_cover" | "ai_original">("suno_cover");
+  const [instrumentalMode, setInstrumentalMode] = useState<"original" | "suno_cover" | "ai_original">("original");
   const [vocalReverb, setVocalReverb] = useState<"auto" | "off" | "studio" | "lush_hall">("auto");
   const [vocalMixBalance, setVocalMixBalance] = useState<"auto" | "blend" | "balanced" | "lead">("auto");
   const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("auto");
@@ -459,7 +459,12 @@ export default function FullSongVoiceConversionStudioPage() {
           vocal_reverb: arrangementMode === "auto" ? "auto" : vocalReverb,
           vocal_mix_balance: arrangementMode === "auto" ? "auto" : vocalMixBalance,
           vocal_autotune: arrangementMode === "auto" ? "auto" : vocalAutotune,
-          arrangement_mode: instrumentalMode === "ai_original" ? "auto" : arrangementMode,
+          arrangement_mode:
+            instrumentalMode === "original"
+              ? "original"
+              : instrumentalMode === "ai_original"
+                ? "auto"
+                : arrangementMode,
           output_mode: outputMode,
           visibility,
           genre: arrangementMode === "auto" ? "auto" : genre === "auto" ? "Khmer Pop" : genre,
@@ -1263,9 +1268,27 @@ export default function FullSongVoiceConversionStudioPage() {
                       <span className="text-xs font-medium text-[#E5E2F5]">
                         {isKm ? "ប្រភេទភ្លេង" : "Instrumental Mode"}
                       </span>
-                      <span className="text-[10px] font-mono text-[#9D97BC]">ACE-Step</span>
+                      <span className="text-[10px] font-mono text-[#9D97BC]">
+                        {instrumentalMode === "original" ? "Demucs + RVC" : "ACE-Step"}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setInstrumentalMode("original")}
+                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                          instrumentalMode === "original"
+                            ? "border-[#10B981]/80 bg-[#10B981]/15 text-white"
+                            : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">
+                          {t("songCover.arrangementOriginal")}
+                        </div>
+                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
+                          {t("songCover.arrangementOriginalDesc")}
+                        </div>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setInstrumentalMode("suno_cover")}

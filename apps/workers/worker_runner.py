@@ -708,9 +708,14 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             except (TypeError, ValueError):
                 instrumental_template_strength = 0.45
             instrumental_template_strength = max(0.25, min(instrumental_template_strength, 0.55))
+            arrangement_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
             requested_inst_gen = (
-                instrumental_mode == "ai_original"
-                or recreation_mode in ("authorized_melody_recreation", "original_composition", "classic_cover")
+                False
+                if arrangement_mode == "original"
+                else (
+                    instrumental_mode == "ai_original"
+                    or recreation_mode in ("authorized_melody_recreation", "original_composition", "classic_cover")
+                )
             )
             if requested_inst_gen and not ace_step_ready:
                 raise RuntimeError("ACE-Step is not ready; refusing to silently substitute the original instrumental for the requested AI arrangement.")

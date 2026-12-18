@@ -780,5 +780,9 @@
       "recheckNow": "ពិនិត្យឥឡូវ",
       "close": "បិទផ្ទាំងលម្អិត"
     }
+  },
+  "songCover": {
+    "arrangementOriginal": "ភ្លេងដើម (Demucs)",
+    "arrangementOriginalDesc": "រក្សាភ្លេងដើមដែលបំបែកដោយ Demucs ហើយប្ដូរសំឡេងច្រៀងដោយ RVC ផ្ទាល់។"
   }
 }
