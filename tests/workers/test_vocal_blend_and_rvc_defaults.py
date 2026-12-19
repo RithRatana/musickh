@@ -58,8 +58,8 @@ def test_rvc_inference_defaults_match_steady_pitch_spec():
     assert adapter_sig.parameters["autotune_mode"].default == "off"
 
     prof = resolve_vocal_processing_profile(genre="khmer ballad")
-    assert prof["rvc_index_rate"] == 0.25
-    assert prof["rvc_protect_ratio"] == 0.40
+    assert prof["rvc_index_rate"] == 0.12
+    assert prof["rvc_protect_ratio"] == 0.48
     assert prof["rvc_filter_radius"] == 7
     assert prof["rvc_rms_mix_rate"] == 0.75
 

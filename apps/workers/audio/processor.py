@@ -2167,18 +2167,18 @@ def resolve_vocal_processing_profile(
     if is_vintage:
         presence_gain_db = 1.0
         air_gain_db = 0.0
-        base_index_cap = 0.20
-        base_protect = 0.40
+        base_index_cap = 0.12
+        base_protect = 0.48
     elif is_ballad:
-        presence_gain_db = 2.0
-        air_gain_db = 0.8
-        base_index_cap = 0.25
-        base_protect = 0.40
-    else:
-        presence_gain_db = 1.8
+        presence_gain_db = 1.0
         air_gain_db = 0.6
-        base_index_cap = 0.25
-        base_protect = 0.40
+        base_index_cap = 0.12
+        base_protect = 0.48
+    else:
+        presence_gain_db = 1.0
+        air_gain_db = 0.6
+        base_index_cap = 0.12
+        base_protect = 0.48
 
     # Applio --volume-envelope (rms_mix_rate): 0.75 keeps 75% of the real singer's belting power!
     if is_ballad:
@@ -2195,10 +2195,10 @@ def resolve_vocal_processing_profile(
         deess_gain_db = min(deess_gain_db, -2.5)
         presence_gain_db = min(presence_gain_db, 2.0)
         # Anti-rasp/anti-warble lock for screaming high notes:
-        # Pure .pth synthesis (index_rate <= 0.15) eliminates FAISS frame-stitching buzz/hoarseness,
-        # while protect >= 0.45 and filter_radius=7 keep sustained high notes silky smooth & powerful.
-        base_index_cap = min(base_index_cap, 0.15)
-        base_protect = max(base_protect, 0.45)
+        # Pure .pth synthesis (index_rate <= 0.10) eliminates FAISS frame-stitching buzz/hoarseness,
+        # while protect >= 0.48 and filter_radius=7 keep sustained high notes silky smooth & powerful.
+        base_index_cap = min(base_index_cap, 0.10)
+        base_protect = max(base_protect, 0.48)
         comp_ratio = min(comp_ratio, 2.0)
         comp_attack_ms = max(comp_attack_ms, 28)
 
@@ -2261,21 +2261,26 @@ def enhance_converted_vocal(
 
     with safe_temp_workspace("kh_voc_enh_") as tmp:
         shaped_wav = tmp / "voc_shaped.wav"
-        # Powerful, clean, unmistakable artist belting chain:
-        # - Warm chest body (+2.2 dB) + forward 2.2 kHz presence (+2.0 dB) so screaming chorus feels HUGE
-        # - Surgical narrow notch at 3.6 kHz (-2.2 dB) & de-ess 6.5 kHz (-2.5 dB) to kill rasp without dulling voice
-        # - Clean open top end (15.5 kHz LPF, gentle +0.8 dB @ 10.5 kHz — zero breathy hiss)
-        # - Single open opto-style compressor (28ms attack) so belting peaks stay big & free
+        # Crystal-clear, zero-rasp Suno-grade isolated vocal restoration chain:
+        # 1. Pre-compression micro-declick + dual-band Dynamic EQ + real De-esser so RVC vocoder
+        #    clicks, breath gasps, and belted 3.2–9 kHz rasp are eliminated BEFORE compression.
+        # 2. Warm chest body (+2.0 dB), mud cleanup (-2.0 dB), gentle presence (+1.0 dB), and
+        #    surgical static rasp/de-ess notches (-2.5 dB @ 3.6 kHz, -2.8 dB @ 6.5 kHz).
+        # 3. Clean open opto-style compressor + transparent ceiling limiter.
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,"
-            f"highpass=f={max(80, hp_hz)},lowpass=f=15500,"
-            f"equalizer=f={ch_f}:t=q:w=1.2:g={max(2.2, ch_g):.1f},"
+            f"highpass=f={max(85, hp_hz)},lowpass=f=15000,"
+            "adeclick=t=2.2:w=55:o=75,"
+            "adynamicequalizer=dfrequency=3400:dqfactor=1.3:tfrequency=3400:tqfactor=1.2:threshold=0.03:ratio=4.0:range=9:attack=3:release=70:mode=cutabove:tftype=bell,"
+            "adynamicequalizer=dfrequency=6800:dqfactor=1.1:tfrequency=6800:tqfactor=1.0:threshold=0.02:ratio=4.5:range=10:attack=2:release=55:mode=cutabove:tftype=highshelf,"
+            "deesser=i=0.55:m=0.65:f=0.5:s=o,"
+            f"equalizer=f={ch_f}:t=q:w=1.2:g={max(2.0, ch_g):.1f},"
             f"equalizer=f={mud_f}:t=q:w=1.4:g=-2.0,"
-            f"equalizer=f={pr_f}:t=q:w=1.3:g={pr_g:.1f},"
-            "equalizer=f=3600:t=q:w=2.5:g=-2.2,"
-            "equalizer=f=6500:t=q:w=2.2:g=-2.5,"
-            f"treble=g={max(0.0, air_g):.1f}:f=10500,"
-            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=180:knee=8:makeup=1.3,"
+            f"equalizer=f={pr_f}:t=q:w=1.3:g={min(1.2, pr_g):.1f},"
+            "equalizer=f=3600:t=q:w=2.2:g=-2.5,"
+            "equalizer=f=6500:t=q:w=2.0:g=-2.8,"
+            f"treble=g={max(0.0, min(0.8, air_g)):.1f}:f=10500,"
+            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=180:knee=8:makeup=1.2,"
             "alimiter=limit=0.93:attack=5:release=60:level=disabled"
         )
         cmd = [
