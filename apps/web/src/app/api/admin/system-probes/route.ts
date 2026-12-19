@@ -28,6 +28,12 @@ interface ReadinessDetails {
     provider: string | null;
     online: boolean | null;
     activeJobs: number | null;
+    gpuName: string | null;
+    vramTotalMb: number | null;
+    demucsReady: boolean | null;
+    rvcReady: boolean | null;
+    aceStepReady: boolean | null;
+    bsRoformerReady: boolean | null;
   };
 }
 
@@ -139,6 +145,12 @@ function readinessDetails(body: unknown): ReadinessDetails {
       provider: typeof gpu.provider === "string" ? gpu.provider : null,
       online: optionalBoolean(gpu.online),
       activeJobs: optionalNumber(gpu.active_jobs),
+      gpuName: typeof gpu.gpu_name === "string" && gpu.gpu_name.trim() ? gpu.gpu_name.trim() : null,
+      vramTotalMb: optionalNumber(gpu.vram_total_mb),
+      demucsReady: optionalBoolean(gpu.demucs_ready),
+      rvcReady: optionalBoolean(gpu.rvc_ready),
+      aceStepReady: optionalBoolean(gpu.ace_step_ready),
+      bsRoformerReady: optionalBoolean(gpu.bs_roformer_ready),
     },
   };
 }

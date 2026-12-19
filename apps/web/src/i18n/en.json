@@ -64,7 +64,7 @@
         "label": "Voice Cloning (TTS)"
       },
       "voiceConversion": {
-        "label": "Voice Conversion (RVC)"
+        "label": "AI Song Cover"
       },
       "textToSpeech": {
         "label": "Text to Speech"
@@ -141,7 +141,7 @@
         "label": "Voice Cloning (TTS)"
       },
       "voiceConversion": {
-        "label": "Voice Conversion (RVC)"
+        "label": "AI Song Cover"
       },
       "textToSpeech": {
         "label": "Text to Speech"
@@ -176,11 +176,11 @@
     "startCreating": "Create Music",
     "learnMore": "Explore Music",
     "featuresTitle": "Production-Grade Audio Modules",
-    "f1Title": "AI Music Synthesis (ACE-Step)",
+    "f1Title": "AI Music Creation",
     "f1Desc": "Supports Khmer lyrics with [Verse] [Chorus] tags, Instrumental-only mode, BPM, and project organization.",
-    "f2Title": "Authorized RVC / SVC Voice Conversion",
+    "f2Title": "Authorized AI Song Cover",
     "f2Desc": "Convert singing vocals using authorized, consented studio voice models.",
-    "f3Title": "Demucs Vocal Separation",
+    "f3Title": "AI Stem & Vocal Separation",
     "f3Desc": "Extract clean vocals and instrumentals with FFmpeg-validated audio pipelines."
   },
   "create": {
@@ -376,7 +376,7 @@
     "faq2A": "Go to Song Voice Converter, upload your full song, choose an authorized studio voice model (or optional 30–45s consented reference), confirm rights, and start conversion.",
     "faq2Link": "Open Voice Conversion Guide",
     "faq3Q": "Why is my AI job still processing?",
-    "faq3A": "Full-song generation, Demucs stem separation, and voice conversion run asynchronously on GPU workers. Check live stage progress in your Studio Queue & Jobs view.",
+    "faq3A": "Full-song generation, stem separation, and AI song covers run asynchronously in the cloud. Check live stage progress in your Studio Queue & Jobs view.",
     "faq3Link": "Read Queue Documentation",
     "faq4Q": "Where can I find my generated music?",
     "faq4A": "All completed masters, separated stems, and converted vocals are saved privately in My Music Library with interactive waveform playback and signed downloads.",
@@ -580,7 +580,7 @@
       "musicCoverGenerator": "Music Cover Generator",
       "batchStudio": "Batch Studio",
       "voiceCloning": "Voice Cloning (TTS)",
-      "voiceConversion": "Voice Conversion (RVC)",
+      "voiceConversion": "AI Song Cover",
       "textToSpeech": "Text to Speech",
       "voiceLibrary": "Voice Library",
       "vocalSeparation": "Vocal Separation",

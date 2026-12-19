@@ -4,7 +4,7 @@ import { TutorialsView } from "@/components/public/TutorialsView";
 export const metadata = buildPublicMetadata({
   title: "Tutorials & Guides | មេរៀន និងការណែនាំ",
   description:
-    "Step-by-step MusicKH AI tutorials covering AI song creation, authorized RVC voice conversion, vocal separation, lyrics structuring, and audio enhancement.",
+    "Step-by-step MusicKH AI tutorials covering AI song creation, authorized AI song covers, vocal separation, lyrics structuring, and audio enhancement.",
   path: "/tutorials",
 });
 

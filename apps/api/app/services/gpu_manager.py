@@ -277,6 +277,16 @@ class RunPodPodAdapter(GPUProviderAdapter):
                     if health_resp.status_code == 200:
                         health_data = health_resp.json()
                         is_ok = str(health_data.get("status", "")).lower() == "ok"
+                        details: Dict[str, Any] = {"health": health_data}
+                        if is_ok:
+                            try:
+                                ready_resp = client.get(f"{base_url}/ready")
+                                if ready_resp.status_code == 200:
+                                    ready_data = ready_resp.json()
+                                    details["ready"] = ready_data
+                                    details["models_ready"] = ready_data.get("ready") is True
+                            except Exception:
+                                pass
                         result = GPUWorkerStatus(
                             provider=self._provider_name,
                             online=is_ok,
@@ -286,7 +296,7 @@ class RunPodPodAdapter(GPUProviderAdapter):
                             max_concurrent_jobs=self.settings.GPU_MAX_CONCURRENT_JOBS,
                             daily_spend_usd=self._daily_spend_usd,
                             daily_spend_limit_usd=self.settings.GPU_DAILY_SPEND_LIMIT_USD,
-                            details={"health": health_data},
+                            details=details,
                         )
                     else:
                         result = GPUWorkerStatus(
@@ -351,14 +361,16 @@ class RunPodPodAdapter(GPUProviderAdapter):
     def ensure_worker_ready(self) -> GPUWorkerStatus:
         self.check_spending_limit()
         if self._is_direct_tunnel():
-            # Direct HTTP tunnel workers (Google Colab, Kaggle GPU, Cloudflare Quick Tunnel)
-            # are externally managed — verify GET /health directly and NEVER call Vast.ai or RunPod APIs.
-            status = self.health_check(lightweight=True)
+            # Direct HTTP tunnel workers (Google Colab, Kaggle GPU, Cloudflare Quick/Named Tunnel)
+            # are externally managed — verify GET /health + GET /ready directly so model readiness
+            # flags (ace_step_ready, rvc_ready, demucs_ready, bs_roformer_ready) are populated,
+            # and NEVER call Vast.ai or RunPod management APIs.
+            status = self.health_check(lightweight=False)
             if not status.online and self._effective_url():
                 for _ in range(2):
                     time.sleep(2)
                     self._readiness_cache.pop(f"{self._provider_name}:{self._effective_url()}", None)
-                    status = self.health_check(lightweight=True)
+                    status = self.health_check(lightweight=False)
                     if status.online:
                         break
             if status.online:

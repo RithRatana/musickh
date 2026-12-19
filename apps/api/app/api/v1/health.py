@@ -47,6 +47,7 @@ def readiness(db: Session = Depends(get_db)):
         gpu = manager.health_check(lightweight=True)
     except TypeError:
         gpu = manager.health_check()
+    gpu_checks = ((gpu.details or {}).get("ready") or {}).get("checks") or {}
     return {
         "status": "ready" if db_ok else "degraded",
         "database": db_ok,
@@ -57,5 +58,11 @@ def readiness(db: Session = Depends(get_db)):
             "provider": gpu.provider,
             "online": gpu.online,
             "active_jobs": gpu.active_jobs,
+            "gpu_name": gpu_checks.get("gpu_name"),
+            "vram_total_mb": gpu_checks.get("vram_total_mb"),
+            "demucs_ready": gpu_checks.get("demucs_ready"),
+            "rvc_ready": gpu_checks.get("rvc_ready"),
+            "ace_step_ready": gpu_checks.get("ace_step_ready"),
+            "bs_roformer_ready": gpu_checks.get("bs_roformer_ready"),
         },
     }

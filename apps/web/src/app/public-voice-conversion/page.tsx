@@ -2,9 +2,9 @@ import { buildPublicMetadata } from "@/lib/public-metadata";
 import { VoiceToolLandingView } from "@/components/public/VoiceToolLandingView";
 
 export const metadata = buildPublicMetadata({
-  title: "Voice Conversion (RVC) | បម្លែងសំឡេង",
+  title: "AI Song Cover | ច្រៀងតាមបទ AI",
   description:
-    "Transform singing vocals naturally using authorized RVC v2 voice models with pitch control inside MusicKH AI Studio.",
+    "Transform singing vocals naturally using authorized studio voice models with pitch control inside MusicKH AI Studio.",
   path: "/voice-conversion",
 });
 

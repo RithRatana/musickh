@@ -24,7 +24,7 @@ const PROJECT_TYPES = [
   { id: "music", labelEn: "AI Music Track", labelKm: "បទចម្រៀង AI", toolHref: "/ai-music", icon: Sparkles },
   { id: "instrumental", labelEn: "Instrumental Backing", labelKm: "ភ្លេងសុទ្ធ", toolHref: "/ai-music?mode=instrumental", icon: Music2 },
   { id: "lyrics", labelEn: "Lyrics & Songwriting", labelKm: "ទំនុកច្រៀង", toolHref: "/ai-lyrics", icon: FileText },
-  { id: "voice", labelEn: "Voice Conversion (RVC)", labelKm: "បម្លែងសំឡេង RVC", toolHref: "/ai-song-cover", icon: Mic2 },
+  { id: "voice", labelEn: "AI Song Cover", labelKm: "ច្រៀងតាមបទ AI", toolHref: "/ai-song-cover", icon: Mic2 },
   { id: "audio", labelEn: "Audio Workshop", labelKm: "កែច្នៃអូឌីយ៉ូ", toolHref: "/stem-splitter", icon: AudioWaveform },
 ] as const;
 

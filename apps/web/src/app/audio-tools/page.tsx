@@ -4,7 +4,7 @@ import { AudioToolsHubView } from "@/components/public/AudioToolsViews";
 export const metadata = buildPublicMetadata({
   title: "Audio Tools",
   description:
-    "Studio audio tools including Demucs vocal separation, instrumental extraction, and free FFmpeg format conversion.",
+    "Studio audio tools including AI vocal separation, instrumental extraction, and instant browser audio format conversion.",
   path: "/audio-tools",
 });
 

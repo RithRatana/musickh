@@ -696,8 +696,12 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             effective_genre = str(job_settings.get("genre") or "auto")
             instrumental_mode = str(job_settings.get("instrumental_mode") or "original").strip().lower()
             custom_style_prompt = str(job_settings.get("style_prompt") or "").strip()
-            ace_step_ready = bool(((gpu_status.details or {}).get("ready") or {}).get("checks", {}).get("ace_step_ready", False))
             gpu_checks = ((gpu_status.details or {}).get("ready") or {}).get("checks", {})
+            ace_step_ready = bool(gpu_checks.get("ace_step_ready", False))
+            if not gpu_checks:
+                refreshed_status = get_gpu_manager(settings, db=db).health_check(lightweight=False)
+                gpu_checks = ((refreshed_status.details or {}).get("ready") or {}).get("checks", {})
+                ace_step_ready = bool(gpu_checks.get("ace_step_ready", False))
             vocal_reference_conditioning_ready = is_vocal_reference_conditioning_ready(gpu_checks)
             try:
                 instrumental_template_strength = float(

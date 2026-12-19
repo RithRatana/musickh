@@ -4,7 +4,7 @@ import { DocumentationView } from "@/components/public/DocumentationView";
 export const metadata = buildPublicMetadata({
   title: "Documentation | ឯកសារណែនាំ",
   description:
-    "Complete MusicKH AI platform documentation covering AI music generation, authorized RVC voice conversion, vocal separation, audio formats, and safety guidelines.",
+    "Complete MusicKH AI platform documentation covering AI music generation, authorized AI song covers, vocal separation, audio formats, and safety guidelines.",
   path: "/documentation",
 });
 

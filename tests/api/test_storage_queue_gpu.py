@@ -155,6 +155,79 @@ class StorageQueueGpuTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 storage.put_bytes("../escape.wav", b"bad", "audio/wav")
 
+    def test_direct_tunnel_ensure_worker_ready_populates_ace_step_and_gpu_checks(self):
+        from unittest.mock import patch
+
+        class FakeResponse:
+            def __init__(self, status_code: int, payload: dict):
+                self.status_code = status_code
+                self._payload = payload
+
+            def json(self):
+                return self._payload
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def get(self, url: str, **kwargs):
+                if url.endswith("/health"):
+                    return FakeResponse(200, {"status": "ok", "active_jobs": 0, "pod_id": "vast-3090"})
+                if url.endswith("/ready"):
+                    return FakeResponse(
+                        200,
+                        {
+                            "ready": True,
+                            "checks": {
+                                "gpu_name": "NVIDIA GeForce RTX 3090",
+                                "vram_total_mb": 24576,
+                                "demucs_ready": True,
+                                "rvc_ready": True,
+                                "ace_step_ready": True,
+                                "bs_roformer_ready": False,
+                            },
+                        },
+                    )
+                raise AssertionError(f"Unexpected URL: {url}")
+
+        cfg = Settings(
+            AI_MOCK_MODE=False,
+            GPU_PROVIDER="vast_ai",
+            GPU_WORKER_URL="https://flu-reporting-benefit-smart.trycloudflare.com",
+        )
+        adapter = RunPodPodAdapter(cfg)
+        adapter._readiness_cache.clear()
+        with (
+            patch("app.services.gpu_manager.httpx.Client", FakeClient),
+            patch.object(adapter, "_touch_activity_ts", return_value=None),
+        ):
+            status = adapter.ensure_worker_ready()
+
+        self.assertTrue(status.online)
+        checks = status.details["ready"]["checks"]
+        self.assertTrue(checks["ace_step_ready"])
+        self.assertTrue(checks["rvc_ready"])
+        self.assertTrue(checks["demucs_ready"])
+        self.assertEqual(checks["gpu_name"], "NVIDIA GeForce RTX 3090")
+
+        # Lightweight probe should also surface ready checks and cache them
+        adapter._readiness_cache.clear()
+        with patch("app.services.gpu_manager.httpx.Client", FakeClient):
+            lw = adapter.health_check(lightweight=True)
+        self.assertTrue(lw.online)
+        self.assertEqual(lw.details["ready"]["checks"]["gpu_name"], "NVIDIA GeForce RTX 3090")
+        self.assertTrue(lw.details["ready"]["checks"]["ace_step_ready"])
+
+        # MockGPUAdapter must accept lightweight=True without TypeError
+        mock_status = MockGPUAdapter(cfg).health_check(lightweight=True)
+        self.assertTrue(mock_status.online)
+
 
 if __name__ == "__main__":
     unittest.main()

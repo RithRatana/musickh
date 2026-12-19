@@ -369,12 +369,24 @@ PY
 ACE_STEP_ENABLED="false"
 if is_truthy "$INSTALL_ACE_STEP"; then
   log "Installing ACE-Step v1 runtime and checkpoints (INSTALL_ACE_STEP=1)..."
-  ensure_dir "$ACE_STEP_RUNTIME_ROOT"
-  ensure_dir "$ACE_STEP_MODEL_DIR"
+  ensure_dir "$(dirname "$ACE_STEP_RUNTIME_ROOT")"
   if [ ! -d "${ACE_STEP_RUNTIME_ROOT}/.git" ]; then
-    rmdir "$ACE_STEP_RUNTIME_ROOT" 2>/dev/null || true
-    git clone --depth 1 --quiet https://github.com/ace-step/ACE-Step.git "$ACE_STEP_RUNTIME_ROOT"
+    if [ -d "$ACE_STEP_RUNTIME_ROOT" ] && [ -n "$(ls -A "$ACE_STEP_RUNTIME_ROOT" 2>/dev/null)" ]; then
+      TMP_ACE="$(mktemp -d)"
+      git clone --depth 1 --quiet https://github.com/ace-step/ACE-Step.git "$TMP_ACE"
+      cp -an "$TMP_ACE/." "$ACE_STEP_RUNTIME_ROOT/"
+      rm -rf "$TMP_ACE"
+    else
+      rmdir "$ACE_STEP_RUNTIME_ROOT" 2>/dev/null || true
+      if [ -n "$SUDO" ] && [[ "$ACE_STEP_RUNTIME_ROOT" == /opt/* ]]; then
+        $SUDO git clone --depth 1 --quiet https://github.com/ace-step/ACE-Step.git "$ACE_STEP_RUNTIME_ROOT"
+        $SUDO chown -R "$(id -u):$(id -g)" "$ACE_STEP_RUNTIME_ROOT"
+      else
+        git clone --depth 1 --quiet https://github.com/ace-step/ACE-Step.git "$ACE_STEP_RUNTIME_ROOT"
+      fi
+    fi
   fi
+  ensure_dir "$ACE_STEP_MODEL_DIR"
   "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" \
     "py3langid==0.3.0" "transformers==4.50.0" "accelerate==1.6.0" "diffusers==0.33.0" \
     "peft" "loguru" "hangul-romanize" "pypinyin" "num2words" "spacy" "cutlet" \

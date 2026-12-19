@@ -118,6 +118,12 @@ interface ReadinessDetails {
     provider: string | null;
     online: boolean | null;
     activeJobs: number | null;
+    gpuName?: string | null;
+    vramTotalMb?: number | null;
+    demucsReady?: boolean | null;
+    rvcReady?: boolean | null;
+    aceStepReady?: boolean | null;
+    bsRoformerReady?: boolean | null;
   };
 }
 
@@ -741,11 +747,24 @@ export function AdminSystemOverviewView() {
       group: "external",
     };
 
+    const gpuName = readiness?.gpuWorker.gpuName?.trim() || null;
+    const gpuVramGb =
+      readiness?.gpuWorker.vramTotalMb && readiness.gpuWorker.vramTotalMb > 0
+        ? Math.round(readiness.gpuWorker.vramTotalMb / 1024)
+        : null;
+    const gpuRoleLabel = gpuName
+      ? gpuVramGb
+        ? `${gpuName} · ${gpuVramGb} GB`
+        : gpuName
+      : isKm
+        ? "GPU Worker តាមតម្រូវការ"
+        : "On-demand GPU worker";
+
     const vast: ServiceItem = {
       id: "gpu-worker",
       name: `${gpuProviderName} GPU`,
       category: "GPU",
-      role: "Tesla T4 · 1 job/GPU",
+      role: gpuRoleLabel,
       state: gpuState,
       url: null,
       latencyMs: null,
@@ -757,13 +776,18 @@ export function AdminSystemOverviewView() {
             ? "រង់ចាំតាមតម្រូវការ (0 ការងារ)"
             : "Standby on demand (0 active jobs)"
           : gpuState === "LIVE"
-            ? isKm
-              ? `កំពុងដំណើរការ (${gpuProviderName})`
-              : `Online (${gpuProviderName})`
+            ? gpuName
+              ? isKm
+                ? `កំពុងដំណើរការ (${gpuName})`
+                : `Online (${gpuName})`
+              : isKm
+                ? `កំពុងដំណើរការ (${gpuProviderName})`
+                : `Online (${gpuProviderName})`
             : "UNSET",
       source: "GET /api/v1/health/ready",
       metrics: [
         { label: "Provider", value: gpuProviderName },
+        ...(gpuName ? [{ label: "GPU", value: gpuName }] : []),
         { label: isKm ? "ការងារសកម្ម" : "Active jobs", value: activeGpuJobs == null ? "UNSET" : String(activeGpuJobs) },
       ],
       group: "external",
@@ -802,21 +826,68 @@ export function AdminSystemOverviewView() {
       group: "internal",
     };
 
-    const aiPipeline = (id: string, name: string, role: string): ServiceItem => ({
-      id,
-      name,
-      category: "AI",
-      role,
-      state: "UNSET",
-      url: null,
-      latencyMs: null,
-      checkedAt: telemetry?.providers.checkedAt ?? null,
-      error: null,
-      summary: isKm ? "មិនទាន់មានការពិនិត្យម៉ូដែលផ្ទាល់" : "No read-only model probe wired",
-      source: "Pipeline config",
-      metrics: [{ label: "Probe", value: "UNSET" }],
-      group: "internal",
-    });
+    const aiPipeline = (
+      id: string,
+      name: string,
+      role: string,
+      readyFlag?: boolean | null
+    ): ServiceItem => {
+      let state: ServiceState = "UNSET";
+      let summary = isKm ? "មិនទាន់មានការពិនិត្យម៉ូដែលផ្ទាល់" : "No read-only model probe wired";
+      let probeLabel = "UNSET";
+
+      if (typeof readyFlag === "boolean") {
+        if (readyFlag) {
+          state = "LIVE";
+          summary = gpuName
+            ? isKm
+              ? `រួចរាល់លើ ${gpuName}`
+              : `Ready on ${gpuName}`
+            : isKm
+              ? "ម៉ូដែលរួចរាល់លើ GPU"
+              : "Model ready on GPU worker";
+          probeLabel = "LIVE";
+        } else if (gpuState === "STANDBY") {
+          state = "STANDBY";
+          summary = isKm ? "រង់ចាំ GPU Worker" : "Standby (GPU worker idle)";
+          probeLabel = "STANDBY";
+        } else {
+          state = "DOWN";
+          summary = isKm ? "ម៉ូដែលមិនទាន់រួចរាល់លើ GPU" : "Model not ready on GPU worker";
+          probeLabel = "DOWN";
+        }
+      }
+
+      return {
+        id,
+        name,
+        category: "AI",
+        role,
+        state,
+        url: null,
+        latencyMs: null,
+        checkedAt:
+          typeof readyFlag === "boolean"
+            ? external?.apiReadiness.probe.checkedAt ?? null
+            : telemetry?.providers.checkedAt ?? null,
+        error: state === "DOWN" ? (isKm ? "ម៉ូដែលមិនទាន់រួចរាល់" : "Model readiness check returned false") : null,
+        summary,
+        source: typeof readyFlag === "boolean" ? "GET /api/v1/health/ready" : "Pipeline config",
+        metrics: [{ label: "Probe", value: probeLabel }],
+        group: "internal",
+      };
+    };
+
+    const demucsReadyFlag =
+      readiness?.gpuWorker.demucsReady === true || readiness?.gpuWorker.bsRoformerReady === true
+        ? true
+        : readiness?.gpuWorker.demucsReady === false
+          ? false
+          : null;
+    const rvcReadyFlag =
+      typeof readiness?.gpuWorker.rvcReady === "boolean" ? readiness.gpuWorker.rvcReady : null;
+    const aceStepReadyFlag =
+      typeof readiness?.gpuWorker.aceStepReady === "boolean" ? readiness.gpuWorker.aceStepReady : null;
 
     const configuredProviders = (telemetry?.providers.value?.items ?? [])
       .filter((provider) => {
@@ -861,9 +932,9 @@ export function AdminSystemOverviewView() {
       neonProvider,
       vast,
       browserTools,
-      aiPipeline("ai-music", "ACE-Step", "AI Music"),
-      aiPipeline("ai-cover", "SoulX-SVC / RVC v2", "AI Song Cover"),
-      aiPipeline("stem-splitter", "BS-RoFormer / Demucs", "Stem Splitter"),
+      aiPipeline("ai-music", "ACE-Step", "AI Music", aceStepReadyFlag),
+      aiPipeline("ai-cover", "SoulX-SVC / RVC v2", "AI Song Cover", rvcReadyFlag),
+      aiPipeline("stem-splitter", "BS-RoFormer / Demucs", "Stem Splitter", demucsReadyFlag),
       aiPipeline("ai-lyrics", "AI Lyrics", "Lyrics API"),
       aiPipeline("ai-video", "AI Video", "Video API"),
       ...configuredProviders,

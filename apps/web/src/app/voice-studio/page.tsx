@@ -4,7 +4,7 @@ import { VoiceStudioHubView } from "@/components/public/VoiceStudioViews";
 export const metadata = buildPublicMetadata({
   title: "Khmer Voice Studio",
   description:
-    "Authorized full-song Khmer voice cloning with RVC v2 studio models, 30–45s zero-shot conversion, and automated Demucs remixing.",
+    "Authorized full-song Khmer AI song covers with studio voice models, custom reference singing, and automated instrumental remixing.",
   path: "/voice-studio",
 });
 

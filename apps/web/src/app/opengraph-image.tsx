@@ -70,7 +70,7 @@ export default function OpenGraphImage() {
             Create Original Music & Authorized Khmer Voice Productions
           </div>
           <div style={{ fontSize: "22px", lineHeight: 1.45, color: "#B8B3D1" }}>
-            AI Music Generation · Authorized RVC Voice Studio · Stem Separation · Audio Mastering
+            AI Music Generation · Authorized AI Song Cover · Stem Separation · Audio Mastering
           </div>
         </div>
 
