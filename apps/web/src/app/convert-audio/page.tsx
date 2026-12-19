@@ -32,14 +32,14 @@ export default function ConvertAudioPage() {
 
   const bitrateOptions: StudioSelectOption[] = [
     { value: "128k", label: "128 kbps", description: isKm ? "ទំហំតូចបំផុត" : "Compact size" },
-    { value: "192k", label: "192 kbps", description: isKm ? "ស្តង់ដារល្អ" : "Balanced quality", badge: "Standard" },
+    { value: "192k", label: "192 kbps", description: isKm ? "ស្តង់ដារល្អ" : "Balanced quality", badge: isKm ? "ស្តង់ដារ" : "Standard" },
     { value: "256k", label: "256 kbps", description: isKm ? "គុណភាពខ្ពស់" : "High quality" },
     { value: "320k", label: "320 kbps", description: isKm ? "គុណភាពខ្ពស់បំផុតសម្រាប់ MP3" : "Maximum MP3 fidelity", badge: "HD" },
   ];
 
   const sampleRateOptions: StudioSelectOption[] = [
-    { value: "44100", label: "44.1 kHz (CD)", description: isKm ? "ស្តង់ដារចម្រៀង & Streaming" : "Music & CD standard", badge: "CD" },
-    { value: "48000", label: "48 kHz (Studio)", description: isKm ? "ស្តង់ដារស្ទូឌីយោ និងវីដេអូ" : "Video & studio production", badge: "Studio" },
+    { value: "44100", label: "44.1 kHz (CD)", description: isKm ? "ស្តង់ដារចម្រៀង និងផ្សាយផ្ទាល់" : "Music & CD standard", badge: "CD" },
+    { value: "48000", label: isKm ? "48 kHz (ស្ទូឌីយោ)" : "48 kHz (Studio)", description: isKm ? "ស្តង់ដារស្ទូឌីយោ និងវីដេអូ" : "Video & studio production", badge: isKm ? "ស្ទូឌីយោ" : "Studio" },
     { value: "22050", label: "22.05 kHz", description: isKm ? "ទំហំស្រាលសម្រាប់សំឡេងនិយាយ" : "Lightweight voice audio" },
   ];
 

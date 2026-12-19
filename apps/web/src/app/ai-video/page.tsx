@@ -179,7 +179,7 @@ export default function AiVideoStudioPage() {
             {/* Top Row: Model + Camera */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <StudioSelect
-                label={isKm ? "ម៉ូដែល Video AI" : "Video AI Model"}
+                label={isKm ? "ម៉ូដែលវីដេអូ AI" : "Video AI Model"}
                 value={model}
                 onChange={setModel}
                 options={VIDEO_MODELS.map((m) => ({ value: m.value, label: m.label }))}
@@ -240,7 +240,7 @@ export default function AiVideoStudioPage() {
                     className="flex w-full items-center justify-center gap-2 py-3 text-xs font-semibold text-[#B8B3D1] hover:text-white transition"
                   >
                     <Upload className="h-4 w-4 text-purple-300" />
-                    {isKm ? "Upload រូបគម្រប ឬរូបឈុតចាប់ផ្ដើម" : "Upload cover art or start frame image"}
+                    {isKm ? "បញ្ចូលរូបគម្រប ឬឈុតចាប់ផ្ដើម" : "Upload cover art or start frame image"}
                   </button>
                 )}
               </div>

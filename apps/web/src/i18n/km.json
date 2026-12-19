@@ -56,7 +56,7 @@
         "label": "កែច្នៃបទចម្រៀងឡើងវិញ"
       },
       "musicCoverGenerator": {
-        "label": "បង្កើតបទចម្រៀង Cover"
+        "label": "ប្តូរសំឡេង AI"
       }
     },
     "voiceAudio": {
@@ -133,7 +133,7 @@
         "label": "កែច្នៃបទចម្រៀងឡើងវិញ"
       },
       "musicCoverGenerator": {
-        "label": "បង្កើតបទចម្រៀង Cover"
+        "label": "ប្តូរសំឡេង AI"
       }
     },
     "voiceStudio": {
@@ -615,7 +615,7 @@
     "approved": {
       "groups": {
         "main": "ទំព័រដើម",
-        "aiStudio": "MusicKH AI Studio",
+        "aiStudio": "ស្ទូឌីយោ AI",
         "audioTools": "ឧបករណ៍សំឡេង",
         "myLibrary": "បណ្ណាល័យរបស់ខ្ញុំ",
         "account": "គណនី",
@@ -643,7 +643,7 @@
         "security": "សុវត្ថិភាពគណនី",
         "subscription": "ការជាវប្រើប្រាស់",
         "credits": "ប្រវត្តិក្រេឌីត",
-        "queue": "ជួរការងារ (Queue)",
+        "queue": "ជួរការងារ",
         "language": "ភាសា",
         "appearance": "រូបរាង",
         "notifications": "ការជូនដំណឹង",
@@ -659,7 +659,7 @@
         "aiMusicGenerator": "បង្កើតតន្ត្រីដើម",
         "aiLyricsGenerator": "បង្កើត និងរៀបចំទំនុកច្រៀង",
         "aiVoiceStudio": "ដំណើរការសំឡេងដែលមានការអនុញ្ញាត",
-        "aiCoverGenerator": "បង្កើត Cover ដែលមានការអនុញ្ញាត",
+        "aiCoverGenerator": "ប្តូរសំឡេងចម្រៀងដោយមានការអនុញ្ញាត",
         "aiAudioTools": "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធ",
         "audioEnhancer": "កាត់សំឡេងរំខាន និងបង្កើនគុណភាពអូឌីយ៉ូ",
         "audioConverter": "បម្លែងឯកសារសំឡេង MP3, WAV, FLAC និង OGG",

@@ -173,14 +173,14 @@ export default function BpmKeyPage() {
               <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center">
                 <AudioLines className="h-3.5 w-3.5" />
               </span>
-              <span>{isKm ? "រកចង្វាក់ BPM និង Key តន្ត្រី" : "BPM & Key Finder"}</span>
+              <span>{isKm ? "ចង្វាក់ & តុង" : "BPM & Key Finder"}</span>
             </h1>
             <p className="text-[11px] text-slate-400 mt-1">
-              {isKm ? "វិភាគភ្លាមៗក្នុង Browser មិនបាច់ Upload ឡើង Server" : "Instant local Web Audio detection — nothing uploaded, zero wait."}
+              {isKm ? "វិភាគផ្ទាល់លើឧបករណ៍ មិនបាច់ផ្ទុកឡើងម៉ាស៊ីនមេ" : "Instant local Web Audio detection — nothing uploaded, zero wait."}
             </p>
           </div>
           <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-            Instant Browser AI
+            {isKm ? "វិភាគផ្ទាល់ដោយ AI" : "Instant Local AI"}
           </span>
         </div>
 
@@ -191,7 +191,7 @@ export default function BpmKeyPage() {
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold text-white truncate">
               {analyzing
-                ? isKm ? "កំពុងវិភាគចង្វាក់ និង Key..." : "Analyzing tempo & musical key..."
+                ? isKm ? "កំពុងវិភាគចង្វាក់ និងតុង..." : "Analyzing tempo & musical key..."
                 : file
                 ? file.name
                 : isKm ? "ទម្លាក់ឬជ្រើសរើសបទចម្រៀង (MP3, WAV, FLAC, M4A)" : "Drop any song or beat (MP3, WAV, FLAC, M4A)"}

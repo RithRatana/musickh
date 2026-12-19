@@ -367,7 +367,7 @@ export default function LyricsStudioPage() {
                       type="button"
                       onClick={() => handleSendToMusicStudio(pane)}
                       disabled={!pane.text.trim()}
-                      title={isKm ? "បញ្ជូនទៅ Music Studio" : "Send to Music Studio"}
+                      title={isKm ? "បញ្ជូនទៅស្ទូឌីយោភ្លេង" : "Send to Music Studio"}
                       className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] hover:border-white/[0.16] px-2 text-[11px] text-[#D8B4FE] hover:text-white disabled:opacity-35 transition-colors"
                     >
                       <Music2 className="h-3 w-3" />

@@ -77,7 +77,7 @@ const CREATION_MODES: CreationMode[] = [
     label: "AI Song Cover",
     labelKm: "ប្តូរសំឡេង",
     placeholder: "Enter song idea or click Send to open AI Song Cover studio...",
-    placeholderKm: "បញ្ចូលគំនិតបទចម្រៀង ឬចុចបង្កើតដើម្បីបើកស្ទូឌីយោចម្រៀង Cover...",
+    placeholderKm: "បញ្ចូលគំនិតបទចម្រៀង ឬចុចបង្កើតដើម្បីប្តូរសំឡេង AI...",
     toolKeys: ["voice_conversion"],
     inspirations: [
       { prompt: "A heartfelt Khmer pop cover with gentle vocals, warm piano, and a cinematic string lift" },

@@ -135,7 +135,7 @@ function formatLicenseLabel(licenseType: string, isKm: boolean): string {
     return isKm ? "អាជ្ញាប័ណ្ណផ្លូវការ" : "Authorized";
   }
   if (norm === "studio_internal") {
-    return isKm ? "ស្ទូឌីយោផ្លូវការ" : "Studio Official";
+    return isKm ? "សំឡេងផ្លូវការ" : "Official Voice";
   }
   return licenseType.replaceAll("_", " ");
 }
@@ -594,20 +594,20 @@ export default function FullSongVoiceConversionStudioPage() {
 
   const readinessHint = !realInferenceAvailable
     ? isKm
-      ? "GPU Worker មិនទាន់ភ្ជាប់ — មិនទាន់អាចចាប់ផ្ដើមដំណើរការ AI ពិតបានទេ"
-      : "GPU worker offline — real AI inference is currently unavailable"
+      ? "GPU មិនទាន់ភ្ជាប់ — មិនទាន់អាចដំណើរការ AI បានទេ"
+      : "GPU offline — real AI inference is unavailable"
     : !songAsset
     ? isKm
-      ? "ជំហានទី ១៖ សូមបញ្ចូលបទចម្រៀងពេញ (បទ A) ជាមុនសិន"
-      : "Step 1: Upload full Song A first"
+      ? "ដាក់បទចម្រៀងជាមុនសិន"
+      : "Upload a song first"
     : !voiceBReady
     ? isKm
-      ? `ជំហានទី ២៖ សូមជ្រើសរើស Model ឬបញ្ចូលសំឡេង B`
-      : "Step 2: Select a voice model or upload Voice B"
+      ? "រើសសំឡេងជាមុនសិន"
+      : "Select a voice first"
     : !rightsConfirmed
     ? isKm
-      ? "សូមធីកប្រអប់បញ្ជាក់សិទ្ធិខាងលើដើម្បីចាប់ផ្ដើម"
-      : "Tick the confirmation checkbox above to start"
+      ? "សូមធីកបញ្ជាក់សិទ្ធិខាងលើ"
+      : "Confirm rights checkbox above"
     : null;
 
   return (
@@ -625,7 +625,7 @@ export default function FullSongVoiceConversionStudioPage() {
                 <Mic2 className="h-3.5 w-3.5" />
               </span>
               <h1 className="text-xs font-semibold tracking-tight text-white truncate">
-                {isKm ? "ស្ទូឌីយោបំប្លែងចម្រៀង" : "Conversion Studio"}
+                {isKm ? "ប្តូរសំឡេង AI" : "AI Song Cover"}
               </h1>
             </div>
 
@@ -654,7 +654,7 @@ export default function FullSongVoiceConversionStudioPage() {
           </div>
 
           {/* Scrollable Steps Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-white/[0.06]">
+          <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-white/[0.06] pb-40">
             {loadError && (
               <div className="p-3 bg-pink-500/10 text-xs text-pink-200 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 min-w-0">
@@ -683,7 +683,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   >
                     {songAsset ? <Check className="h-3 w-3" /> : "1"}
                   </span>
-                  <span>{isKm ? "បញ្ចូលបទចម្រៀងដើម" : "Source Song (Song A)"}</span>
+                  <span>{isKm ? "ដាក់បទចម្រៀង" : "Upload Song"}</span>
                 </h2>
                 {songAsset ? (
                   <div className="flex items-center gap-1.5">
@@ -695,7 +695,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       type="button"
                       onClick={() => setSongAsset(null)}
                       className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20 transition"
-                      title={isKm ? "លុបបទ A" : "Remove Song A"}
+                      title={isKm ? "លុបបទ" : "Remove song"}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -731,14 +731,14 @@ export default function FullSongVoiceConversionStudioPage() {
                     <div className="text-xs font-medium text-white truncate">
                       {uploadingSong
                         ? isKm
-                          ? "កំពុងវិភាគ និងបញ្ចូលបទ A..."
-                          : "Uploading & Analyzing Song A..."
+                          ? "កំពុងវិភាគបទចម្រៀង..."
+                          : "Uploading & analyzing song..."
                         : isKm
-                        ? "អូសទម្លាក់ ឬចុចជ្រើសរើសបទចម្រៀងពេញ"
-                        : "Drop or click to upload full Song A"}
+                        ? "អូសទម្លាក់ ឬចុចរើសបទចម្រៀង"
+                        : "Drop or click to upload a song"}
                     </div>
                     <div className="text-[11px] text-[#8E88AE]">
-                      {isKm ? "AI បំបែកសំឡេងច្រៀង និងភ្លេងដោយស្វ័យប្រវត្តិ" : "AI separates vocals & instrumentals automatically"}
+                      {isKm ? "AI បំបែកសំឡេង និងភ្លេងស្វ័យប្រវត្តិ" : "AI separates vocals & instrumental automatically"}
                     </div>
                   </div>
                   <input
@@ -814,7 +814,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   >
                     {voiceBReady ? <Check className="h-3 w-3" /> : "2"}
                   </span>
-                  <span>{isKm ? "ជ្រើសរើសសំឡេងអ្នកចម្រៀង" : "Target Voice (Voice B)"}</span>
+                  <span>{isKm ? "រើសសំឡេង" : "Select Voice"}</span>
                 </h2>
 
                 <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#080B18] p-0.5 text-[11px] font-medium shrink-0">
@@ -873,16 +873,16 @@ export default function FullSongVoiceConversionStudioPage() {
                         <div className="text-xs font-medium text-white truncate">
                           {uploadingRef
                             ? isKm
-                              ? "កំពុងត្រួតពិនិត្យគុណភាពសំឡេង B..."
-                              : "Analyzing Voice B..."
+                              ? "កំពុងវិភាគសំឡេង..."
+                              : "Analyzing voice sample..."
                             : isKm
-                            ? `អូសទម្លាក់ ឬចុចជ្រើសរើសសំឡេង B (${minRefSec}–${maxRefSec} វិនាទី)`
-                            : `Drop or click to upload Voice B (${minRefSec}–${maxRefSec}s)`}
+                            ? `អូសទម្លាក់ ឬចុចរើសសំឡេង (${minRefSec}–${maxRefSec} វិនាទី)`
+                            : `Drop or click to upload voice (${minRefSec}–${maxRefSec}s)`}
                         </div>
                         <div className="text-[11px] text-[#8E88AE]">
                           {isKm
-                            ? "សំឡេងស្អាតគ្មានភ្លេងរំខាន ១៥ វិនាទីឡើងទៅ"
-                            : "Clean dry vocal sample (15s+ without background music)"}
+                            ? "សំឡេងស្អាតគ្មានភ្លេង ១៥ វិនាទីឡើងទៅ"
+                            : "Clean dry vocal sample (15s+ without music)"}
                         </div>
                       </div>
                       <input
@@ -987,12 +987,9 @@ export default function FullSongVoiceConversionStudioPage() {
                               </span>
                               <span className="font-semibold text-xs text-white truncate">{m.name}</span>
                             </div>
-                            <span className="text-[10px] font-medium uppercase text-[#A78BFA] shrink-0">
-                              {m.language}
-                            </span>
                           </div>
                           <div className="text-[10px] text-[#8E88AE] truncate mt-0.5 pl-7">
-                            {m.owner_name} · {formatLicenseLabel(m.license_type, isKm)}
+                            {formatLicenseLabel(m.license_type, isKm)}
                           </div>
                         </button>
                       );
@@ -1009,7 +1006,7 @@ export default function FullSongVoiceConversionStudioPage() {
                   <span className="h-5 w-5 rounded-md bg-[#9333EA]/20 text-[#D8B4FE] text-[10px] font-bold inline-flex items-center justify-center">
                     3
                   </span>
-                  <span>{isKm ? "កំណត់សូរ & បង្កើតបទថ្មី" : "Tune & Create"}</span>
+                  <span>{isKm ? "កំណត់បន្ថែម" : "More Options"}</span>
                 </h2>
                 <button
                   type="button"
@@ -1051,22 +1048,22 @@ export default function FullSongVoiceConversionStudioPage() {
                         options={[
                           {
                             value: "final_mix",
-                            label: isKm ? "បទពេញ Master" : "Full Mastered Song",
+                            label: isKm ? "បទពេញ" : "Full Song",
                             icon: <Music2 className="h-3.5 w-3.5" />,
                           },
                           {
                             value: "stems_zip",
-                            label: isKm ? "គ្រប់ Stems / ZIP" : "All Stems / ZIP",
+                            label: isKm ? "ឯកសារបំបែក (ZIP)" : "All Stems (ZIP)",
                             icon: <Package className="h-3.5 w-3.5" />,
                           },
                           {
                             value: "converted_vocals",
-                            label: isKm ? "តែសំឡេងថ្មី" : "Converted Vocals Only",
+                            label: isKm ? "តែសំឡេងថ្មី" : "Vocals Only",
                             icon: <Mic2 className="h-3.5 w-3.5" />,
                           },
                           {
                             value: "generated_instrumental",
-                            label: isKm ? "តែភ្លេងថ្មី" : "New Instrumental Only",
+                            label: isKm ? "តែភ្លេងថ្មី" : "Instrumental Only",
                             icon: <Mic2 className="h-3.5 w-3.5" />,
                           },
                         ]}
@@ -1120,7 +1117,7 @@ export default function FullSongVoiceConversionStudioPage() {
 
                     <div>
                       <div className="flex justify-between gap-1 text-[11px] text-[#9D97BC] mb-0.5">
-                        <span>{isKm ? "ភាពច្បាស់ Model (Index)" : "Model Strength (Index)"}</span>
+                        <span>{isKm ? "ភាពដូចសំឡេងគំរូ" : "Voice Similarity"}</span>
                         <span className="text-[#C084FC] font-medium tabular-nums">{indexRate.toFixed(2)}</span>
                       </div>
                       <StudioSlider
@@ -1136,7 +1133,7 @@ export default function FullSongVoiceConversionStudioPage() {
 
                     <div>
                       <div className="flex justify-between gap-1 text-[11px] text-[#9D97BC] mb-0.5">
-                        <span>{isKm ? "ការពារព្យញ្ជនៈ (Protect)" : "Consonant Protect"}</span>
+                        <span>{isKm ? "ការពារព្យញ្ជនៈ" : "Consonant Protect"}</span>
                         <span className="text-[#C084FC] font-medium tabular-nums">{protectRatio.toFixed(2)}</span>
                       </div>
                       <StudioSlider
@@ -1151,7 +1148,7 @@ export default function FullSongVoiceConversionStudioPage() {
                     </div>
                     <div>
                       <div className="flex justify-between gap-1 text-[11px] text-[#9D97BC] mb-0.5">
-                        <span>{isKm ? "កម្លាំងស្រែក (Vocal Belt Power)" : "Vocal Belt Power"}</span>
+                        <span>{isKm ? "កម្លាំងសំឡេងស្រែក" : "Vocal Belt Power"}</span>
                         <span className="text-[#C084FC] font-medium tabular-nums">{beltingStrength}%</span>
                       </div>
                       <StudioSlider
@@ -1168,8 +1165,8 @@ export default function FullSongVoiceConversionStudioPage() {
 
                   {caps.pitch_shift !== false && (
                     <StudioAccordion
-                      title={isKm ? "កម្រិតសូរសំឡេង (Pitch / Key Shift)" : "Pitch / Key Shift"}
-                      summary={`${pitchShift > 0 ? `+${pitchShift}` : pitchShift} ${isKm ? "សេមីតូន" : "st"}`}
+                      title={isKm ? "កែតុងសំឡេង" : "Pitch / Key Shift"}
+                      summary={`${pitchShift > 0 ? `+${pitchShift}` : pitchShift} ${isKm ? "កម្រិត" : "st"}`}
                       icon={<Sliders className="h-3.5 w-3.5" />}
                       defaultOpen={false}
                       compact
@@ -1210,15 +1207,47 @@ export default function FullSongVoiceConversionStudioPage() {
 
                   {/* Compact Collapsed Accordion for Studio Mixing & Auto-Tune (Zero Clutter) */}
                   <StudioAccordion
-                    title={isKm ? "Studio Mixing & Auto-Tune" : "Studio Mixing & Auto-Tune"}
-                    summary={`${vocalReverb === "auto" ? "Studio" : vocalReverb === "lush_hall" ? "Hall" : vocalReverb === "off" ? "Dry" : "Studio"} · ${vocalAutotune === "off" ? "Tune Off" : vocalAutotune}`}
+                    title={isKm ? "លាយសំឡេង និងកែតុងស្វ័យប្រវត្តិ" : "Mixing & Auto-Tune"}
+                    summary={`${
+                      vocalReverb === "auto"
+                        ? isKm
+                          ? "ស្ទូឌីយោ"
+                          : "Studio"
+                        : vocalReverb === "lush_hall"
+                        ? isKm
+                          ? "សាលធំ"
+                          : "Hall"
+                        : vocalReverb === "off"
+                        ? isKm
+                          ? "បិទ"
+                          : "Dry"
+                        : isKm
+                        ? "ស្ទូឌីយោ"
+                        : "Studio"
+                    } · ${
+                      vocalAutotune === "off"
+                        ? isKm
+                          ? "បិទកែតុង"
+                          : "Tune Off"
+                        : vocalAutotune === "auto"
+                        ? isKm
+                          ? "ស្វ័យប្រវត្តិ"
+                          : "Auto"
+                        : vocalAutotune === "natural"
+                        ? isKm
+                          ? "ធម្មជាតិ"
+                          : "Natural"
+                        : isKm
+                        ? "ខ្លាំង"
+                        : "Strong"
+                    }`}
                     icon={<Sliders className="h-3.5 w-3.5" />}
                     defaultOpen={false}
                     compact
                   >
                     <div className="grid sm:grid-cols-3 gap-2">
                       <StudioSelect
-                        label={isKm ? "Reverb សំឡេងច្រៀង" : "Vocal Reverb"}
+                        label={isKm ? "សំឡេងអេកូ" : "Vocal Reverb"}
                         value={vocalReverb}
                         onChange={(v) => setVocalReverb(v as typeof vocalReverb)}
                         minMenuWidth={0}
@@ -1226,25 +1255,25 @@ export default function FullSongVoiceConversionStudioPage() {
                         options={[
                           { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto" },
                           { value: "off", label: isKm ? "បិទ" : "Off" },
-                          { value: "studio", label: "Studio" },
-                          { value: "lush_hall", label: "Hall" },
+                          { value: "studio", label: isKm ? "ស្ទូឌីយោ" : "Studio" },
+                          { value: "lush_hall", label: isKm ? "សាលធំ" : "Hall" },
                         ]}
                       />
                       <StudioSelect
-                        label={isKm ? "លំនឹងសំឡេងចូលភ្លេង" : "Mix Balance"}
+                        label={isKm ? "លំនឹងសំឡេង" : "Mix Balance"}
                         value={vocalMixBalance}
                         onChange={(v) => setVocalMixBalance(v as typeof vocalMixBalance)}
                         minMenuWidth={0}
                         triggerClassName="h-8 text-[11px]"
                         options={[
                           { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto" },
-                          { value: "blend", label: "Blend" },
-                          { value: "balanced", label: "Balanced" },
-                          { value: "lead", label: "Lead" },
+                          { value: "blend", label: isKm ? "លាយស្រាល" : "Blend" },
+                          { value: "balanced", label: isKm ? "ស្មើគ្នា" : "Balanced" },
+                          { value: "lead", label: isKm ? "សំឡេងច្បាស់" : "Lead" },
                         ]}
                       />
                       <StudioSelect
-                        label={isKm ? "Auto-Tune" : "Vocal Auto-Tune"}
+                        label={isKm ? "កែតុងស្វ័យប្រវត្តិ" : "Vocal Auto-Tune"}
                         value={vocalAutotune}
                         onChange={(v) => setVocalAutotune(v as typeof vocalAutotune)}
                         minMenuWidth={0}
@@ -1252,8 +1281,8 @@ export default function FullSongVoiceConversionStudioPage() {
                         options={[
                           { value: "off", label: isKm ? "បិទ" : "Off" },
                           { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto" },
-                          { value: "natural", label: "Natural" },
-                          { value: "strong", label: "Strong" },
+                          { value: "natural", label: isKm ? "ធម្មជាតិ" : "Natural" },
+                          { value: "strong", label: isKm ? "ខ្លាំង" : "Strong" },
                         ]}
                       />
                     </div>
@@ -1299,12 +1328,12 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          {isKm ? "Cover តាម Melody" : "Melody-Guided Cover"}
+                          {isKm ? "រចនាតាមទំនុកភ្លេង" : "Melody-Guided"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
                           {isKm
-                            ? "ACE-Step ប្រើ Melody និងពេលវេលាសំឡេងច្រៀង ហើយអាចប្រើភ្លេងដែលបានបំបែកជាគំរូ។ កម្លាំងគំរូមិនមែនជាភាគរយនៃការលាយសំឡេងទេ។"
-                            : "ACE-Step uses vocal melody and timing cues and may use the separated backing as a template. Template strength is conditioning, not a fixed mix ratio."}
+                            ? "ACE-Step បង្កើតភ្លេងថ្មីតាមទំនុក និងចង្វាក់ដើម។"
+                            : "ACE-Step creates a new backing following your melody and timing."}
                         </div>
                       </button>
                       <button
@@ -1317,12 +1346,12 @@ export default function FullSongVoiceConversionStudioPage() {
                         }`}
                       >
                         <div className="text-xs font-semibold">
-                          {isKm ? "ភ្លេងរៀបចំថ្មីដោយ ACE-Step" : "New ACE-Step Arrangement"}
+                          {isKm ? "រៀបចំភ្លេងថ្មី (ACE-Step)" : "New Arrangement"}
                         </div>
                         <div className="text-[10px] text-[#9D97BC] mt-0.5">
                           {isKm
-                            ? "ប្រើ Style Prompt សម្រាប់ការរៀបចំថ្មី ប៉ុន្តែ ACE-Step អាចយោងភ្លេងដើមដែលបានបំបែកតាមកម្លាំងគំរូ។"
-                            : "Style-prompted arrangement; ACE-Step may still condition on the separated source backing through template strength."}
+                            ? "រៀបចំភ្លេងថ្មីតាមការពណ៌នារចនាប័ទ្មរបស់អ្នក។"
+                            : "Generate a fresh backing guided by your style description."}
                         </div>
                       </button>
                     </div>
@@ -1331,7 +1360,7 @@ export default function FullSongVoiceConversionStudioPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-2 pt-1">
                         <div>
                           <label className="block text-[11px] text-[#9D97BC] mb-1">
-                            {isKm ? "Style Prompt ភ្លេងថ្មី (ទុកទទេ = ស្វ័យប្រវត្តិ)" : "Style Prompt (optional — auto if blank)"}
+                            {isKm ? "ពណ៌នារចនាប័ទ្មភ្លេង (ទុកទទេ = ស្វ័យប្រវត្តិ)" : "Style description (auto if blank)"}
                           </label>
                           <input
                             type="text"
@@ -1340,8 +1369,8 @@ export default function FullSongVoiceConversionStudioPage() {
                             maxLength={600}
                             placeholder={
                               isKm
-                                ? "ឧ. Khmer pop ballad, piano, acoustic guitar, lush strings, live drums"
-                                : "e.g. Emotional Khmer pop ballad, grand piano, acoustic guitar, strings, live drums"
+                                ? "ឧ. ភ្លេងប៉ុបខ្មែរស្រាលៗ ព្យាណូ ហ្គីតាអាគូស្ទីក ស្គរ"
+                                : "e.g. Emotional pop ballad, grand piano, acoustic guitar, strings"
                             }
                             className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none"
                           />
@@ -1356,7 +1385,7 @@ export default function FullSongVoiceConversionStudioPage() {
                             max={200}
                             value={aiBpm}
                             onChange={(e) => setAiBpm(e.target.value)}
-                            placeholder="Auto"
+                            placeholder={isKm ? "ស្វ័យប្រវត្តិ" : "Auto"}
                             className="w-full rounded-lg border border-white/[0.1] bg-[#0D0A1A] px-3 py-2 text-xs text-white placeholder:text-[#6E688A] focus:border-[#EC4899]/60 focus:outline-none tabular-nums"
                           />
                         </div>
@@ -1383,8 +1412,8 @@ export default function FullSongVoiceConversionStudioPage() {
               <ShieldCheck className="h-3.5 w-3.5 text-purple-400 shrink-0" />
               <span className="leading-snug">
                 {isKm
-                  ? "ខ្ញុំបញ្ជាក់ថាខ្ញុំមានសិទ្ធិប្រើប្រាស់បទចម្រៀង និងគំរូសំឡេងដែលបានជ្រើសរើសនេះ។"
-                  : "I confirm I have rights/permission to process this song and use the selected voice."}
+                  ? "ខ្ញុំមានសិទ្ធិប្រើបទ និងសំឡេងនេះ"
+                  : "I have rights to use this song and voice"}
               </span>
             </label>
 
@@ -1413,8 +1442,8 @@ export default function FullSongVoiceConversionStudioPage() {
                     ? "កំពុងចាប់ផ្ដើម..."
                     : "Starting..."
                   : isKm
-                  ? "បម្លែងសំឡេង & បង្កើតភ្លេងថ្មី"
-                  : "Convert & Generate Original Track"}
+                  ? "បង្កើតចម្រៀង"
+                  : "Create Song"}
               </span>
             </button>
           </div>
@@ -1460,12 +1489,12 @@ export default function FullSongVoiceConversionStudioPage() {
               <div className="h-full min-h-[260px] flex flex-col items-center justify-center px-4 py-6 space-y-5">
                 <div className="text-center space-y-1">
                   <h3 className="text-sm font-semibold text-white">
-                    {isKm ? "ស្ទូឌីយោបំប្លែងសំឡេង AI កម្រិតខ្ពស់" : "AI Song Cover Studio"}
+                    {isKm ? "ប្តូរសំឡេង AI" : "AI Song Cover"}
                   </h3>
                   <p className="text-[11px] text-slate-400">
                     {isKm
-                      ? "បំបែកសំឡេងច្រៀង · ប្តូរសំឡេងតារា · លាយភ្លេង Master ស្វ័យប្រវត្តិ"
-                      : "Stem Separation · RVC Voice Conversion · Studio Master"}
+                      ? "បំបែកសំឡេង · ប្តូរសំឡេងតារា · លាយសំឡេងស្វ័យប្រវត្តិ"
+                      : "Stem Separation · Voice Conversion · Auto Mix"}
                   </p>
                 </div>
 
@@ -1488,10 +1517,10 @@ export default function FullSongVoiceConversionStudioPage() {
                         <Music2 className="h-4 w-4 text-emerald-400" />
                       </div>
                       <div className="text-[11px] font-medium text-white truncate">
-                        {songAsset?.filename || (isKm ? "បទចម្រៀងដើម" : "Before Cover")}
+                        {songAsset?.filename || (isKm ? "បទចម្រៀងដើម" : "Original Song")}
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        {isKm ? "២. បទដើម (Song A)" : "2. Source Song"}
+                        {isKm ? "២. បទដើម" : "2. Source Song"}
                       </div>
                     </div>
 
@@ -1502,10 +1531,10 @@ export default function FullSongVoiceConversionStudioPage() {
                         </div>
                       </div>
                       <div className="text-[11px] font-semibold text-[#E9D5FF]">
-                        {isKm ? "បទ Cover ថ្មី" : "After Cover"}
+                        {isKm ? "បទចម្រៀងថ្មី" : "New Song"}
                       </div>
                       <div className="text-[10px] text-emerald-400">
-                        {isKm ? "៣. Master រួចរាល់" : "3. Studio Master"}
+                        {isKm ? "៣. រួចរាល់" : "3. Ready"}
                       </div>
                     </div>
                   </div>

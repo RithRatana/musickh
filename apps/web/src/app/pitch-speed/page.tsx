@@ -225,7 +225,7 @@ export default function PitchSpeedPage() {
               {file ? file.name : isKm ? "ជ្រើសរើសបទចម្រៀង (MP3, WAV, FLAC, M4A)" : "Upload audio file (MP3, WAV, FLAC, M4A)"}
             </div>
             <div className="text-[11px] text-slate-400 mt-0.5">
-              {isKm ? "ស្ដាប់សាកល្បងភ្លាមៗក្នុង Browser" : "Instant live preview & WAV export"}
+              {isKm ? "ស្ដាប់សាកល្បងផ្ទាល់លើឧបករណ៍" : "Instant live preview & WAV export"}
             </div>
           </div>
           <input
