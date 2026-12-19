@@ -55,9 +55,9 @@ const CREATION_MODES: CreationMode[] = [
     id: "ai_music",
     href: "/ai-music",
     label: "AI Music",
-    labelKm: "តន្ត្រី AI",
+    labelKm: "បង្កើតភ្លេង",
     placeholder: "Describe the style, mood, theme, instruments or lyric idea...",
-    placeholderKm: "ពណ៌នារចនាប័ទ្ម អារម្មណ៍ ប្រធានបទ ឧបករណ៍តន្ត្រី ឬគំនិតទំនុកច្រៀង...",
+    placeholderKm: "បទបែបណាដែលអ្នកចង់បង្កើត?",
     toolKeys: ["ai_music_generator"],
     inspirations: [
       { style: "Khmer Romvong", prompt: "Upbeat Modern Khmer Romvong dance groove with traditional skor percussion and warm synth" },
@@ -75,7 +75,7 @@ const CREATION_MODES: CreationMode[] = [
     id: "ai_song_cover",
     href: "/ai-song-cover",
     label: "AI Song Cover",
-    labelKm: "ចម្រៀង Cover",
+    labelKm: "ប្តូរសំឡេង",
     placeholder: "Enter song idea or click Send to open AI Song Cover studio...",
     placeholderKm: "បញ្ចូលគំនិតបទចម្រៀង ឬចុចបង្កើតដើម្បីបើកស្ទូឌីយោចម្រៀង Cover...",
     toolKeys: ["voice_conversion"],
@@ -91,7 +91,7 @@ const CREATION_MODES: CreationMode[] = [
     id: "ai_lyrics",
     href: "/ai-lyrics",
     label: "AI Lyrics",
-    labelKm: "ទំនុកច្រៀង AI",
+    labelKm: "សរសេរទំនុក",
     placeholder: "Describe your song story, mood, or Khmer/English lyrics idea...",
     placeholderKm: "ពណ៌នារឿងរ៉ាវ អារម្មណ៍ ឬគំនិតទំនុកច្រៀងខ្មែរ/អង់គ្លេស...",
     toolKeys: ["lyrics_generator"],
@@ -107,7 +107,7 @@ const CREATION_MODES: CreationMode[] = [
     id: "ai_video",
     href: "/ai-video",
     label: "AI Video",
-    labelKm: "វីដេអូ AI",
+    labelKm: "បង្កើតវីដេអូ",
     placeholder: "Describe the music video scene, mood, and visual style...",
     placeholderKm: "ពណ៌នាឈុតឆាកវីដេអូ អារម្មណ៍ និងរចនាប័ទ្មរូបភាព...",
     toolKeys: ["ai_video"],
@@ -124,7 +124,7 @@ const CREATION_MODES: CreationMode[] = [
 const AUDIO_TOOLS: AudioToolCard[] = [
   {
     title: "Stem Splitter",
-    titleKm: "ឧបករណ៍បំបែកសម្លេង",
+    titleKm: "បំបែកសំឡេង",
     description: "Separate vocals & stems",
     descriptionKm: "បំបែកសំឡេងច្រៀង និងភ្លេងសុទ្ធ",
     href: "/stem-splitter",
@@ -133,7 +133,7 @@ const AUDIO_TOOLS: AudioToolCard[] = [
   },
   {
     title: "Mix & Master",
-    titleKm: "លាយ និង សម្រួលសំឡេង",
+    titleKm: "លាយ & កែសំឡេង",
     description: "Browser mixing & LUFS",
     descriptionKm: "លាយសំឡេងច្រៀង និងភ្លេង",
     href: "/mix-master",
@@ -141,7 +141,7 @@ const AUDIO_TOOLS: AudioToolCard[] = [
   },
   {
     title: "BPM & Key",
-    titleKm: "ចង្វាក់ & តុងភ្លេង",
+    titleKm: "ចង្វាក់ & តុង",
     description: "Detect tempo & key",
     descriptionKm: "វិភាគចង្វាក់ និងតុងភ្លេង",
     href: "/bpm-key",
@@ -149,7 +149,7 @@ const AUDIO_TOOLS: AudioToolCard[] = [
   },
   {
     title: "Pitch & Speed",
-    titleKm: "កម្ពស់សំឡេង និង ល្បឿន",
+    titleKm: "តុង & ល្បឿន",
     description: "Shift pitch & tempo",
     descriptionKm: "ប្តូរសំឡេងខ្ពស់ទាប និងល្បឿនបទ",
     href: "/pitch-speed",
@@ -157,7 +157,7 @@ const AUDIO_TOOLS: AudioToolCard[] = [
   },
   {
     title: "Audio Converter",
-    titleKm: "បម្លែងឯកសារសំឡេង",
+    titleKm: "បម្លែងឯកសារ",
     description: "Convert MP3, WAV, FLAC",
     descriptionKm: "បម្លែងទ្រង់ទ្រាយឯកសារសំឡេង",
     href: "/audio-converter",
@@ -254,7 +254,7 @@ export default function DashboardPage() {
         <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-5 sm:gap-6">
           <header className="flex min-h-[2.75rem] items-center justify-center text-center">
             <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white md:text-4xl">
-              {isKm ? "វេទិកាតន្ត្រី AI គ្រប់មុខងារ" : "All-in-One AI Music Platform"}
+              {isKm ? "ច្នៃសំឡេង គ្មានដែនកំណត់" : "All-in-One AI Music Platform"}
             </h1>
           </header>
 
@@ -325,7 +325,7 @@ export default function DashboardPage() {
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs leading-none text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
               >
                 <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{isKm ? "គំនិតបំផុស AI" : "AI Inspiration"}</span>
+                <span>{isKm ? "ជួយគិតគំនិត" : "AI Inspiration"}</span>
               </button>
               <button
                 type="submit"
