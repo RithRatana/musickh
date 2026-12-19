@@ -184,3 +184,36 @@ def test_resolve_default_reference_master(tmp_path: Path, monkeypatch: pytest.Mo
     explicit_ref = _write_test_wav(tmp_path / "explicit.wav", freq_hz=220.0, duration_s=0.3)
     monkeypatch.setenv("DEFAULT_REFERENCE_MASTER_PATH", str(explicit_ref))
     assert studio_mixer.resolve_default_reference_master("Slow Khmer Ballad") == explicit_ref
+
+
+def test_vocal_deharsh_and_deess_tames_rasp_sibilance_and_clicks() -> None:
+    sr = 44100
+    n = sr
+    t = np.linspace(0.0, 1.0, n, endpoint=False, dtype=np.float32)
+
+    # Clean 440 Hz vocal body + burst of harsh 4 kHz rasp & 7.2 kHz sibilance in second half
+    body = 0.25 * np.sin(2.0 * np.pi * 440.0 * t)
+    rasp_burst = np.zeros_like(t)
+    rasp_burst[n // 2 :] = 0.30 * np.sin(2.0 * np.pi * 4000.0 * t[n // 2 :])
+    sib_burst = np.zeros_like(t)
+    sib_burst[n // 2 :] = 0.25 * np.sin(2.0 * np.pi * 7200.0 * t[n // 2 :])
+
+    sig = body + rasp_burst + sib_burst
+    sig[10000] = 0.95  # isolated digital click spike
+    stereo = np.vstack([sig, sig]).astype(np.float32)
+
+    cleaned = studio_mixer._apply_vocal_deharsh_and_deess(stereo, sr)
+    assert cleaned.shape == stereo.shape
+    assert not np.isnan(cleaned).any()
+
+    # Click spike should be smoothed down significantly
+    assert abs(float(cleaned[0, 10000])) < 0.65
+
+    # Loud harsh burst in second half should have lower RMS than raw input while first half stays intact
+    rms_first_before = float(np.sqrt(np.mean(stereo[:, : n // 3] ** 2)))
+    rms_first_after = float(np.sqrt(np.mean(cleaned[:, : n // 3] ** 2)))
+    assert abs(rms_first_after - rms_first_before) / rms_first_before < 0.08
+
+    rms_second_before = float(np.sqrt(np.mean(stereo[:, (2 * n) // 3 :] ** 2)))
+    rms_second_after = float(np.sqrt(np.mean(cleaned[:, (2 * n) // 3 :] ** 2)))
+    assert rms_second_after < rms_second_before * 0.92

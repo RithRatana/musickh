@@ -73,3 +73,17 @@ def test_job_idempotency_and_cancellation_with_valid_token(monkeypatch):
 
     r_cancel = client.post("/internal/v1/jobs/job-test-001/cancel", headers=auth_headers)
     assert r_cancel.status_code == 200
+
+
+def test_build_enhancement_filters_includes_declick_dynamic_eq_and_deesser():
+    from app.services.processor import build_enhancement_filters
+
+    filters = build_enhancement_filters({"vocal_cleaning": True, "noise_reduction": True, "normalize": True})
+    joined = ",".join(filters)
+    assert "adeclick=" in joined
+    assert "adynamicequalizer=" in joined
+    assert "deesser=" in joined
+    assert "equalizer=f=2800:t=q:w=1.2:g=1.8" not in joined
+    assert "loudnorm=" in joined
+
+    assert build_enhancement_filters({"vocal_cleaning": False, "noise_reduction": False, "normalize": False}) == ["anull"]

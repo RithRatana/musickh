@@ -20,6 +20,33 @@ from app.adapters.rabbitmq_transport import create_job_transport
 from app.adapters.ffmpeg import resolve_input, run_ffmpeg
 
 
+def build_enhancement_filters(params: dict) -> list[str]:
+    """Build studio-grade FFmpeg vocal restoration & mastering filter chain."""
+    filters: list[str] = []
+    if params.get("vocal_cleaning", True):
+        filters += [
+            "highpass=f=35",
+            "adeclick=t=2.5:w=55:o=75",
+            "adynamicequalizer=dfrequency=3600:dqfactor=1.3:tfrequency=3600:tqfactor=1.2:threshold=0.035:ratio=3.2:range=7:attack=4:release=75:mode=cutabove:tftype=bell",
+            "adynamicequalizer=dfrequency=7000:dqfactor=1.1:tfrequency=7000:tqfactor=1.0:threshold=0.022:ratio=3.5:range=9:attack=3:release=60:mode=cutabove:tftype=highshelf",
+            "deesser=i=0.45:m=0.55:f=0.5:s=o",
+            "equalizer=f=220:t=q:w=1.0:g=1.0",
+            "equalizer=f=3600:t=q:w=1.5:g=-1.5",
+            "equalizer=f=6800:t=q:w=1.4:g=-1.8",
+            "lowpass=f=15500:poles=2",
+        ]
+    if params.get("noise_reduction", True):
+        strength = max(0.0, min(1.0, float(params.get("denoise_strength", 0.5))))
+        filters.append(f"afftdn=nf={int(-20 - strength * 30)}")
+    if params.get("normalize", True):
+        filters += [
+            "acompressor=threshold=-17dB:ratio=2.0:attack=15:release=140:makeup=1.5dB:knee=4",
+            "loudnorm=I=-13.5:TP=-1.0:LRA=6",
+            "alimiter=limit=0.891:attack=5:release=60:level=disabled",
+        ]
+    return filters or ["anull"]
+
+
 class ServiceProcessor:
     def __init__(self) -> None:
         settings = get_settings()
@@ -76,14 +103,13 @@ class ServiceProcessor:
             source = resolve_input(req.input_uri or "")
             output_dir = Path(self.settings.output_dir).expanduser(); output_dir.mkdir(parents=True, exist_ok=True)
             output = output_dir / f"{record['job_id']}.mp3"
-            p = req.parameters
-            filters = []
-            if p.get("vocal_cleaning", True): filters += ["highpass=f=80", "equalizer=f=2800:t=q:w=1.2:g=1.8", "equalizer=f=6500:t=q:w=1.8:g=-1.5"]
-            if p.get("noise_reduction", True):
-                strength = max(0.0, min(1.0, float(p.get("denoise_strength", 0.5))))
-                filters.append(f"afftdn=nf={int(-20 - strength * 30)}")
-            if p.get("normalize", True): filters += ["loudnorm=I=-14:TP=-1.0:LRA=11", "alimiter=limit=0.891:attack=2:release=50:level=disabled"]
-            command = ["ffmpeg", "-y", "-i", str(source), "-vn", "-af", ",".join(filters or ["anull"]), "-acodec", "libmp3lame", "-b:a", "192k", str(output)]
+            filters = build_enhancement_filters(req.parameters)
+            command = [
+                "ffmpeg", "-y", "-i", str(source), "-vn",
+                "-af", ",".join(filters),
+                "-ar", "44100", "-acodec", "libmp3lame", "-b:a", "320k",
+                str(output),
+            ]
             await run_ffmpeg(command, self.worker._semaphore, self.settings.job_timeout_seconds)
             updated = self.worker.update_job(record["job_id"], status="completed", output_uri=f"file://{output}", detail="FFmpeg enhancement completed.")
             if updated: self.transport.put_job(updated)

@@ -67,19 +67,19 @@ class GenreMixPreset:
 GENRE_PRESETS: dict[str, GenreMixPreset] = {
     "pop": GenreMixPreset(
         name="pop",
-        voc_chest_db=2.4,
+        voc_chest_db=2.2,
         voc_mud_cut_db=-1.6,
-        voc_presence_db=2.6,
-        voc_rasp_cut_db=-1.5,
-        voc_deess_db=-1.8,
-        voc_air_db=0.9,
+        voc_presence_db=1.5,
+        voc_rasp_cut_db=-2.2,
+        voc_deess_db=-2.4,
+        voc_air_db=1.0,
         voc_comp_thresh_db=-18.5,
         voc_comp_ratio=2.2,
         rev_room=0.48,
         rev_damping=0.60,
         rev_wet=0.09,
         delay_mix=0.025,
-        chorus_lift_db=1.6,
+        chorus_lift_db=1.1,
         chorus_doubler_wet=0.07,
         inst_sub_db=2.0,
         inst_punch_db=0.9,
@@ -98,19 +98,19 @@ GENRE_PRESETS: dict[str, GenreMixPreset] = {
     ),
     "ballad": GenreMixPreset(
         name="ballad",
-        voc_chest_db=2.7,
+        voc_chest_db=2.5,
         voc_mud_cut_db=-1.5,
-        voc_presence_db=2.4,
-        voc_rasp_cut_db=-1.6,
-        voc_deess_db=-1.7,
-        voc_air_db=0.8,
+        voc_presence_db=1.3,
+        voc_rasp_cut_db=-2.4,
+        voc_deess_db=-2.4,
+        voc_air_db=0.9,
         voc_comp_thresh_db=-19.0,
         voc_comp_ratio=2.1,
         rev_room=0.58,
         rev_damping=0.58,
         rev_wet=0.11,
         delay_mix=0.03,
-        chorus_lift_db=1.8,
+        chorus_lift_db=1.2,
         chorus_doubler_wet=0.08,
         inst_sub_db=1.5,
         inst_punch_db=0.6,
@@ -129,11 +129,11 @@ GENRE_PRESETS: dict[str, GenreMixPreset] = {
     ),
     "remix": GenreMixPreset(
         name="remix",
-        voc_chest_db=2.0,
+        voc_chest_db=1.9,
         voc_mud_cut_db=-2.0,
-        voc_presence_db=2.8,
-        voc_rasp_cut_db=-1.5,
-        voc_deess_db=-2.0,
+        voc_presence_db=1.6,
+        voc_rasp_cut_db=-2.2,
+        voc_deess_db=-2.6,
         voc_air_db=1.1,
         voc_comp_thresh_db=-17.5,
         voc_comp_ratio=2.4,
@@ -141,7 +141,7 @@ GENRE_PRESETS: dict[str, GenreMixPreset] = {
         rev_damping=0.66,
         rev_wet=0.07,
         delay_mix=0.02,
-        chorus_lift_db=1.5,
+        chorus_lift_db=1.0,
         chorus_doubler_wet=0.06,
         inst_sub_db=2.6,
         inst_punch_db=1.3,
@@ -160,11 +160,11 @@ GENRE_PRESETS: dict[str, GenreMixPreset] = {
     ),
     "vintage": GenreMixPreset(
         name="vintage",
-        voc_chest_db=2.8,
+        voc_chest_db=2.6,
         voc_mud_cut_db=-1.4,
-        voc_presence_db=2.2,
-        voc_rasp_cut_db=-1.8,
-        voc_deess_db=-1.7,
+        voc_presence_db=1.2,
+        voc_rasp_cut_db=-2.5,
+        voc_deess_db=-2.3,
         voc_air_db=0.5,
         voc_comp_thresh_db=-19.0,
         voc_comp_ratio=2.0,
@@ -172,7 +172,7 @@ GENRE_PRESETS: dict[str, GenreMixPreset] = {
         rev_damping=0.68,
         rev_wet=0.09,
         delay_mix=0.015,
-        chorus_lift_db=1.4,
+        chorus_lift_db=1.0,
         chorus_doubler_wet=0.05,
         inst_sub_db=1.2,
         inst_punch_db=0.8,
@@ -251,6 +251,105 @@ def _write_stereo_pcm16(wav_path: Path, audio: np.ndarray, sample_rate: int) -> 
         wf.setsampwidth(2)
         wf.setframerate(int(sample_rate))
         wf.writeframes(pcm.tobytes())
+
+
+def _smooth_envelope(signal_1d: np.ndarray, win_samples: int) -> np.ndarray:
+    """Fast moving-average envelope follower for dynamic DSP."""
+    win = max(16, int(win_samples))
+    padded = np.pad(np.abs(signal_1d), (win // 2, win - 1 - win // 2), mode="edge")
+    csum = np.cumsum(np.concatenate([[0.0], padded]))
+    return ((csum[win:] - csum[:-win]) / float(win)).astype(np.float32)
+
+
+def _apply_vocal_deharsh_and_deess(
+    vocal: np.ndarray,
+    sample_rate: int,
+    *,
+    rasp_max_cut_db: float = 5.5,
+    deess_max_cut_db: float = 6.5,
+    click_jump_threshold: float = 0.45,
+) -> np.ndarray:
+    """Dynamically tame vocal rasp (3.0–5.4 kHz), sibilance (5.6–9.8 kHz), and digital clicks.
+
+    Only ducks loud harsh/sibilant peaks so quiet verses and natural air remain clear.
+    Degrades gracefully (returns input unchanged) if `scipy` is unavailable or audio is too short.
+    """
+    if vocal.ndim != 2 or vocal.shape[1] < 512:
+        return vocal
+
+    out = vocal.astype(np.float32, copy=True)
+
+    # 1. Soft micro-declick: interpolate isolated abrupt sample-to-sample jumps (vocoder/clipping clicks)
+    if click_jump_threshold > 0.0 and out.shape[1] > 4:
+        for ch in range(out.shape[0]):
+            diffs = np.abs(np.diff(out[ch]))
+            jump_idx = np.where(diffs > click_jump_threshold)[0]
+            if jump_idx.size > 0 and jump_idx.size < out.shape[1] // 20:
+                for idx in jump_idx:
+                    i = int(idx) + 1
+                    if 1 <= i < out.shape[1] - 1:
+                        out[ch, i] = 0.5 * (out[ch, i - 1] + out[ch, i + 1])
+
+    try:
+        from scipy.signal import butter, sosfiltfilt
+    except ImportError:
+        return out
+
+    nyq = 0.5 * float(sample_rate)
+    if nyq <= 10500.0:
+        return out
+
+    def _dynamic_band_duck(
+        audio: np.ndarray,
+        lo_hz: float,
+        hi_hz: float,
+        max_cut_db: float,
+        win_sec: float,
+        min_thr: float,
+        pct: float,
+    ) -> np.ndarray:
+        if max_cut_db <= 0.0 or hi_hz >= nyq * 0.95:
+            return audio
+        try:
+            sos = butter(2, [lo_hz / nyq, hi_hz / nyq], btype="bandpass", output="sos")
+            band = sosfiltfilt(sos, audio, axis=1).astype(np.float32)
+        except Exception as exc:
+            logger.debug("Dynamic band duck skipped (%s).", exc)
+            return audio
+
+        mono_band = band.mean(axis=0)
+        env = _smooth_envelope(mono_band, int(sample_rate * win_sec))
+        active = env[env > 0.002]
+        if active.size < 32:
+            return audio
+        # Anchor threshold to a calibrated physical ceiling so sustained raspy belting
+        # is still tamed (not ignored by an overly high percentile threshold).
+        adaptive_thr = float(np.percentile(active, pct)) * 0.85
+        thr = min(min_thr * 1.8, max(min_thr, adaptive_thr))
+        over = np.clip((env - thr) / max(thr * 1.8, 1e-4), 0.0, 1.0)
+        gain_lin = 10.0 ** ((-abs(max_cut_db) * over) / 20.0)
+        # Subtract only the attenuated portion of the target band (preserves phase & other bands)
+        return (audio - band * (1.0 - gain_lin)[np.newaxis, :]).astype(np.float32)
+
+    out = _dynamic_band_duck(
+        out,
+        lo_hz=3000.0,
+        hi_hz=5400.0,
+        max_cut_db=rasp_max_cut_db,
+        win_sec=0.022,
+        min_thr=0.022,
+        pct=65.0,
+    )
+    out = _dynamic_band_duck(
+        out,
+        lo_hz=5600.0,
+        hi_hz=9800.0,
+        max_cut_db=deess_max_cut_db,
+        win_sec=0.012,
+        min_thr=0.014,
+        pct=70.0,
+    )
+    return out
 
 
 def _apply_soft_sidechain_duck(
@@ -335,11 +434,11 @@ def resolve_default_reference_master(genre: str | None = None) -> Optional[Path]
         if p.is_file() and p.stat().st_size > 0:
             return p
 
-    search_dirs: list[Path] = []
     env_dir = os.getenv("REFERENCE_MASTERS_DIR", "").strip()
     if env_dir:
-        search_dirs.append(Path(env_dir))
-    search_dirs.extend(_DEFAULT_REF_DIRS)
+        search_dirs = [Path(env_dir)]
+    else:
+        search_dirs = list(_DEFAULT_REF_DIRS)
 
     preset_name = resolve_genre_preset(genre).name
     candidates = (preset_name, "default")
@@ -541,8 +640,11 @@ def mix_with_pedalboard(
         Compressor(threshold_db=preset.inst_comp_thresh_db, ratio=preset.inst_comp_ratio, attack_ms=18.0, release_ms=90.0),
     ])
 
-    # Give the lead vocal a clean +1.5 dB forward lift so it NEVER sounds weak behind the beat
-    voc_proc = vocal_board(voc, sr) * (float(vocal_gain) * 1.19)
+    # Pre-clean vocal rasp (3–5.4 kHz), sharp sibilance (5.6–9.8 kHz), and digital clicks dynamically
+    voc_clean = _apply_vocal_deharsh_and_deess(voc, sr)
+
+    # Give the lead vocal a clean +1.0 dB forward lift so it sits clearly without harshness
+    voc_proc = vocal_board(voc_clean, sr) * (float(vocal_gain) * 1.12)
     # Keep the lead vocal 100% pure on chorus belts: NO phase-inverted Haas comb-filtering
     # doubler and NO granular PitchShift(-12/+12) shifter, which add metallic rasp on high notes.
     voc_proc = _apply_chorus_lift_and_doubler(
