@@ -72,12 +72,12 @@ export function StudioSelect({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom - 10;
-    const maxHeight = Math.max(96, Math.min(260, spaceBelow));
+    const maxHeight = Math.max(120, Math.min(360, spaceBelow));
     const width = minMenuWidth > 0 ? Math.max(rect.width, minMenuWidth) : rect.width;
     const maxLeft = Math.max(8, window.innerWidth - width - 8);
     const rawLeft = align === "right" ? rect.right - width : rect.left;
     setPos({
-      top: rect.bottom + 5,
+      top: rect.bottom + 6,
       bottom: undefined,
       left: Math.max(8, Math.min(rawLeft, maxLeft)),
       width,
@@ -166,8 +166,8 @@ export function StudioSelect({
         aria-label={ariaLabel || label}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-2.5 h-[42px] rounded-lg border border-white/[0.10] bg-[#090D1F] px-3.5 text-xs font-medium text-[#F5F3FF] hover:border-white/[0.20] hover:bg-white/[0.03] transition disabled:opacity-50 ${
-          open ? "!border-[#A855F7]/40 ring-1 ring-[#A855F7]/15" : ""
+        className={`flex w-full items-center justify-between gap-2 h-[42px] rounded-lg border border-white/[0.10] bg-[#090D1F] px-3.5 text-xs font-medium text-[#F5F3FF] hover:border-white/[0.20] hover:bg-white/[0.04] transition-colors disabled:opacity-50 ${
+          open ? "!border-[#A855F7]/50 !bg-white/[0.05]" : ""
         } ${triggerClassName}`}
       >
         <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -205,10 +205,10 @@ export function StudioSelect({
               width: pos.width,
               maxHeight: pos.maxHeight,
             }}
-            className={`popover-enter z-[9999] overflow-y-auto studio-scroll rounded-lg border p-1.5 shadow-2xl backdrop-blur-xl ${
+            className={`z-[9999] overflow-y-auto studio-scroll rounded-xl border p-1 shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl ${
               isDark
-                ? "border-white/[0.10] bg-[#0B0F20]/95 text-[#F5F3FF] shadow-black/60"
-                : "border-[#E5E7EB] bg-white/95 text-[#171717] shadow-black/10"
+                ? "border-white/[0.12] bg-[#0C1022]/98 text-[#F5F3FF]"
+                : "border-[#E5E7EB] bg-white/98 text-[#171717] shadow-black/10"
             }`}
           >
             {options.length === 0 ? (
@@ -230,17 +230,17 @@ export function StudioSelect({
                       setOpen(false);
                       if (opt.value !== value) onChange(opt.value);
                     }}
-                    className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition-colors disabled:opacity-45 ${
+                    className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-[11px] transition-colors disabled:opacity-45 ${
                       active
                         ? isDark
-                          ? "bg-[#9333EA]/10 text-[#F5F3FF] font-semibold"
+                          ? "bg-[#9333EA]/18 text-white font-semibold"
                           : "bg-[#B026FF]/10 text-[#171717] font-semibold"
                         : highlighted
                         ? isDark
-                          ? "bg-white/[0.03] text-white"
+                          ? "bg-white/[0.06] text-white"
                           : "bg-[#F5F5F7] text-[#171717]"
                         : isDark
-                        ? "text-[#D4D4D8] hover:bg-white/[0.03] hover:text-white"
+                        ? "text-[#D4D4D8] hover:bg-white/[0.06] hover:text-white"
                         : "text-[#404040] hover:bg-[#F5F5F7] hover:text-[#171717]"
                     }`}
                   >

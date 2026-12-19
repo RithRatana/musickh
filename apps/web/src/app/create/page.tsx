@@ -394,9 +394,9 @@ export default function CreateMusicPage() {
               value={selectedEngine}
               onChange={setSelectedEngine}
               ariaLabel={isKm ? "ជ្រើសរើសម៉ូដែល" : "Model"}
-              className="w-auto min-w-[128px] shrink-0"
-              triggerClassName="!h-8 !rounded-lg !border-white/[0.08] !bg-white/[0.03] !px-3 text-[11px] whitespace-nowrap leading-none"
-              minMenuWidth={256}
+              className="w-[156px] shrink-0"
+              triggerClassName="!h-8 !rounded-lg !border-white/[0.10] !bg-white/[0.03] !px-2.5 text-[11px] whitespace-nowrap leading-none"
+              minMenuWidth={244}
               align="right"
               options={[
                 { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសម៉ូដែលល្អបំផុត" : "Automatically picks best engine" },
