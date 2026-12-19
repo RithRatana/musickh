@@ -570,14 +570,15 @@ def mix_with_pedalboard(
         mono_bass_hz=preset.mono_bass_hz,
         high_stereo_width=preset.high_stereo_width,
     )
+    # Shared subtle room glue + gentle bus compressor ONLY (NO intermediate brickwall Limiter!).
+    # Leaving limiting exclusively to the final two-pass loudnorm stage preserves punchy
+    # kick/snare transients and natural vocal consonant clarity.
     master_bus = Pedalboard([
         Reverb(room_size=0.32, damping=0.72, wet_level=preset.glue_rev_wet if rev_key != "off" else 0.0, dry_level=1.0, width=0.85),
         Compressor(threshold_db=-14.0, ratio=1.5, attack_ms=25.0, release_ms=160.0),
-        Limiter(threshold_db=-1.0, release_ms=80.0),
     ])
     mastered = master_bus(combined, sr)
-    # Spotify pedalboard's Limiter normalizes its output ceiling up to 0 dBFS.
-    # Pull peak down cleanly to <= -1.0 dBFS headroom so downstream mastering never clips.
+    # Transparent linear peak safety clamp to <= -1.0 dBFS headroom (zero distortion, zero pumping).
     max_abs = float(np.max(np.abs(mastered))) if mastered.size else 0.0
     ceiling_lin = 10.0 ** (-1.0 / 20.0)  # ~0.89125 (-1.0 dBFS)
     if max_abs > ceiling_lin:

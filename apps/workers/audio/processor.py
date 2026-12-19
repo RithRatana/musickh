@@ -1369,7 +1369,8 @@ def match_tonal_profile(input_wav: Path, output_wav: Path, *, strength: float = 
     ]
     side_scale = max(0.5, min(1.15, SUNO_REFERENCE_WIDTH / max(width, 1e-3)))
     filters.append(f"extrastereo=m={side_scale:.2f}")
-    filters.append("alimiter=limit=0.95:attack=4:release=60:level=disabled")
+    # Do NOT cascade another alimiter here — let the final two-pass loudnorm stage be
+    # the single true brickwall limiter so kick/snare/vocal transients stay crisp and open.
     cmd = [
         "ffmpeg", "-y", "-i", str(input_wav), "-af", ",".join(filters),
         "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
