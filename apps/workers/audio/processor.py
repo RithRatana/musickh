@@ -1127,9 +1127,10 @@ def mix_and_master_song(
         if inst_rms < 1e-6:
             raise RuntimeError("Instrumental stem is completely silent; refusing to produce vocal-only mix.")
 
-        # Lock Suno commercial vocal-to-music pocket: clear lead vocal (-11.8 LUFS) over punchy full instrumental (-14.2 LUFS)
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.2)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.2, true_peak_ceiling_db=-1.2)
+        # Lock open commercial vocal-to-music pocket: lead vocal (-12.2 LUFS) over punchy instrumental (-14.8 LUFS)
+        # Keeps chorus belting transients open and dynamic instead of flat/squashed.
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-12.2, true_peak_ceiling_db=-1.0)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.8, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
@@ -1198,7 +1199,7 @@ def mix_and_master_song(
             output_wav,
             target_lufs=eff_target_lufs,
             true_peak_db=-1.0,
-            lra=10.0,
+            lra=11.0,
         )
         if not loudnorm_wav.is_file() or loudnorm_wav.stat().st_size == 0:
             raise RuntimeError("Mastered output WAV was not produced.")
@@ -1612,29 +1613,29 @@ def prepare_vocal_for_conversion(
     *,
     snr_db: float | None = None,
 ) -> Path:
-    """Level & clean separated vocals to exact -16 LUFS (-1.5 dBTP) so verses & belting choruses feed RVC cleanly."""
+    """Clean separated vocals for RVC while preserving full real singing & belting dynamics.
+
+    Avoids pre-RVC compression or loudnorm squashing so RVC receives authentic
+    quiet-verse vs. powerful-chorus energy.
+    """
     filters = [
         "aresample=44100",
-        "highpass=f=85",
-        "lowpass=f=18500",
+        "highpass=f=80",
+        "lowpass=f=16000",
     ]
     if snr_db is not None and snr_db < 12.0:
         filters.append("afftdn=nf=-34:nr=6:tn=1")
-    # Gentle pre-RVC leveling so quiet verses and loud belting choruses both hit RVC cleanly without clipping
-    filters.append("acompressor=threshold=-20dB:ratio=2.2:attack=12:release=140:knee=6:makeup=1.0")
-    filters.append("alimiter=limit=0.84:attack=5:release=60:level=disabled")
+    # Peak-safety limiter only (-1.0 dB headroom) — never squash belting transients before RVC
+    filters.append("alimiter=limit=0.89:attack=5:release=60:level=disabled")
 
-    with safe_temp_workspace("kh_pre_rvc_") as tmp:
-        leveled_wav = tmp / "pre_rvc_leveled.wav"
-        cmd = [
-            "ffmpeg", "-y", "-i", str(input_path), "-vn",
-            "-af", ",".join(filters),
-            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(leveled_wav),
-        ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-        if proc.returncode != 0 or not leveled_wav.exists():
-            return normalize_audio_to_wav(input_path, output_wav, sample_rate=44100, channels=2)
-        _normalize_wav_to_lufs(leveled_wav, output_wav, target_lufs=-16.0, true_peak_ceiling_db=-1.5)
+    cmd = [
+        "ffmpeg", "-y", "-i", str(input_path), "-vn",
+        "-af", ",".join(filters),
+        "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0 or not output_wav.exists():
+        return normalize_audio_to_wav(input_path, output_wav, sample_rate=44100, channels=2)
     return output_wav
 
 
@@ -2106,39 +2107,40 @@ def resolve_vocal_processing_profile(
 
     if is_vintage:
         presence_gain_db = 1.0
-        air_gain_db = 0.8
+        air_gain_db = -0.5
         base_index_cap = 0.38
         base_protect = 0.33
     elif is_ballad:
-        presence_gain_db = 2.0
-        air_gain_db = 2.0
-        base_index_cap = 0.75
+        presence_gain_db = 1.6
+        air_gain_db = -0.5
+        base_index_cap = 0.50
         base_protect = 0.33
     else:
-        presence_gain_db = 1.8
-        air_gain_db = 1.8
-        base_index_cap = 0.75
+        presence_gain_db = 1.5
+        air_gain_db = -0.5
+        base_index_cap = 0.50
         base_protect = 0.33
 
+    # Applio --volume-envelope (rms_mix_rate): 0.72 keeps 72% of the real singer's belting power!
     if is_ballad:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -20.0, 2.4, 18
-        default_rms_mix = 0.20
+        comp_threshold_db, comp_ratio, comp_attack_ms = -19.0, 2.0, 28
+        default_rms_mix = 0.72
     elif is_energetic:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.6, 15
-        default_rms_mix = 0.20
+        comp_threshold_db, comp_ratio, comp_attack_ms = -17.0, 2.2, 24
+        default_rms_mix = 0.72
     else:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -19.0, 2.5, 16
-        default_rms_mix = 0.20
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.0, 26
+        default_rms_mix = 0.72
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.8)
-        presence_gain_db = min(presence_gain_db, 1.8)
-        base_index_cap = min(base_index_cap, 0.72)
+        presence_gain_db = min(presence_gain_db, 1.6)
+        base_index_cap = min(base_index_cap, 0.48)
         base_protect = max(base_protect, 0.42)
-        comp_ratio = max(comp_ratio, 2.5)
-        comp_attack_ms = min(comp_attack_ms, 15)
+        comp_ratio = max(comp_ratio, 2.0)
+        comp_attack_ms = max(comp_attack_ms, 22)
 
-    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.72), base_index_cap)
+    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.50), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
     eff_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
 
@@ -2195,18 +2197,22 @@ def enhance_converted_vocal(
 
     with safe_temp_workspace("kh_voc_enh_") as tmp:
         shaped_wav = tmp / "voc_shaped.wav"
+        # Clean, open, non-raspy vocal chain:
+        # - Remove airy vocoder hiss above 14.5 kHz (NO harsh +2dB 11kHz treble boost)
+        # - Tame hoarse/raspy formant buzz (3.4 kHz & 6.5 kHz)
+        # - Warm chest body for powerful Khmer belting
+        # - Single open opto-style compressor (28ms attack) so belting high notes NEVER choke
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,"
-            f"highpass=f={max(85, hp_hz)},lowpass=f=17500,"
-            f"equalizer=f={ch_f}:t=q:w=1.2:g={max(1.5, ch_g):.1f},"
-            f"equalizer=f={mud_f}:t=q:w=1.4:g=-2.2,"
+            f"highpass=f={max(80, hp_hz)},lowpass=f=14500,"
+            f"equalizer=f={ch_f}:t=q:w=1.2:g={max(1.8, ch_g):.1f},"
+            f"equalizer=f={mud_f}:t=q:w=1.4:g=-2.0,"
             f"equalizer=f={pr_f}:t=q:w=1.3:g={pr_g:.1f},"
             "equalizer=f=3400:t=q:w=1.5:g=-3.0,"
             "equalizer=f=6500:t=q:w=2.0:g=-2.8,"
-            f"treble=g={air_g:.1f}:f=11000,"
-            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=140:knee=6:makeup=1.5,"
-            "acompressor=threshold=-10dB:ratio=4.0:attack=4:release=70:knee=3:makeup=1.0,"
-            "alimiter=limit=0.92:attack=5:release=50:level=disabled"
+            "equalizer=f=9500:t=q:w=1.4:g=-1.2,"
+            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=180:knee=8:makeup=1.2,"
+            "alimiter=limit=0.93:attack=5:release=60:level=disabled"
         )
         cmd = [
             "ffmpeg", "-y", "-i", str(converted_path), "-vn",
@@ -2216,8 +2222,8 @@ def enhance_converted_vocal(
         if proc.returncode != 0 or not shaped_wav.exists():
             normalize_audio_to_wav(converted_path, shaped_wav, sample_rate=44100, channels=2)
 
-        # Lock lead vocal at exact -12.0 LUFS (-1.2 dBTP) so belting high notes stay huge & crystal clear
-        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-12.0, true_peak_ceiling_db=-1.2)
+        # Preserve belting chorus headroom at -13.0 LUFS (-1.0 dBTP)
+        _normalize_wav_to_lufs(shaped_wav, output_wav, target_lufs=-13.0, true_peak_ceiling_db=-1.0)
 
     if output_mp3 is not None:
         transcode_to_mp3(output_wav, output_mp3, bitrate="320k")

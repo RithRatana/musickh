@@ -44,24 +44,24 @@ def _make_vocal_signal(duration_sec: float = 2.0, sr: int = 44100) -> np.ndarray
 
 def test_rvc_inference_defaults_match_steady_pitch_spec():
     sig = inspect.signature(gpu_server.infer_rvc)
-    assert sig.parameters["index_rate"].default.default == 0.72
+    assert sig.parameters["index_rate"].default.default == 0.50
     assert sig.parameters["protect_ratio"].default.default == 0.33
     assert sig.parameters["filter_radius"].default.default == 5
-    assert sig.parameters["rms_mix_rate"].default.default == 0.25
+    assert sig.parameters["rms_mix_rate"].default.default == 0.72
     assert sig.parameters["autotune_mode"].default.default == "off"
 
     adapter_sig = inspect.signature(RVCRemoteAdapter.convert)
-    assert adapter_sig.parameters["index_rate"].default == 0.72
+    assert adapter_sig.parameters["index_rate"].default == 0.50
     assert adapter_sig.parameters["protect_ratio"].default == 0.33
     assert adapter_sig.parameters["filter_radius"].default == 5
-    assert adapter_sig.parameters["rms_mix_rate"].default == 0.25
+    assert adapter_sig.parameters["rms_mix_rate"].default == 0.72
     assert adapter_sig.parameters["autotune_mode"].default == "off"
 
     prof = resolve_vocal_processing_profile(genre="khmer ballad")
-    assert prof["rvc_index_rate"] == 0.72
+    assert prof["rvc_index_rate"] == 0.50
     assert prof["rvc_protect_ratio"] == 0.33
     assert prof["rvc_filter_radius"] == 5
-    assert prof["rvc_rms_mix_rate"] == 0.20
+    assert prof["rvc_rms_mix_rate"] == 0.72
 
 
 def test_measure_audio_metrics_returns_exact_telemetry():
@@ -204,16 +204,16 @@ def test_per_song_vocal_measurement_octave_lock_and_belting_leveling():
         assert prof_m2f["auto_pitch_applied"] is True
         assert prof_m2f["effective_pitch_shift"] == 12
 
-        # Pre-RVC leveling hits -16 LUFS cleanly with zero clipping
+        # Pre-RVC clean step preserves real dynamic level (no pre-compression squashing) with zero clipping
         pre_rvc_wav = root / "pre_rvc.wav"
         prepare_vocal_for_conversion(female_wav, pre_rvc_wav)
         pre_metrics = measure_audio_metrics(pre_rvc_wav)
-        assert -18.0 <= float(pre_metrics["integrated_lufs"]) <= -14.0
+        assert -24.0 <= float(pre_metrics["integrated_lufs"]) <= -8.0
         assert float(pre_metrics["true_peak_dbtp"]) <= -1.0
 
-        # Post-RVC 2-stage Suno belting vocal chain locks at -12 LUFS with zero clipping
+        # Post-RVC open opto-style vocal chain locks at -13 LUFS with zero clipping and full belting headroom
         post_rvc_wav = root / "post_rvc.wav"
         enhance_converted_vocal(pre_rvc_wav, post_rvc_wav, profile=resolve_vocal_processing_profile(genre="khmer ballad"))
         post_metrics = measure_audio_metrics(post_rvc_wav)
-        assert -14.0 <= float(post_metrics["integrated_lufs"]) <= -10.5
-        assert float(post_metrics["true_peak_dbtp"]) <= -1.0
+        assert -15.0 <= float(post_metrics["integrated_lufs"]) <= -11.0
+        assert float(post_metrics["true_peak_dbtp"]) <= -0.9
