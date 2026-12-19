@@ -41,22 +41,24 @@ def _make_vocal_signal(duration_sec: float = 2.0, sr: int = 44100) -> np.ndarray
 
 def test_rvc_inference_defaults_match_steady_pitch_spec():
     sig = inspect.signature(gpu_server.infer_rvc)
-    assert sig.parameters["index_rate"].default.default == 0.58
-    assert sig.parameters["protect_ratio"].default.default == 0.35
+    assert sig.parameters["index_rate"].default.default == 0.72
+    assert sig.parameters["protect_ratio"].default.default == 0.33
     assert sig.parameters["filter_radius"].default.default == 5
-    assert sig.parameters["rms_mix_rate"].default.default == 0.20
+    assert sig.parameters["rms_mix_rate"].default.default == 0.25
+    assert sig.parameters["autotune_mode"].default.default == "off"
 
     adapter_sig = inspect.signature(RVCRemoteAdapter.convert)
-    assert adapter_sig.parameters["index_rate"].default == 0.58
-    assert adapter_sig.parameters["protect_ratio"].default == 0.35
+    assert adapter_sig.parameters["index_rate"].default == 0.72
+    assert adapter_sig.parameters["protect_ratio"].default == 0.33
     assert adapter_sig.parameters["filter_radius"].default == 5
-    assert adapter_sig.parameters["rms_mix_rate"].default == 0.20
+    assert adapter_sig.parameters["rms_mix_rate"].default == 0.25
+    assert adapter_sig.parameters["autotune_mode"].default == "off"
 
     prof = resolve_vocal_processing_profile(genre="khmer ballad")
-    assert prof["rvc_index_rate"] == 0.58
-    assert prof["rvc_protect_ratio"] == 0.35
+    assert prof["rvc_index_rate"] == 0.72
+    assert prof["rvc_protect_ratio"] == 0.33
     assert prof["rvc_filter_radius"] == 5
-    assert prof["rvc_rms_mix_rate"] == 0.20
+    assert prof["rvc_rms_mix_rate"] == 0.25
 
 
 def test_measure_audio_metrics_returns_exact_telemetry():
@@ -95,7 +97,15 @@ def test_phase_locked_40_60_blend_and_low_correlation_safeguard():
 
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("RVC_BLEND_RATIO", None)
-            result_path, report = blend_clean_and_rvc_vocals(clean_wav, rvc_wav, out_wav)
+            # Default is now 100% pure RVC artist voice (no double-voice buzz)
+            pure_path, pure_report = blend_clean_and_rvc_vocals(clean_wav, rvc_wav, out_wav)
+        assert pure_path.is_file()
+        assert pure_report["blended"] is False
+        assert pure_report["rvc_ratio"] == 1.0
+
+        # Explicit 40/60 blend remains phase-locked when requested
+        out_blend = root / "blended_40_60.wav"
+        result_path, report = blend_clean_and_rvc_vocals(clean_wav, rvc_wav, out_blend, rvc_ratio=0.60)
 
         assert result_path.is_file()
         assert report["blended"] is True
@@ -112,7 +122,7 @@ def test_phase_locked_40_60_blend_and_low_correlation_safeguard():
         uncorr_wav = root / "uncorr.wav"
         out_safe = root / "safe.wav"
         _write_pcm_wav(uncorr_wav, uncorr_sig, sr=sr)
-        safe_path, safe_report = blend_clean_and_rvc_vocals(clean_wav, uncorr_wav, out_safe)
+        safe_path, safe_report = blend_clean_and_rvc_vocals(clean_wav, uncorr_wav, out_safe, rvc_ratio=0.60)
         assert safe_path.is_file()
         assert safe_report["low_correlation_safeguard_triggered"] is True
         assert float(safe_report["clean_ratio"]) <= 0.10

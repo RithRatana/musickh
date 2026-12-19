@@ -788,12 +788,12 @@ async def infer_rvc(
     model: Optional[str] = Form(default=None),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
-    index_rate: float = Form(default=0.58),
-    protect_ratio: float = Form(default=0.35),
+    index_rate: float = Form(default=0.72),
+    protect_ratio: float = Form(default=0.33),
     filter_radius: int = Form(default=5),
-    rms_mix_rate: float = Form(default=0.20),
+    rms_mix_rate: float = Form(default=0.25),
     f0_method: str = Form(default="rmvpe"),
-    autotune_mode: str = Form(default="auto"),
+    autotune_mode: str = Form(default="off"),
     autotune_key: str = Form(default=""),
     output_format: str = Form(default="wav"),
     x_worker_secret: Optional[str] = Header(default=None),
@@ -860,8 +860,8 @@ async def infer_rvc(
                 await _save(upload_audio, raw_source)
                 _validate_audio_duration(raw_source)
                 await asyncio.to_thread(_preclean_rvc_vocal, raw_source, source)
-                at_mode = (autotune_mode or "auto").strip().lower()
-                at_strength = {"off": "0.0", "auto": "0.15", "natural": "0.25", "strong": "0.75"}.get(at_mode, "0.15")
+                at_mode = (autotune_mode or "off").strip().lower()
+                at_strength = {"off": "0.0", "auto": "0.0", "natural": "0.15", "strong": "0.60"}.get(at_mode, "0.0")
                 at_key = (autotune_key or "").strip()
                 eff_f0 = (f0_method or "rmvpe").strip() or "rmvpe"
                 rvc_runner = _run_rvc_applio if runtime_status["checks"]["applio_runtime"] else _run_rvc_hot

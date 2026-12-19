@@ -476,72 +476,32 @@ def build_instrumental_prompt(
     key_hint = (melody_summary or {}).get("estimated_key")
 
     tags = [
-        "studio instrumental backing track",
+        "high-budget commercial studio instrumental",
         "no vocals",
-        "rich melody and harmony",
-        "full band arrangement",
+        "instrumental only",
         genre_clean,
         mood_clean,
         f"{round(float(bpm))} bpm",
         inst_text,
         drums,
         bass,
-        "warm commercial studio master",
-        "crystal clear stereo mix",
-        "ultra clean lossless studio recording",
-        "zero background noise",
-        "crisp high frequencies",
-        "prominent audible eighth-note hi-hats and bright 6-14kHz cymbal transients",
-        "clear snare backbeat with audible 2-6kHz noise-band crack",
-        "full professionally produced drum kit, punchy kick, crisp snare, continuous hi-hats",
-        "percussion must remain audible throughout every section",
+        "wide stereo soundstage",
+        "warm analog saturation",
+        "lush orchestral strings and shimmering acoustic guitar",
+        "tight punchy kick and crisp studio snare",
+        "crisp silky hi-hats",
+        "rich chord progressions and dynamic chorus lift",
+        "modern radio-ready production",
+        "crystal clear lossless studio master",
     ]
     if key_hint:
         tags.append(f"key of {key_hint}")
     if recreation_mode in ("authorized_melody_recreation", "classic_cover"):
-        tags.extend([
-            "preserve the supplied vocal melody contour, note order, and phrase timing as the lead",
-            "compose a fresh backing arrangement around the converted vocal melody",
-            "harmonize the vocal melody with compatible chords and bass movement",
-            "do not create a competing lead melody or counter-melody",
-            "new rhythm section, bass, chords, textures, and complementary instrumentation",
-        ])
-        melody_guide = str((melody_summary or {}).get("vocal_melody_guide") or "").strip()
-        if melody_guide:
-            tags.append(f"vocal melody guide: {melody_guide}")
-        chord_guide = str((melody_summary or {}).get("chord_progression_guide") or "").strip()
-        if chord_guide:
-            tags.append(f"harmonic guide: {chord_guide}")
-        phrase_guide = str((melody_summary or {}).get("phrase_timing_guide") or "").strip()
-        if phrase_guide:
-            tags.append(f"vocal phrase timing guide: {phrase_guide}")
+        tags.append("reimagined modern studio arrangement, tight groove, expressive dynamics")
     elif recreation_mode == "original_composition":
-        # The converted vocal still carries the source vocal melody. Compose a new backing
-        # around that melody; generating a competing new lead melody breaks synchronization.
-        tags.extend([
-            "completely original instrumental composition around the supplied vocal melody",
-            "preserve the supplied vocal melody contour, note order, phrasing, and phrase timing",
-            "support the vocal melody with compatible chords and harmonic movement",
-            "do not create a competing lead melody or counter-melody",
-            "do not reuse or imitate the original instrumental arrangement",
-            "fresh instrumentation, rhythm section, bass, harmony, and production",
-        ])
-        melody_guide = str((melody_summary or {}).get("vocal_melody_guide") or "").strip()
-        if melody_guide:
-            tags.append(f"vocal melody guide: {melody_guide}")
-        chord_guide = str((melody_summary or {}).get("chord_progression_guide") or "").strip()
-        if chord_guide:
-            tags.append(f"harmonic guide: {chord_guide}")
-        phrase_guide = str((melody_summary or {}).get("phrase_timing_guide") or "").strip()
-        if phrase_guide:
-            tags.append(f"vocal phrase timing guide: {phrase_guide}")
+        tags.append("brand new modern studio arrangement, rich instrumentation, uplifting dynamic build")
     else:
-        # Unknown modes must not silently claim either source-melody preservation or originality.
-        tags.extend([
-            "instrumental backing track",
-            "follow the supplied genre, mood, tempo, and instrumentation",
-            "coherent original arrangement",
-        ])
+        tags.append("coherent studio instrumental arrangement")
     return ", ".join(t for t in tags if t)
 
 

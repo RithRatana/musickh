@@ -1135,9 +1135,9 @@ def mix_and_master_song(
         if reverb_key == "off":
             wet_mix = 0.0
         elif reverb_key == "lush_hall":
-            wet_mix = 0.06
+            wet_mix = 0.11
         else:
-            wet_mix = 0.05
+            wet_mix = 0.09
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
@@ -1799,9 +1799,9 @@ def blend_clean_and_rvc_vocals(
     """
     if rvc_ratio is None:
         try:
-            rvc_ratio = float(os.getenv("RVC_BLEND_RATIO", "0.60"))
+            rvc_ratio = float(os.getenv("RVC_BLEND_RATIO", "1.0"))
         except (TypeError, ValueError):
-            rvc_ratio = 0.60
+            rvc_ratio = 1.0
     eff_rvc_ratio = max(0.0, min(1.0, float(rvc_ratio)))
     clean_ratio = round(1.0 - eff_rvc_ratio, 4)
 
@@ -2026,27 +2026,27 @@ def resolve_vocal_processing_profile(
         presence_gain_db = 0.8
         air_gain_db = 0.5
         base_index_cap = 0.38
-        base_protect = 0.35
+        base_protect = 0.33
     elif is_ballad:
         presence_gain_db = 1.4
-        air_gain_db = 1.1
-        base_index_cap = 0.58
-        base_protect = 0.35
+        air_gain_db = 1.5
+        base_index_cap = 0.72
+        base_protect = 0.33
     else:
         presence_gain_db = 1.1
-        air_gain_db = 1.0
-        base_index_cap = 0.58
-        base_protect = 0.35
+        air_gain_db = 1.4
+        base_index_cap = 0.72
+        base_protect = 0.33
 
     if is_ballad:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.20
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.4, 18
+        default_rms_mix = 0.25
     elif is_energetic:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.20
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.6, 15
+        default_rms_mix = 0.25
     else:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.20
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.5, 16
+        default_rms_mix = 0.25
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.5)
@@ -2055,7 +2055,7 @@ def resolve_vocal_processing_profile(
         comp_ratio = max(comp_ratio, 2.2)
         comp_attack_ms = min(comp_attack_ms, 15)
 
-    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.58), base_index_cap)
+    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.72), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
     eff_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
 
@@ -2114,14 +2114,14 @@ def enhance_converted_vocal(
         shaped_wav = tmp / "voc_shaped.wav"
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,"
-            f"highpass=f={hp_hz},lowpass=f=17500,"
+            f"highpass=f={max(85, hp_hz)},lowpass=f=17500,"
             f"equalizer=f={ch_f}:t=q:w=1.2:g={ch_g:.1f},"
-            f"equalizer=f={mud_f}:t=q:w=1.4:g=-1.5,"
+            f"equalizer=f={mud_f}:t=q:w=1.4:g=-2.0,"
             f"equalizer=f={pr_f}:t=q:w=1.3:g={pr_g:.1f},"
-            "equalizer=f=3500:t=q:w=1.5:g=-2.5,"
-            "equalizer=f=6500:t=q:w=2.0:g=-2.0,"
+            "equalizer=f=3200:t=q:w=1.5:g=-2.8,"
+            "equalizer=f=6500:t=q:w=2.0:g=-2.5,"
             f"treble=g={air_g:.1f}:f=11000,"
-            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=120:knee=6:makeup=1.2,"
+            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=140:knee=6:makeup=1.2,"
             "alimiter=limit=0.95:attack=5:release=50:level=disabled"
         )
         cmd = [

@@ -711,14 +711,15 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ace_step_ready = bool(gpu_checks.get("ace_step_ready", False))
             vocal_reference_conditioning_ready = is_vocal_reference_conditioning_ready(gpu_checks)
             try:
+                default_template_str = 0.22 if recreation_mode == "original_composition" else 0.32
                 instrumental_template_strength = float(
                     job_settings.get("instrumental_template_strength")
                     or job_settings.get("instrumental_reference_strength")
-                    or 0.45
+                    or default_template_str
                 )
             except (TypeError, ValueError):
-                instrumental_template_strength = 0.45
-            instrumental_template_strength = max(0.25, min(instrumental_template_strength, 0.55))
+                instrumental_template_strength = 0.22 if recreation_mode == "original_composition" else 0.32
+            instrumental_template_strength = max(0.18, min(instrumental_template_strength, 0.45))
             arrangement_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
             requested_inst_gen = (
                 False
@@ -767,7 +768,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             else:
                 conv_kwargs["rms_mix_rate"] = float(vocal_profile["rvc_rms_mix_rate"])
                 conv_kwargs["filter_radius"] = int(vocal_profile.get("rvc_filter_radius", 5))
-                conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "auto")
+                conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "off")
                 conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
 
             def _run_rvc_task():
@@ -817,12 +818,12 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 if vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter):
                     return music_adapter.generate_cover(
                         reference_audio_path=sep_res.instrumental_path,
-                        prompt=f"{inst_prompt}, instrumental backing only, preserve the vocal melody timing and phrase contour, no lead vocal",
+                        prompt=f"{inst_prompt}, instrumental backing only, no lead vocal",
                         duration_seconds=gen_dur,
                         output_dir=tmp,
                         ref_audio_strength=instrumental_template_strength,
-                        infer_step=27 if conv_quality == "high" else 20,
-                        guidance_scale=8.0,
+                        infer_step=45 if conv_quality == "high" else 30,
+                        guidance_scale=12.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),
                     )
