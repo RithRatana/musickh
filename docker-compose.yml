@@ -75,8 +75,10 @@ services:
       ADMIN_DATABASE_USERNAME: ""
       ADMIN_DATABASE_PASSWORD: ""
       ADMIN_REDIS_URL: ""
+      MATCHERING_AUTO_DEFAULT: "${MATCHERING_AUTO_DEFAULT:-true}"
     volumes:
       - storage_data:/app/storage_data
+      - ./infrastructure/audio/references:/app/infrastructure/audio/references:ro
     depends_on:
       redis:
         condition: service_healthy
