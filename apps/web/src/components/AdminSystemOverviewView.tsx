@@ -387,7 +387,10 @@ export function AdminSystemOverviewView() {
 
   useEffect(() => {
     if (!autoRefresh) return;
-    const timer = window.setInterval(() => void load(true), 15_000);
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load(true);
+    }, 15_000);
     return () => window.clearInterval(timer);
   }, [autoRefresh, load]);
 

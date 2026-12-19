@@ -455,6 +455,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     };
 
     const pollGpuPill = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       if (Date.now() - lastSyncedAt < 12_000) return;
       fetch("/api/admin/system-probes", {
         method: "GET",
@@ -654,6 +655,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         {!collapsed && (
           <Link
             href="/dashboard"
+            prefetch={false}
             data-admin-brand="true"
             onClick={onNavigate}
             className="group flex min-w-0 items-center gap-2.5 py-0.5 rounded-lg focus:outline-none active:!transform-none"
@@ -991,6 +993,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 text-xs shrink-0">
             <Link
               href="/infrastructure/gpu-workers"
+              prefetch={false}
               className={`hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-colors ${
                 darkMode
                   ? "border-[#262626] bg-[#111111] text-[#EDEDED] hover:border-[#404040]"
@@ -1068,6 +1071,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                       <Link
                         key={a.id}
                         href="/dashboard/notifications"
+                        prefetch={false}
                         onClick={() => setNotifOpen(false)}
                         className="block rounded-lg border border-[#E5E7EB] bg-[#F5F3FF] p-2.5"
                       >
@@ -1162,6 +1166,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     <Link
                       key={href}
                       href={href}
+                      prefetch={false}
                       role="menuitem"
                       onClick={() => setAccountMenuOpen(false)}
                       className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition ${
@@ -1190,6 +1195,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     <Link
                       key={href}
                       href={href}
+                      prefetch={false}
                       role="menuitem"
                       onClick={() => setAccountMenuOpen(false)}
                       className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition ${
@@ -1263,7 +1269,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                     : "Your account does not have permission to access this section. Contact the system administrator for changes."}
                 </p>
                 <div className="pt-2">
-                  <Link href="/dashboard" className="btn-primary inline-flex items-center rounded-lg px-4 py-2 text-xs font-semibold">
+                  <Link href="/dashboard" prefetch={false} className="btn-primary inline-flex items-center rounded-lg px-4 py-2 text-xs font-semibold">
                     {isKm ? "ត្រឡប់ទៅផ្ទាំងគ្រប់គ្រង" : "Back to Dashboard"}
                   </Link>
                 </div>
@@ -1321,6 +1327,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                         <Link
                           key={m.id}
                           href={m.href}
+                          prefetch={false}
                           onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }}
                           className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#262626]/60" : "text-[#0A0A0A] hover:bg-[#EFE8D8]"}`}
                         >
@@ -1340,6 +1347,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                           <Link
                             key={item.id}
                             href={item.href || "/dashboard"}
+                            prefetch={false}
                             onClick={() => { setSearchOpen(false); setSearchTerm(""); setSearchResults(null); }}
                             className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${darkMode ? "text-[#F5F3FF] hover:bg-[#262626]/60" : "text-[#0A0A0A] hover:bg-[#EFE8D8]"}`}
                           >

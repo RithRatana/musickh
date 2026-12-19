@@ -298,6 +298,11 @@ async function verifySessionWithApi(
         signal: controller.signal,
       });
       if (res.status === 401 || res.status === 403) {
+        if (requireAdmin) {
+          adminVerifyCache.delete(cookieHeader);
+        } else {
+          studioVerifyCache.delete(cookieHeader);
+        }
         return "unauthorized";
       }
       if (!res.ok) {
@@ -318,16 +323,9 @@ async function verifySessionWithApi(
             valid: true,
             expiresAt: Date.now() + ADMIN_SESSION_CACHE_TTL_MS,
           });
-          if (studioVerifyCache.size >= STUDIO_SESSION_CACHE_MAX) {
-        const oldestKey = studioVerifyCache.keys().next().value;
-        if (oldestKey) studioVerifyCache.delete(oldestKey);
-      }
-      studioVerifyCache.set(cookieHeader, {
-        valid: true,
-        expiresAt: Date.now() + STUDIO_SESSION_CACHE_TTL_MS,
-      });
-      return "valid";
+          return "valid";
         }
+        adminVerifyCache.delete(cookieHeader);
         return "unauthorized";
       }
       if (studioVerifyCache.size >= STUDIO_SESSION_CACHE_MAX) {

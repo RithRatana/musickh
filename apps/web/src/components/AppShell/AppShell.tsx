@@ -1149,7 +1149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             : locale === "km" ? "សម្អាត" : "Clear"}
                         </button>
                       )}
-                      <Link href="/profile" onClick={() => setNotificationsOpen(false)} className="text-[11px] text-[#D896FF] hover:underline">{t("common.viewAll")}</Link>
+                      <Link href="/profile" prefetch={false} onClick={() => setNotificationsOpen(false)} className="text-[11px] text-[#D896FF] hover:underline">{t("common.viewAll")}</Link>
                     </div>
                   </div>
                   {notifications.length === 0 ? (
@@ -1205,6 +1205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                   <Link
                     href="/credits"
+                    prefetch={false}
                     role="menuitem"
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
@@ -1214,6 +1215,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                   <Link
                     href="/profile"
+                    prefetch={false}
                     role="menuitem"
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
@@ -1223,6 +1225,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                   <Link
                     href="/settings"
+                    prefetch={false}
                     role="menuitem"
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
@@ -1232,6 +1235,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                   <Link
                     href="/support"
+                    prefetch={false}
                     role="menuitem"
                     onClick={() => setAvatarMenuOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#D4D4D8] hover:bg-[#192044] hover:text-[#F5F3FF]"
@@ -1326,6 +1330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {pathname !== "/ai-song-cover" && (
                   <Link
                     href="/ai-song-cover"
+                    prefetch={false}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B026FF] hover:bg-[#D896FF] px-4 py-2 text-xs font-semibold text-[#080B1A] transition"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
@@ -1334,6 +1339,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
                 <Link
                   href="/dashboard"
+                  prefetch={false}
                   className="inline-flex items-center justify-center rounded-xl border border-[#252D5C] bg-[#121733] hover:border-[#252D5C] px-4 py-2 text-xs font-semibold text-[#DDD6F3] transition"
                 >
                   {locale === "km" ? "ត្រឡប់ទៅទំព័រដើម" : "Back to Studio Home"}

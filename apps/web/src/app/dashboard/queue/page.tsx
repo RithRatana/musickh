@@ -40,11 +40,23 @@ export default function QueueAndJobsPage() {
     }
   }, []);
 
+  const activeJobs = jobs.filter((j) =>
+    ["queued", "processing", "running", "pending"].includes(String(j.status || "").toLowerCase())
+  );
+  const hasActiveJobs = activeJobs.length > 0;
+
   useEffect(() => {
-    loadJobs();
-    const timer = setInterval(loadJobs, 4000);
-    return () => clearInterval(timer);
+    void loadJobs();
   }, [loadJobs]);
+
+  useEffect(() => {
+    if (!hasActiveJobs) return;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void loadJobs();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [hasActiveJobs, loadJobs]);
 
   const cancelJob = async (job: QueueJobItem) => {
     try {
@@ -56,7 +68,6 @@ export default function QueueAndJobsPage() {
     }
   };
 
-  const activeJobs = jobs.filter((j) => j.status === "queued" || j.status === "processing");
   const visible = filter === "active" ? activeJobs : jobs;
 
   return (

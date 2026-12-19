@@ -76,8 +76,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const headerStore = await headers();
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const routeLocale = headerStore.get("x-musickh-locale");
   const rawLocale = cookieStore.get("kh_locale")?.value;
   const initialLocale: Locale =

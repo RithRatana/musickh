@@ -100,7 +100,7 @@ class GPUWorkerStatus:
 
 class GPUProviderAdapter(ABC):
     @abstractmethod
-    def health_check(self) -> GPUWorkerStatus:
+    def health_check(self, lightweight: bool = False) -> GPUWorkerStatus:
         raise NotImplementedError
 
     @abstractmethod
@@ -117,7 +117,7 @@ class MockGPUAdapter(GPUProviderAdapter):
         self.settings = settings
         self.last_activity_ts = time.time()
 
-    def health_check(self) -> GPUWorkerStatus:
+    def health_check(self, lightweight: bool = False) -> GPUWorkerStatus:
         return GPUWorkerStatus(
             provider="mock",
             online=True,
@@ -205,7 +205,7 @@ class RunPodPodAdapter(GPUProviderAdapter):
         if not api_key or not inst_id or not inst_id.isdigit():
             return self._effective_url()
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=httpx.Timeout(connect=2.0, read=5.0, write=5.0, pool=2.0)) as client:
                 resp = client.get(f"https://console.vast.ai/api/v0/instances/{inst_id}/", headers=self._vast_headers())
                 resp.raise_for_status()
                 inst = resp.json().get("instances") or {}
@@ -264,9 +264,13 @@ class RunPodPodAdapter(GPUProviderAdapter):
             if cached and (time.monotonic() - cached[0]) < self._READINESS_CACHE_TTL_SECONDS:
                 return cached[1]
 
-        timeout_sec = 2.5 if lightweight else 12.0
+        probe_timeout = (
+            httpx.Timeout(connect=1.5, read=2.0, write=2.0, pool=2.0)
+            if lightweight
+            else httpx.Timeout(connect=2.0, read=12.0, write=12.0, pool=2.0)
+        )
         try:
-            with httpx.Client(timeout=timeout_sec) as client:
+            with httpx.Client(timeout=probe_timeout) as client:
                 base_url = worker_url.rstrip("/")
                 health_resp = client.get(f"{base_url}/health")
                 if lightweight:
