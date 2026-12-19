@@ -167,3 +167,20 @@ def test_mix_with_pedalboard_genre_presets(tmp_path: Path, genre: str) -> None:
     assert sr == 44100 and ch == 2 and not has_nan
     assert rms > 0.01
     assert peak_db <= -0.9
+
+
+def test_resolve_default_reference_master(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DEFAULT_REFERENCE_MASTER_PATH", raising=False)
+    monkeypatch.setenv("REFERENCE_MASTERS_DIR", str(tmp_path))
+    assert studio_mixer.resolve_default_reference_master("ballad") is None
+
+    default_ref = _write_test_wav(tmp_path / "default.wav", freq_hz=220.0, duration_s=0.3)
+    assert studio_mixer.resolve_default_reference_master("ballad") == default_ref
+
+    ballad_ref = _write_test_wav(tmp_path / "ballad.wav", freq_hz=220.0, duration_s=0.3)
+    assert studio_mixer.resolve_default_reference_master("Slow Khmer Ballad") == ballad_ref
+    assert studio_mixer.resolve_default_reference_master("Modern Pop") == default_ref
+
+    explicit_ref = _write_test_wav(tmp_path / "explicit.wav", freq_hz=220.0, duration_s=0.3)
+    monkeypatch.setenv("DEFAULT_REFERENCE_MASTER_PATH", str(explicit_ref))
+    assert studio_mixer.resolve_default_reference_master("Slow Khmer Ballad") == explicit_ref

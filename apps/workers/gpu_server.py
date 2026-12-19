@@ -1009,9 +1009,13 @@ async def infer_separate(
     upload_audio = audio or file
     if upload_audio is None:
         raise HTTPException(422, "Missing required audio file upload ('audio' or 'file').")
-    eff_engine = (engine_name or engine or model or "demucs_htdemucs").strip() or "demucs_htdemucs"
-    eff_stems = (stems_mode or stems or mode or "2stems").strip() or "2stems"
+    requested_engine = (engine_name or engine or model or "").strip()
     status = _status()
+    if not requested_engine or requested_engine.lower() == "auto":
+        eff_engine = "bs_roformer" if status["checks"].get("bs_roformer_ready") else "demucs_htdemucs"
+    else:
+        eff_engine = requested_engine
+    eff_stems = (stems_mode or stems or mode or "2stems").strip() or "2stems"
     if eff_stems != "2stems":
         raise HTTPException(400, "Only 2stems vocal/instrumental separation is supported.")
     fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()

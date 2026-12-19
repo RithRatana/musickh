@@ -1151,7 +1151,11 @@ def mix_and_master_song(
         # 2. Primary engine: Spotify `pedalboard` (real Plate/Hall reverb, warm compressor,
         #    Suno crisp instrumental bus, soft sidechain ducking, shared room glue).
         #    Falls back transparently to the FFmpeg filter_complex chain if unavailable.
-        from apps.workers.audio.studio_mixer import master_with_matchering, mix_with_pedalboard
+        from apps.workers.audio.studio_mixer import (
+            master_with_matchering,
+            mix_with_pedalboard,
+            resolve_default_reference_master,
+        )
 
         used_pedalboard = False
         try:
@@ -1219,8 +1223,9 @@ def mix_and_master_song(
         toned_wav = match_tonal_profile(premix_wav, tmp / "premix_toned.wav")
         eff_target_lufs = float(target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS)
         matchering_applied = False
-        if reference_master_path is not None:
-            matchering_applied = master_with_matchering(toned_wav, reference_master_path, output_wav)
+        effective_ref = reference_master_path or resolve_default_reference_master(genre)
+        if effective_ref is not None:
+            matchering_applied = master_with_matchering(toned_wav, effective_ref, output_wav)
         if not matchering_applied:
             loudnorm_wav = _apply_two_pass_loudnorm(
                 toned_wav,

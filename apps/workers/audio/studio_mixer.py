@@ -10,6 +10,7 @@ Degrades gracefully (returns False) if optional packages are unavailable.
 from __future__ import annotations
 
 import logging
+import os
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,11 @@ from typing import Optional
 import numpy as np
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_REF_DIRS = (
+    Path("/app/infrastructure/audio/references"),
+    Path(__file__).resolve().parents[3] / "infrastructure" / "audio" / "references",
+)
 
 
 @dataclass(frozen=True)
@@ -36,7 +42,7 @@ class GenreMixPreset:
     rev_damping: float
     rev_wet: float
     delay_mix: float
-    # Chorus lift & subtle stereo doubler
+    # Chorus lift, subtle stereo doubler & key-safe octave harmony bed
     chorus_lift_db: float
     chorus_doubler_wet: float
     # Instrumental
@@ -55,6 +61,7 @@ class GenreMixPreset:
     high_stereo_width: float
     # Master glue
     glue_rev_wet: float
+    chorus_harmony_wet: float = 0.08
 
 
 GENRE_PRESETS: dict[str, GenreMixPreset] = {
@@ -310,22 +317,58 @@ def _apply_mid_side_imaging(
     return (low_out + high_out).astype(np.float32)
 
 
+def resolve_default_reference_master(genre: str | None = None) -> Optional[Path]:
+    """Locate an optional default Suno/Studio reference master WAV/MP3 for `matchering`.
+
+    Priority:
+    1. `DEFAULT_REFERENCE_MASTER_PATH` env var (explicit file override)
+    2. `REFERENCE_MASTERS_DIR` env var (or repo/container `infrastructure/audio/references/`)
+       checking `<preset>.wav`/`.mp3`/`.flac` first, then `default.wav`/`.mp3`/`.flac`.
+    """
+    explicit = os.getenv("DEFAULT_REFERENCE_MASTER_PATH", "").strip()
+    if explicit:
+        p = Path(explicit)
+        if p.is_file() and p.stat().st_size > 0:
+            return p
+
+    search_dirs: list[Path] = []
+    env_dir = os.getenv("REFERENCE_MASTERS_DIR", "").strip()
+    if env_dir:
+        search_dirs.append(Path(env_dir))
+    search_dirs.extend(_DEFAULT_REF_DIRS)
+
+    preset_name = resolve_genre_preset(genre).name
+    candidates = (preset_name, "default")
+    exts = (".wav", ".flac", ".mp3")
+    for base in search_dirs:
+        if not base.is_dir():
+            continue
+        for name in candidates:
+            for ext in exts:
+                path = base / f"{name}{ext}"
+                if path.is_file() and path.stat().st_size > 0:
+                    return path
+    return None
+
+
 def _apply_chorus_lift_and_doubler(
     vocal: np.ndarray,
     sample_rate: int,
     *,
     lift_db: float = 1.2,
     doubler_wet: float = 0.10,
+    harmony_wet: float = 0.08,
 ) -> np.ndarray:
-    """Add subtle energy-aware chorus lift and wide Haas micro-doubling on loud vocal hooks.
+    """Add subtle energy-aware chorus lift, wide Haas micro-doubling, and key-safe octave harmony.
 
     Only engages smoothly during high-energy vocal sections (chorus/belting) so verses
     stay intimate and clean without comb-filtering or double-voice wobble.
+    Octave-down (-12) warm chest + octave-up (+12) airy shimmer NEVER clash with any key or scale.
     """
     n = vocal.shape[1]
     if n < max(1024, int(sample_rate * 0.25)):
         return vocal
-    if lift_db <= 0.0 and doubler_wet <= 0.0:
+    if lift_db <= 0.0 and doubler_wet <= 0.0 and harmony_wet <= 0.0:
         return vocal
 
     # Smooth RMS-like vocal envelope (~120ms window)
@@ -375,6 +418,31 @@ def _apply_chorus_lift_and_doubler(
         weight = wet * mask
         out[0] += dbl_l * weight
         out[1] += dbl_r * weight
+
+    if harmony_wet > 0.0 and float(np.max(mask)) > 0.05:
+        try:
+            from pedalboard import HighpassFilter, LowpassFilter, Pedalboard, PitchShift
+
+            h_wet = float(np.clip(harmony_wet, 0.0, 0.14))
+            sub_board = Pedalboard([
+                PitchShift(semitones=-12.0),
+                HighpassFilter(cutoff_frequency_hz=120.0),
+                LowpassFilter(cutoff_frequency_hz=2600.0),
+            ])
+            air_board = Pedalboard([
+                PitchShift(semitones=12.0),
+                HighpassFilter(cutoff_frequency_hz=600.0),
+                LowpassFilter(cutoff_frequency_hz=5200.0),
+            ])
+            sub_oct = sub_board(vocal, sample_rate)
+            air_oct = air_board(vocal, sample_rate)
+            # Stereo-spread subtle backing bed: warm octave-down centered, airy octave-up wide
+            w_sub = (h_wet * 0.72) * mask
+            w_air = (h_wet * 0.45) * mask
+            out[0] += sub_oct[0, :n] * w_sub + air_oct[0, :n] * w_air
+            out[1] += sub_oct[1, :n] * w_sub - air_oct[1, :n] * w_air
+        except Exception as exc:
+            logger.debug("Chorus octave harmony skipped (%s).", exc)
 
     return out
 
@@ -473,6 +541,7 @@ def mix_with_pedalboard(
         sr,
         lift_db=preset.chorus_lift_db,
         doubler_wet=preset.chorus_doubler_wet if rev_key != "off" else 0.0,
+        harmony_wet=preset.chorus_harmony_wet if rev_key != "off" else 0.0,
     )
     inst_proc = inst_board(inst, sr) * float(instrumental_gain)
 
