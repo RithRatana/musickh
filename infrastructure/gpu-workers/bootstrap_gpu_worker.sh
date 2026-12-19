@@ -420,11 +420,11 @@ fi
 if is_truthy "$INSTALL_BS_ROFORMER"; then
   log "Installing BS-RoFormer runtime and checkpoint (INSTALL_BS_ROFORMER=1)..."
   ensure_dir "$BS_ROFORMER_MODEL_DIR"
-  if ! "$PYTHON_BIN" -c "import audio_separator" >/dev/null 2>&1; then
+  if ! "$PYTHON_BIN" -c "import audio_separator, audioread, librosa" >/dev/null 2>&1; then
     if is_truthy "$ALLOW_CPU_MPS_FALLBACK"; then
-      "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" "audio-separator"
+      "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" "audio-separator" "audioread" "librosa" "resampy"
     else
-      "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" "audio-separator[gpu]"
+      "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" "audio-separator[gpu]" "audioread" "librosa" "resampy"
     fi
   else
     info "audio-separator already installed; skipping pip install."
