@@ -202,11 +202,11 @@ const PROVIDER_META: Record<
     ],
   },
   runpod_gpu: {
-    titleKm: "GPU Inference Worker (Vast.ai / RunPod / Self-Hosted)",
-    titleEn: "GPU Inference Worker (Vast.ai / RunPod / Self-Hosted)",
-    shortLabel: "GPU Worker",
-    descKm: "ភ្ជាប់ និងប្ដូរម៉ាស៊ីន GPU ពិត (Vast.ai, RunPod ឬ Self-Hosted) សម្រាប់ Demucs, SoulX-SVC និង RVC v2 ដោយផ្ទាល់។",
-    descEn: "Connect or switch your live GPU inference server (Vast.ai, RunPod, or Self-Hosted) for Demucs, SoulX-SVC & RVC v2.",
+    titleKm: "ម៉ាស៊ីន GPU (Vast.ai / RunPod)",
+    titleEn: "GPU Workers (Vast.ai / RunPod)",
+    shortLabel: "GPU",
+    descKm: "ភ្ជាប់ និងប្ដូរម៉ាស៊ីន GPU ពិត (Vast.ai, RunPod ឬម៉ាស៊ីនផ្ទាល់ខ្លួន) សម្រាប់ការងារ AI ទាំងអស់។",
+    descEn: "Connect or switch your live GPU worker (Vast.ai, RunPod, or self-hosted) for AI inference jobs.",
     fields: [
       {
         key: "provider",
@@ -260,13 +260,13 @@ const PROVIDER_META: Record<
           { value: "custom", label: "Custom GPU Endpoint (Any HTTP/HTTPS)", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
         ],
       },
-      { key: "worker_url", labelKm: "GPU Worker Endpoint URL", labelEn: "GPU Worker Endpoint URL", placeholder: "http://175.155.64.164:19910" },
+      { key: "worker_url", labelKm: "តំណភ្ជាប់ម៉ាស៊ីន GPU", labelEn: "GPU Endpoint URL", placeholder: "http://175.155.64.164:19910" },
       { key: "gpu_type_id", labelKm: "ប្រភេទម៉ាស៊ីន GPU", labelEn: "GPU Hardware", placeholder: "NVIDIA GeForce RTX 4090" },
-      { key: "pod_template_id", labelKm: "Instance / Pod ID (ជម្រើស)", labelEn: "Instance / Pod ID (optional)", placeholder: "64543568" },
-      { key: "timeout_seconds", labelKm: "រយៈពេល Timeout (វិនាទី)", labelEn: "Request Timeout (Seconds)", placeholder: "120" },
-      { key: "max_concurrent_jobs", labelKm: "ចំនួន Job ដំណើរការព្រមគ្នាអតិបរមា", labelEn: "Max Concurrent Jobs", placeholder: "2" },
-      { key: "api_key", labelKm: "Provider API Key (ជម្រើស)", labelEn: "Provider API Key (optional)", placeholder: "API key...", secret: true },
-      { key: "shared_secret", labelKm: "Worker Shared Secret (X-Worker-Secret)", labelEn: "Worker Shared Secret", placeholder: "••••••••••••", secret: true },
+      { key: "pod_template_id", labelKm: "លេខសម្គាល់ម៉ាស៊ីន (ស្រេចចិត្ត)", labelEn: "Instance ID (optional)", placeholder: "64543568" },
+      { key: "timeout_seconds", labelKm: "រយៈពេលរង់ចាំអតិបរមា (វិនាទី)", labelEn: "Timeout (seconds)", placeholder: "120" },
+      { key: "max_concurrent_jobs", labelKm: "ចំនួនការងារដំណើរការព្រមគ្នា", labelEn: "Max Concurrent Jobs", placeholder: "2" },
+      { key: "api_key", labelKm: "កូនសោ API (ស្រេចចិត្ត)", labelEn: "Provider API Key (optional)", placeholder: "API key...", secret: true },
+      { key: "shared_secret", labelKm: "លេខកូដសម្ងាត់ភ្ជាប់ GPU", labelEn: "Worker Shared Secret", placeholder: "••••••••••••", secret: true },
     ],
   },
   payment_gateway: {
@@ -510,7 +510,7 @@ export function AdminIntegrationsVaultView() {
     if (
       !window.confirm(
         isKm
-          ? `លុបការកំណត់ ${meta.shortLabel} ចេញពី Dashboard មែនទេ?`
+          ? `លុប ${meta.shortLabel} មែនទេ?`
           : `Clear dashboard credentials for ${meta.shortLabel}?`,
       )
     ) {
@@ -519,7 +519,7 @@ export function AdminIntegrationsVaultView() {
     setClearing(true);
     try {
       await apiFetch(`/admin/extended/integrations-vault/${activeTab}`, { method: "DELETE" });
-      pushToast(isKm ? "បានលុបការកំណត់ចេញពី Dashboard រួចរាល់" : "Dashboard credentials cleared", "info");
+      pushToast(isKm ? "បានលុបរួចរាល់" : "Credentials deleted", "info");
       setModalOpen(false);
       await load();
     } catch (err) {
@@ -571,7 +571,7 @@ export function AdminIntegrationsVaultView() {
         }),
       });
       pushToast(
-        isKm ? `បានរក្សាទុក Service "${customName}" រួចរាល់!` : `Saved custom service "${customName}"!`,
+        isKm ? `បានរក្សាទុកសេវា "${customName}" រួចរាល់!` : `Saved custom service "${customName}"!`,
         "success",
       );
       setShowAddCustom(false);
@@ -586,14 +586,14 @@ export function AdminIntegrationsVaultView() {
   const handleDeleteCustom = async (svc: CustomServiceItem) => {
     if (
       !window.confirm(
-        isKm ? `លុប Service "${svc.name}" មែនទេ?` : `Delete custom service "${svc.name}"?`,
+        isKm ? `លុបសេវា "${svc.name}" មែនទេ?` : `Delete custom service "${svc.name}"?`,
       )
     ) {
       return;
     }
     try {
       await apiFetch(`/admin/extended/integrations-vault/custom/${svc.slug}`, { method: "DELETE" });
-      pushToast(isKm ? "បានលុប Service រួចរាល់" : "Custom service deleted", "info");
+      pushToast(isKm ? "បានលុបសេវារួចរាល់" : "Custom service deleted", "info");
       await load();
     } catch (err) {
       pushToast(err instanceof Error ? err.message : isKm ? "មិនអាចលុបបានទេ" : "Delete failed", "error");
@@ -610,15 +610,15 @@ export function AdminIntegrationsVaultView() {
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vc-muted)]">
-              {isKm ? "ការកំណត់ប្រព័ន្ធ • ENCRYPTED VAULT" : "SYSTEM INTEGRATIONS • ENCRYPTED VAULT"}
+              {isKm ? "ការកំណត់ប្រព័ន្ធ • ឃ្លាំងសុវត្ថិភាព" : "SYSTEM INTEGRATIONS • ENCRYPTED VAULT"}
             </p>
             <h1 className="mt-1 text-xl font-bold text-[var(--vc-text-strong)]">
-              {isKm ? "ការតភ្ជាប់ OAuth, Email & Cloud Storage" : "OAuth, Email & Cloud Integrations"}
+              {isKm ? "ការតភ្ជាប់សេវា និងឃ្លាំងសុវត្ថិភាព" : "OAuth, Email & Cloud Integrations"}
             </h1>
             <p className="mt-1 text-xs text-[var(--vc-muted)]">
               {isKm
-                ? "កំណត់ Google / Facebook / Apple OAuth, SMTP Email និង Cloudflare R2 ផ្ទាល់ពីផ្ទាំង Admin (Encrypt ដោយ AES-256-GCM មានប្រសិទ្ធភាពភ្លាមៗ)។"
-                : "Configure Google, Facebook & Apple OAuth, SMTP Email, and Cloudflare R2 directly from Admin (AES-256-GCM encrypted, takes effect immediately)."}
+                ? "កំណត់ការភ្ជាប់សេវាខាងក្រៅ អ៊ីមែល ម៉ាស៊ីន GPU និង Cloudflare R2 ផ្ទាល់ពីផ្ទាំងគ្រប់គ្រង (បានអ៊ិនគ្រីបសុវត្ថិភាព AES-256-GCM)។"
+                : "Configure OAuth, SMTP email, GPU workers, and Cloudflare R2 directly from Admin (AES-256-GCM encrypted)."}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -629,7 +629,7 @@ export function AdminIntegrationsVaultView() {
                 className="btn-primary inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
-                {isKm ? "បន្ថែម Service" : "Add Service"}
+                {isKm ? "បន្ថែមសេវា" : "Add Service"}
               </button>
             )}
             <button
@@ -664,7 +664,7 @@ export function AdminIntegrationsVaultView() {
                 <Plus className="h-4 w-4 text-[var(--vc-muted)]" />
                 {customSlug
                   ? isKm ? `កែសម្រួល Service: ${customName}` : `Edit Service: ${customName}`
-                  : isKm ? "បន្ថែម Service ថ្មី (សម្រាប់ប្ដូរ ឬភ្ជាប់សេវាបន្ថែម)" : "Add New Service (Encrypted Vault)"}
+                  : isKm ? "បន្ថែមសេវាថ្មី" : "Add New Service"}
               </h2>
               <button
                 type="button"
@@ -678,7 +678,7 @@ export function AdminIntegrationsVaultView() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-[var(--vc-text)]">
-                  {isKm ? "ឈ្មោះ Service" : "Service Name"} *
+                  {isKm ? "ឈ្មោះសេវា" : "Service Name"} *
                 </label>
                 <input
                   required
@@ -690,7 +690,7 @@ export function AdminIntegrationsVaultView() {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-[var(--vc-text)]">
-                  {isKm ? "ប្រភេទ (Category)" : "Category"}
+                  {isKm ? "ប្រភេទ" : "Category"}
                 </label>
                 <AdminSelect
                   value={customCategory}
@@ -778,7 +778,7 @@ export function AdminIntegrationsVaultView() {
                   className="btn-primary inline-flex h-9 min-w-[152px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {savingCustom ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក Service" : "Save Service"}
+                  {savingCustom ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក" : "Save"}
                 </button>
               </div>
             </div>
@@ -839,11 +839,11 @@ export function AdminIntegrationsVaultView() {
                         {!item?.configured ? (
                           <span className="text-rose-500">{isKm ? "មិនទាន់កំណត់" : "Not Configured"}</span>
                         ) : !item.enabled ? (
-                          <span className="text-rose-500">{isKm ? "បានបិទ (Disabled)" : "Disabled"}</span>
+                          <span className="text-rose-500">{isKm ? "បានបិទ" : "Disabled"}</span>
                         ) : item.source === "env" ? (
-                          <span className="text-amber-500">{isKm ? "បានកំណត់ (.env)" : "Configured (.env)"}</span>
+                          <span className="text-amber-500">{isKm ? "បានកំណត់រួច" : "Configured"}</span>
                         ) : (
-                          <span className="text-emerald-500">{isKm ? "បានកំណត់ (Dashboard)" : "Configured (Dashboard)"}</span>
+                          <span className="text-emerald-500">{isKm ? "បានកំណត់រួច" : "Configured"}</span>
                         )}
                       </div>
                     </div>
@@ -868,8 +868,8 @@ export function AdminIntegrationsVaultView() {
             <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)] shrink-0" />
             <span>
               {isKm
-                ? `AES-256-GCM Encrypted at Rest · បានកំណត់ ${configuredCount}/${PROVIDER_ORDER.length} សេវា`
-                : `AES-256-GCM Encrypted at Rest · ${configuredCount}/${PROVIDER_ORDER.length} services configured`}
+                ? `បានអ៊ិនគ្រីបសុវត្ថិភាព (AES-256-GCM) · បានកំណត់ ${configuredCount}/${PROVIDER_ORDER.length} សេវា`
+                : `AES-256-GCM Encrypted · ${configuredCount}/${PROVIDER_ORDER.length} services configured`}
             </span>
           </div>
           <span className="text-[var(--vc-muted)]">
@@ -926,12 +926,10 @@ export function AdminIntegrationsVaultView() {
                         }`}
                       >
                         {!activeItem?.configured
-                          ? "Not Configured"
+                          ? isKm ? "មិនទាន់កំណត់" : "Not Configured"
                           : !activeItem.enabled
-                          ? "Disabled"
-                          : activeItem.source === "dashboard"
-                          ? "Configured · Dashboard"
-                          : "Configured · .env"}
+                          ? isKm ? "បានបិទ" : "Disabled"
+                          : isKm ? "បានកំណត់រួច" : "Configured"}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[var(--vc-muted)]">{isKm ? meta.descKm : meta.descEn}</p>
@@ -1092,7 +1090,7 @@ export function AdminIntegrationsVaultView() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vc-border)] pt-4">
                   <div className="flex items-center gap-2 text-[11px] text-[var(--vc-muted)]">
                     <ShieldCheck className="h-4 w-4 text-[var(--vc-muted)] shrink-0" />
-                    <span>AES-256-GCM Encrypted</span>
+                    <span>{isKm ? "បានអ៊ិនគ្រីបសុវត្ថិភាព (AES-256-GCM)" : "AES-256-GCM Encrypted"}</span>
                   </div>
 
                   {canEdit ? (
@@ -1138,8 +1136,8 @@ export function AdminIntegrationsVaultView() {
                         >
                           <CheckCircle2 className={`h-3.5 w-3.5 ${testingGpu ? "animate-pulse" : ""}`} />
                           {testingGpu
-                            ? isKm ? "កំពុងតេស្ត..." : "Testing..."
-                            : isKm ? "តេស្ត (/health & /ready)" : "Test Connection (/health & /ready)"}
+                            ? isKm ? "កំពុងពិនិត្យ..." : "Testing..."
+                            : isKm ? "ពិនិត្យស្ថានភាព" : "Test Connection"}
                         </button>
                       )}
                       {activeItem?.source === "dashboard" && (
@@ -1150,7 +1148,7 @@ export function AdminIntegrationsVaultView() {
                           className="inline-flex h-9 min-w-[116px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--vc-border)] px-3 text-xs font-semibold text-rose-500 transition hover:bg-[var(--vc-subcard)] disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                          {clearing ? (isKm ? "កំពុងលុប..." : "Clearing...") : isKm ? "លុបការកំណត់" : "Clear"}
+                          {clearing ? (isKm ? "កំពុងលុប..." : "Deleting...") : isKm ? "លុប" : "Delete"}
                         </button>
                       )}
                       <button
@@ -1170,7 +1168,7 @@ export function AdminIntegrationsVaultView() {
                         ) : (
                           <Save className="h-3.5 w-3.5" />
                         )}
-                        {saving ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក (Encrypt)" : "Save Encrypted"}
+                        {saving ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុក" : "Save"}
                       </button>
                     </div>
                   ) : (
@@ -1190,17 +1188,17 @@ export function AdminIntegrationsVaultView() {
           <section className="admin-panel overflow-hidden rounded-xl">
             <div className="flex items-center justify-between border-b border-[var(--vc-border)] px-4 py-3">
               <h2 className="text-sm font-bold text-[var(--vc-text-strong)]">
-                {isKm ? "Service បន្ថែមដោយអ្នកគ្រប់គ្រង" : "Custom Added Services"} ({customItems.length})
+                {isKm ? "សេវាបន្ថែម" : "Custom Added Services"} ({customItems.length})
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-xs">
                 <thead className="border-b border-[var(--vc-border)] bg-[var(--vc-card)] text-[10px] font-semibold uppercase tracking-wider text-[var(--vc-muted)]">
                   <tr>
-                    <th className="px-4 py-2.5">{isKm ? "ឈ្មោះ Service" : "Service"}</th>
+                    <th className="px-4 py-2.5">{isKm ? "ឈ្មោះសេវា" : "Service"}</th>
                     <th className="px-3 py-2.5">{isKm ? "ប្រភេទ" : "Category"}</th>
-                    <th className="px-3 py-2.5">Endpoint / ID</th>
-                    <th className="px-3 py-2.5">Secret</th>
+                    <th className="px-3 py-2.5">{isKm ? "តំណភ្ជាប់ / ID" : "Endpoint / ID"}</th>
+                    <th className="px-3 py-2.5">{isKm ? "លេខកូដសម្ងាត់" : "Secret"}</th>
                     <th className="px-3 py-2.5">{isKm ? "ស្ថានភាព" : "Status"}</th>
                     <th className="px-4 py-2.5 text-right">{isKm ? "សកម្មភាព" : "Actions"}</th>
                   </tr>

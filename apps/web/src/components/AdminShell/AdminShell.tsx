@@ -1007,7 +1007,21 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                 }`}
               />
               <span>GPU:</span>
-              <span className="tabular-nums">{gpuPill?.label || "..."}</span>
+              <span className="tabular-nums">
+                {gpuPill
+                  ? gpuPill.online
+                    ? isKm
+                      ? "សកម្ម"
+                      : "Live"
+                    : gpuPill.label === "Offline"
+                      ? isKm
+                        ? "ដាច់ការភ្ជាប់"
+                        : "Offline"
+                      : isKm
+                        ? "រង់ចាំ"
+                        : "Standby"
+                  : "..."}
+              </span>
             </Link>
 
             <button

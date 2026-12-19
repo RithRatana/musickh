@@ -715,9 +715,7 @@ export function AdminWorkersModule({
     (primary ? "—" : probe == null ? (isKm ? "កំពុងពិនិត្យ..." : "Checking...") : (isKm ? "មិនទាន់ភ្ជាប់" : "Not Connected"));
   const workerTitle =
     primary?.name ||
-    (probe?.provider
-      ? `Primary GPU (${String(probe.provider).replace(/_/g, " ")})`
-      : "Primary GPU Worker");
+    (isKm ? "ម៉ាស៊ីន GPU ចម្បង" : "Primary GPU Worker");
 
   const runHeartbeat = async () => {
     setTesting(true);
@@ -735,15 +733,15 @@ export function AdminWorkersModule({
       pushToast(
         res.is_mock
           ? isKm
-            ? "Dev Mock mode (សូមភ្ជាប់ GPU ពិតក្នុង Vault)"
-            : "Dev Mock mode active (connect GPU in Vault)"
+            ? "របៀបសាកល្បង (សូមភ្ជាប់ GPU ពិតក្នុងការកំណត់)"
+            : "Mock mode active (connect a real GPU in settings)"
           : res.online
           ? isKm
-            ? `GPU ដើរល្អ (${elapsed}ms)`
-            : `GPU Worker heartbeat OK (${elapsed}ms)`
+            ? `ម៉ាស៊ីន GPU ដំណើរការល្អ (${elapsed}ms)`
+            : `GPU Worker connected (${elapsed}ms)`
           : isKm
-          ? "GPU មិនឆ្លើយតប (Offline / Unreachable)"
-          : "GPU Worker offline / unreachable",
+          ? "ម៉ាស៊ីន GPU មិនឆ្លើយតប"
+          : "GPU Worker unreachable",
         res.online && !res.is_mock ? "success" : "info"
       );
       onRefresh();
@@ -820,13 +818,15 @@ export function AdminWorkersModule({
                   />
                   {isPrimaryOnline
                     ? isKm
-                      ? "ដំណើរការ"
-                      : "ONLINE"
+                      ? "GPU: សកម្ម"
+                      : "GPU: Live"
                     : primary
-                    ? String(primary.status || "STANDBY").toUpperCase()
+                    ? isKm
+                      ? "GPU: រង់ចាំ"
+                      : "GPU: Standby"
                     : isKm
-                    ? "រង់ចាំតេស្ត"
-                    : "STANDBY"}
+                    ? "GPU: រង់ចាំ"
+                    : "GPU: Standby"}
                 </span>
                 {probeLatencyMs != null && (
                   <span className="inline-flex h-6 items-center rounded-md border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-2 text-[11px] font-mono text-[var(--vc-muted)] tabular-nums whitespace-nowrap">
@@ -836,8 +836,8 @@ export function AdminWorkersModule({
               </div>
               <p className="text-xs leading-5 text-[var(--vc-muted)] mt-1 min-h-[20px] truncate">
                 {isKm
-                  ? (probe?.worker_url || primary?.host_ref || "ម៉ាស៊ីន GPU មេភ្ជាប់ជាមួយ Studio (Demucs & RVC v2)")
-                  : (probe?.worker_url || primary?.host_ref || "Primary active GPU node serving Studio jobs (Demucs stem separation, SoulX-SVC & RVC v2)")}
+                  ? (probe?.worker_url || primary?.host_ref || "ម៉ាស៊ីន GPU ចម្បងសម្រាប់ដំណើរការការងារ AI")
+                  : (probe?.worker_url || primary?.host_ref || "Primary GPU worker serving live AI jobs")}
               </p>
             </div>
           </div>
@@ -847,7 +847,7 @@ export function AdminWorkersModule({
               href="/admin/settings/integrations"
               className="inline-flex h-9 w-[148px] items-center justify-center gap-1.5 rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 text-xs font-semibold text-[var(--vc-text)] hover:border-[var(--vc-border-hover)] transition whitespace-nowrap"
             >
-              <span className="truncate">{isKm ? "កំណត់ Vault GPU" : "Configure Vault"}</span>
+              <span className="truncate">{isKm ? "កំណត់ GPU" : "Configure GPU"}</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vc-muted)] shrink-0" />
             </Link>
             <button
@@ -863,8 +863,8 @@ export function AdminWorkersModule({
                     ? "កំពុងតេស្ត..."
                     : "Testing..."
                   : isKm
-                  ? "តេស្ត GPU"
-                  : "Test Heartbeat"}
+                  ? "តេស្ត"
+                  : "Test"}
               </span>
             </button>
           </div>
@@ -896,8 +896,8 @@ export function AdminWorkersModule({
                   ? "រួចរាល់ទទួលការងារពី Studio"
                   : "Accepting live inference jobs"
                 : isKm
-                ? "ចុច «តេស្ត GPU» ដើម្បីពិនិត្យ"
-                : "Click Test Heartbeat to check"}
+                ? "ចុច «តេស្ត» ដើម្បីពិនិត្យ"
+                : "Click Test to check"}
             </div>
           </div>
 
@@ -1110,7 +1110,7 @@ export function AdminWorkersModule({
             </div>
             <p className="text-[11px] leading-4 text-[var(--vc-muted)] max-w-md mx-auto">
               {isKm
-                ? "ម៉ាស៊ីន Primary GPU Worker ខាងលើកំពុងដំណើរការការងារ Studio ទាំងអស់រួចរាល់ហើយ។"
+                ? "ម៉ាស៊ីន GPU ចម្បងខាងលើកំពុងដំណើរការការងារទាំងអស់រួចរាល់ហើយ។"
                 : "Your Primary GPU Worker above is already handling all Studio jobs."}
             </p>
           </div>

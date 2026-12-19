@@ -63,7 +63,7 @@ export function AdminPageHeader({
               className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isKm ? "ទាញយក JSON" : "Export"}</span>
+              <span className="hidden sm:inline">{isKm ? "ទាញយក" : "Export"}</span>
             </button>
           )}
           {actions}

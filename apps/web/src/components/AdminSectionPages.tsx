@@ -133,61 +133,61 @@ const CONSOLIDATED_TABS: Record<string, readonly ConsolidatedTab[]> = {
     { key: "community-management", labelEn: "Community Moderation", labelKm: "គ្រប់គ្រងសហគមន៍" },
   ],
   "gpu-workers": [
-    { key: "gpu-workers", labelEn: "GPU Workers", labelKm: "GPU Workers" },
-    { key: "worker-monitoring", labelEn: "Worker Monitoring", labelKm: "ត្រួតពិនិត្យ Workers" },
+    { key: "gpu-workers", labelEn: "GPU Workers", labelKm: "ម៉ាស៊ីន GPU" },
+    { key: "worker-monitoring", labelEn: "Monitoring", labelKm: "តាមដាន" },
   ],
   "worker-monitoring": [
-    { key: "gpu-workers", labelEn: "GPU Workers", labelKm: "GPU Workers" },
-    { key: "worker-monitoring", labelEn: "Worker Monitoring", labelKm: "ត្រួតពិនិត្យ Workers" },
+    { key: "gpu-workers", labelEn: "GPU Workers", labelKm: "ម៉ាស៊ីន GPU" },
+    { key: "worker-monitoring", labelEn: "Monitoring", labelKm: "តាមដាន" },
   ],
   "security-overview": [
     { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
     { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
-    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
-    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "កូនសោ API និងលេខសម្ងាត់" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យចូលប្រើ" },
     { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
   ],
   "login-mfa": [
     { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
     { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
-    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
-    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "កូនសោ API និងលេខសម្ងាត់" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យចូលប្រើ" },
     { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
   ],
   "api-keys-secrets": [
     { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
     { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
-    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
-    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "កូនសោ API និងលេខសម្ងាត់" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យចូលប្រើ" },
     { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
   ],
   "admin-sessions": [
     { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
     { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
-    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
-    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "កូនសោ API និងលេខសម្ងាត់" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យចូលប្រើ" },
     { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
   ],
   "admin-audit-logs": [
     { key: "security-overview", labelEn: "Security Overview", labelKm: "ទិដ្ឋភាពសុវត្ថិភាព" },
     { key: "login-mfa", labelEn: "Login & MFA", labelKm: "ការចូល និង MFA" },
-    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "API Keys និង Secrets" },
-    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យ Admin" },
+    { key: "api-keys-secrets", labelEn: "API Keys & Secrets", labelKm: "កូនសោ API និងលេខសម្ងាត់" },
+    { key: "admin-sessions", labelEn: "Admin Sessions", labelKm: "សម័យចូលប្រើ" },
     { key: "admin-audit-logs", labelEn: "Audit Logs", labelKm: "កំណត់ត្រាសវនកម្ម" },
   ],
   "system-health-checks": [
     { key: "system-health-checks", labelEn: "System Health Checks", labelKm: "ពិនិត្យសុខភាពប្រព័ន្ធ" },
-    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក Database" },
+    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក DB" },
     { key: "recovery-history", labelEn: "Recovery History", labelKm: "ប្រវត្តិស្ដារប្រព័ន្ធ" },
   ],
   "database-backups": [
     { key: "system-health-checks", labelEn: "System Health Checks", labelKm: "ពិនិត្យសុខភាពប្រព័ន្ធ" },
-    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក Database" },
+    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក DB" },
     { key: "recovery-history", labelEn: "Recovery History", labelKm: "ប្រវត្តិស្ដារប្រព័ន្ធ" },
   ],
   "recovery-history": [
     { key: "system-health-checks", labelEn: "System Health Checks", labelKm: "ពិនិត្យសុខភាពប្រព័ន្ធ" },
-    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក Database" },
+    { key: "database-backups", labelEn: "Database Backups", labelKm: "បម្រុងទុក DB" },
     { key: "recovery-history", labelEn: "Recovery History", labelKm: "ប្រវត្តិស្ដារប្រព័ន្ធ" },
   ],
 };
@@ -229,14 +229,14 @@ function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPa
       if (res.healthy && res.ready) {
         pushToast(
           isKm
-            ? `GPU Worker ដំណើរការល្អ (/health & /ready OK): ${res.worker_url || ""}`
-            : `GPU Worker healthy (/health & /ready OK): ${res.worker_url || ""}`,
+            ? `ម៉ាស៊ីន GPU ដំណើរការល្អ៖ ${res.worker_url || ""}`
+            : `GPU Worker healthy: ${res.worker_url || ""}`,
           "success"
         );
       } else {
         pushToast(
           res.detail ||
-            (isKm ? "GPU Worker មិនទាន់រួចរាល់ (/health /ready)" : "GPU Worker not ready (/health /ready)"),
+            (isKm ? "ម៉ាស៊ីន GPU មិនទាន់រួចរាល់" : "GPU Worker not ready"),
           "error"
         );
       }
@@ -583,10 +583,19 @@ function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPa
         <div>
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--vc-muted)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--vc-text)] shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-            <span>{nav ? getAdminGroupLabel(nav.groupId, nav.groupLabel, isKm) : "ADMIN CONSOLE"}</span>
+            <span>{nav ? getAdminGroupLabel(nav.groupId, nav.groupLabel, isKm) : isKm ? "ផ្ទាំងគ្រប់គ្រង" : "Admin Console"}</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#171717] mt-1">
-            {nav ? getAdminItemLabel(nav.id, nav.label, isKm) : pageKey}
+            {nav
+              ? getAdminItemLabel(nav.id, nav.label, isKm)
+              : getAdminItemLabel(
+                  pageKey,
+                  pageKey
+                    .split("-")
+                    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+                    .join(" "),
+                  isKm
+                )}
           </h1>
           {nav?.description && !isKm && <p className="text-xs text-[#737373] mt-1">{nav.description}</p>}
           {nav && isKm && (
@@ -607,10 +616,10 @@ function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPa
               type="button"
               onClick={() => exportJsonSnapshot(data, pageKey)}
               className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
-              title={isKm ? "ទាញយកទិន្នន័យ JSON" : "Export JSON snapshot"}
+              title={isKm ? "ទាញយក" : "Export"}
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isKm ? "ទាញយក JSON" : "Export"}</span>
+              <span className="hidden sm:inline">{isKm ? "ទាញយក" : "Export"}</span>
             </button>
           )}
           {pageKey === "notifications-alerts" && (data?.alerts?.length ?? 0) > 0 && (
@@ -633,8 +642,8 @@ function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPa
             >
               <CheckCircle2 className={`h-3.5 w-3.5 ${testingGpu ? "animate-pulse text-amber-400" : "text-emerald-400"}`} />
               {testingGpu
-                ? isKm ? "កំពុងតេស្ត..." : "Testing..."
-                : isKm ? "តេស្ត (/health & /ready)" : "Test (/health & /ready)"}
+                ? isKm ? "កំពុងពិនិត្យ..." : "Testing..."
+                : isKm ? "ពិនិត្យស្ថានភាព" : "Test Connection"}
             </button>
           )}
           <button
@@ -1089,7 +1098,7 @@ function AdminDedicatedPageInner({ routePath, pageKey: initialPageKey }: AdminPa
               </p>
             </div>
             <a href="/api/v1/admin/audit-logs/export?format=json" download className="btn-secondary rounded-lg px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
-              <Download className="h-3.5 w-3.5" /> {isKm ? "ទាញយក JSON" : "Download JSON"}
+              <Download className="h-3.5 w-3.5" /> {isKm ? "ទាញយក" : "Export"}
             </a>
           </div>
           <div className="admin-panel rounded-xl p-5 flex flex-col justify-between gap-4">

@@ -365,7 +365,7 @@ export default function AdminStudioControlCenterPage() {
               { href: "/admin/studio-management/navigation", km: "គ្រប់គ្រងម៉ឺនុយ Studio", en: "Studio Navigation Builder", descKm: "អូសប្តូរលំដាប់ កែឈ្មោះ Icon & Publish", descEn: "Drag-and-drop menus, labels, icons & publish", Icon: LayoutGrid },
               { href: "/studio-production-tools", km: "ឧបករណ៍ផលិតកម្មស្ទូឌីយោ", en: "Studio Production Tools", descKm: "បើក/បិទ ក្រេឌីត និងសិទ្ធិប្រើប្រាស់សម្រាប់ Tool ទាំងអស់", descEn: "Status, credits, limits & role access for all Studio tools", Icon: Layers },
               { href: "/admin/dashboard-tools/configuration", km: "Control Plane & Rollback", en: "Config & Version Rollback", descKm: "ប្រវត្តិកែប្រែ និងស្ដារ version ចាស់វិញ", descEn: "Version history & 1-click rollback", Icon: Sliders },
-              { href: "/admin/infrastructure/gpu-workers", km: "ម៉ាស៊ីន GPU Workers", en: "GPU Inference Workers", descKm: "ភ្ជាប់ Vast.ai / RunPod GPU ពិត", descEn: "Connect live Vast.ai / RunPod GPU", Icon: Cpu },
+              { href: "/admin/infrastructure/gpu-workers", km: "ម៉ាស៊ីន GPU", en: "GPU Workers", descKm: "ភ្ជាប់ម៉ាស៊ីន GPU ពិត (Vast.ai / RunPod)", descEn: "Connect live Vast.ai / RunPod GPU", Icon: Cpu },
             ].map(({ href, km, en, descKm, descEn, Icon }) => (
               <Link
                 key={href}

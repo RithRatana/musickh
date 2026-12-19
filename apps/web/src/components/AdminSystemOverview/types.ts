@@ -78,7 +78,7 @@ export function buildGpuPillFromProbe(gpu?: GpuWorkerProbeInput | null): { onlin
   const online = derived === "LIVE";
   const label =
     derived === "LIVE"
-      ? formatGpuProviderName(gpu?.provider)
+      ? "Live"
       : derived === "DOWN"
         ? "Offline"
         : "Standby";
