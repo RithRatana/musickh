@@ -72,18 +72,58 @@ interface FieldDef {
   placeholder: string;
   secret?: boolean;
   multiline?: boolean;
-  options?: readonly { value: string; label: string; dot?: string }[];
+  options?: readonly { value: string; label: string; group?: string; groupKm?: string; dot?: string }[];
 }
+
+const GPU_PROVIDER_SHORT_LABELS: Record<string, string> = {
+  local_mac_mps: "Local MacBook (MPS)",
+  self_hosted: "Self-Hosted GPU",
+  "self-hosted": "Self-Hosted GPU",
+  direct_tunnel: "Direct Tunnel GPU",
+  google_colab: "Google Colab GPU",
+  colab: "Google Colab GPU",
+  kaggle_gpu: "Kaggle GPU",
+  kaggle: "Kaggle GPU",
+  lightning_ai: "Lightning AI",
+  huggingface_spaces: "HF Spaces GPU",
+  vast_ai: "Vast.ai GPU",
+  vastai: "Vast.ai GPU",
+  vast: "Vast.ai GPU",
+  runpod: "RunPod GPU",
+  runpod_pod: "RunPod GPU",
+  modal: "Modal GPU",
+  salad: "SaladCloud GPU",
+  io_net: "io.net GPU",
+  akash: "Akash GPU",
+  tensordock: "TensorDock GPU",
+  paperspace: "Paperspace GPU",
+  vultr: "Vultr GPU",
+  linode: "Linode GPU",
+  datacrunch: "DataCrunch GPU",
+  latitude: "Latitude.sh GPU",
+  lambda_labs: "Lambda Labs GPU",
+  lambda: "Lambda Labs GPU",
+  coreweave: "CoreWeave GPU",
+  crusoe: "Crusoe GPU",
+  nebius: "Nebius AI GPU",
+  scaleway: "Scaleway GPU",
+  ovhcloud: "OVHcloud GPU",
+  together_ai: "Together AI",
+  replicate: "Replicate",
+  fal_ai: "fal.ai",
+  aws_ec2: "AWS EC2 GPU",
+  gcp_gce: "Google Cloud GPU",
+  azure_gpu: "Azure GPU",
+  oracle_oci: "Oracle OCI GPU",
+  ibm_cloud: "IBM Cloud GPU",
+  alibaba_cloud: "Alibaba Cloud GPU",
+  tencent_cloud: "Tencent Cloud GPU",
+  custom: "Custom GPU Endpoint",
+};
 
 function getGpuProviderShortLabel(providerVal?: string): string {
   const v = String(providerVal || "").trim().toLowerCase();
-  if (v === "vast_ai" || v === "vastai" || v === "vast") return "Vast.ai GPU";
-  if (v === "runpod_pod" || v === "runpod") return "RunPod GPU";
-  if (v === "google_colab" || v === "colab") return "Google Colab GPU";
-  if (v === "kaggle_gpu" || v === "kaggle") return "Kaggle GPU";
-  if (v === "self_hosted" || v === "self-hosted") return "Self-Hosted GPU";
-  if (v === "lambda_labs" || v === "lambda") return "Lambda GPU";
-  return "GPU Worker";
+  return GPU_PROVIDER_SHORT_LABELS[v] || "GPU Worker";
 }
 
 const PROVIDER_META: Record<
@@ -174,12 +214,50 @@ const PROVIDER_META: Record<
         labelEn: "GPU Provider (Switchable)",
         placeholder: "vast_ai",
         options: [
-          { value: "vast_ai", label: "Vast.ai GPU (RTX 4090 / Cloud)", dot: "bg-[var(--vc-text)]" },
-          { value: "runpod_pod", label: "RunPod Dedicated Pod", dot: "bg-[var(--vc-text)]" },
-          { value: "google_colab", label: "Google Colab GPU (T4 / Tunnel)", dot: "bg-[var(--vc-text)]" },
-          { value: "kaggle_gpu", label: "Kaggle GPU (T4 x2 / Tunnel)", dot: "bg-[var(--vc-text)]" },
-          { value: "self_hosted", label: "Self-Hosted NVIDIA GPU Server", dot: "bg-[var(--vc-text)]" },
-          { value: "lambda_labs", label: "Lambda Labs / Custom GPU", dot: "bg-[var(--vc-text)]" },
+          // 1. Local & Free Notebooks / Tunnels
+          { value: "local_mac_mps", label: "Local MacBook / Apple Silicon (MPS / Tunnel)", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+          { value: "self_hosted", label: "Self-Hosted NVIDIA GPU Server", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+          { value: "direct_tunnel", label: "Cloudflare / ngrok Direct Tunnel", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+          { value: "google_colab", label: "Google Colab GPU (T4 / Tunnel)", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+          { value: "kaggle_gpu", label: "Kaggle GPU (T4 x2 / Tunnel)", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+          { value: "lightning_ai", label: "Lightning AI Studios", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+          { value: "huggingface_spaces", label: "Hugging Face Spaces / ZeroGPU", group: "Local & Free Notebooks / Tunnels", groupKm: "ម៉ាស៊ីនក្នុងស្រុក និង Notebook ឥតគិតថ្លៃ / Tunnel", dot: "bg-emerald-400" },
+
+          // 2. Affordable GPU Clouds & Marketplaces
+          { value: "vast_ai", label: "Vast.ai (Marketplace)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "runpod", label: "RunPod (Pod / Serverless)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "runpod_pod", label: "RunPod Dedicated Pod (Legacy)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "modal", label: "Modal (Serverless GPU)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "salad", label: "SaladCloud (Distributed GPU)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "io_net", label: "io.net (Decentralized GPU)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "akash", label: "Akash Network (Decentralized GPU)", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "tensordock", label: "TensorDock", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "paperspace", label: "DigitalOcean Paperspace", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "vultr", label: "Vultr Cloud GPU", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "linode", label: "Akamai / Linode GPU", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "datacrunch", label: "DataCrunch", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+          { value: "latitude", label: "Latitude.sh", group: "Affordable GPU Clouds & Marketplaces", groupKm: "Cloud GPU តម្លៃសមរម្យ និងទីផ្សារ GPU", dot: "bg-[var(--vc-text)]" },
+
+          // 3. Enterprise & Dedicated GPU Clouds
+          { value: "lambda_labs", label: "Lambda Labs", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "coreweave", label: "CoreWeave", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "crusoe", label: "Crusoe Energy Cloud", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "nebius", label: "Nebius AI Cloud", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "scaleway", label: "Scaleway GPU", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "ovhcloud", label: "OVHcloud GPU", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "together_ai", label: "Together AI", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "replicate", label: "Replicate", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+          { value: "fal_ai", label: "fal.ai", group: "Enterprise & Dedicated GPU Clouds", groupKm: "Cloud GPU សហគ្រាស និងម៉ាស៊ីនដាច់ដោយឡែក", dot: "bg-sky-400" },
+
+          // 4. Hyperscalers
+          { value: "aws_ec2", label: "AWS EC2 (g5 / g6 / p4 / p5)", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "gcp_gce", label: "Google Cloud (GCE / Vertex GPU)", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "azure_gpu", label: "Microsoft Azure GPU", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "oracle_oci", label: "Oracle Cloud (OCI GPU)", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "ibm_cloud", label: "IBM Cloud GPU", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "alibaba_cloud", label: "Alibaba Cloud GPU", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "tencent_cloud", label: "Tencent Cloud GPU", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
+          { value: "custom", label: "Custom GPU Endpoint (Any HTTP/HTTPS)", group: "Hyperscalers", groupKm: "Cloud ខ្នាតធំ (Hyperscalers)", dot: "bg-amber-400" },
         ],
       },
       { key: "worker_url", labelKm: "GPU Worker Endpoint URL", labelEn: "GPU Worker Endpoint URL", placeholder: "http://175.155.64.164:19910" },
@@ -957,7 +1035,10 @@ export function AdminIntegrationsVaultView() {
                             value={publicDraft[field.key] || field.options[0].value}
                             ariaLabel={isKm ? field.labelKm : field.labelEn}
                             onChange={(next) => setPublicDraft((p) => ({ ...p, [field.key]: next }))}
-                            options={field.options}
+                            options={field.options.map((o) => ({
+                              ...o,
+                              group: isKm && o.groupKm ? o.groupKm : o.group,
+                            }))}
                           />
                         ) : (
                           <input

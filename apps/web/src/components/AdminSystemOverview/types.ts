@@ -21,13 +21,53 @@ export function deriveGpuWorkerState(gpu?: GpuWorkerProbeInput | null): ServiceS
   return "STANDBY";
 }
 
+const GPU_PROVIDER_DISPLAY_NAMES: Record<string, string> = {
+  local_mac_mps: "Local Mac (MPS)",
+  self_hosted: "Self-Hosted GPU",
+  direct_tunnel: "Direct Tunnel",
+  google_colab: "Google Colab",
+  colab: "Google Colab",
+  kaggle_gpu: "Kaggle GPU",
+  kaggle: "Kaggle GPU",
+  lightning_ai: "Lightning AI",
+  huggingface_spaces: "HF Spaces",
+  vast_ai: "Vast.ai",
+  vast: "Vast.ai",
+  runpod_pod: "RunPod",
+  runpod: "RunPod",
+  modal: "Modal",
+  salad: "SaladCloud",
+  io_net: "io.net",
+  akash: "Akash",
+  tensordock: "TensorDock",
+  paperspace: "Paperspace",
+  vultr: "Vultr GPU",
+  linode: "Linode GPU",
+  datacrunch: "DataCrunch",
+  latitude: "Latitude.sh",
+  lambda_labs: "Lambda Labs",
+  coreweave: "CoreWeave",
+  crusoe: "Crusoe",
+  nebius: "Nebius AI",
+  scaleway: "Scaleway",
+  ovhcloud: "OVHcloud",
+  together_ai: "Together AI",
+  replicate: "Replicate",
+  fal_ai: "fal.ai",
+  aws_ec2: "AWS EC2",
+  gcp_gce: "Google Cloud",
+  azure_gpu: "Azure GPU",
+  oracle_oci: "Oracle OCI",
+  ibm_cloud: "IBM Cloud",
+  alibaba_cloud: "Alibaba Cloud",
+  tencent_cloud: "Tencent Cloud",
+  custom: "Custom GPU",
+  mock: "Mock",
+};
+
 export function formatGpuProviderName(provider?: string | null): string {
   const normalized = (provider || "").trim().toLowerCase();
-  if (normalized === "google_colab" || normalized === "colab") return "Google Colab";
-  if (normalized === "vast_ai" || normalized === "vast") return "Vast.ai";
-  if (normalized === "runpod_pod" || normalized === "runpod") return "RunPod";
-  if (normalized === "mock") return "Mock";
-  return provider?.trim() || "Colab / Vast.ai";
+  return GPU_PROVIDER_DISPLAY_NAMES[normalized] || provider?.trim() || "Colab / Vast.ai";
 }
 
 export const GPU_STATUS_SYNC_EVENT = "musickh:gpu-status";

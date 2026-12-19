@@ -24,7 +24,55 @@ import httpx
 from app.core.config import Settings, get_settings
 
 
-DIRECT_TUNNEL_PROVIDERS = frozenset({"google_colab", "colab", "kaggle_gpu", "kaggle", "direct_tunnel"})
+SUPPORTED_GPU_PROVIDERS = frozenset({
+    # 1. Local & Free Notebooks / Tunnels
+    "local_mac_mps",
+    "self_hosted",
+    "direct_tunnel",
+    "google_colab",
+    "colab",
+    "kaggle_gpu",
+    "kaggle",
+    "lightning_ai",
+    "huggingface_spaces",
+    # 2. Affordable GPU Clouds & Marketplaces
+    "vast_ai",
+    "runpod",
+    "runpod_pod",
+    "modal",
+    "salad",
+    "io_net",
+    "akash",
+    "tensordock",
+    "paperspace",
+    "vultr",
+    "linode",
+    "datacrunch",
+    "latitude",
+    # 3. Enterprise & Dedicated GPU Clouds
+    "lambda_labs",
+    "coreweave",
+    "crusoe",
+    "nebius",
+    "scaleway",
+    "ovhcloud",
+    "together_ai",
+    "replicate",
+    "fal_ai",
+    # 4. Hyperscalers & Custom
+    "aws_ec2",
+    "gcp_gce",
+    "azure_gpu",
+    "oracle_oci",
+    "ibm_cloud",
+    "alibaba_cloud",
+    "tencent_cloud",
+    "custom",
+})
+
+# All direct HTTP / self-managed / non-Vast.ai / non-RunPod providers route directly to GPU_WORKER_URL
+# and NEVER call cloud.vast.ai or api.runpod.io provisioning APIs.
+DIRECT_TUNNEL_PROVIDERS = SUPPORTED_GPU_PROVIDERS - frozenset({"vast_ai", "runpod", "runpod_pod"})
 
 
 def is_direct_tunnel_target(provider: Optional[str], worker_url: Optional[str]) -> bool:
@@ -32,7 +80,7 @@ def is_direct_tunnel_target(provider: Optional[str], worker_url: Optional[str]) 
     url = (worker_url or "").strip().lower()
     if normalized in DIRECT_TUNNEL_PROVIDERS:
         return True
-    if "trycloudflare.com" in url:
+    if "trycloudflare.com" in url or "ngrok" in url:
         return True
     return False
 

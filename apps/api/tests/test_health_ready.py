@@ -227,3 +227,58 @@ def test_trycloudflare_url_overrides_stale_vast_provider_and_never_calls_vast_ai
             except RuntimeError as exc:
                 assert "Direct tunnel GPU worker" in str(exc)
                 assert "vast.ai" not in str(exc).lower()
+
+
+def test_direct_providers_all_bypass_vast_ai():
+    for provider in ("local_mac_mps", "direct_tunnel", "google_colab", "kaggle_gpu", "self_hosted", "custom"):
+        RunPodPodAdapter._readiness_cache.clear()
+        url = f"https://{provider.replace('_', '-')}.example.com"
+        settings = Settings(
+            GPU_PROVIDER=provider,
+            AI_MOCK_MODE=False,
+            GPU_WORKER_URL=url,
+            VAST_API_KEY="stale-vast-key",
+            VAST_INSTANCE_ID="12345678",
+        )
+        seen_urls: list[str] = []
+
+        class _NoVastClient:
+            def __init__(self, **_kwargs) -> None:
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args) -> None:
+                return None
+
+            def get(self, target_url: str, **_kwargs) -> _FakeResponse:
+                seen_urls.append(target_url)
+                assert "vast.ai" not in target_url, f"Provider {provider} must never call Vast.ai: {target_url}"
+                assert "runpod.io" not in target_url, f"Provider {provider} must never call RunPod: {target_url}"
+                return _FakeResponse(200, {"status": "ok", "active_jobs": 0, "pod_id": f"{provider}-node"})
+
+            def put(self, target_url: str, **_kwargs):
+                raise AssertionError(f"Provider {provider} must never PUT {target_url}")
+
+            def post(self, target_url: str, **_kwargs):
+                raise AssertionError(f"Provider {provider} must never POST {target_url}")
+
+        with (
+            patch(
+                "app.services.integrations_vault.resolve_integration_runtime_safe",
+                return_value={
+                    "configured": True,
+                    "source": "dashboard",
+                    "values": {"provider": provider, "worker_url": url},
+                },
+            ),
+            patch("app.services.gpu_manager.httpx.Client", _NoVastClient),
+        ):
+            manager = get_gpu_manager(settings=settings)
+            assert isinstance(manager, RunPodPodAdapter)
+            status = manager.ensure_worker_ready()
+            assert status.online is True
+            assert status.provider == provider
+            assert manager.shutdown_if_idle(idle_seconds=0) is False
+        assert f"{url}/health" in seen_urls

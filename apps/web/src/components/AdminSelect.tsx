@@ -7,6 +7,7 @@ import { ChevronDown } from "lucide-react";
 export interface AdminSelectOption {
   value: string;
   label: string;
+  group?: string;
   dot?: string;
   pill?: string;
   badge?: string;
@@ -172,49 +173,61 @@ export function AdminSelect({
               width: pos.width,
               transform: pos.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="popover-enter z-[9999] max-h-64 overflow-y-auto rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-1 shadow-2xl"
+            className="popover-enter z-[9999] max-h-72 overflow-y-auto rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-1 shadow-2xl"
           >
-            {options.map((opt) => {
+            {options.map((opt, idx) => {
               const active = opt.value === value;
+              const prevGroup = idx > 0 ? options[idx - 1].group : undefined;
+              const showGroup = Boolean(opt.group && opt.group !== prevGroup);
               return (
-                <button
-                  key={opt.value || "__empty__"}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    setOpen(false);
-                    if (opt.value !== value) onChange(opt.value);
-                  }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
-                    active
-                      ? "bg-[var(--vc-subcard)] font-semibold text-[var(--vc-text-strong)]"
-                      : "text-[var(--vc-text)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text-strong)]"
-                  }`}
-                >
-                  <span className="inline-flex min-w-0 items-center gap-2 truncate">
-                    {opt.dot && (
-                      <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${opt.dot}`}
-                      />
-                    )}
-                    <span className="truncate">{opt.label}</span>
-                    {opt.badge && (
-                      <span
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
-                          opt.badgeTone === "ok"
-                            ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
-                            : "bg-zinc-500/15 text-zinc-400"
-                        }`}
-                      >
-                        {opt.badge}
-                      </span>
-                    )}
-                  </span>
-                  {active && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--vc-text)]" />
+                <React.Fragment key={opt.value || "__empty__"}>
+                  {showGroup && (
+                    <div
+                      className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--vc-muted)] ${
+                        idx > 0 ? "mt-1.5 border-t border-[var(--vc-border)] pt-2" : "pt-1"
+                      }`}
+                    >
+                      {opt.group}
+                    </div>
                   )}
-                </button>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      setOpen(false);
+                      if (opt.value !== value) onChange(opt.value);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                      active
+                        ? "bg-[var(--vc-subcard)] font-semibold text-[var(--vc-text-strong)]"
+                        : "text-[var(--vc-text)] hover:bg-[var(--vc-hover)] hover:text-[var(--vc-text-strong)]"
+                    }`}
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-2 truncate">
+                      {opt.dot && (
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${opt.dot}`}
+                        />
+                      )}
+                      <span className="truncate">{opt.label}</span>
+                      {opt.badge && (
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
+                            opt.badgeTone === "ok"
+                              ? "bg-[var(--vc-subcard)] text-[var(--vc-muted)]"
+                              : "bg-zinc-500/15 text-zinc-400"
+                          }`}
+                        >
+                          {opt.badge}
+                        </span>
+                      )}
+                    </span>
+                    {active && (
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--vc-text)]" />
+                    )}
+                  </button>
+                </React.Fragment>
               );
             })}
           </div>,
