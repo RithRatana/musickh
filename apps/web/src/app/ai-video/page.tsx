@@ -1,102 +1,94 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  Clock,
   Film,
   ImagePlus,
   Music2,
-  Ratio,
   Sparkles,
   Type,
-  Upload,
-  Video,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell/AppShell";
-import { StudioSelect } from "@/components/StudioSelect";
 import { useI18n } from "@/i18n/I18nProvider";
 
-type VideoMode = "text" | "image" | "lyric";
+type VideoMode = "text" | "image" | "lyrics";
+type AspectRatio = "16:9" | "9:16" | "1:1";
+type DurationSec = 5 | 10;
+type Resolution = "720p" | "1080p";
 
-const VIDEO_MODELS = [
-  { value: "kling-3.0", label: "Kling 3.0 — Lip-Sync & People", ratePerSec: 0.075 },
-  { value: "veo-3.1", label: "Google Veo 3.1 — Cinematic + Audio", ratePerSec: 0.1 },
-  { value: "runway-gen4", label: "Runway Gen-4 — Camera Control", ratePerSec: 0.05 },
-  { value: "seedance-2.0", label: "Seedance 2.0 — Fast & Budget", ratePerSec: 0.06 },
-];
+const ASPECT_RATIOS: AspectRatio[] = ["16:9", "9:16", "1:1"];
+const DURATIONS: DurationSec[] = [5, 10];
+const RESOLUTIONS: Resolution[] = ["720p", "1080p"];
 
-const ASPECT_RATIOS = [
-  { id: "16:9", label: "16:9", sub: "YouTube", frame: "aspect-video max-w-[340px]" },
-  { id: "9:16", label: "9:16", sub: "TikTok", frame: "aspect-[9/16] max-w-[175px]" },
-  { id: "1:1", label: "1:1", sub: "Square", frame: "aspect-square max-w-[240px]" },
-] as const;
-
-const DURATIONS = [5, 10, 15] as const;
-const RESOLUTIONS = ["720p", "1080p"] as const;
-
-const SCENE_CHIPS = [
+const MOOD_CHIPS = [
   {
-    km: "ភ្នំពេញពេលយប់",
+    id: "phnom-penh",
+    km: "ភ្នំពេញរាត្រី",
     en: "Phnom Penh Night",
-    prompt: "Cinematic Phnom Penh skyline at night, neon purple reflections on wet streets, slow aerial glide, moody film lighting",
+    promptKm: "ទេសភាពទីក្រុងភ្នំពេញពេលយប់ ពន្លឺភ្លើងឆ្លុះលើផ្លូវសើម ចលនាកាមេរ៉ារំកិលយឺតៗ",
+    promptEn: "Phnom Penh skyline at night, soft neon reflections on wet streets, slow cinematic aerial glide",
   },
   {
-    km: "ថ្ងៃរះនៅអង្គរ",
+    id: "angkor",
+    km: "អង្គរថ្ងៃរះ",
     en: "Angkor Sunrise",
-    prompt: "Golden sunrise mist drifting slowly over Angkor Wat temple silhouettes, warm volumetric rays, sweeping drone shot",
+    promptKm: "ថ្ងៃរះពណ៌មាសលើប្រាសាទអង្គរវត្ត អ័ព្ទស្តើងៗរសាត់យឺតៗ ពន្លឺព្រឹកដ៏កក់ក្តៅ",
+    promptEn: "Golden sunrise mist drifting softly over Angkor temple silhouettes, warm morning light",
   },
   {
-    km: "ភ្លៀងធ្លាក់មាត់បង្អួច",
-    en: "Rainy Window",
-    prompt: "Soft raindrops streaming down a cozy bedroom window at night, blurred bokeh city lights, calm lo-fi aesthetic",
+    id: "rainy",
+    km: "ភ្លៀងរ៉ូមែនទិក",
+    en: "Rainy Mood",
+    promptKm: "តំណក់ភ្លៀងស្រក់លើកញ្ចក់បង្អួចពេលយប់ ពន្លឺភ្លើងទីក្រុងព្រាលៗ អារម្មណ៍ស្ងប់ស្ងាត់",
+    promptEn: "Soft raindrops falling on a night window with warm blurred city lights and a calm mood",
   },
   {
-    km: "ឆាកប្រគំតន្ត្រី",
-    en: "Concert Stage",
-    prompt: "Atmospheric concert stage with glowing violet spotlights, floating dust haze, dramatic camera orbit around microphone",
+    id: "stage",
+    km: "ឆាកតន្ត្រី",
+    en: "Live Stage",
+    promptKm: "ឆាកប្រគំតន្ត្រីដ៏រស់រវើក ពន្លឺភ្លើងស្វាយចាំងភ្លឺ កាមេរ៉ាបង្វិលយឺតៗជុំវិញមីក្រូហ្វូន",
+    promptEn: "Atmospheric live concert stage with glowing violet spotlights orbiting slowly around a microphone",
   },
   {
-    km: "សមុទ្រពេលល្ងាច",
+    id: "beach",
+    km: "សមុទ្រថ្ងៃលិច",
     en: "Sunset Beach",
-    prompt: "Calm ocean waves reflecting pastel purple and orange sunset sky, gentle slow-motion breeze, dreamy music video mood",
+    promptKm: "រលកសមុទ្រស្ងប់ស្ងាត់ឆ្លុះពន្លឺថ្ងៃលិចពណ៌ទឹកក្រូច និងស្វាយ ខ្យល់បក់ស្រាលៗ",
+    promptEn: "Calm ocean waves reflecting pastel orange and violet sunset skies in gentle slow motion",
   },
   {
-    km: "ណេអុង Cyberpunk",
-    en: "Neon Cyberpunk",
-    prompt: "Futuristic rain-slicked alley bathed in glowing cyan and magenta neon signs, rhythmic camera push-in, ultra-sharp 4K look",
+    id: "neon",
+    km: "ភ្លើងនេអុង",
+    en: "Neon Lights",
+    promptKm: "ផ្លូវតូចពេលយប់ពោរពេញដោយពន្លឺភ្លើងនេអុងភ្លឺចែងចាំង កាមេរ៉ារុញចូលយឺតៗ",
+    promptEn: "Rain-slicked city street bathed in glowing violet and cyan neon lights, smooth camera push-in",
   },
-];
+] as const;
 
 export default function AiVideoStudioPage() {
   const { locale } = useI18n();
   const isKm = locale === "km";
 
   const [mode, setMode] = useState<VideoMode>("text");
-  const [model, setModel] = useState("kling-3.0");
   const [prompt, setPrompt] = useState("");
-  const [aspect, setAspect] = useState<(typeof ASPECT_RATIOS)[number]["id"]>("16:9");
-  const [duration, setDuration] = useState<(typeof DURATIONS)[number]>(5);
-  const [resolution, setResolution] = useState<(typeof RESOLUTIONS)[number]>("1080p");
-  const [cameraMotion, setCameraMotion] = useState("smooth-pan");
+  const [aspect, setAspect] = useState<AspectRatio>("16:9");
+  const [duration, setDuration] = useState<DurationSec>(5);
+  const [resolution, setResolution] = useState<Resolution>("1080p");
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageName, setImageName] = useState<string>("");
-  const [audioName, setAudioName] = useState<string>("");
+  const [imageName, setImageName] = useState("");
+  const [audioName, setAudioName] = useState("");
+  const [notice, setNotice] = useState(false);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedModel = useMemo(
-    () => VIDEO_MODELS.find((m) => m.value === model) || VIDEO_MODELS[0],
-    [model]
-  );
-  const selectedRatio = useMemo(
-    () => ASPECT_RATIOS.find((r) => r.id === aspect) || ASPECT_RATIOS[0],
-    [aspect]
-  );
-
-  const estCost = (selectedModel.ratePerSec * duration * (resolution === "1080p" ? 1.2 : 1)).toFixed(2);
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
 
   const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -122,268 +114,275 @@ export default function AiVideoStudioPage() {
     setAudioName(file.name);
   };
 
+  const clearAudio = () => {
+    setAudioName("");
+    if (audioInputRef.current) audioInputRef.current.value = "";
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setNotice(true);
+    window.setTimeout(() => setNotice(false), 3200);
+  };
+
+  const stageAspectClass =
+    aspect === "9:16"
+      ? "aspect-[9/16] max-h-[300px] w-auto"
+      : aspect === "1:1"
+      ? "aspect-square max-h-[300px] w-auto"
+      : "aspect-video w-full max-w-[680px]";
+
+  const modeOptions: Array<{ id: VideoMode; label: string; icon: React.ReactNode }> = [
+    { id: "text", label: isKm ? "អត្ថបទ" : "Text", icon: <Type className="h-3.5 w-3.5" /> },
+    { id: "image", label: isKm ? "រូបភាព" : "Image", icon: <ImagePlus className="h-3.5 w-3.5" /> },
+    { id: "lyrics", label: isKm ? "ទំនុកចម្រៀង" : "Lyrics", icon: <Music2 className="h-3.5 w-3.5" /> },
+  ];
+
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-4">
-        {/* Header */}
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-500/15 text-purple-300">
-                <Video className="h-4 w-4" />
-              </span>
-              <h1 className="text-xl font-bold text-[#F5F3FF]">
-                {isKm ? "បង្កើតវីដេអូ AI" : "AI Video"}
-              </h1>
-              <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
-                {isKm ? "ឆាប់ៗ" : "Soon"}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-[#A5A1C2]">
-              {isKm
-                ? "បង្កើត Music Video ឬ Lyric Video សម្រាប់បទចម្រៀងរបស់អ្នក — រៀបចំរួចរាល់សម្រាប់ភ្ជាប់ fal.ai (Kling / Veo / Runway / Seedance)។"
-                : "Create cinematic Music Videos and Lyric Visuals — ready to connect via fal.ai (Kling / Veo / Runway / Seedance)."}
-            </p>
-          </div>
+      <div className="min-h-[calc(100vh-5rem)] w-full bg-[#07060d] rounded-2xl px-3 sm:px-6 py-5 sm:py-6 flex flex-col items-center justify-center overflow-x-hidden">
+        <div className="w-full max-w-4xl space-y-5">
+          {/* Surface 1: Main Cinema Stage */}
+          <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#120e24] via-[#0b0915] to-[#080710] px-4 py-7 sm:py-9 flex flex-col items-center justify-center min-h-[260px] sm:min-h-[320px]">
+            {/* Subtle ambient violet glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-[480px] rounded-full bg-violet-600/15 blur-3xl"
+            />
 
-          <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#0B0F23] p-1">
-            {[
-              { id: "text" as const, icon: Type, km: "អត្ថបទ → វីដេអូ", en: "Text" },
-              { id: "image" as const, icon: ImagePlus, km: "រូប → វីដេអូ", en: "Image" },
-              { id: "lyric" as const, icon: Music2, km: "វីដេអូទំនុក", en: "Lyric" },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = mode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setMode(tab.id)}
-                  className={`inline-flex h-7.5 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[11px] font-semibold transition ${
-                    active
-                      ? "bg-purple-500/25 text-purple-200 border border-purple-500/40"
-                      : "text-[#9B96B8] hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {isKm ? tab.km : tab.en}
-                </button>
-              );
-            })}
-          </div>
-        </header>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left Composer */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#0B0F23]/95 p-4 space-y-3.5 lg:col-span-8">
-            {/* Top Row: Model + Camera */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <StudioSelect
-                label={isKm ? "ម៉ូដែលវីដេអូ AI" : "Video AI Model"}
-                value={model}
-                onChange={setModel}
-                options={VIDEO_MODELS.map((m) => ({ value: m.value, label: m.label }))}
-                minMenuWidth={0}
-              />
-              <StudioSelect
-                label={isKm ? "ចលនាកាមេរ៉ា" : "Camera Motion"}
-                value={cameraMotion}
-                onChange={setCameraMotion}
-                options={[
-                  { value: "smooth-pan", label: isKm ? "រំកិលយឺតៗ" : "Smooth Pan" },
-                  { value: "slow-zoom", label: isKm ? "ពង្រីកចូលយឺត" : "Slow Zoom In" },
-                  { value: "drone-orbit", label: isKm ? "ដ្រូនបង្វិល" : "Drone Orbit" },
-                  { value: "static", label: isKm ? "នឹងថ្កល់" : "Static Shot" },
-                ]}
-                minMenuWidth={0}
-              />
+            {/* Top-left minimal film frame indicator */}
+            <div className="absolute top-3.5 left-4 flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+              <Film className="h-3.5 w-3.5 text-violet-400" />
+              <span>{aspect}</span>
+              <span className="text-zinc-600">·</span>
+              <span>{duration}s</span>
+              <span className="text-zinc-600">·</span>
+              <span>{resolution}</span>
             </div>
 
-            {/* Optional Reference Image (Image-to-Video) */}
-            {mode === "image" && (
-              <div className="rounded-xl border border-dashed border-white/[0.12] bg-[#070A18] p-3.5">
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImagePick}
-                  className="hidden"
+            {/* Top-right clean Coming Soon pill */}
+            <div className="absolute top-3.5 right-4 inline-flex items-center gap-1.5 rounded-full border border-violet-500/25 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-200 whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
+              <span>{isKm ? "កំពុងរៀបចំ · បើកប្រើឆាប់ៗ" : "Coming Soon"}</span>
+            </div>
+
+            {/* Responsive Cinema Frame Preview */}
+            <div
+              className={`relative mt-6 mx-auto flex items-center justify-center rounded-xl border border-white/[0.08] bg-[#07060d]/85 overflow-hidden transition-all duration-300 ${stageAspectClass}`}
+            >
+              {/* Minimal corner viewfinder marks */}
+              <span className="pointer-events-none absolute top-2.5 left-2.5 h-3 w-3 border-t border-l border-white/25 rounded-tl-xs" />
+              <span className="pointer-events-none absolute top-2.5 right-2.5 h-3 w-3 border-t border-r border-white/25 rounded-tr-xs" />
+              <span className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b border-l border-white/25 rounded-bl-xs" />
+              <span className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b border-r border-white/25 rounded-br-xs" />
+
+              {imagePreview ? (
+                <img
+                  src={imagePreview}
+                  alt={imageName || (isKm ? "រូបភាពចាប់ផ្ដើម" : "Start frame")}
+                  className="h-full w-full object-cover"
                 />
-                {imagePreview ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        src={imagePreview}
-                        alt="Reference"
-                        className="h-12 w-12 rounded-lg object-cover border border-white/10 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-[#F5F3FF]">{imageName}</p>
-                        <p className="text-[11px] text-[#8E89B0]">
-                          {isKm ? "រូបភាពចាប់ផ្ដើម" : "Start Frame Reference"}
-                        </p>
-                      </div>
-                    </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2.5 px-6 text-center">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-violet-300">
+                    <Sparkles className="h-5 w-5" />
+                  </span>
+                  <p className="text-xs sm:text-sm font-medium text-zinc-200 max-w-md line-clamp-2">
+                    {prompt.trim()
+                      ? prompt
+                      : isKm
+                      ? "ឆាកវីដេអូរបស់អ្នកនឹងបង្ហាញនៅទីនេះ"
+                      : "Your video preview will appear here"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Surface 2: Sleek Floating Composer */}
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-white/[0.09] bg-[#0e0c18]/95 p-4 sm:p-5 space-y-3.5 shadow-2xl focus-within:border-violet-500/45 transition-colors"
+          >
+            {/* Top Row: Segmented Mode Switcher + optional Image trigger */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center rounded-xl bg-white/[0.04] p-1 border border-white/[0.06]">
+                {modeOptions.map((item) => {
+                  const active = mode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setMode(item.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                        active
+                          ? "bg-white/[0.12] text-white"
+                          : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {mode === "image" && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImagePick}
+                    className="hidden"
+                  />
+                  {imageName ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] text-violet-200 max-w-[200px]">
+                      <ImagePlus className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{imageName}</span>
+                      <button
+                        type="button"
+                        onClick={clearImage}
+                        aria-label={isKm ? "លុបរូបភាព" : "Remove image"}
+                        className="text-zinc-300 hover:text-white shrink-0"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ) : (
                     <button
                       type="button"
-                      onClick={clearImage}
-                      aria-label="Remove image"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#A5A1C2] hover:text-white"
+                      onClick={() => imageInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.07] px-3 py-1 text-[11px] font-medium text-zinc-200 transition-colors"
                     >
-                      <X className="h-4 w-4" />
+                      <ImagePlus className="h-3.5 w-3.5 text-violet-300" />
+                      <span>{isKm ? "រើសរូបភាព" : "Add Image"}</span>
                     </button>
-                  </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Spacious Borderless Textarea */}
+            <textarea
+              rows={3}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder={
+                mode === "lyrics"
+                  ? isKm
+                    ? "បិទភ្ជាប់ទំនុកចម្រៀង ឬពិពណ៌នាអារម្មណ៍ឈុតវីដេអូ..."
+                    : "Paste your lyrics or describe the visual mood..."
+                  : isKm
+                  ? "ពិពណ៌នាឈុតវីដេអូដែលអ្នកចង់បង្កើត..."
+                  : "Describe the video scene you want to create..."
+              }
+              style={{
+                background: "transparent",
+                border: 0,
+                outline: "none",
+                boxShadow: "none",
+                resize: "none",
+              }}
+              className="w-full text-sm text-white placeholder:text-zinc-500 leading-relaxed focus:outline-none focus:ring-0"
+            />
+
+            {/* One Compact Row of Clickable Mood Chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {MOOD_CHIPS.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setPrompt(isKm ? chip.promptKm : chip.promptEn)}
+                  className="rounded-full border border-white/[0.07] bg-white/[0.025] hover:border-violet-500/40 hover:bg-white/[0.06] px-3 py-1 text-[11px] text-zinc-300 hover:text-white transition-colors whitespace-nowrap"
+                >
+                  {isKm ? chip.km : chip.en}
+                </button>
+              ))}
+            </div>
+
+            {/* Single Clean Bottom Control Strip */}
+            <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Attach Song (optional) */}
+                <input
+                  ref={audioInputRef}
+                  type="file"
+                  accept="audio/*"
+                  onChange={handleAudioPick}
+                  className="hidden"
+                />
+                {audioName ? (
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 text-[11px] text-violet-200 max-w-[160px]">
+                    <Music2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{audioName}</span>
+                    <button
+                      type="button"
+                      onClick={clearAudio}
+                      aria-label={isKm ? "ដកបទចម្រៀង" : "Remove song"}
+                      className="text-zinc-300 hover:text-white shrink-0"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => imageInputRef.current?.click()}
-                    className="flex w-full items-center justify-center gap-2 py-3 text-xs font-semibold text-[#B8B3D1] hover:text-white transition"
+                    onClick={() => audioInputRef.current?.click()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] px-2.5 text-[11px] font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap"
                   >
-                    <Upload className="h-4 w-4 text-purple-300" />
-                    {isKm ? "បញ្ចូលរូបគម្រប ឬឈុតចាប់ផ្ដើម" : "Upload cover art or start frame image"}
+                    <Music2 className="h-3.5 w-3.5 text-violet-300" />
+                    <span>{isKm ? "ភ្ជាប់បទចម្រៀង" : "Attach Song"}</span>
                   </button>
                 )}
-              </div>
-            )}
 
-            {/* Optional Audio Track Link */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#070A18] px-3.5 py-2.5">
-              <input
-                ref={audioInputRef}
-                type="file"
-                accept="audio/*"
-                onChange={handleAudioPick}
-                className="hidden"
-              />
-              <div className="flex items-center gap-2 min-w-0 text-xs">
-                <Music2 className="h-4 w-4 text-purple-300 shrink-0" />
-                <span className="truncate text-[#D6D3EA]">
-                  {audioName || (isKm ? "ភ្ជាប់បទចម្រៀង (ស្រេចចិត្ត)" : "Attach audio track (optional)")}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {audioName && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAudioName("");
-                      if (audioInputRef.current) audioInputRef.current.value = "";
-                    }}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-[#9B96B8] hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => audioInputRef.current?.click()}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-semibold text-[#D6D3EA] hover:border-white/20"
-                >
-                  <Upload className="h-3 w-3" />
-                  {isKm ? "ជ្រើសបទ" : "Browse"}
-                </button>
-              </div>
-            </div>
-
-            {/* Prompt Box */}
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#D6D3EA]">
-                {mode === "lyric"
-                  ? isKm
-                    ? "ទំនុកចម្រៀង & រចនាប័ទ្មឈុត"
-                    : "Lyrics & Visual Style"
-                  : isKm
-                  ? "ពិពណ៌នាឈុតវីដេអូ (Prompt)"
-                  : "Scene Prompt"}
-              </label>
-              <textarea
-                rows={3}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder={
-                  isKm
-                    ? "ឧ. ទីក្រុងភ្នំពេញពេលយប់ ភ្លៀងធ្លាក់តិចៗ ពន្លឺភ្លើងណេអុងពណ៌ស្វាយ..."
-                    : "e.g. Cinematic Phnom Penh skyline at night, gentle rain, neon purple reflections..."
-                }
-                className="w-full rounded-xl border border-white/[0.09] bg-[#070A18] px-3.5 py-2.5 text-xs text-[#F5F3FF] placeholder:text-[#6B6789] outline-none focus:border-purple-500/40"
-              />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {SCENE_CHIPS.map((chip) => (
-                  <button
-                    key={chip.en}
-                    type="button"
-                    onClick={() => setPrompt(chip.prompt)}
-                    className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-[#B8B3D1] transition hover:border-purple-500/40 hover:bg-purple-500/15 hover:text-purple-200"
-                  >
-                    {isKm ? chip.km : chip.en}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Aspect Ratio / Duration / Resolution */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-1">
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B8B3D1]">
-                  <Ratio className="h-3.5 w-3.5 text-purple-300" />
-                  {isKm ? "សមាមាត្រ" : "Ratio"}
-                </span>
-                <div className="flex gap-1.5">
+                {/* Aspect Ratio Pills */}
+                <div className="inline-flex h-8 items-center rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5">
                   {ASPECT_RATIOS.map((r) => (
                     <button
-                      key={r.id}
+                      key={r}
                       type="button"
-                      onClick={() => setAspect(r.id)}
-                      className={`h-8 flex-1 rounded-lg border text-[11px] font-semibold transition ${
-                        aspect === r.id
-                          ? "border-purple-500/50 bg-purple-500/20 text-purple-200"
-                          : "border-white/[0.08] bg-white/[0.02] text-[#A5A1C2] hover:border-white/[0.16]"
+                      onClick={() => setAspect(r)}
+                      className={`h-full rounded-md px-2 text-[11px] font-mono transition-colors ${
+                        aspect === r
+                          ? "bg-white/[0.12] text-white"
+                          : "text-zinc-400 hover:text-zinc-200"
                       }`}
                     >
-                      {r.label}
+                      {r}
                     </button>
                   ))}
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B8B3D1]">
-                  <Clock className="h-3.5 w-3.5 text-purple-300" />
-                  {isKm ? "រយៈពេល" : "Duration"}
-                </span>
-                <div className="flex gap-1.5">
-                  {DURATIONS.map((d) => (
+                {/* Duration Pills */}
+                <div className="inline-flex h-8 items-center rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5">
+                  {DURATIONS.map((sec) => (
                     <button
-                      key={d}
+                      key={sec}
                       type="button"
-                      onClick={() => setDuration(d)}
-                      className={`h-8 flex-1 rounded-lg border text-[11px] font-semibold transition ${
-                        duration === d
-                          ? "border-purple-500/50 bg-purple-500/20 text-purple-200"
-                          : "border-white/[0.08] bg-white/[0.02] text-[#A5A1C2] hover:border-white/[0.16]"
+                      onClick={() => setDuration(sec)}
+                      className={`h-full rounded-md px-2 text-[11px] font-mono transition-colors ${
+                        duration === sec
+                          ? "bg-white/[0.12] text-white"
+                          : "text-zinc-400 hover:text-zinc-200"
                       }`}
                     >
-                      {d}s
+                      {sec}s
                     </button>
                   ))}
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B8B3D1]">
-                  <Film className="h-3.5 w-3.5 text-purple-300" />
-                  {isKm ? "គុណភាព" : "Resolution"}
-                </span>
-                <div className="flex gap-1.5">
+                {/* Resolution Pills */}
+                <div className="inline-flex h-8 items-center rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5">
                   {RESOLUTIONS.map((res) => (
                     <button
                       key={res}
                       type="button"
                       onClick={() => setResolution(res)}
-                      className={`h-8 flex-1 rounded-lg border text-[11px] font-semibold transition ${
+                      className={`h-full rounded-md px-2 text-[11px] font-mono transition-colors ${
                         resolution === res
-                          ? "border-purple-500/50 bg-purple-500/20 text-purple-200"
-                          : "border-white/[0.08] bg-white/[0.02] text-[#A5A1C2] hover:border-white/[0.16]"
+                          ? "bg-white/[0.12] text-white"
+                          : "text-zinc-400 hover:text-zinc-200"
                       }`}
                     >
                       {res}
@@ -391,78 +390,25 @@ export default function AiVideoStudioPage() {
                   ))}
                 </div>
               </div>
-            </div>
 
-            {/* Footer Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
-              <div className="text-[11px] text-[#8E89B0]">
-                {isKm ? "តម្លៃប៉ាន់ស្មាន API៖ " : "Est. API cost: "}
-                <span className="font-mono font-bold text-[#F5F3FF]">${estCost}</span>
-                <span className="ml-2 text-[#6B6789]">· {selectedRatio.sub}</span>
-              </div>
+              {/* Single Crisp Primary CTA Button */}
               <button
-                type="button"
-                disabled
-                className="inline-flex h-9 min-w-[164px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-purple-600/35 border border-purple-500/30 px-4 text-xs font-semibold text-purple-100/80 cursor-not-allowed"
+                type="submit"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 px-4 text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                {isKm ? "បង្កើតវីដេអូ (ឆាប់ៗ)" : "Generate Video (Soon)"}
+                <span>{isKm ? "បង្កើតវីដេអូ" : "Create Video"}</span>
               </button>
             </div>
-          </div>
 
-          {/* Right Live Preview Frame */}
-          <div className="h-fit rounded-xl border border-white/[0.08] bg-[#0B0F23]/95 p-4 lg:col-span-4 lg:sticky lg:top-4">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <span className="text-xs font-bold text-[#F5F3FF]">
-                {isKm ? "ផ្ទាំងមើលវីដេអូ" : "Live Frame Preview"}
-              </span>
-              <span className="rounded-md bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-[#B8B3D1]">
-                {aspect} · {duration}s · {resolution}
-              </span>
-            </div>
-
-            <div className="flex flex-col items-center justify-center py-4">
-              <div
-                className={`relative w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#070A18] flex flex-col items-center justify-center p-4 text-center ${selectedRatio.frame}`}
-              >
-                {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="h-full w-full object-cover rounded-lg opacity-80"
-                  />
-                ) : (
-                  <>
-                    <Film className="h-7 w-7 text-purple-300/80" />
-                    <p className="mt-2 text-xs font-semibold text-[#D6D3EA]">
-                      {isKm ? "រង់ចាំភ្ជាប់ Video AI API" : "Ready for Video AI API"}
-                    </p>
-                    <p className="mt-1 max-w-[210px] text-[11px] leading-relaxed text-[#7E799F]">
-                      {isKm
-                        ? "ដាក់ fal.ai / Kling / Veo Key ក្នុង Admin → AI Providers ដើម្បីបើកប្រើពិត។"
-                        : "Add a fal.ai / Kling / Veo key in Admin → AI Providers to enable live generation."}
-                    </p>
-                  </>
-                )}
+            {notice && (
+              <div className="text-center text-xs text-violet-200 pt-1">
+                {isKm
+                  ? "មុខងារបង្កើតវីដេអូ AI កំពុងរៀបចំ និងនឹងបើកប្រើឆាប់ៗនេះ។"
+                  : "AI Video generation is launching soon."}
               </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 border-t border-white/[0.06] pt-3 text-center text-[10px]">
-              <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
-                <div className="text-[#7E799F]">{isKm ? "ម៉ូដែល" : "Model"}</div>
-                <div className="mt-0.5 truncate font-semibold text-[#F5F3FF]">{selectedModel.value}</div>
-              </div>
-              <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
-                <div className="text-[#7E799F]">{isKm ? "ទម្រង់" : "Mode"}</div>
-                <div className="mt-0.5 truncate font-semibold capitalize text-[#F5F3FF]">{mode}</div>
-              </div>
-              <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
-                <div className="text-[#7E799F]">{isKm ? "ប៉ាន់ស្មាន" : "Est. Cost"}</div>
-                <div className="mt-0.5 font-mono font-semibold text-emerald-400">${estCost}</div>
-              </div>
-            </div>
-          </div>
+            )}
+          </form>
         </div>
       </div>
     </AppShell>

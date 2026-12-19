@@ -510,19 +510,7 @@ export default function MixingMasteringPage() {
   return (
     <AppShell>
       <div className="w-full space-y-3">
-        <div className="flex flex-col gap-3 border-b border-white/[0.06] pb-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center shrink-0">
-                <Sliders className="h-3.5 w-3.5" />
-              </span>
-              <span>{isKm ? "លាយ & កែសំឡេង" : "Mixing & Mastering Studio"}</span>
-            </h1>
-            <p className="mt-1 text-[11px] text-slate-400">
-              {isKm ? "កន្លែងលាយ និងកែសំឡេងបែបស្ទូឌីយោ" : "Dual-bus console & studio workspace"}
-            </p>
-          </div>
-
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="inline-flex h-9 shrink-0 items-center rounded-lg border border-white/[0.08] bg-black/20 p-0.5">
               <button

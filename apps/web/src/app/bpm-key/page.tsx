@@ -167,19 +167,11 @@ export default function BpmKeyPage() {
   return (
     <AppShell>
       <div className="w-full space-y-4">
-        <div className="pb-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-sm font-semibold text-white flex items-center gap-2">
-              <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center">
-                <AudioLines className="h-3.5 w-3.5" />
-              </span>
-              <span>{isKm ? "ចង្វាក់ & តុង" : "BPM & Key Finder"}</span>
-            </h1>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {isKm ? "វិភាគផ្ទាល់លើឧបករណ៍ មិនបាច់ផ្ទុកឡើងម៉ាស៊ីនមេ" : "Instant local Web Audio detection — nothing uploaded, zero wait."}
-            </p>
-          </div>
-          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+        <div className="pb-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
+          <p className="text-xs text-slate-400">
+            {isKm ? "វិភាគផ្ទាល់លើឧបករណ៍ មិនបាច់ផ្ទុកឡើងម៉ាស៊ីនមេ" : "Instant local detection — nothing uploaded, zero wait."}
+          </p>
+          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 shrink-0">
             {isKm ? "វិភាគផ្ទាល់ដោយ AI" : "Instant Local AI"}
           </span>
         </div>

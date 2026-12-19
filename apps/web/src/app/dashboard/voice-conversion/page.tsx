@@ -618,41 +618,6 @@ export default function FullSongVoiceConversionStudioPage() {
           onSubmit={handleStartConversion}
           className="w-full lg:w-[500px] xl:w-[560px] lg:h-full min-h-0 shrink-0 lg:border-r lg:border-white/[0.06] flex flex-col overflow-hidden"
         >
-          {/* Fixed Slim Pane Header */}
-          <div className="shrink-0 px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#D8B4FE]">
-                <Mic2 className="h-3.5 w-3.5" />
-              </span>
-              <h1 className="text-xs font-semibold tracking-tight text-white truncate">
-                {isKm ? "ប្តូរសំឡេង AI" : "AI Song Cover"}
-              </h1>
-            </div>
-
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-medium shrink-0 ${
-                realInferenceAvailable
-                  ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-                  : "border-pink-500/25 bg-pink-500/10 text-pink-300"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  realInferenceAvailable ? "bg-emerald-400 animate-pulse" : "bg-pink-400"
-                }`}
-              />
-              <span>
-                {realInferenceAvailable
-                  ? isKm
-                    ? "GPU រួចរាល់"
-                    : "GPU Ready"
-                  : isKm
-                  ? "GPU មិនទាន់ភ្ជាប់"
-                  : "GPU Offline"}
-              </span>
-            </div>
-          </div>
-
           {/* Scrollable Steps Body */}
           <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-white/[0.06] pb-40">
             {loadError && (
@@ -685,24 +650,48 @@ export default function FullSongVoiceConversionStudioPage() {
                   </span>
                   <span>{isKm ? "ដាក់បទចម្រៀង" : "Upload Song"}</span>
                 </h2>
-                {songAsset ? (
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[#9333EA]/15 px-2 py-0.5 text-[10px] font-medium text-[#D8B4FE] tabular-nums">
-                      <CheckCircle2 className="h-3 w-3" />
-                      {formatDuration(songAsset.duration_seconds)}
+                <div className="flex items-center gap-2 shrink-0">
+                  {songAsset ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#9333EA]/15 px-2 py-0.5 text-[10px] font-medium text-[#D8B4FE] tabular-nums">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {formatDuration(songAsset.duration_seconds)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSongAsset(null)}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20 transition"
+                        title={isKm ? "លុបបទ" : "Remove song"}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[10px] font-medium text-[#7D76A3] hidden sm:inline">MP3 · WAV · FLAC</span>
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-medium shrink-0 ${
+                      realInferenceAvailable
+                        ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                        : "border-pink-500/25 bg-pink-500/10 text-pink-300"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        realInferenceAvailable ? "bg-emerald-400 animate-pulse" : "bg-pink-400"
+                      }`}
+                    />
+                    <span>
+                      {realInferenceAvailable
+                        ? isKm
+                          ? "GPU រួចរាល់"
+                          : "GPU Ready"
+                        : isKm
+                        ? "GPU មិនទាន់ភ្ជាប់"
+                        : "GPU Offline"}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setSongAsset(null)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-pink-500/25 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20 transition"
-                      title={isKm ? "លុបបទ" : "Remove song"}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                ) : (
-                  <span className="text-[10px] font-medium text-[#7D76A3]">MP3 · WAV · FLAC</span>
-                )}
+                  </span>
+                </div>
               </div>
 
               {!songAsset ? (

@@ -198,13 +198,6 @@ export default function LyricsStudioPage() {
         {/* LEFT PANE: Layout Switcher + Settings + History */}
         <aside className="w-full lg:w-[260px] shrink-0 lg:border-r lg:border-white/[0.06] flex flex-col min-h-0 overflow-hidden">
           <div className="p-3.5 border-b border-white/[0.06] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h1 className="text-xs font-semibold text-white flex items-center gap-2">
-                <PenLine className="h-3.5 w-3.5 text-[#C084FC]" />
-                <span>{isKm ? "ស្ទូឌីយោទំនុកច្រៀង AI" : "AI Lyrics Generator"}</span>
-              </h1>
-            </div>
-
             {/* 1 / 2 / 3 / 4 Pane Layout Switcher */}
             <div className="grid grid-cols-4 gap-1.5">
               {(

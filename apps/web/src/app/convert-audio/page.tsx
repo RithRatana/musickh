@@ -78,17 +78,12 @@ export default function ConvertAudioPage() {
           onSubmit={handleConvert}
           className="w-full lg:w-[58%] flex flex-col min-h-0 lg:border-r lg:border-white/[0.06] overflow-hidden"
         >
-          <div className="shrink-0 px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
-            <h1 className="text-sm font-bold text-[#F5F3FF] flex items-center gap-2">
-              <FileAudio className="h-4 w-4 text-[#A855F7]" />
-              <span>{t("convertAudio.title")}</span>
-            </h1>
-            <span className="rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#D8B4FE] uppercase">
-              {targetFormat} · {bitrate}
-            </span>
-          </div>
-
           <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-4">
+            <div className="flex items-center justify-end">
+              <span className="rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#D8B4FE] uppercase">
+                {targetFormat} · {bitrate}
+              </span>
+            </div>
             <label className="flex items-center gap-3.5 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.02] px-4 py-5 cursor-pointer hover:border-white/[0.2] hover:bg-[#111630] transition">
               <div className="h-9 w-9 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#D8B4FE] flex items-center justify-center shrink-0">
                 <Upload className="h-4 w-4" />

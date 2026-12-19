@@ -280,22 +280,8 @@ export default function ProjectLibraryPage() {
   return (
     <AppShell>
       <div className="w-full space-y-4">
-        {/* Cardless Header */}
-        <div className="pb-3 border-b border-white/[0.06] flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-sm font-semibold text-white flex items-center gap-2">
-              <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center">
-                <Folder className="h-3.5 w-3.5" />
-              </span>
-              <span>{isKm ? "បណ្ណាល័យគម្រោង និងបទចម្រៀង" : "Project Library"}</span>
-            </h1>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {isKm
-                ? "គ្រប់គ្រងគម្រោង បទចម្រៀងដែលធ្លាប់ធ្វើ ប្រវត្តិការងារ និងធុងសំរាមនៅកន្លែងតែមួយ"
-                : "Create projects, play, edit, or delete your songs, track jobs & manage trash in one workspace"}
-            </p>
-          </div>
-
+        {/* Slim Action Bar */}
+        <div className="pb-2.5 border-b border-white/[0.06] flex flex-wrap xl:flex-nowrap items-center justify-end gap-2">
           <div className="flex items-center gap-2">
             <button
               type="button"

@@ -182,19 +182,11 @@ export default function PitchSpeedPage() {
   return (
     <AppShell>
       <div className="w-full space-y-5">
-        {/* Cardless Studio Header */}
-        <div className="pb-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-sm font-semibold text-white flex items-center gap-2">
-              <span className="h-6 w-6 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#C084FC] inline-flex items-center justify-center">
-                <Volume2 className="h-3.5 w-3.5" />
-              </span>
-              <span>{isKm ? "ប្តូរ Key និងល្បឿនបទចម្រៀង" : "Pitch & Speed Changer"}</span>
-            </h1>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {isKm ? "ប្តូរសំឡេងខ្ពស់ទាប (±12 semitones), ល្បឿន និង Slowed + Reverb ភ្លាមៗ" : "Shift key (±12 semitones), adjust tempo, or create Slowed + Reverb / Nightcore"}
-            </p>
-          </div>
+        {/* Slim Controls Bar */}
+        <div className="pb-2.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-slate-400">
+            {isKm ? "ប្តូរតុងសំឡេង ល្បឿន និងអេកូភ្លាមៗ" : "Shift key, adjust speed, or apply presets instantly"}
+          </p>
           <div className="flex items-center gap-2">
             <StudioSelect
               value={preset}
@@ -210,7 +202,7 @@ export default function PitchSpeedPage() {
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-[11px] text-slate-300 hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset
+              {isKm ? "កំណត់ឡើងវិញ" : "Reset"}
             </button>
           </div>
         </div>

@@ -344,12 +344,6 @@ export default function CreateMusicPage() {
           {/* Top Bar: Title | Prompt / Own Lyrics | Model Selector */}
           <div className="shrink-0 px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="h-7 w-7 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#D8B4FE] flex items-center justify-center shrink-0">
-                <Music2 className="h-3.5 w-3.5" />
-              </span>
-              <h1 className="text-xs font-bold text-white truncate hidden sm:block">
-                {t("create.title")}
-              </h1>
               <button
                 type="button"
                 onClick={() => {
@@ -405,7 +399,7 @@ export default function CreateMusicPage() {
                   { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោ Google" : "Structured vocals & full production" },
                   { value: "mureka", label: "Mureka V8", description: isKm ? "ស៊ីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
                   { value: "elevenlabs", label: "ElevenLabs Music", description: isKm ? "គ្រប់គ្រងសំឡេងលម្អិត" : "Polished songs with fine control" },
-                  { value: "ace_step", label: "ACE-Step (GPU)", description: isKm ? "ម៉ូដែលស្ទូឌីយោ GPU" : "Self-hosted GPU studio model" },
+                  { value: "ace_step", label: isKm ? "ស្ទូឌីយោ AI (GPU)" : "Studio AI (GPU)", description: isKm ? "ម៉ូដែលស្ទូឌីយោផ្ទាល់" : "Built-in studio engine" },
                 ]}
               />
             </div>

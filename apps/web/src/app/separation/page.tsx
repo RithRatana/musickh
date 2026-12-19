@@ -37,15 +37,15 @@ export default function SeparationPage() {
   const engineOptions: StudioSelectOption[] = [
     {
       value: "demucs_htdemucs",
-      label: "Demucs (htdemucs)",
-      description: isKm ? "លំនឹងខ្ពស់ បំបែកសម្លេងច្រៀង និងភ្លេងស្អាត" : "Balanced studio separation for vocals & instruments",
-      badge: "Recommended",
+      label: isKm ? "ស្តង់ដារ (លំនឹងល្អ)" : "Standard (Balanced)",
+      description: isKm ? "បំបែកសំឡេងច្រៀង និងភ្លេងស្អាត" : "Balanced separation for vocals & music",
+      badge: isKm ? "ណែនាំ" : "Recommended",
     },
     {
       value: "uvr_mdx",
-      label: "UVR MDX-Net",
-      description: isKm ? "ផ្តោតលើសម្លេងច្រៀងច្បាស់គ្មានសម្លេងភ្លេងលាយ" : "Ultra-clean vocal isolation with minimal bleed",
-      badge: "HD Vocal",
+      label: isKm ? "សំឡេងច្បាស់ខ្ពស់" : "Ultra Clean Vocals",
+      description: isKm ? "ផ្តោតលើសំឡេងច្រៀងច្បាស់គ្មានភ្លេងលាយ" : "Crisp vocal isolation with minimal bleed",
+      badge: isKm ? "ច្បាស់បំផុត" : "HD Vocal",
     },
   ];
 
@@ -53,14 +53,14 @@ export default function SeparationPage() {
     {
       value: "2stems",
       label: t("separation.twoStems"),
-      description: isKm ? "សម្លេងច្រៀង + ភ្លេងសុទ្ធ" : "Vocals + Instrumental (Karaoke & Acapella)",
-      badge: "2 Stems",
+      description: isKm ? "សំឡេងច្រៀង + ភ្លេងសុទ្ធ" : "Vocals + Instrumental",
+      badge: isKm ? "២ ផ្នែក" : "2 Stems",
     },
     {
       value: "4stems",
       label: t("separation.fourStems"),
-      description: isKm ? "សម្លេងច្រៀង + ស្គរ + បាស + ឧបករណ៍ផ្សេងៗ" : "Vocals + Drums + Bass + Other",
-      badge: "4 Stems",
+      description: isKm ? "សំឡេងច្រៀង + ស្គរ + បាស + ឧបករណ៍ផ្សេងៗ" : "Vocals + Drums + Bass + Other",
+      badge: isKm ? "៤ ផ្នែក" : "4 Stems",
     },
   ];
 
@@ -178,17 +178,6 @@ export default function SeparationPage() {
           onSubmit={handleSubmit}
           className="w-full lg:w-[56%] flex flex-col min-h-0 lg:border-r lg:border-white/[0.06] overflow-hidden"
         >
-          <div className="shrink-0 px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
-            <h1 className="text-sm font-bold text-[#F5F3FF] flex items-center gap-2">
-              <AudioWaveform className="h-4 w-4 text-[#A855F7]" />
-              <span>{t("separation.title")}</span>
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 text-[11px] font-medium text-[#6EE7B7]">
-              <Sparkles className="h-3 w-3" />
-              Studio Stem AI
-            </span>
-          </div>
-
           <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-4">
             <label className="flex items-center gap-3.5 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.02] px-4 py-5 cursor-pointer hover:border-white/[0.2] hover:bg-[#111630] transition">
               <div className="h-9 w-9 rounded-lg bg-[#9333EA]/15 border border-[#A855F7]/25 text-[#D8B4FE] flex items-center justify-center shrink-0">
