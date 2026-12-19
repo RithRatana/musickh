@@ -1233,7 +1233,7 @@ def mix_and_master_song(
                 output_wav,
                 target_lufs=eff_target_lufs,
                 true_peak_db=-1.0,
-                lra=11.0,
+                lra=5.5,
             )
             if not loudnorm_wav.is_file() or loudnorm_wav.stat().st_size == 0:
                 raise RuntimeError("Mastered output WAV was not produced.")
