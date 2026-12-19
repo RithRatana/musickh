@@ -205,8 +205,18 @@ def _run_rvc_applio(
     autotune_key: str = "",
 ) -> None:
     """Run the official Applio RVC inference CLI with RMVPE and FAISS retrieval."""
+    applio_shim = (
+        "import os, runpy, sys, torch; "
+        "torch.jit.script = getattr(torch.jit, 'script', lambda fn, *a, **kw: fn); "
+        "cli = sys.argv[1]; "
+        "sys.argv = sys.argv[1:]; "
+        "sys.path.insert(0, os.getcwd()); "
+        "runpy.run_path(cli, run_name='__main__')"
+    )
     command = [
         APPLIO_PYTHON,
+        "-c",
+        applio_shim,
         str(APPLIO_CLI),
         "--input-path", str(source_path),
         "--output-path", str(output_path),
@@ -222,9 +232,13 @@ def _run_rvc_applio(
     if float(autotune_strength or "0") > 0:
         command.extend(["--f0-autotune", "--f0-autotune-strength", autotune_strength])
 
+    env = os.environ.copy()
+    env.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
+    env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
     proc = subprocess.run(
         command,
         cwd=str(APPLIO_ROOT),
+        env=env,
         capture_output=True,
         text=True,
         timeout=INFERENCE_TIMEOUT_SECONDS,
