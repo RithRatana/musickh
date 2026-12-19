@@ -990,7 +990,11 @@ def _normalize_wav_to_lufs(
         norm = data
 
     ceiling_lin = 10.0 ** (true_peak_ceiling_db / 20.0)
-    norm = _soft_knee_limit(norm, ceiling_lin)
+    # Never apply tanh waveshaping distortion to belted lead vocals — scale linearly
+    # if a loud peak exceeds the ceiling so chorus high notes stay 100% clean (zero rasp).
+    peak_after = float(np.max(np.abs(norm))) if norm.size else 0.0
+    if peak_after > ceiling_lin:
+        norm = norm * (ceiling_lin / peak_after)
 
     pcm16 = np.int16(np.clip(norm, -1.0, 1.0) * 32767.0)
     with wave.open(str(output_wav), "wb") as wf:
@@ -1127,10 +1131,11 @@ def mix_and_master_song(
         if inst_rms < 1e-6:
             raise RuntimeError("Instrumental stem is completely silent; refusing to produce vocal-only mix.")
 
-        # Lock forward commercial vocal-to-music pocket: strong lead vocal (-11.2 LUFS) over clean instrumental (-15.4 LUFS)
-        # Gives ~4.2 LU separation so the artist voice sits powerfully in front without fighting the beat.
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.2, true_peak_ceiling_db=-1.0)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-15.4, true_peak_ceiling_db=-1.2)
+        # Lock forward commercial vocal-to-music pocket with generous clean headroom:
+        # strong lead vocal (-16.0 LUFS) over clean instrumental (-20.2 LUFS) = 4.2 LU separation.
+        # Keeps loud chorus belting completely free of pre-mix clipping/distortion before final loudnorm.
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-16.0, true_peak_ceiling_db=-1.5)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-20.2, true_peak_ceiling_db=-1.5)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
