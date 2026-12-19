@@ -10,7 +10,6 @@ import {
   ChevronUp,
   Flag,
   Globe,
-  Info,
   Library,
   Lock,
   Mic2,
@@ -158,6 +157,7 @@ export default function FullSongVoiceConversionStudioPage() {
   const [uploadingSong, setUploadingSong] = useState(false);
   const [draggingSong, setDraggingSong] = useState(false);
   const [songAsset, setSongAsset] = useState<AnalyzedAudio | null>(null);
+  const [pendingSong, setPendingSong] = useState<{ filename: string; size_bytes: number; previewUrl: string } | null>(null);
   const [uploadingRef, setUploadingRef] = useState(false);
   const [draggingRef, setDraggingRef] = useState(false);
   const [refAsset, setRefAsset] = useState<AnalyzedAudio | null>(null);
@@ -166,13 +166,13 @@ export default function FullSongVoiceConversionStudioPage() {
   const [instrumentalMode, setInstrumentalMode] = useState<"original" | "suno_cover" | "ai_original">("original");
   const [vocalReverb, setVocalReverb] = useState<"auto" | "off" | "studio" | "lush_hall">("auto");
   const [vocalMixBalance, setVocalMixBalance] = useState<"auto" | "blend" | "balanced" | "lead">("auto");
-  const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("auto");
+  const [vocalAutotune, setVocalAutotune] = useState<"auto" | "off" | "natural" | "strong">("off");
   const [stylePrompt, setStylePrompt] = useState("");
   const [aiBpm, setAiBpm] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [pitchShift, setPitchShift] = useState(0);
   const [f0Method, setF0Method] = useState("rmvpe");
-  const [indexRate, setIndexRate] = useState(0.65);
+  const [indexRate, setIndexRate] = useState(0.72);
   const [protectRatio, setProtectRatio] = useState(0.35);
   const [beltingStrength, setBeltingStrength] = useState(75);
   const [voiceSimilarity, setVoiceSimilarity] = useState(0.8);
@@ -381,6 +381,13 @@ export default function FullSongVoiceConversionStudioPage() {
     }
 
     const setter = role === "song" ? setUploadingSong : setUploadingRef;
+    if (role === "song") {
+      const localPreviewUrl = URL.createObjectURL(file);
+      setPendingSong((prev) => {
+        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+        return { filename: file.name, size_bytes: file.size, previewUrl: localPreviewUrl };
+      });
+    }
     setter(true);
     try {
       const fd = new FormData();
@@ -392,18 +399,28 @@ export default function FullSongVoiceConversionStudioPage() {
       });
       if (role === "song") {
         setSongAsset(res);
+        setPendingSong((prev) => {
+          if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+          return null;
+        });
       } else {
         setRefAsset(res);
       }
       pushToast(
         isKm
           ? role === "song"
-            ? "បានបញ្ចូលបទចម្រៀង A ជោគជ័យ"
-            : "បានបញ្ចូលសំឡេង B ជោគជ័យ"
+            ? "បានបញ្ចូលបទចម្រៀងជោគជ័យ"
+            : "បានបញ្ចូលសំឡេងជោគជ័យ"
           : `Uploaded ${res.filename}`,
         "success",
       );
     } catch (err: unknown) {
+      if (role === "song") {
+        setPendingSong((prev) => {
+          if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+          return null;
+        });
+      }
       const msg = err instanceof Error ? err.message : isKm ? "ការបញ្ចូលឯកសារបរាជ័យ" : "Upload failed";
       pushToast(msg, "error");
     } finally {
@@ -415,8 +432,22 @@ export default function FullSongVoiceConversionStudioPage() {
 
   const handleStartConversion = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!realInferenceAvailable) {
+      pushToast(
+        isKm ? "ម៉ាស៊ីន GPU មិនទាន់ភ្ជាប់ — សូមពិនិត្យក្នុង Admin" : "GPU worker is offline — please check Admin settings.",
+        "error",
+      );
+      return;
+    }
+    if (uploadingSong || uploadingRef) {
+      pushToast(
+        isKm ? "កំពុងបញ្ចូលឯកសារ សូមរង់ចាំបន្តិច..." : "Upload in progress, please wait a moment...",
+        "info",
+      );
+      return;
+    }
     if (!songAsset) {
-      pushToast(isKm ? "សូមបញ្ចូលបទចម្រៀងដើម (បទ A) ជាមុនសិន" : "Please upload Song A first.", "error");
+      pushToast(isKm ? "សូមជ្រើសរើសបទចម្រៀង" : "Please upload a song.", "error");
       return;
     }
     if (voiceSourceMode === "upload" && !refAsset) {
@@ -592,24 +623,6 @@ export default function FullSongVoiceConversionStudioPage() {
   };
 
 
-  const readinessHint = !realInferenceAvailable
-    ? isKm
-      ? "GPU មិនទាន់ភ្ជាប់ — មិនទាន់អាចដំណើរការ AI បានទេ"
-      : "GPU offline — real AI inference is unavailable"
-    : !songAsset
-    ? isKm
-      ? "ដាក់បទចម្រៀងជាមុនសិន"
-      : "Upload a song first"
-    : !voiceBReady
-    ? isKm
-      ? "រើសសំឡេងជាមុនសិន"
-      : "Select a voice first"
-    : !rightsConfirmed
-    ? isKm
-      ? "សូមធីកបញ្ជាក់សិទ្ធិខាងលើ"
-      : "Confirm rights checkbox above"
-    : null;
-
   return (
     <AppShell>
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5 lg:h-full lg:overflow-hidden">
@@ -694,7 +707,28 @@ export default function FullSongVoiceConversionStudioPage() {
                 </div>
               </div>
 
-              {!songAsset ? (
+              {!songAsset && pendingSong ? (
+                <div className="rounded-xl border border-purple-500/35 bg-[#101530]/75 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="h-8 w-8 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-300 inline-flex items-center justify-center shrink-0">
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white truncate">{pendingSong.filename}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-purple-300 tabular-nums mt-0.5">
+                          <span>{isKm ? "កំពុងបញ្ចូលបទ..." : "Uploading..."}</span>
+                          <span>· {(pendingSong.size_bytes / (1024 * 1024)).toFixed(2)} MB</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-violet-500 via-purple-400 to-fuchsia-500" />
+                  </div>
+                  <audio controls src={pendingSong.previewUrl} className="w-full h-9" />
+                </div>
+              ) : !songAsset ? (
                 <label
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -1398,27 +1432,26 @@ export default function FullSongVoiceConversionStudioPage() {
               </span>
             </label>
 
-            {readinessHint && (
-              <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                <Info className="h-3 w-3 text-purple-400 shrink-0" />
-                <span className="truncate">{readinessHint}</span>
-              </div>
-            )}
-
             <button
               type="submit"
-              disabled={
-                submitting ||
-                !realInferenceAvailable ||
-                !songAsset ||
-                !voiceBReady ||
-                !rightsConfirmed
-              }
-              className="w-full h-9 rounded-lg font-semibold text-xs text-white inline-flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:brightness-100"
+              disabled={submitting || uploadingSong || uploadingRef}
+              className="w-full h-9 rounded-lg font-semibold text-xs text-white inline-flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:brightness-110 active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:brightness-100"
             >
-              <Mic2 className="h-3.5 w-3.5" />
+              {submitting || uploadingSong || uploadingRef ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Mic2 className="h-3.5 w-3.5" />
+              )}
               <span>
-                {submitting
+                {uploadingSong
+                  ? isKm
+                    ? "កំពុងបញ្ចូលបទ..."
+                    : "Uploading song..."
+                  : uploadingRef
+                  ? isKm
+                    ? "កំពុងបញ្ចូលសំឡេង..."
+                    : "Uploading voice..."
+                  : submitting
                   ? isKm
                     ? "កំពុងចាប់ផ្ដើម..."
                     : "Starting..."

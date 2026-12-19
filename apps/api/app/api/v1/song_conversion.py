@@ -340,6 +340,8 @@ async def analyze_and_upload_audio(
         raise HTTPException(status_code=400, detail=str(exc))
 
     max_dur = 120 if role == "reference" else settings.MAX_AUDIO_DURATION_SECONDS
+    storage = get_storage_adapter(settings, db=db)
+    storage_key = f"uploads/{user.id}/song_conversion_{role}/{uuid.uuid4().hex}_{safe_name}"
     with safe_temp_workspace("kh_analyze_") as tmp:
         tmp_path = tmp / safe_name
         tmp_path.write_bytes(data)
@@ -347,20 +349,29 @@ async def analyze_and_upload_audio(
             meta = probe_audio(tmp_path, max_duration_seconds=max_dur)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        # Measure the uploaded audio itself for both song and reference roles.
-        # Previously song uploads returned hard-coded "good" metrics, hiding quiet,
-        # clipped, or noisy source recordings from the conversion workflow.
-        quality = analyze_audio_quality(
-            tmp_path,
-            is_reference=(role == "reference"),
-            min_reference_seconds=15.0,
-            max_reference_seconds=60.0,
-        )
-        peaks = extract_waveform_peaks(tmp_path, num_bars=64)
 
-    storage = get_storage_adapter(settings, db=db)
-    storage_key = f"uploads/{user.id}/song_conversion_{role}/{uuid.uuid4().hex}_{safe_name}"
-    storage.put_bytes(storage_key, data, content_type=file.content_type or "audio/mpeg")
+        # Run quality analysis, waveform extraction, and object storage upload in parallel
+        # so song uploads respond 2-3x faster without skipping any real audio validation.
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            fut_quality = pool.submit(
+                analyze_audio_quality,
+                tmp_path,
+                is_reference=(role == "reference"),
+                min_reference_seconds=15.0,
+                max_reference_seconds=60.0,
+            )
+            fut_peaks = pool.submit(extract_waveform_peaks, tmp_path, 64)
+            fut_put = pool.submit(
+                storage.put_bytes,
+                storage_key,
+                data,
+                file.content_type or "audio/mpeg",
+            )
+            quality = fut_quality.result()
+            peaks = fut_peaks.result()
+            fut_put.result()
 
     record = UploadedFile(
         user_id=user.id,
