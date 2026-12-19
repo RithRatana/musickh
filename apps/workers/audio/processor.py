@@ -1148,63 +1148,98 @@ def mix_and_master_song(
             eff_vocal_gain *= 1.12
 
         premix_wav = tmp / "premix.wav"
-        # 2. Short, clean, subtle pre-delayed vocal reverb (~4-6% wet, zero muddy wash),
-        #    crisp hi-hat/snare & vocal-pocket instrumental bus + glue compression
-        if wet_mix > 0.0:
-            vocal_chain = (
-                f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[vdry][vwet];"
-                "[vwet]highpass=f=420,lowpass=f=5500,adelay=18|18,"
-                "aecho=0.80:0.65:19|37:0.12|0.07,"
-                "stereotools=mlev=0.65:slev=1.15[vrev];"
-                f"[vdry][vrev]amix=inputs=2:weights=1 {wet_mix:.2f}:normalize=0,asplit=2[v][v_sc];"
-            )
-        else:
-            vocal_chain = (
-                f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[v][v_sc];"
-            )
+        # 2. Primary engine: Spotify `pedalboard` (real Plate/Hall reverb, warm compressor,
+        #    Suno crisp instrumental bus, soft sidechain ducking, shared room glue).
+        #    Falls back transparently to the FFmpeg filter_complex chain if unavailable.
+        from apps.workers.audio.studio_mixer import master_with_matchering, mix_with_pedalboard
 
-        filter_complex = (
-            vocal_chain
-            + f"[1:a]highpass=f=30,lowpass=f=18500,"
-            f"equalizer=f=60:t=q:w=1.1:g=2.4,"
-            f"equalizer=f=105:t=q:w=1.2:g=1.6,"
-            f"equalizer=f=200:t=q:w=1.8:g=1.2,"
-            f"equalizer=f=300:t=q:w=1.2:g=-2.5,"
-            f"equalizer=f=1800:t=q:w=1.4:g=-1.5,"
-            f"equalizer=f=3800:t=q:w=1.3:g=2.5,"
-            f"highshelf=f=8500:g=3.2,"
-            f"equalizer=f=12500:t=q:w=1.2:g=1.8,"
-            f"stereotools=mlev=0.94:slev=1.22,"
-            f"acompressor=threshold=-16dB:ratio=2.4:attack=18:release=85:makeup=1.5,"
-            f"volume={instrumental_gain:.2f}[i_eq];"
-            "[i_eq][v_sc]sidechaincompress=threshold=-24dB:ratio=2.0:attack=12:release=160:makeup=1:mix=0.35[i];"
-            "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0[out]"
-        )
-        cmd = [
-            "ffmpeg", "-y",
-            "-i", str(voc_bal),
-            "-i", str(inst_bal),
-            "-filter_complex", filter_complex,
-            "-map", "[out]",
-            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
-            str(premix_wav),
-        ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-        if proc.returncode != 0 or not premix_wav.is_file() or premix_wav.stat().st_size == 0:
-            raise RuntimeError(f"FFmpeg vocal+instrumental mixing failed (rc={proc.returncode}): {proc.stderr[-300:]}")
+        used_pedalboard = False
+        try:
+            used_pedalboard = mix_with_pedalboard(
+                voc_bal,
+                inst_bal,
+                premix_wav,
+                vocal_gain=eff_vocal_gain,
+                instrumental_gain=instrumental_gain,
+                reverb_preset=reverb_key,
+            )
+        except Exception as exc:
+            logger.warning("pedalboard studio mix failed (%s); falling back to FFmpeg filter_complex.", exc)
+            used_pedalboard = False
 
-        # 3. Adaptive tonal + stereo-width match, then clean two-pass loudnorm (-14 LUFS, -1.0 dBTP, LRA 10) + brickwall limiter
+        if not used_pedalboard:
+            # Short, clean, subtle pre-delayed vocal reverb (~4-6% wet, zero muddy wash),
+            # crisp hi-hat/snare & vocal-pocket instrumental bus + glue compression
+            if wet_mix > 0.0:
+                vocal_chain = (
+                    f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[vdry][vwet];"
+                    "[vwet]highpass=f=420,lowpass=f=5500,adelay=18|18,"
+                    "aecho=0.80:0.65:19|37:0.12|0.07,"
+                    "stereotools=mlev=0.65:slev=1.15[vrev];"
+                    f"[vdry][vrev]amix=inputs=2:weights=1 {wet_mix:.2f}:normalize=0,asplit=2[v][v_sc];"
+                )
+            else:
+                vocal_chain = (
+                    f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[v][v_sc];"
+                )
+
+            filter_complex = (
+                vocal_chain
+                + f"[1:a]highpass=f=30,lowpass=f=18500,"
+                f"equalizer=f=60:t=q:w=1.1:g=2.4,"
+                f"equalizer=f=105:t=q:w=1.2:g=1.6,"
+                f"equalizer=f=200:t=q:w=1.8:g=1.2,"
+                f"equalizer=f=300:t=q:w=1.2:g=-2.5,"
+                f"equalizer=f=1800:t=q:w=1.4:g=-1.5,"
+                f"equalizer=f=3800:t=q:w=1.3:g=2.5,"
+                f"highshelf=f=8500:g=3.2,"
+                f"equalizer=f=12500:t=q:w=1.2:g=1.8,"
+                f"stereotools=mlev=0.94:slev=1.22,"
+                f"acompressor=threshold=-16dB:ratio=2.4:attack=18:release=85:makeup=1.5,"
+                f"volume={instrumental_gain:.2f}[i_eq];"
+                "[i_eq][v_sc]sidechaincompress=threshold=-24dB:ratio=2.0:attack=12:release=160:makeup=1:mix=0.35[i];"
+                "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0[out]"
+            )
+            cmd = [
+                "ffmpeg", "-y",
+                "-i", str(voc_bal),
+                "-i", str(inst_bal),
+                "-filter_complex", filter_complex,
+                "-map", "[out]",
+                "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+                str(premix_wav),
+            ]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            if proc.returncode != 0 or not premix_wav.is_file() or premix_wav.stat().st_size == 0:
+                raise RuntimeError(f"FFmpeg vocal+instrumental mixing failed (rc={proc.returncode}): {proc.stderr[-300:]}")
+
+        # 3. Adaptive tonal + stereo-width match, then optional `matchering` reference mastering
+        #    or clean two-pass loudnorm (-14 LUFS, -1.0 dBTP, LRA 11) + brickwall limiter
         toned_wav = match_tonal_profile(premix_wav, tmp / "premix_toned.wav")
         eff_target_lufs = float(target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS)
-        loudnorm_wav = _apply_two_pass_loudnorm(
-            toned_wav,
-            output_wav,
-            target_lufs=eff_target_lufs,
-            true_peak_db=-1.0,
-            lra=11.0,
-        )
-        if not loudnorm_wav.is_file() or loudnorm_wav.stat().st_size == 0:
-            raise RuntimeError("Mastered output WAV was not produced.")
+        matchering_applied = False
+        if reference_master_path is not None:
+            matchering_applied = master_with_matchering(toned_wav, reference_master_path, output_wav)
+        if not matchering_applied:
+            loudnorm_wav = _apply_two_pass_loudnorm(
+                toned_wav,
+                output_wav,
+                target_lufs=eff_target_lufs,
+                true_peak_db=-1.0,
+                lra=11.0,
+            )
+            if not loudnorm_wav.is_file() or loudnorm_wav.stat().st_size == 0:
+                raise RuntimeError("Mastered output WAV was not produced.")
+
+        if used_pedalboard and matchering_applied:
+            engine_used = "pedalboard+matchering"
+        elif used_pedalboard:
+            engine_used = "pedalboard+loudnorm-2pass"
+        elif matchering_applied:
+            engine_used = "ffmpeg+matchering"
+        else:
+            engine_used = "ffmpeg-loudnorm-2pass-alimiter"
+
         from concurrent.futures import ThreadPoolExecutor as _MeasurePool
 
         with _MeasurePool(max_workers=2) as mpool:
@@ -1216,7 +1251,7 @@ def mix_and_master_song(
         true_peak_db = float(metrics.get("true_peak_dbtp", -1.0))
         rms_db = float(metrics.get("rms_db", -16.0))
         report = MasteringReport(
-            engine_used="ffmpeg-loudnorm-2pass-alimiter",
+            engine_used=engine_used,
             input_lufs=float(before_metrics.get("integrated_lufs", -18.0)),
             target_lufs=eff_target_lufs,
             output_lufs=output_lufs,
@@ -1224,7 +1259,7 @@ def mix_and_master_song(
             crest_factor_db=round(max(0.0, true_peak_db - rms_db), 2),
             sample_rate=int(metrics.get("sample_rate", 44100)),
             bit_depth=16,
-            matchering_applied=reference_master_path is not None,
+            matchering_applied=matchering_applied,
         )
         out_meta = probe_audio(output_wav)
         if out_meta.sample_rate != 44100 or out_meta.channels != 2 or out_meta.duration_seconds <= 0.1:

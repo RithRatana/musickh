@@ -355,7 +355,10 @@ class Phase11UnitTests(unittest.TestCase):
                     return _FailProc()
                 return real_run(cmd, *args, **kwargs)
 
-            with patch("apps.workers.audio.processor.subprocess.run", side_effect=selective_fail):
+            with (
+                patch("apps.workers.audio.studio_mixer.mix_with_pedalboard", return_value=False),
+                patch("apps.workers.audio.processor.subprocess.run", side_effect=selective_fail),
+            ):
                 with self.assertRaises(RuntimeError):
                     mix_and_master_song(voc, inst, out_wav, out_mp3)
 
