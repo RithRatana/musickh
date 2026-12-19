@@ -2113,17 +2113,17 @@ def resolve_vocal_processing_profile(
 
     if is_vintage:
         presence_gain_db = 1.0
-        air_gain_db = -0.5
+        air_gain_db = 0.0
         base_index_cap = 0.38
         base_protect = 0.33
     elif is_ballad:
-        presence_gain_db = 1.6
-        air_gain_db = -0.5
+        presence_gain_db = 2.0
+        air_gain_db = 0.8
         base_index_cap = 0.50
         base_protect = 0.33
     else:
-        presence_gain_db = 1.5
-        air_gain_db = -0.5
+        presence_gain_db = 1.8
+        air_gain_db = 0.6
         base_index_cap = 0.50
         base_protect = 0.33
 
@@ -2139,8 +2139,8 @@ def resolve_vocal_processing_profile(
         default_rms_mix = 0.72
 
     if high_energy and not is_vintage:
-        deess_gain_db = min(deess_gain_db, -2.8)
-        presence_gain_db = min(presence_gain_db, 1.5)
+        deess_gain_db = min(deess_gain_db, -2.5)
+        presence_gain_db = min(presence_gain_db, 2.0)
         # Anti-rasp guardrails for belting/screaming choruses:
         # Cap index_rate <= 0.38 so FAISS retrieval never creates hoarse buzz on high notes,
         # keep protect >= 0.45 for clean breath/consonants, and keep rms_mix_rate >= 0.68
@@ -2209,21 +2209,21 @@ def enhance_converted_vocal(
 
     with safe_temp_workspace("kh_voc_enh_") as tmp:
         shaped_wav = tmp / "voc_shaped.wav"
-        # Clean, open, non-raspy vocal chain:
-        # - Remove airy vocoder hiss above 14.5 kHz (NO harsh +2dB 11kHz treble boost)
-        # - Tame hoarse/raspy formant buzz (3.4 kHz & 6.5 kHz)
-        # - Warm chest body for powerful Khmer belting
-        # - Single open opto-style compressor (28ms attack) so belting high notes NEVER choke
+        # Powerful, clean, unmistakable artist belting chain:
+        # - Warm chest body (+2.2 dB) + forward 2.2 kHz presence (+2.0 dB) so screaming chorus feels HUGE
+        # - Surgical narrow notch at 3.6 kHz (-2.2 dB) & de-ess 6.5 kHz (-2.5 dB) to kill rasp without dulling voice
+        # - Clean open top end (15.5 kHz LPF, gentle +0.8 dB @ 10.5 kHz — zero breathy hiss)
+        # - Single open opto-style compressor (28ms attack) so belting peaks stay big & free
         af = (
             "aresample=44100,aformat=channel_layouts=stereo,"
-            f"highpass=f={max(80, hp_hz)},lowpass=f=14500,"
-            f"equalizer=f={ch_f}:t=q:w=1.2:g={max(1.8, ch_g):.1f},"
+            f"highpass=f={max(80, hp_hz)},lowpass=f=15500,"
+            f"equalizer=f={ch_f}:t=q:w=1.2:g={max(2.2, ch_g):.1f},"
             f"equalizer=f={mud_f}:t=q:w=1.4:g=-2.0,"
             f"equalizer=f={pr_f}:t=q:w=1.3:g={pr_g:.1f},"
-            "equalizer=f=3400:t=q:w=1.5:g=-3.0,"
-            "equalizer=f=6500:t=q:w=2.0:g=-2.8,"
-            "equalizer=f=9500:t=q:w=1.4:g=-1.2,"
-            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=180:knee=8:makeup=1.2,"
+            "equalizer=f=3600:t=q:w=2.5:g=-2.2,"
+            "equalizer=f=6500:t=q:w=2.2:g=-2.5,"
+            f"treble=g={max(0.0, air_g):.1f}:f=10500,"
+            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=180:knee=8:makeup=1.3,"
             "alimiter=limit=0.93:attack=5:release=60:level=disabled"
         )
         cmd = [
