@@ -1679,7 +1679,7 @@ def resolve_vocal_processing_profile(
     if is_vintage:
         presence_gain_db = 0.8
         air_gain_db = 0.5
-        base_index_cap = 0.45
+        base_index_cap = 0.38
         base_protect = 0.45
     elif is_ballad:
         presence_gain_db = 1.4
