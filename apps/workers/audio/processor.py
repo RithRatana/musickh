@@ -1917,14 +1917,17 @@ def blend_clean_and_rvc_vocals(
             out_wf.setframerate(44100)
             out_wf.writeframes(c_shifted.astype(np.int16).tobytes())
 
-        # Complementary filtering so 40% clean + 60% RVC glue as ONE voice without comb-filtering
+        # Complementary filtering: 60% RVC is the primary presence/identity anchor (clear 1.5-4 kHz body),
+        # while the 40% clean layer is gently tamed so the target artist's voice dominates unmistakably.
         filter_complex = (
-            "[0:a]highpass=f=95,lowpass=f=7500,"
-            "equalizer=f=3200:t=q:w=1.4:g=-2.0,"
-            "equalizer=f=6500:t=q:w=2.0:g=-3.0[c];"
-            "[1:a]highpass=f=80,lowshelf=f=180:g=-1.5,"
-            "equalizer=f=3500:t=q:w=1.5:g=-2.5,"
-            "equalizer=f=6500:t=q:w=2.0:g=-2.0[r];"
+            "[0:a]highpass=f=110,lowpass=f=5500,"
+            "equalizer=f=2400:t=q:w=1.2:g=-3.5,"
+            "equalizer=f=6000:t=q:w=2.0:g=-3.5,"
+            "volume=0.85[c];"
+            "[1:a]highpass=f=80,lowshelf=f=180:g=-1.2,"
+            "equalizer=f=2400:t=q:w=1.1:g=1.8,"
+            "equalizer=f=6500:t=q:w=2.0:g=-2.0,"
+            "volume=1.08[r];"
             f"[c][r]amix=inputs=2:duration=shortest:weights={clean_ratio:.3f} {eff_rvc_ratio:.3f}:normalize=0,"
             "alimiter=limit=0.95:attack=5:release=50:level=disabled[out]"
         )
@@ -2023,27 +2026,27 @@ def resolve_vocal_processing_profile(
         presence_gain_db = 0.8
         air_gain_db = 0.5
         base_index_cap = 0.38
-        base_protect = 0.45
+        base_protect = 0.35
     elif is_ballad:
         presence_gain_db = 1.4
         air_gain_db = 1.1
-        base_index_cap = 0.40
-        base_protect = 0.45
+        base_index_cap = 0.58
+        base_protect = 0.35
     else:
         presence_gain_db = 1.1
         air_gain_db = 1.0
-        base_index_cap = 0.40
-        base_protect = 0.45
+        base_index_cap = 0.58
+        base_protect = 0.35
 
     if is_ballad:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.15
+        default_rms_mix = 0.20
     elif is_energetic:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.15
+        default_rms_mix = 0.20
     else:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.15
+        default_rms_mix = 0.20
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.5)
@@ -2052,7 +2055,7 @@ def resolve_vocal_processing_profile(
         comp_ratio = max(comp_ratio, 2.2)
         comp_attack_ms = min(comp_attack_ms, 15)
 
-    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.40), base_index_cap)
+    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.58), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
     eff_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
 

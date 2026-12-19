@@ -788,10 +788,10 @@ async def infer_rvc(
     model: Optional[str] = Form(default=None),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
-    index_rate: float = Form(default=0.40),
-    protect_ratio: float = Form(default=0.45),
+    index_rate: float = Form(default=0.58),
+    protect_ratio: float = Form(default=0.35),
     filter_radius: int = Form(default=5),
-    rms_mix_rate: float = Form(default=0.15),
+    rms_mix_rate: float = Form(default=0.20),
     f0_method: str = Form(default="rmvpe"),
     autotune_mode: str = Form(default="auto"),
     autotune_key: str = Form(default=""),
@@ -810,6 +810,31 @@ async def infer_rvc(
         raise HTTPException(503, "GPU worker is not ready for RVC inference.")
     model_file = _inside(effective_model_path, RVC_MODELS, "model_path")
     index = _inside(index_path, RVC_MODELS, "index_path") if index_path else None
+    index_auto_resolved = False
+    if index is None:
+        sibling_index = model_file.with_suffix(".index")
+        if sibling_index.is_file():
+            logger.warning(
+                "RVC job omitted index_path but matching .index exists on disk (%s); auto-loading to preserve artist voice identity.",
+                sibling_index,
+            )
+            index = sibling_index
+            index_auto_resolved = True
+        else:
+            logger.warning(
+                "RVC job running WITHOUT .index file for model %s (no matching .index found on disk).",
+                model_file,
+            )
+    logger.info(
+        "RVC inference assets: pth=%s index=%s (auto_resolved=%s) index_rate=%.2f protect=%.2f filter_radius=%d rms_mix=%.2f",
+        model_file,
+        index if index else "NONE",
+        index_auto_resolved,
+        index_rate,
+        protect_ratio,
+        filter_radius,
+        rms_mix_rate,
+    )
     model_sha, index_sha = _validate_rvc_assets(model_file, index)
     if (
         not -24 <= pitch_shift <= 24
@@ -871,6 +896,8 @@ async def infer_rvc(
                     headers={
                         "X-Inference-Duration-Sec": str(dur),
                         "X-GPU-Name": gpu_name,
+                        "X-RVC-Model-File": model_file.name,
+                        "X-RVC-Index-File": index.name if index else "",
                         "X-RVC-Model-SHA256": model_sha,
                         "X-RVC-Index-SHA256": index_sha or "",
                         "X-RVC-Runtime": "applio-rvc-v2-rmvpe" if rvc_runner is _run_rvc_applio else "rvc-webui-v2-rmvpe",

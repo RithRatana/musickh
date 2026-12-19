@@ -771,6 +771,15 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
 
             def _run_rvc_task():
+                job_settings["rvc_assets"] = {
+                    "model_name": voice_model.name,
+                    "model_path": voice_model.model_path,
+                    "index_path": voice_model.index_path or "",
+                    "index_rate": float(vocal_profile["rvc_index_rate"]),
+                    "protect_ratio": float(vocal_profile["rvc_protect_ratio"]),
+                    "filter_radius": int(vocal_profile.get("rvc_filter_radius", 5)),
+                    "rms_mix_rate": float(vocal_profile["rvc_rms_mix_rate"]),
+                }
                 return rvc_adapter.convert(
                     source_path=conditioned_vocal_wav,
                     model_path=voice_model.model_path,

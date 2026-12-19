@@ -385,8 +385,8 @@ class Phase11IntegrationTests(unittest.TestCase):
                 genre=genre,
             )
             self.assertEqual(prof["vocal_register"], gender)
-            self.assertLessEqual(prof["rvc_index_rate"], 0.50)
-            self.assertGreaterEqual(prof["rvc_protect_ratio"], 0.38)
+            self.assertLessEqual(prof["rvc_index_rate"], 0.60)
+            self.assertGreaterEqual(prof["rvc_protect_ratio"], 0.35)
 
 
 class Phase11LiveGpuTests(unittest.TestCase):
