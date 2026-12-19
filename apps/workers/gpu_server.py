@@ -761,11 +761,14 @@ def _ensure_wav(src: Path, dst: Path) -> Path:
 
 
 def _preclean_rvc_vocal(src: Path, dst: Path) -> Path:
-    """Pre-clean separated vocal before RVC: 80 Hz high-pass and -1 dB headroom peak limit."""
+    """Pre-clean separated vocal before RVC: phase-clean MONO, 85 Hz HPF, 15 kHz LPF, and -3 dB headroom.
+
+    Prevents L/R stereo comb-buzz and hard pre-RVC clipping on loud belting/screaming notes.
+    """
     _run([
         "ffmpeg", "-y", "-i", str(src), "-vn",
-        "-af", "highpass=f=80,alimiter=limit=0.89:attack=5:release=60:level=disabled",
-        "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(dst),
+        "-af", "highpass=f=85,lowpass=f=15000,volume=-3dB,alimiter=limit=0.71:attack=10:release=80:level=disabled",
+        "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(dst),
     ])
     return dst
 

@@ -1618,29 +1618,30 @@ def prepare_vocal_for_conversion(
     *,
     snr_db: float | None = None,
 ) -> Path:
-    """Clean separated vocals for RVC while preserving full real singing & belting dynamics.
+    """Clean separated vocals for RVC: phase-clean MONO, 85 Hz HPF, 15 kHz LPF, and -3 dB headroom.
 
-    Avoids pre-RVC compression or loudnorm squashing so RVC receives authentic
-    quiet-verse vs. powerful-chorus energy.
+    Avoids pre-RVC compression and L/R stereo phase buzz so loud belting/screaming
+    notes enter RVC cleanly without clipping or crackling.
     """
     filters = [
         "aresample=44100",
-        "highpass=f=80",
-        "lowpass=f=16000",
+        "highpass=f=85",
+        "lowpass=f=15000",
+        "volume=-3dB",
     ]
     if snr_db is not None and snr_db < 12.0:
         filters.append("afftdn=nf=-34:nr=6:tn=1")
-    # Peak-safety limiter only (-1.0 dB headroom) — never squash belting transients before RVC
-    filters.append("alimiter=limit=0.89:attack=5:release=60:level=disabled")
+    # Safe -3 dB peak ceiling only — never squash or clip belting/screaming transients before RVC
+    filters.append("alimiter=limit=0.71:attack=10:release=80:level=disabled")
 
     cmd = [
         "ffmpeg", "-y", "-i", str(input_path), "-vn",
         "-af", ",".join(filters),
-        "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_wav),
+        "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(output_wav),
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     if proc.returncode != 0 or not output_wav.exists():
-        return normalize_audio_to_wav(input_path, output_wav, sample_rate=44100, channels=2)
+        return normalize_audio_to_wav(input_path, output_wav, sample_rate=44100, channels=1)
     return output_wav
 
 
@@ -2139,15 +2140,21 @@ def resolve_vocal_processing_profile(
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.8)
-        presence_gain_db = min(presence_gain_db, 1.6)
-        base_index_cap = min(base_index_cap, 0.48)
-        base_protect = max(base_protect, 0.42)
-        comp_ratio = max(comp_ratio, 2.0)
-        comp_attack_ms = max(comp_attack_ms, 22)
+        presence_gain_db = min(presence_gain_db, 1.5)
+        # Anti-rasp guardrails for belting/screaming choruses:
+        # Cap index_rate <= 0.38 so FAISS retrieval never creates hoarse buzz on high notes,
+        # keep protect >= 0.45 for clean breath/consonants, and keep rms_mix_rate >= 0.68
+        # so real screaming vocal power is preserved.
+        base_index_cap = min(base_index_cap, 0.38)
+        base_protect = max(base_protect, 0.45)
+        comp_ratio = min(comp_ratio, 2.0)
+        comp_attack_ms = max(comp_attack_ms, 28)
 
     eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.50), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
-    eff_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
+    raw_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
+    # Never allow stale low frontend values (<0.68 on belting songs) to choke screaming power
+    eff_rms_mix = max(raw_rms_mix, 0.68) if high_energy else max(raw_rms_mix, 0.55)
 
     rev_req = (requested_reverb or "auto").strip().lower()
     if rev_req in ("auto", "studio", ""):

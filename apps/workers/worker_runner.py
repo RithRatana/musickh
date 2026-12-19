@@ -778,7 +778,9 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             else:
                 conv_kwargs["rms_mix_rate"] = float(vocal_profile["rvc_rms_mix_rate"])
                 conv_kwargs["filter_radius"] = int(vocal_profile.get("rvc_filter_radius", 5))
-                conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "off")
+                req_autotune = str(job_settings.get("vocal_autotune") or "off").strip().lower()
+                # Never allow pitch-snapping autotune to buzz/rasp high belting notes
+                conv_kwargs["autotune_mode"] = "off" if vocal_profile.get("is_high_energy") else req_autotune
                 conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
 
             def _run_rvc_task():
