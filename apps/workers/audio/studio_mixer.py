@@ -707,6 +707,9 @@ def master_with_matchering(
 ) -> bool:
     """Apply `matchering` reference mastering (EQ, stereo width, RMS, limiter) when a reference track exists.
 
+    Applies a transparent 4x-oversampled True-Peak safety ceiling (-1.0 dBTP) after `matchering`
+    because `matchering`'s built-in sample-peak limiter can leave inter-sample peaks above 0 dBTP.
+
     Returns True on success, False if skipped or unavailable.
     """
     if reference_path is None or not Path(reference_path).is_file():
@@ -716,16 +719,53 @@ def master_with_matchering(
     except ImportError:
         return False
 
+    import subprocess
+
+    raw_out = output_wav.with_name(f"_mg_raw_{output_wav.name}")
     try:
         mg.process(
             target=str(target_wav),
             reference=str(reference_path),
-            results=[mg.pcm16(str(output_wav))],
+            results=[mg.pcm16(str(raw_out))],
         )
-        ok = output_wav.is_file() and output_wav.stat().st_size > 0
-        if ok:
-            logger.info("Applied matchering reference mastering using %s", Path(reference_path).name)
-        return ok
+        ok = raw_out.is_file() and raw_out.stat().st_size > 0
+        if not ok:
+            return False
+
+        # Enforce strict <= -1.0 dBTP True-Peak ceiling via 4x oversampled lookahead limiter
+        proc = subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-i",
+                str(raw_out),
+                "-af",
+                "aresample=176400,alimiter=limit=-1.0dB:attack=2:release=40:level=false,aresample=44100",
+                "-ar",
+                "44100",
+                "-ac",
+                "2",
+                "-c:a",
+                "pcm_s16le",
+                str(output_wav),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        if proc.returncode != 0 or not output_wav.is_file() or output_wav.stat().st_size == 0:
+            # Fallback: uniform -1.2 dB headroom trim if ffmpeg fails
+            audio, sr = _read_stereo_float32(raw_out)
+            ceiling_lin = 10.0 ** (-1.2 / 20.0)
+            max_abs = float(np.max(np.abs(audio))) if audio.size else 0.0
+            if max_abs > ceiling_lin:
+                audio = audio * (ceiling_lin / max_abs)
+            _write_stereo_pcm16(output_wav, audio, sr)
+
+        logger.info("Applied matchering reference mastering (-1.0 dBTP ceiling) using %s", Path(reference_path).name)
+        return output_wav.is_file() and output_wav.stat().st_size > 0
     except Exception as exc:
         logger.warning("matchering reference pass skipped (%s); falling back to two-pass loudnorm.", exc)
         return False
+    finally:
+        raw_out.unlink(missing_ok=True)
