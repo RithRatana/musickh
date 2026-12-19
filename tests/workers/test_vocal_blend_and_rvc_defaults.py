@@ -10,8 +10,11 @@ import numpy as np
 from apps.workers import gpu_server
 from apps.workers.audio.processor import (
     blend_clean_and_rvc_vocals,
+    enhance_converted_vocal,
     measure_audio_metrics,
+    measure_vocal_profile,
     mix_and_master_song,
+    prepare_vocal_for_conversion,
     resolve_vocal_processing_profile,
     validate_mastered_audio,
 )
@@ -58,7 +61,7 @@ def test_rvc_inference_defaults_match_steady_pitch_spec():
     assert prof["rvc_index_rate"] == 0.72
     assert prof["rvc_protect_ratio"] == 0.33
     assert prof["rvc_filter_radius"] == 5
-    assert prof["rvc_rms_mix_rate"] == 0.25
+    assert prof["rvc_rms_mix_rate"] == 0.20
 
 
 def test_measure_audio_metrics_returns_exact_telemetry():
@@ -171,3 +174,46 @@ def test_crisp_mix_and_master_passes_post_master_validation():
         assert validation["checks"]["no_clipping"] is True
         assert validation["checks"]["loudness_ok"] is True
         assert float(validation["metrics"]["true_peak_dbtp"]) <= -1.0
+
+
+def test_per_song_vocal_measurement_octave_lock_and_belting_leveling():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        sr = 44100
+        t = np.linspace(0.0, 2.0, sr * 2, endpoint=False, dtype=np.float32)
+
+        # Female high vocal (~330 Hz) -> Male model (Sinn Sisamouth) auto-locks -12 semitones
+        female_wav = root / "female_belting.wav"
+        _write_pcm_wav(female_wav, (0.3 * np.sin(2.0 * np.pi * 330.0 * t)).astype(np.float32), sr=sr)
+        prof_f2m = measure_vocal_profile(
+            female_wav,
+            voice_model_meta={"name": "Sinn Sisamouth", "capabilities_json": {"gender": "male"}},
+            requested_pitch_shift=0,
+        )
+        assert prof_f2m["auto_pitch_applied"] is True
+        assert prof_f2m["effective_pitch_shift"] == -12
+
+        # Male low vocal (~130 Hz) -> Female model (Pen Ran) auto-locks +12 semitones
+        male_wav = root / "male_low.wav"
+        _write_pcm_wav(male_wav, (0.3 * np.sin(2.0 * np.pi * 130.0 * t)).astype(np.float32), sr=sr)
+        prof_m2f = measure_vocal_profile(
+            male_wav,
+            voice_model_meta={"name": "Pen Ran", "capabilities_json": {"gender": "female"}},
+            requested_pitch_shift=0,
+        )
+        assert prof_m2f["auto_pitch_applied"] is True
+        assert prof_m2f["effective_pitch_shift"] == 12
+
+        # Pre-RVC leveling hits -16 LUFS cleanly with zero clipping
+        pre_rvc_wav = root / "pre_rvc.wav"
+        prepare_vocal_for_conversion(female_wav, pre_rvc_wav)
+        pre_metrics = measure_audio_metrics(pre_rvc_wav)
+        assert -18.0 <= float(pre_metrics["integrated_lufs"]) <= -14.0
+        assert float(pre_metrics["true_peak_dbtp"]) <= -1.0
+
+        # Post-RVC 2-stage Suno belting vocal chain locks at -12 LUFS with zero clipping
+        post_rvc_wav = root / "post_rvc.wav"
+        enhance_converted_vocal(pre_rvc_wav, post_rvc_wav, profile=resolve_vocal_processing_profile(genre="khmer ballad"))
+        post_metrics = measure_audio_metrics(post_rvc_wav)
+        assert -14.0 <= float(post_metrics["integrated_lufs"]) <= -10.5
+        assert float(post_metrics["true_peak_dbtp"]) <= -1.0

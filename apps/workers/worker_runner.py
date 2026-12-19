@@ -54,6 +54,7 @@ from apps.workers.audio.processor import (
     master_instrumental_track,
     measure_audio_metrics,
     measure_vocal_instrumental_alignment,
+    measure_vocal_profile,
     mix_and_master_song,
     mix_and_normalize_song,
     normalize_audio_to_wav,
@@ -692,6 +693,13 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 {"engine": engine, "engine_mock": settings.AI_MOCK_MODE},
             )
             vocal_src_quality = analyze_audio_quality(sep_res.vocals_path, is_reference=False)
+            vocal_measurement = measure_vocal_profile(
+                sep_res.vocals_path,
+                voice_model_meta={"name": voice_model.name, "capabilities_json": voice_model.capabilities_json},
+                requested_pitch_shift=int(job.pitch_shift or 0),
+            )
+            effective_pitch_shift = int(vocal_measurement["effective_pitch_shift"])
+            job_settings["vocal_measurement"] = vocal_measurement
             conditioned_vocal_wav = prepare_vocal_for_conversion(
                 sep_res.vocals_path,
                 tmp / "conditioned_vocals.wav",
@@ -754,11 +762,12 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 snr_db=vocal_src_quality.snr_db,
                 voice_model_meta={"name": voice_model.name, "capabilities_json": voice_model.capabilities_json},
                 genre=effective_genre,
-                pitch_shift=job.pitch_shift,
+                pitch_shift=effective_pitch_shift,
                 requested_index_rate=float(job.index_rate),
                 requested_protect_ratio=float(job.protect_ratio),
                 requested_rms_mix_rate=float(job_settings["rms_mix_rate"]) if "rms_mix_rate" in job_settings else None,
                 requested_reverb=str(job_settings.get("vocal_reverb") or "auto"),
+                is_high_energy=bool(vocal_measurement.get("has_belting")),
             )
 
             conv_kwargs: dict = {}
@@ -785,7 +794,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                     source_path=conditioned_vocal_wav,
                     model_path=voice_model.model_path,
                     index_path=voice_model.index_path,
-                    pitch_shift=job.pitch_shift,
+                    pitch_shift=effective_pitch_shift,
                     index_rate=float(vocal_profile["rvc_index_rate"]),
                     protect_ratio=float(vocal_profile["rvc_protect_ratio"]),
                     f0_method=job.f0_method or "rmvpe",
