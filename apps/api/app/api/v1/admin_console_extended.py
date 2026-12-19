@@ -2182,6 +2182,7 @@ def bridge_test_gpu_worker(
     gpu_name: Optional[str] = None
     vram_gb: Optional[float] = None
     models_loaded: Any = None
+    checks_payload: Dict[str, Any] = {}
     errors: List[str] = []
     headers: Dict[str, str] = {"X-Worker-Secret": shared_secret} if shared_secret else {}
     t0 = time.perf_counter()
@@ -2190,7 +2191,7 @@ def bridge_test_gpu_worker(
         from concurrent.futures import ThreadPoolExecutor
 
         def _probe(path: str):
-            with httpx.Client(timeout=4.0, follow_redirects=True, headers=headers) as client:
+            with httpx.Client(timeout=8.0, follow_redirects=True, headers=headers) as client:
                 return client.get(f"{raw_url}{path}")
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -2226,6 +2227,7 @@ def bridge_test_gpu_worker(
                         r_json = r_resp.json()
                         if isinstance(r_json, dict):
                             checks = r_json.get("checks") if isinstance(r_json.get("checks"), dict) else {}
+                            checks_payload = checks
                             if "ready" in r_json:
                                 ready = bool(r_json.get("ready"))
                             if "cuda_available" in checks:
@@ -2262,5 +2264,6 @@ def bridge_test_gpu_worker(
         "gpu_name": gpu_name,
         "vram_gb": vram_gb,
         "models_loaded": models_loaded,
-        "detail": "GPU Worker /health and /ready checks passed." if (healthy and ready) else ("; ".join(errors) or "GPU Worker check failed."),
+        "checks": checks_payload,
+        "detail": "GPU Worker connected and ready." if (healthy and ready) else ("; ".join(errors) or "GPU Worker check failed."),
     }

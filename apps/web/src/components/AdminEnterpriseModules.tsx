@@ -679,7 +679,10 @@ export function AdminWorkersModule({
       .catch(() => apiFetch<any>("/admin/workers").catch(() => ({ online: false, error: "Worker endpoint unreachable" })))
       .then((res) => {
         if (cancelled) return;
-        const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
+        const elapsed =
+          typeof res?.details?.latency_ms === "number"
+            ? res.details.latency_ms
+            : Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
         setProbe(res);
         setProbeLatencyMs(elapsed);
       })
@@ -707,7 +710,7 @@ export function AdminWorkersModule({
   const dailyLimit = Math.max(0.01, Number(primary?.daily_spend_limit_usd ?? 25));
   const spendPct = Math.min(100, Math.round((dailySpend / dailyLimit) * 100));
 
-  const readyChecks = probe?.details?.checks || primary?.checks || null;
+  const readyChecks = probe?.details?.checks || probe?.details?.ready?.checks || primary?.checks || null;
   const gpuLabel =
     readyChecks?.gpu_name ||
     probe?.details?.gpu_name ||
@@ -727,7 +730,10 @@ export function AdminWorkersModule({
       } catch {
         res = await apiFetch<any>("/admin/workers").catch(() => ({ online: false, error: "Worker endpoint unreachable" }));
       }
-      const elapsed = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
+      const elapsed =
+        typeof res?.details?.latency_ms === "number"
+          ? res.details.latency_ms
+          : Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
       setProbe(res);
       setProbeLatencyMs(elapsed);
       pushToast(
@@ -737,8 +743,8 @@ export function AdminWorkersModule({
             : "Mock mode active (connect a real GPU in settings)"
           : res.online
           ? isKm
-            ? `ម៉ាស៊ីន GPU ដំណើរការល្អ (${elapsed}ms)`
-            : `GPU Worker connected (${elapsed}ms)`
+            ? `ការតភ្ជាប់ម៉ាស៊ីន GPU ដំណើរការល្អ (${elapsed}ms)`
+            : `GPU Worker connected and ready (${elapsed}ms)`
           : isKm
           ? "ម៉ាស៊ីន GPU មិនឆ្លើយតប"
           : "GPU Worker unreachable",
@@ -747,7 +753,10 @@ export function AdminWorkersModule({
       onRefresh();
     } catch (err: any) {
       setProbe({ online: false, error: err?.message || "Heartbeat failed" });
-      pushToast(err?.message || "Heartbeat failed", "error");
+      pushToast(
+        isKm ? "ការពិនិត្យម៉ាស៊ីន GPU បរាជ័យ" : err?.message || "GPU connection test failed",
+        "error"
+      );
     } finally {
       setTesting(false);
     }
@@ -778,10 +787,10 @@ export function AdminWorkersModule({
   };
 
   const engineBadges = [
-    { label: "Demucs htdemucs", desc: isKm ? "បំបែកភ្លេង" : "Stems", ready: readyChecks ? Boolean(readyChecks.demucs_ready) : isPrimaryOnline },
-    { label: "RVC v2", desc: isKm ? "ប្តូរសំឡេង" : "Voices", ready: readyChecks ? Boolean(readyChecks.rvc_ready) : isPrimaryOnline },
+    { label: "Demucs", desc: isKm ? "បំបែកភ្លេង" : "Stems", ready: readyChecks ? Boolean(readyChecks.demucs_ready) : isPrimaryOnline },
+    { label: "RVC v2", desc: isKm ? "ប្ដូរសំឡេង" : "Voices", ready: readyChecks ? Boolean(readyChecks.rvc_ready) : isPrimaryOnline },
+    { label: "ACE-Step", desc: isKm ? "ផលិតភ្លេង" : "Music", ready: readyChecks ? Boolean(readyChecks.ace_step_ready) : false },
     { label: "CUDA", desc: readyChecks?.torch_cuda_version ? `v${readyChecks.torch_cuda_version}` : "GPU", ready: readyChecks ? Boolean(readyChecks.cuda_available) : isPrimaryOnline },
-    { label: "SoulX-SVC", desc: isKm ? "ជម្រើស A" : "Zero-Shot", ready: Boolean(readyChecks?.soulx_ready) },
   ];
 
   return (

@@ -351,15 +351,24 @@ function AdminContent() {
       );
       setGpuProbe(res);
       pushToast(
-        res.detail || (res.healthy && res.ready ? "GPU Worker /health & /ready OK" : "GPU Worker check failed"),
+        res.healthy && res.ready
+          ? isKm
+            ? "ការតភ្ជាប់ម៉ាស៊ីន GPU ដំណើរការល្អ"
+            : "GPU Worker connected and ready."
+          : isKm
+            ? "ការពិនិត្យម៉ាស៊ីន GPU បរាជ័យ"
+            : res.detail || "GPU Worker check failed.",
         res.healthy && res.ready ? "success" : "error"
       );
     } catch (err: any) {
-      pushToast(err?.message || "Failed to probe GPU Worker", "error");
+      pushToast(
+        isKm ? "មិនអាចពិនិត្យម៉ាស៊ីន GPU បានទេ" : err?.message || "Failed to probe GPU Worker",
+        "error"
+      );
     } finally {
       setTestingGpu(false);
     }
-  }, [pushToast]);
+  }, [isKm, pushToast]);
 
   const loadAdmin = useCallback(async () => {
     setRefreshing(true);

@@ -428,26 +428,51 @@ def test_gpu_worker_heartbeat(
     admin: User = Depends(require_super_admin),
     db: Session = Depends(get_db),
 ):
+    from app.api.v1.admin_console_extended import bridge_test_gpu_worker
+
     settings = get_settings()
     gpu_rt = resolve_gpu_runtime(settings, db=db)
-    status_obj = get_gpu_manager(settings, db=db).health_check(lightweight=True)
     is_mock = not (gpu_rt["use_remote"] and gpu_rt["worker_url"])
+    if is_mock:
+        status_obj = get_gpu_manager(settings, db=db).health_check(lightweight=True)
+        online = False if settings.is_production else status_obj.online
+        details = status_obj.details or {}
+        worker_url = status_obj.worker_url or ""
+        provider = status_obj.provider
+        pod_id = status_obj.pod_id or "primary"
+    else:
+        probe = bridge_test_gpu_worker(payload=None, admin=admin, db=db)
+        online = bool(probe.get("healthy") and probe.get("ready"))
+        worker_url = str(probe.get("worker_url") or gpu_rt["worker_url"] or "")
+        provider = str(gpu_rt.get("provider") or settings.GPU_PROVIDER or "external_gpu")
+        pod_id = "primary"
+        checks = probe.get("checks") if isinstance(probe.get("checks"), dict) else {}
+        details = {
+            "checks": checks,
+            "gpu_name": probe.get("gpu_name") or checks.get("gpu_name"),
+            "vram_gb": probe.get("vram_gb"),
+            "latency_ms": probe.get("latency_ms"),
+            "healthy": probe.get("healthy"),
+            "ready": probe.get("ready"),
+            "detail": probe.get("detail"),
+        }
     record_audit_log(
         db,
         action="admin.gpu_worker_heartbeat",
         target_type="gpu_worker",
-        target_id=status_obj.pod_id or "primary",
+        target_id=pod_id,
         actor_user_id=admin.id,
         ip_address=request.client.host if request.client else None,
-        details={"provider": status_obj.provider, "online": status_obj.online, "is_mock": is_mock},
+        details={"provider": provider, "online": online, "is_mock": is_mock},
     )
     db.commit()
     return {
-        "provider": status_obj.provider,
-        "online": False if (settings.is_production and is_mock) else status_obj.online,
+        "provider": provider,
+        "worker_url": worker_url,
+        "online": online,
         "is_mock": is_mock,
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "details": status_obj.details,
+        "details": details,
     }
 
 

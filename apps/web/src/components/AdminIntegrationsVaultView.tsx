@@ -1062,26 +1062,43 @@ export function AdminIntegrationsVaultView() {
                     }`}
                   >
                     <div className="font-semibold">
-                      {gpuTestResult.detail || (gpuTestResult.healthy && gpuTestResult.ready ? "Healthy & Ready" : "Check failed")}
+                      {gpuTestResult.healthy && gpuTestResult.ready
+                        ? isKm
+                          ? "ការតភ្ជាប់ម៉ាស៊ីន GPU ដំណើរការល្អ"
+                          : "GPU Worker connected and ready."
+                        : isKm
+                          ? "ការពិនិត្យម៉ាស៊ីន GPU បរាជ័យ"
+                          : gpuTestResult.detail || "GPU Worker check failed."}
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-[var(--vc-text)]">
-                      <span>ready: {String(gpuTestResult.ready)}</span>
+                      <span>
+                        {isKm ? "ស្ថានភាព៖" : "ready:"}{" "}
+                        {isKm ? (gpuTestResult.ready ? "រួចរាល់" : "មិនទាន់រួចរាល់") : String(gpuTestResult.ready)}
+                      </span>
                       {typeof gpuTestResult.cuda_available === "boolean" && (
-                        <span>cuda_available: {String(gpuTestResult.cuda_available)}</span>
+                        <span>
+                          CUDA: {isKm ? (gpuTestResult.cuda_available ? "សកម្ម" : "អសកម្ម") : String(gpuTestResult.cuda_available)}
+                        </span>
                       )}
-                      {gpuTestResult.gpu_name && <span>gpu_name: {gpuTestResult.gpu_name}</span>}
+                      {gpuTestResult.gpu_name && (
+                        <span>
+                          GPU: {gpuTestResult.gpu_name}
+                        </span>
+                      )}
                       {gpuTestResult.models_loaded != null && (
                         <span>
-                          models_loaded:{" "}
+                          {isKm ? "ម៉ូដែល៖" : "models_loaded:"}{" "}
                           {Array.isArray(gpuTestResult.models_loaded)
-                            ? `${gpuTestResult.models_loaded.length} (${gpuTestResult.models_loaded.join(", ") || "none"})`
+                            ? `${gpuTestResult.models_loaded.length}`
                             : typeof gpuTestResult.models_loaded === "object"
-                            ? `${Object.keys(gpuTestResult.models_loaded as Record<string, unknown>).length} (${JSON.stringify(gpuTestResult.models_loaded)})`
+                            ? `${Object.keys(gpuTestResult.models_loaded as Record<string, unknown>).length}`
                             : String(gpuTestResult.models_loaded)}
                         </span>
                       )}
                       {typeof gpuTestResult.latency_ms === "number" && (
-                        <span>latency: {gpuTestResult.latency_ms}ms</span>
+                        <span>
+                          {isKm ? "ល្បឿន៖" : "latency:"} {gpuTestResult.latency_ms}ms
+                        </span>
                       )}
                     </div>
                   </div>
@@ -1120,12 +1137,22 @@ export function AdminIntegrationsVaultView() {
                               });
                               setGpuTestResult(res);
                               pushToastRef.current(
-                                res.detail || (res.healthy && res.ready ? "GPU Worker OK" : "GPU Worker failed"),
+                                res.healthy && res.ready
+                                  ? isKm
+                                    ? "ការតភ្ជាប់ម៉ាស៊ីន GPU ដំណើរការល្អ"
+                                    : "GPU Worker connected and ready."
+                                  : isKm
+                                    ? "ការពិនិត្យម៉ាស៊ីន GPU បរាជ័យ"
+                                    : res.detail || "GPU Worker check failed.",
                                 res.healthy && res.ready ? "success" : "error"
                               );
                             } catch (err) {
                               pushToastRef.current(
-                                err instanceof Error ? err.message : "Failed to test GPU Worker",
+                                isKm
+                                  ? "មិនអាចពិនិត្យម៉ាស៊ីន GPU បានទេ"
+                                  : err instanceof Error
+                                    ? err.message
+                                    : "Failed to test GPU Worker",
                                 "error"
                               );
                             } finally {
