@@ -522,6 +522,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingNavHref(null);
+  }, [pathname]);
+
   useEffect(() => {
     const syncHash = () => setCurrentHash(window.location.hash);
     syncHash();
@@ -810,7 +816,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className={`pt-0.5 pb-3 border-b border-[#252D5C] ${isCompact ? "px-1 flex justify-center" : "px-2"}`}>
         <Link
           href="/dashboard"
-          prefetch={true}
+          prefetch={false}
           onClick={onNavigate}
           className={`relative flex items-center gap-2 group ${isCompact ? "justify-center" : "justify-between"}`}
           title={t("brand")}
@@ -881,7 +887,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const renderLeafNode = (node: StudioNavNode) => {
               const Icon = resolveStudioNavIcon(node.icon);
               const label = displayNavLabel(node);
-              const active = isNodeActive(node);
+              const targetHref = node.route_path || "/dashboard";
+              const isPendingTarget = Boolean(pendingNavHref && pendingNavHref === targetHref);
+              const active = pendingNavHref ? isPendingTarget : isNodeActive(node);
               const clickable = node.clickable !== false && Boolean(node.route_path);
               const statusLabel = getLocalizedStatusLabel(node.status, locale, node);
 
@@ -947,9 +955,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               return (
                 <Link
                   key={node.id}
-                  href={node.route_path || "/dashboard"}
-                  prefetch={true}
-                  onClick={onNavigate}
+                  href={targetHref}
+                  prefetch={false}
+                  onClick={() => {
+                    if (targetHref !== pathname) setPendingNavHref(targetHref);
+                    onNavigate?.();
+                  }}
                   title={label}
                   className={itemClass}
                 >
@@ -957,6 +968,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#D896FF]" : "text-[#71717A]"}`} strokeWidth={1.9} />
                   {!isCompact && (
                     <span className="truncate flex-1">{label}</span>
+                  )}
+                  {!isCompact && isPendingTarget && (
+                    <span
+                      className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-[#D896FF] border-t-transparent"
+                      aria-hidden="true"
+                    />
                   )}
                   {!isCompact && node.status === "BETA" && (
                     <span className="rounded-md border border-[#FF2BD6]/35 bg-[#FF2BD6]/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#FF2BD6] shrink-0">
@@ -1376,8 +1393,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       type="button"
                       onClick={() => {
                         setSearchOpen(false);
-                        if (item.external && item.href) {
-                          window.location.href = item.href;
+                        if (item.external && item.href && /^https?:\/\//i.test(item.href)) {
+                          window.location.assign(item.href);
                         } else if (item.href) {
                           router.push(item.href);
                         }

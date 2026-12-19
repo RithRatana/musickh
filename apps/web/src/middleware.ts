@@ -225,6 +225,10 @@ const ADMIN_SESSION_CACHE_TTL_MS = 120_000;
 const ADMIN_SESSION_CACHE_MAX = 200;
 const adminVerifyCache = new Map<string, { valid: boolean; expiresAt: number }>();
 
+const STUDIO_SESSION_CACHE_TTL_MS = 30_000;
+const STUDIO_SESSION_CACHE_MAX = 200;
+const studioVerifyCache = new Map<string, { valid: boolean; expiresAt: number }>();
+
 type SessionVerifyStatus = "valid" | "unauthorized" | "transient_error";
 
 async function verifySessionWithApi(
@@ -255,6 +259,12 @@ async function verifySessionWithApi(
     const cached = adminVerifyCache.get(cacheKey);
     if (cached && cached.expiresAt > now) {
       return cached.valid ? "valid" : "unauthorized";
+    }
+  } else {
+    const now = Date.now();
+    const cached = studioVerifyCache.get(cookieHeader);
+    if (cached && cached.valid && cached.expiresAt > now) {
+      return "valid";
     }
   }
   const javaAdminApiEnabled = requireAdmin;
@@ -308,10 +318,26 @@ async function verifySessionWithApi(
             valid: true,
             expiresAt: Date.now() + ADMIN_SESSION_CACHE_TTL_MS,
           });
-          return "valid";
+          if (studioVerifyCache.size >= STUDIO_SESSION_CACHE_MAX) {
+        const oldestKey = studioVerifyCache.keys().next().value;
+        if (oldestKey) studioVerifyCache.delete(oldestKey);
+      }
+      studioVerifyCache.set(cookieHeader, {
+        valid: true,
+        expiresAt: Date.now() + STUDIO_SESSION_CACHE_TTL_MS,
+      });
+      return "valid";
         }
         return "unauthorized";
       }
+      if (studioVerifyCache.size >= STUDIO_SESSION_CACHE_MAX) {
+        const oldestKey = studioVerifyCache.keys().next().value;
+        if (oldestKey) studioVerifyCache.delete(oldestKey);
+      }
+      studioVerifyCache.set(cookieHeader, {
+        valid: true,
+        expiresAt: Date.now() + STUDIO_SESSION_CACHE_TTL_MS,
+      });
       return "valid";
     } catch {
       if (attempt + 1 < maxAttempts) continue;

@@ -843,7 +843,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                             <Link
                               key={item.id}
                               href={item.href}
-                              prefetch={true}
+                              prefetch={false}
                               onClick={() => {
                                 if (item.href !== pathname) setPendingHref(item.href);
                                 onNavigate?.();

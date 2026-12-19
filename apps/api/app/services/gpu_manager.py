@@ -188,7 +188,7 @@ class RunPodPodAdapter(GPUProviderAdapter):
                 f"GPU daily spending limit (${self.settings.GPU_DAILY_SPEND_LIMIT_USD:.2f}) reached."
             )
 
-    _READINESS_CACHE_TTL_SECONDS = 5.0
+    _READINESS_CACHE_TTL_SECONDS = 15.0
     _readiness_cache: Dict[str, tuple[float, GPUWorkerStatus]] = {}
 
     def health_check(self, lightweight: bool = False) -> GPUWorkerStatus:

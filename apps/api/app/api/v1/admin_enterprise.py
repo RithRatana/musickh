@@ -356,7 +356,7 @@ def assign_admin_rbac_role(
 def list_gpu_workers(admin: User = Depends(require_super_admin), db: Session = Depends(get_db)):
     settings = get_settings()
     gpu_rt = resolve_gpu_runtime(settings, db=db)
-    gpu_status = get_gpu_manager(settings, db=db).health_check()
+    gpu_status = get_gpu_manager(settings, db=db).health_check(lightweight=True)
     worker_url = gpu_rt["worker_url"]
     is_mock = not (gpu_rt["use_remote"] and worker_url)
     remote_configured = bool(
@@ -430,7 +430,7 @@ def test_gpu_worker_heartbeat(
 ):
     settings = get_settings()
     gpu_rt = resolve_gpu_runtime(settings, db=db)
-    status_obj = get_gpu_manager(settings, db=db).health_check()
+    status_obj = get_gpu_manager(settings, db=db).health_check(lightweight=True)
     is_mock = not (gpu_rt["use_remote"] and gpu_rt["worker_url"])
     record_audit_log(
         db,

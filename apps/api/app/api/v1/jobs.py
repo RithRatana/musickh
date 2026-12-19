@@ -513,12 +513,25 @@ def submit_batch(body: BatchSubmitRequest, user: User = Depends(require_approved
     }
 
 
+import time as _time
+
+_IDLE_HISTORY_CACHE_TTL_SECONDS = 5.0
+_IDLE_HISTORY_CACHE_MAX = 256
+_idle_history_cache: dict[tuple[str, int], tuple[float, dict]] = {}
+_ACTIVE_JOB_STATUSES = frozenset({"queued", "processing", "running", "pending"})
+
+
 @router.get("/history")
 def job_history(
     limit: int = 50,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    cache_key = (str(user.id), int(limit))
+    now = _time.monotonic()
+    cached = _idle_history_cache.get(cache_key)
+    if cached and (now - cached[0]) < _IDLE_HISTORY_CACHE_TTL_SECONDS:
+        return cached[1]
     gen_jobs = db.scalars(
         select(GenerationJob)
         .where(GenerationJob.user_id == user.id)
@@ -593,7 +606,17 @@ def job_history(
         )
 
     items.sort(key=lambda x: x["created_at"], reverse=True)
-    return {"items": items[:limit]}
+    payload = {"items": items[:limit]}
+    has_active = any((item.get("status") or "").lower() in _ACTIVE_JOB_STATUSES for item in payload["items"])
+    if has_active:
+        _idle_history_cache.pop(cache_key, None)
+    else:
+        if len(_idle_history_cache) >= _IDLE_HISTORY_CACHE_MAX:
+            oldest_key = next(iter(_idle_history_cache), None)
+            if oldest_key is not None:
+                _idle_history_cache.pop(oldest_key, None)
+        _idle_history_cache[cache_key] = (_time.monotonic(), payload)
+    return payload
 
 
 @router.post("/{job_type}/{job_id}/cancel", dependencies=[Depends(verify_csrf)])

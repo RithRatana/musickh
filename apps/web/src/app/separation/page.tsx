@@ -87,11 +87,22 @@ export default function SeparationPage() {
     }
   }, []);
 
+  const hasActiveSeparationJob = jobs.some((j) =>
+    ["queued", "processing", "running", "pending"].includes(String(j.status || "").toLowerCase())
+  );
+
   useEffect(() => {
-    loadJobs();
-    const timer = setInterval(loadJobs, 2000);
-    return () => clearInterval(timer);
+    void loadJobs();
   }, [loadJobs]);
+
+  useEffect(() => {
+    if (!hasActiveSeparationJob) return;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void loadJobs();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [hasActiveSeparationJob, loadJobs]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

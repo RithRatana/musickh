@@ -142,7 +142,7 @@ def admin_overview(admin: User = Depends(require_admin), db: Session = Depends(g
 
     gpu_rt = resolve_gpu_runtime(settings, db=db)
     r2_rt = resolve_integration_runtime(db, "cloudflare_r2")
-    gpu_status = get_gpu_manager(settings, db=db).health_check()
+    gpu_status = get_gpu_manager(settings, db=db).health_check(lightweight=True)
     redis_ok = JobQueueService().is_healthy()
     is_mock_mode = not (gpu_rt["use_remote"] and gpu_rt["worker_url"])
     effective_exec_mode = "remote_gpu" if not is_mock_mode else settings.ai_execution_mode

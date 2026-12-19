@@ -143,7 +143,28 @@ function readinessDetails(body: unknown): ReadinessDetails {
   };
 }
 
-export async function GET() {
+const PROBES_CACHE_TTL_MS = 15_000;
+
+interface SystemProbesPayload {
+  checkedAt: string;
+  hosting: { vercelConfigured: boolean };
+  services: {
+    website: HttpProbe;
+    app: HttpProbe;
+    studio: HttpProbe;
+    admin: HttpProbe;
+    api: HttpProbe;
+    apiReadiness: {
+      probe: HttpProbe;
+      details: ReadinessDetails;
+    };
+  };
+}
+
+let cachedProbes: { data: SystemProbesPayload; expiresAt: number } | null = null;
+let inFlightProbes: Promise<SystemProbesPayload> | null = null;
+
+async function collectSystemProbes(): Promise<SystemProbesPayload> {
   const [website, app, studio, admin, api, readiness] = await Promise.all([
     probeTarget({ url: "https://musickh.com/api/health", method: "GET" }),
     probeTarget({ url: "https://app.musickh.com/api/health", method: "GET" }),
@@ -153,24 +174,40 @@ export async function GET() {
     probeTarget({ url: "https://api.musickh.com/api/v1/health/ready", method: "GET" }),
   ]);
 
-  return NextResponse.json(
-    {
-      checkedAt: new Date().toISOString(),
-      hosting: {
-        vercelConfigured: Boolean(process.env.VERCEL),
-      },
-      services: {
-        website: website.probe,
-        app: app.probe,
-        studio: studio.probe,
-        admin: admin.probe,
-        api: api.probe,
-        apiReadiness: {
-          probe: readiness.probe,
-          details: readinessDetails(readiness.body),
-        },
+  return {
+    checkedAt: new Date().toISOString(),
+    hosting: {
+      vercelConfigured: Boolean(process.env.VERCEL),
+    },
+    services: {
+      website: website.probe,
+      app: app.probe,
+      studio: studio.probe,
+      admin: admin.probe,
+      api: api.probe,
+      apiReadiness: {
+        probe: readiness.probe,
+        details: readinessDetails(readiness.body),
       },
     },
-    { headers: { "cache-control": "no-store" } }
-  );
+  };
+}
+
+export async function GET() {
+  const now = Date.now();
+  if (cachedProbes && cachedProbes.expiresAt > now) {
+    return NextResponse.json(cachedProbes.data, { headers: { "cache-control": "no-store" } });
+  }
+  if (!inFlightProbes) {
+    inFlightProbes = collectSystemProbes()
+      .then((data) => {
+        cachedProbes = { data, expiresAt: Date.now() + PROBES_CACHE_TTL_MS };
+        return data;
+      })
+      .finally(() => {
+        inFlightProbes = null;
+      });
+  }
+  const payload = await inFlightProbes;
+  return NextResponse.json(payload, { headers: { "cache-control": "no-store" } });
 }

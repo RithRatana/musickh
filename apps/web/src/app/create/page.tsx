@@ -126,8 +126,12 @@ export default function CreateMusicPage() {
     }
   }, []);
 
+  const hasActiveMusicJob = jobs.some((j) =>
+    ["queued", "processing", "running", "pending"].includes(String(j.status || "").toLowerCase())
+  );
+
   useEffect(() => {
-    loadContext();
+    void loadContext();
     fetchStudioRuntimeConfig()
       .then((res) => {
         if (res?.config) {
@@ -135,10 +139,16 @@ export default function CreateMusicPage() {
         }
       })
       .catch(() => {});
-
-    const timer = setInterval(loadContext, 5000);
-    return () => clearInterval(timer);
   }, [loadContext]);
+
+  useEffect(() => {
+    if (!hasActiveMusicJob) return;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void loadContext();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [hasActiveMusicJob, loadContext]);
 
   const activeToolPolicy = useMemo(() => {
     const tools = runtimeConfig?.tools;
