@@ -1127,10 +1127,10 @@ def mix_and_master_song(
         if inst_rms < 1e-6:
             raise RuntimeError("Instrumental stem is completely silent; refusing to produce vocal-only mix.")
 
-        # Lock open commercial vocal-to-music pocket: lead vocal (-12.2 LUFS) over punchy instrumental (-14.8 LUFS)
-        # Keeps chorus belting transients open and dynamic instead of flat/squashed.
-        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-12.2, true_peak_ceiling_db=-1.0)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.8, true_peak_ceiling_db=-1.2)
+        # Lock forward commercial vocal-to-music pocket: strong lead vocal (-11.2 LUFS) over clean instrumental (-15.4 LUFS)
+        # Gives ~4.2 LU separation so the artist voice sits powerfully in front without fighting the beat.
+        voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.2, true_peak_ceiling_db=-1.0)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-15.4, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
@@ -1223,7 +1223,8 @@ def mix_and_master_song(
         toned_wav = match_tonal_profile(premix_wav, tmp / "premix_toned.wav")
         eff_target_lufs = float(target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS)
         matchering_applied = False
-        effective_ref = reference_master_path or resolve_default_reference_master(genre)
+        auto_ref_enabled = os.getenv("MATCHERING_AUTO_DEFAULT", "false").strip().lower() in ("1", "true", "yes")
+        effective_ref = reference_master_path or (resolve_default_reference_master(genre) if auto_ref_enabled else None)
         if effective_ref is not None:
             matchering_applied = master_with_matchering(toned_wav, effective_ref, output_wav)
         if not matchering_applied:
