@@ -26,6 +26,7 @@ set -euo pipefail
 #   R2_MODELS_URL              Optional archive URL (.tar.gz/.tar/.zip) or s3:// URI
 #                              containing the RVC .pth/.index models
 #   INSTALL_ACE_STEP           0 (default) or 1 to install ACE-Step v1 + checkpoints
+#   INSTALL_BS_ROFORMER        0 (default) or 1 to install BS-RoFormer vocal separator
 #   ALLOW_CPU_MPS_FALLBACK     0 (default) or 1 (required on Apple Silicon / CPU-only)
 #   GPU_WORKER_HOST            Bind host (default: 0.0.0.0)
 #   GPU_WORKER_PORT            Bind port (default: 8100)
@@ -99,6 +100,7 @@ ACE_STEP_RUNTIME_ROOT="${ACE_STEP_RUNTIME_ROOT:-${OPT_BASE}/ace-step}"
 ACE_STEP_MODEL_DIR="${ACE_STEP_MODEL_DIR:-${ACE_STEP_RUNTIME_ROOT}/checkpoints}"
 
 INSTALL_ACE_STEP="${INSTALL_ACE_STEP:-0}"
+INSTALL_BS_ROFORMER="${INSTALL_BS_ROFORMER:-0}"
 ALLOW_CPU_MPS_FALLBACK="${ALLOW_CPU_MPS_FALLBACK:-0}"
 GPU_WORKER_HOST="${GPU_WORKER_HOST:-0.0.0.0}"
 GPU_WORKER_PORT="${GPU_WORKER_PORT:-8100}"
@@ -412,6 +414,38 @@ if not marker.is_file():
 print("    ACE-Step v1 checkpoints ready.")
 PY
   ACE_STEP_ENABLED="true"
+fi
+
+# Optional BS-RoFormer vocal separator installation (crystal-clean stems, minimal drum bleed)
+if is_truthy "$INSTALL_BS_ROFORMER"; then
+  log "Installing BS-RoFormer runtime and checkpoint (INSTALL_BS_ROFORMER=1)..."
+  ensure_dir "$BS_ROFORMER_MODEL_DIR"
+  if ! "$PYTHON_BIN" -c "import audio_separator" >/dev/null 2>&1; then
+    if is_truthy "$ALLOW_CPU_MPS_FALLBACK"; then
+      "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" "audio-separator"
+    else
+      "$PYTHON_BIN" -m pip install --quiet "${PIP_EXTRA_ARGS[@]}" "audio-separator[gpu]"
+    fi
+  else
+    info "audio-separator already installed; skipping pip install."
+  fi
+  BS_ROFORMER_MODEL_DIR="$BS_ROFORMER_MODEL_DIR" "$PYTHON_BIN" - <<'PY'
+import os
+from pathlib import Path
+from audio_separator.separator import Separator
+
+model_dir = Path(os.environ["BS_ROFORMER_MODEL_DIR"])
+model_name = os.getenv("BS_ROFORMER_MODEL", "model_bs_roformer_ep_317_sdr_12.9755.ckpt").strip()
+target = model_dir / model_name
+if not target.is_file():
+    print(f"    Downloading {model_name} into {model_dir}...")
+    sep = Separator(model_file_dir=str(model_dir))
+    sep.download_model_files(model_name)
+if not target.is_file():
+    raise RuntimeError(f"Expected BS-RoFormer checkpoint not found: {target}")
+print(f"    BS-RoFormer ready: {target}")
+PY
+  BS_ROFORMER_ENABLED="true"
 fi
 
 # ------------------------------------------------------------------------------
