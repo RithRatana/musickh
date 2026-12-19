@@ -56,6 +56,7 @@ INFERENCE_TIMEOUT_SECONDS = int(os.getenv("GPU_WORKER_INFERENCE_TIMEOUT_SECONDS"
 MAX_CONCURRENT_JOBS = max(1, int(os.getenv("GPU_WORKER_MAX_CONCURRENT_JOBS", "1")))
 MAX_AUDIO_SECONDS = int(os.getenv("GPU_WORKER_MAX_AUDIO_SECONDS", "600"))
 WORKER_SECRET = os.getenv("GPU_WORKER_SHARED_SECRET", "").strip()
+ALLOW_CPU_MPS_FALLBACK = os.getenv("ALLOW_CPU_MPS_FALLBACK", "false").strip().lower() in ("1", "true", "yes")
 REQUIRED_GPU_NAME = os.getenv("GPU_WORKER_REQUIRED_GPU_NAME", "").strip().lower()
 RVC_ROOT = Path(os.getenv("RVC_RUNTIME_ROOT", "/opt/rvc")).resolve()
 RVC_CLI = Path(os.getenv("RVC_CLI_PATH", str(RVC_ROOT / "infer" / "cli.py"))).resolve()
@@ -506,13 +507,19 @@ def _status() -> dict:
         if torch is None:
             raise RuntimeError("PyTorch is not installed")
         cuda = bool(torch.cuda.is_available())
+        mps_available = bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
         cuda_version = torch.version.cuda
-        gpu = torch.cuda.get_device_name(0) if cuda else None
+        gpu = (
+            torch.cuda.get_device_name(0)
+            if cuda
+            else (("Apple MPS" if mps_available else "CPU") if ALLOW_CPU_MPS_FALLBACK else None)
+        )
         vram_alloc_mb = round(torch.cuda.memory_allocated(0) / (1024 * 1024), 1) if cuda else 0.0
         vram_total_mb = round(torch.cuda.get_device_properties(0).total_memory / (1024 * 1024), 1) if cuda else 0.0
         torch_error = None
     except Exception as exc:  # pragma: no cover
-        cuda, cuda_version, gpu, vram_alloc_mb, vram_total_mb, torch_error = False, None, None, 0.0, 0.0, type(exc).__name__
+        cuda, mps_available, cuda_version, gpu, vram_alloc_mb, vram_total_mb, torch_error = False, False, None, None, 0.0, 0.0, type(exc).__name__
+    accelerator_available = bool(cuda or (ALLOW_CPU_MPS_FALLBACK and torch is not None and torch_error is None))
     gpu_name_ok = not REQUIRED_GPU_NAME or (gpu is not None and REQUIRED_GPU_NAME in gpu.lower())
     soulx_model = _inside(SOULX_MODEL, SOULX_MODEL_ROOT, "SOULX_MODEL_PATH") if SOULX_MODEL else SOULX_MODEL_ROOT / "missing"
     required_model_files = {}
@@ -532,6 +539,9 @@ def _status() -> dict:
     checks = {
         "shared_secret_configured": bool(WORKER_SECRET),
         "cuda_available": cuda,
+        "mps_available": mps_available,
+        "allow_cpu_mps_fallback": ALLOW_CPU_MPS_FALLBACK,
+        "accelerator_available": accelerator_available,
         "torch_cuda_version": cuda_version,
         "gpu_name": gpu,
         "vram_allocated_mb": vram_alloc_mb,
@@ -627,14 +637,14 @@ def _status() -> dict:
     )
     checks["demucs_ready"] = all(
         checks[key] for key in (
-            "shared_secret_configured", "cuda_available", "demucs_runtime",
+            "shared_secret_configured", "accelerator_available", "demucs_runtime",
             "demucs_model_repository", "demucs_model_file",
             "gpu_name_matches_requirement", "ffprobe_available",
         )
     )
     checks["rvc_runtime_ready"] = all(
         checks[key] for key in (
-            "shared_secret_configured", "cuda_available", "rvc_model_repository",
+            "shared_secret_configured", "accelerator_available", "rvc_model_repository",
             "rvc_required_models_ready", "rvc_hubert_assets", "rvc_rmvpe_asset",
             "gpu_name_matches_requirement", "ffprobe_available",
         )
