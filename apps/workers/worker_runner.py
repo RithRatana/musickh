@@ -828,13 +828,18 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 v15_steps = 12 if conv_quality == "high" else 8
                 gen_dur = max(5, int(round(meta.duration_seconds)))
                 if vocal_reference_conditioning_ready and isinstance(music_adapter, ACEStepRemoteAdapter):
+                    raw_cover_steps = os.getenv("ACE_STEP_COVER_STEPS", "").strip()
+                    if raw_cover_steps.isdigit():
+                        cover_steps = max(12, min(int(raw_cover_steps), 60))
+                    else:
+                        cover_steps = 20 if conv_quality == "high" else 16
                     return music_adapter.generate_cover(
                         reference_audio_path=sep_res.instrumental_path,
                         prompt=f"{inst_prompt}, instrumental backing only, no lead vocal",
                         duration_seconds=gen_dur,
                         output_dir=tmp,
                         ref_audio_strength=instrumental_template_strength,
-                        infer_step=32 if conv_quality == "high" else 24,
+                        infer_step=cover_steps,
                         guidance_scale=12.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),

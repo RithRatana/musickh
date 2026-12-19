@@ -170,8 +170,8 @@ def _run_demucs_hot(source_path: Path, out_dir: Path) -> tuple[Path, Path]:
         device = "cuda" if torch.cuda.is_available() else "cpu"
         ref = wav_t.mean(0)
         wav_norm = (wav_t - ref.mean()) / (ref.std() + 1e-8)
-        demucs_shifts = max(0, int(os.getenv("DEMUCS_SHIFTS", "1")))
-        demucs_overlap = max(0.1, min(0.75, float(os.getenv("DEMUCS_OVERLAP", "0.35"))))
+        demucs_shifts = max(0, int(os.getenv("DEMUCS_SHIFTS", "0")))
+        demucs_overlap = max(0.1, min(0.75, float(os.getenv("DEMUCS_OVERLAP", "0.25"))))
         with torch.no_grad():
             sources = apply_model(model, wav_norm.to(device), shifts=demucs_shifts, split=True, overlap=demucs_overlap, progress=False, device=device)
         sources = sources * (ref.std() + 1e-8) + ref.mean()
