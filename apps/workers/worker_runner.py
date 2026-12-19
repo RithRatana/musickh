@@ -1105,15 +1105,19 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 mix_balance=str(job_settings.get("vocal_mix_balance") or "balanced"),
                 target_duration_seconds=float(meta.duration_seconds),
             )
-            mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
-            post_master_validation = validate_mastered_audio(
-                mixed_wav,
-                target_duration_sec=float(meta.duration_seconds),
-                target_lufs=master_report.target_lufs,
-                lufs_tolerance=1.0,
-                max_true_peak_dbtp=-1.0,
-                max_duration_drift_ms=150.0,
-            )
+            with _PostPool(max_workers=2) as qpool:
+                f_mix_q = qpool.submit(evaluate_mix_quality, mixed_wav, target_lufs=master_report.target_lufs)
+                f_post_v = qpool.submit(
+                    validate_mastered_audio,
+                    mixed_wav,
+                    target_duration_sec=float(meta.duration_seconds),
+                    target_lufs=master_report.target_lufs,
+                    lufs_tolerance=1.0,
+                    max_true_peak_dbtp=-1.0,
+                    max_duration_drift_ms=150.0,
+                )
+                mix_quality = f_mix_q.result()
+                post_master_validation = f_post_v.result()
             job_settings["post_master_validation"] = post_master_validation
             if not mix_quality.passed:
                 raise RuntimeError(
