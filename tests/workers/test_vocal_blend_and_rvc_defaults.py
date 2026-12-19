@@ -44,24 +44,24 @@ def _make_vocal_signal(duration_sec: float = 2.0, sr: int = 44100) -> np.ndarray
 
 def test_rvc_inference_defaults_match_steady_pitch_spec():
     sig = inspect.signature(gpu_server.infer_rvc)
-    assert sig.parameters["index_rate"].default.default == 0.50
-    assert sig.parameters["protect_ratio"].default.default == 0.33
-    assert sig.parameters["filter_radius"].default.default == 5
-    assert sig.parameters["rms_mix_rate"].default.default == 0.72
+    assert sig.parameters["index_rate"].default.default == 0.25
+    assert sig.parameters["protect_ratio"].default.default == 0.40
+    assert sig.parameters["filter_radius"].default.default == 7
+    assert sig.parameters["rms_mix_rate"].default.default == 0.75
     assert sig.parameters["autotune_mode"].default.default == "off"
 
     adapter_sig = inspect.signature(RVCRemoteAdapter.convert)
-    assert adapter_sig.parameters["index_rate"].default == 0.50
-    assert adapter_sig.parameters["protect_ratio"].default == 0.33
-    assert adapter_sig.parameters["filter_radius"].default == 5
-    assert adapter_sig.parameters["rms_mix_rate"].default == 0.72
+    assert adapter_sig.parameters["index_rate"].default == 0.25
+    assert adapter_sig.parameters["protect_ratio"].default == 0.40
+    assert adapter_sig.parameters["filter_radius"].default == 7
+    assert adapter_sig.parameters["rms_mix_rate"].default == 0.75
     assert adapter_sig.parameters["autotune_mode"].default == "off"
 
     prof = resolve_vocal_processing_profile(genre="khmer ballad")
-    assert prof["rvc_index_rate"] == 0.50
-    assert prof["rvc_protect_ratio"] == 0.33
-    assert prof["rvc_filter_radius"] == 5
-    assert prof["rvc_rms_mix_rate"] == 0.72
+    assert prof["rvc_index_rate"] == 0.25
+    assert prof["rvc_protect_ratio"] == 0.40
+    assert prof["rvc_filter_radius"] == 7
+    assert prof["rvc_rms_mix_rate"] == 0.75
 
 
 def test_measure_audio_metrics_returns_exact_telemetry():

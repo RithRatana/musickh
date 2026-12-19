@@ -170,8 +170,8 @@ def _run_demucs_hot(source_path: Path, out_dir: Path) -> tuple[Path, Path]:
         device = "cuda" if torch.cuda.is_available() else "cpu"
         ref = wav_t.mean(0)
         wav_norm = (wav_t - ref.mean()) / (ref.std() + 1e-8)
-        demucs_shifts = max(0, int(os.getenv("DEMUCS_SHIFTS", "0")))
-        demucs_overlap = max(0.1, min(0.75, float(os.getenv("DEMUCS_OVERLAP", "0.25"))))
+        demucs_shifts = max(0, int(os.getenv("DEMUCS_SHIFTS", "1")))
+        demucs_overlap = max(0.1, min(0.75, float(os.getenv("DEMUCS_OVERLAP", "0.35"))))
         with torch.no_grad():
             sources = apply_model(model, wav_norm.to(device), shifts=demucs_shifts, split=True, overlap=demucs_overlap, progress=False, device=device)
         sources = sources * (ref.std() + 1e-8) + ref.mean()
@@ -791,10 +791,10 @@ async def infer_rvc(
     model: Optional[str] = Form(default=None),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
-    index_rate: float = Form(default=0.50),
-    protect_ratio: float = Form(default=0.33),
-    filter_radius: int = Form(default=5),
-    rms_mix_rate: float = Form(default=0.72),
+    index_rate: float = Form(default=0.25),
+    protect_ratio: float = Form(default=0.40),
+    filter_radius: int = Form(default=7),
+    rms_mix_rate: float = Form(default=0.75),
     f0_method: str = Form(default="rmvpe"),
     autotune_mode: str = Form(default="off"),
     autotune_key: str = Form(default=""),

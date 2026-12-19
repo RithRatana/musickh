@@ -2119,47 +2119,46 @@ def resolve_vocal_processing_profile(
     if is_vintage:
         presence_gain_db = 1.0
         air_gain_db = 0.0
-        base_index_cap = 0.38
-        base_protect = 0.33
+        base_index_cap = 0.20
+        base_protect = 0.40
     elif is_ballad:
         presence_gain_db = 2.0
         air_gain_db = 0.8
-        base_index_cap = 0.50
-        base_protect = 0.33
+        base_index_cap = 0.25
+        base_protect = 0.40
     else:
         presence_gain_db = 1.8
         air_gain_db = 0.6
-        base_index_cap = 0.50
-        base_protect = 0.33
+        base_index_cap = 0.25
+        base_protect = 0.40
 
-    # Applio --volume-envelope (rms_mix_rate): 0.72 keeps 72% of the real singer's belting power!
+    # Applio --volume-envelope (rms_mix_rate): 0.75 keeps 75% of the real singer's belting power!
     if is_ballad:
         comp_threshold_db, comp_ratio, comp_attack_ms = -19.0, 2.0, 28
-        default_rms_mix = 0.72
+        default_rms_mix = 0.75
     elif is_energetic:
         comp_threshold_db, comp_ratio, comp_attack_ms = -17.0, 2.2, 24
-        default_rms_mix = 0.72
+        default_rms_mix = 0.75
     else:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.0, 26
-        default_rms_mix = 0.72
+        default_rms_mix = 0.75
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.5)
         presence_gain_db = min(presence_gain_db, 2.0)
-        # Anti-rasp guardrails for belting/screaming choruses:
-        # Cap index_rate <= 0.38 so FAISS retrieval never creates hoarse buzz on high notes,
-        # keep protect >= 0.45 for clean breath/consonants, and keep rms_mix_rate >= 0.68
-        # so real screaming vocal power is preserved.
-        base_index_cap = min(base_index_cap, 0.38)
+        # Anti-rasp/anti-warble lock for screaming high notes:
+        # Pure .pth synthesis (index_rate <= 0.15) eliminates FAISS frame-stitching buzz/hoarseness,
+        # while protect >= 0.45 and filter_radius=7 keep sustained high notes silky smooth & powerful.
+        base_index_cap = min(base_index_cap, 0.15)
         base_protect = max(base_protect, 0.45)
         comp_ratio = min(comp_ratio, 2.0)
         comp_attack_ms = max(comp_attack_ms, 28)
 
-    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.50), base_index_cap)
+    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.25), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
     raw_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
-    # Never allow stale low frontend values (<0.68 on belting songs) to choke screaming power
-    eff_rms_mix = max(raw_rms_mix, 0.68) if high_energy else max(raw_rms_mix, 0.55)
+    # Never allow stale low frontend values (<0.72 on belting songs) to choke screaming power
+    eff_rms_mix = max(raw_rms_mix, 0.72) if high_energy else max(raw_rms_mix, 0.65)
 
     rev_req = (requested_reverb or "auto").strip().lower()
     if rev_req in ("auto", "studio", ""):
@@ -2186,7 +2185,7 @@ def resolve_vocal_processing_profile(
         "comp_attack_ms": comp_attack_ms,
         "rvc_index_rate": round(eff_index, 3),
         "rvc_protect_ratio": round(eff_protect, 3),
-        "rvc_filter_radius": 5,
+        "rvc_filter_radius": 7,
         "rvc_rms_mix_rate": round(eff_rms_mix, 3),
         "reverb_preset": eff_reverb,
     }
