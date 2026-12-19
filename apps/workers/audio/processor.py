@@ -1205,8 +1205,13 @@ def mix_and_master_song(
         )
         if not loudnorm_wav.is_file() or loudnorm_wav.stat().st_size == 0:
             raise RuntimeError("Mastered output WAV was not produced.")
-        before_metrics = measure_audio_metrics(toned_wav)
-        metrics = measure_audio_metrics(output_wav)
+        from concurrent.futures import ThreadPoolExecutor as _MeasurePool
+
+        with _MeasurePool(max_workers=2) as mpool:
+            f_before = mpool.submit(measure_audio_metrics, toned_wav)
+            f_after = mpool.submit(measure_audio_metrics, output_wav)
+            before_metrics = f_before.result()
+            metrics = f_after.result()
         output_lufs = float(metrics.get("integrated_lufs", eff_target_lufs))
         true_peak_db = float(metrics.get("true_peak_dbtp", -1.0))
         rms_db = float(metrics.get("rms_db", -16.0))

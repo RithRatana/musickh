@@ -834,8 +834,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         duration_seconds=gen_dur,
                         output_dir=tmp,
                         ref_audio_strength=instrumental_template_strength,
-                        infer_step=48 if conv_quality == "high" else 32,
-                        guidance_scale=13.0,
+                        infer_step=32 if conv_quality == "high" else 24,
+                        guidance_scale=12.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),
                     )

@@ -50,8 +50,8 @@ class RVCAdapter(ABC):
 
 
 class RVCRemoteAdapter(RVCAdapter):
-    CHUNK_THRESHOLD_SECONDS = 95.0
-    CHUNK_SECONDS = 90.0
+    CHUNK_THRESHOLD_SECONDS = 240.0
+    CHUNK_SECONDS = 180.0
     CHUNK_OVERLAP_SECONDS = 0.5
 
     def __init__(self, worker_url: str, shared_secret: str) -> None:
