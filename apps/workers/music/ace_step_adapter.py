@@ -485,21 +485,22 @@ def build_instrumental_prompt(
         inst_text,
         drums,
         bass,
+        "deep punchy sub bass and heavy live kick drum",
+        "crisp snappy studio snare backbeat",
+        "shimmering silky hi-hats and cymbal crash on chorus",
         "wide stereo soundstage",
         "warm analog saturation",
-        "lush orchestral strings and shimmering acoustic guitar",
-        "tight punchy kick and crisp studio snare",
-        "crisp silky hi-hats",
-        "rich chord progressions and dynamic chorus lift",
-        "modern radio-ready production",
+        "lush soaring orchestral strings, grand piano, and crisp acoustic guitar",
+        "rich emotional chord progressions with explosive dynamic chorus lift",
+        "modern radio-ready hit production",
         "crystal clear lossless studio master",
     ]
     if key_hint:
         tags.append(f"key of {key_hint}")
     if recreation_mode in ("authorized_melody_recreation", "classic_cover"):
-        tags.append("reimagined modern studio arrangement, tight groove, expressive dynamics")
+        tags.append("modern reimagined studio arrangement, heavy bass punch, tight groove, energetic chorus")
     elif recreation_mode == "original_composition":
-        tags.append("brand new modern studio arrangement, rich instrumentation, uplifting dynamic build")
+        tags.append("brand new modern studio arrangement, rich instrumentation, heavy punchy groove, uplifting chorus")
     else:
         tags.append("coherent studio instrumental arrangement")
     return ", ".join(t for t in tags if t)

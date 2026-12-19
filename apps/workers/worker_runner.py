@@ -719,14 +719,15 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 ace_step_ready = bool(gpu_checks.get("ace_step_ready", False))
             vocal_reference_conditioning_ready = is_vocal_reference_conditioning_ready(gpu_checks)
             try:
-                default_template_str = 0.22 if recreation_mode == "original_composition" else 0.32
+                # 0.40 = 40% original harmonic/tempo soul + 60% newly synthesized AI arrangement (copyright-safe)
+                default_template_str = 0.22 if recreation_mode == "original_composition" else 0.40
                 instrumental_template_strength = float(
                     job_settings.get("instrumental_template_strength")
                     or job_settings.get("instrumental_reference_strength")
                     or default_template_str
                 )
             except (TypeError, ValueError):
-                instrumental_template_strength = 0.22 if recreation_mode == "original_composition" else 0.32
+                instrumental_template_strength = 0.22 if recreation_mode == "original_composition" else 0.40
             instrumental_template_strength = max(0.18, min(instrumental_template_strength, 0.45))
             arrangement_mode = str(job_settings.get("arrangement_mode") or "auto").strip().lower()
             requested_inst_gen = (
@@ -831,8 +832,8 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                         duration_seconds=gen_dur,
                         output_dir=tmp,
                         ref_audio_strength=instrumental_template_strength,
-                        infer_step=45 if conv_quality == "high" else 30,
-                        guidance_scale=12.0,
+                        infer_step=48 if conv_quality == "high" else 32,
+                        guidance_scale=13.0,
                         bpm=target_bpm,
                         key_scale=str(melody_summary.get("estimated_key") or ""),
                     )

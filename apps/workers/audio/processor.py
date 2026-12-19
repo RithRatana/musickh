@@ -1127,9 +1127,9 @@ def mix_and_master_song(
         if inst_rms < 1e-6:
             raise RuntimeError("Instrumental stem is completely silent; refusing to produce vocal-only mix.")
 
-        # Lock Suno commercial vocal-to-music lead pocket: lead vocal (-11.8 LUFS) over instrumental (-15.2 LUFS)
+        # Lock Suno commercial vocal-to-music pocket: clear lead vocal (-11.8 LUFS) over punchy full instrumental (-14.2 LUFS)
         voc_bal = _normalize_wav_to_lufs(voc_raw, tmp / "voc_bal.wav", target_lufs=-11.8, true_peak_ceiling_db=-1.2)
-        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-15.2, true_peak_ceiling_db=-1.2)
+        inst_bal = _normalize_wav_to_lufs(inst_raw, tmp / "inst_bal.wav", target_lufs=-14.2, true_peak_ceiling_db=-1.2)
 
         reverb_key = (reverb_preset or "auto").strip().lower()
         if reverb_key == "off":
@@ -1165,11 +1165,14 @@ def mix_and_master_song(
         filter_complex = (
             vocal_chain
             + f"[1:a]highpass=f=30,lowpass=f=18500,"
-            f"equalizer=f=300:t=q:w=1.2:g=-2.0,"
+            f"equalizer=f=60:t=q:w=1.1:g=2.2,"
+            f"equalizer=f=105:t=q:w=1.2:g=1.5,"
+            f"equalizer=f=280:t=q:w=1.2:g=-2.2,"
             f"equalizer=f=1800:t=q:w=1.4:g=-1.5,"
-            f"equalizer=f=3200:t=q:w=1.2:g=1.2,"
-            f"highshelf=f=9500:g=2.0,"
-            f"acompressor=threshold=-16dB:ratio=2.5:attack=10:release=100:makeup=1,"
+            f"equalizer=f=3200:t=q:w=1.2:g=1.6,"
+            f"highshelf=f=9500:g=2.2,"
+            f"stereotools=mlev=0.95:slev=1.15,"
+            f"acompressor=threshold=-15dB:ratio=2.8:attack=12:release=90:makeup=1.5,"
             f"volume={instrumental_gain:.2f}[i_eq];"
             "[i_eq][v_sc]sidechaincompress=threshold=-24dB:ratio=2.0:attack=12:release=160:makeup=1:mix=0.35[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0[out]"
@@ -1336,15 +1339,18 @@ def master_instrumental_track(
         shaped_wav = tmp / "shaped_instrumental.wav"
         af = (
             "aresample=48000,aformat=channel_layouts=stereo,"
-            # Remove sub-34Hz rumble & ultrasonic AI noise above 18.5kHz without radio-like cutoff
-            "highpass=f=34,lowpass=f=18500,"
-            # Clean tight low-end & carve muddy 340Hz without aggressive FFT denoise that smears cymbals
-            "equalizer=f=75:t=q:w=1.2:g=1.0,"
-            "equalizer=f=340:t=q:w=1.4:g=-1.5,"
-            "equalizer=f=7200:t=q:w=1.8:g=-0.8,"
-            "treble=g=0.6:f=11000,"
-            "acompressor=threshold=-15dB:ratio=1.7:attack=22:release=160:makeup=1.0,"
-            "alimiter=limit=0.94:attack=5:release=60:level=disabled"
+            # Remove sub-30Hz rumble & ultrasonic AI noise above 18.5kHz
+            "highpass=f=30,lowpass=f=18500,"
+            # Punchy Suno low-end sub/kick thump, clean mid carve, snare crack & silky hi-hat shimmer
+            "equalizer=f=60:t=q:w=1.1:g=2.5,"
+            "equalizer=f=105:t=q:w=1.2:g=1.8,"
+            "equalizer=f=280:t=q:w=1.2:g=-2.2,"
+            "equalizer=f=1800:t=q:w=1.4:g=-1.5,"
+            "equalizer=f=3200:t=q:w=1.2:g=1.8,"
+            "highshelf=f=9500:g=2.4,"
+            "stereotools=mlev=0.95:slev=1.18,"
+            "acompressor=threshold=-15dB:ratio=2.8:attack=12:release=90:makeup=1.5,"
+            "alimiter=limit=0.94:attack=5:release=50:level=disabled"
         )
         cmd = [
             "ffmpeg", "-y",
