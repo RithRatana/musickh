@@ -100,3 +100,70 @@ def test_mix_and_master_song_engine_selection(tmp_path: Path, monkeypatch: pytes
     report_2 = mix_and_master_song(voc, inst, out_wav_2, out_mp3_2)
     assert out_wav_2.is_file() and out_mp3_2.is_file()
     assert report_2.engine_used == "ffmpeg-loudnorm-2pass-alimiter"
+
+
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("Khmer Slow Ballad", "ballad"),
+        ("EDM Remix Club", "remix"),
+        ("Kantrum Dance", "remix"),
+        ("Vintage 60s Classic", "vintage"),
+        ("Modern Pop", "pop"),
+        (None, "pop"),
+    ],
+)
+def test_resolve_genre_preset(label: str | None, expected: str) -> None:
+    assert studio_mixer.resolve_genre_preset(label).name == expected
+
+
+def test_mid_side_imaging_mono_bass_and_wide_highs() -> None:
+    sr = 44100
+    t = np.linspace(0.0, 1.5, int(sr * 1.5), endpoint=False, dtype=np.float32)
+    # 70 Hz hard-panned bass (must become mono after imaging)
+    bass_l = 0.4 * np.sin(2.0 * np.pi * 70.0 * t)
+    bass_r = np.zeros_like(bass_l)
+    # 6000 Hz stereo hi-hat-like tone (side energy must widen)
+    hi_l = 0.25 * np.sin(2.0 * np.pi * 6000.0 * t)
+    hi_r = -0.25 * np.sin(2.0 * np.pi * 6000.0 * t)
+
+    bass_out = studio_mixer._apply_mid_side_imaging(
+        np.vstack([bass_l, bass_r]), sr, mono_bass_hz=120.0, high_stereo_width=1.25
+    )
+    bass_side_rms = float(np.sqrt(np.mean((bass_out[0] - bass_out[1]) ** 2)))
+    assert bass_side_rms < 0.02
+
+    hi_in = np.vstack([hi_l, hi_r])
+    hi_out = studio_mixer._apply_mid_side_imaging(hi_in, sr, mono_bass_hz=120.0, high_stereo_width=1.25)
+    in_side_rms = float(np.sqrt(np.mean((hi_in[0] - hi_in[1]) ** 2)))
+    out_side_rms = float(np.sqrt(np.mean((hi_out[0] - hi_out[1]) ** 2)))
+    assert out_side_rms > in_side_rms * 1.15
+
+
+def test_chorus_lift_and_doubler_lifts_loud_section() -> None:
+    sr = 44100
+    t_v = np.linspace(0.0, 1.0, sr, endpoint=False, dtype=np.float32)
+    verse = 0.08 * np.sin(2.0 * np.pi * 300.0 * t_v)
+    chorus = 0.45 * np.sin(2.0 * np.pi * 440.0 * t_v)
+    mono = np.concatenate([verse, chorus])
+    stereo_in = np.vstack([mono, mono])
+
+    out = studio_mixer._apply_chorus_lift_and_doubler(stereo_in, sr, lift_db=1.4, doubler_wet=0.10)
+    assert not np.isnan(out).any()
+    in_chorus_rms = float(np.sqrt(np.mean(stereo_in[:, sr:] ** 2)))
+    out_chorus_rms = float(np.sqrt(np.mean(out[:, sr:] ** 2)))
+    assert out_chorus_rms > in_chorus_rms * 1.08
+
+
+@pytest.mark.parametrize("genre", ["ballad", "pop", "remix", "vintage"])
+def test_mix_with_pedalboard_genre_presets(tmp_path: Path, genre: str) -> None:
+    if not studio_mixer.is_pedalboard_available():
+        pytest.skip("pedalboard is not installed in this environment")
+    voc = _write_test_wav(tmp_path / "voc.wav", freq_hz=440.0, duration_s=1.2, amp=0.35)
+    inst = _write_test_wav(tmp_path / "inst.wav", freq_hz=110.0, duration_s=1.2, amp=0.30)
+    out = tmp_path / f"mix_{genre}.wav"
+    assert studio_mixer.mix_with_pedalboard(voc, inst, out, genre=genre) is True
+    sr, ch, peak_db, rms, has_nan = _read_wav_stats(out)
+    assert sr == 44100 and ch == 2 and not has_nan
+    assert rms > 0.01
+    assert peak_db <= -0.9

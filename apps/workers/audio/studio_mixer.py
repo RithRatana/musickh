@@ -11,12 +11,186 @@ from __future__ import annotations
 
 import logging
 import wave
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
 import numpy as np
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class GenreMixPreset:
+    name: str
+    # Vocal
+    voc_chest_db: float
+    voc_mud_cut_db: float
+    voc_presence_db: float
+    voc_rasp_cut_db: float
+    voc_deess_db: float
+    voc_air_db: float
+    voc_comp_thresh_db: float
+    voc_comp_ratio: float
+    rev_room: float
+    rev_damping: float
+    rev_wet: float
+    delay_mix: float
+    # Chorus lift & subtle stereo doubler
+    chorus_lift_db: float
+    chorus_doubler_wet: float
+    # Instrumental
+    inst_sub_db: float
+    inst_punch_db: float
+    inst_mud_cut_db: float
+    inst_pocket_cut_db: float
+    inst_snare_db: float
+    inst_hihat_db: float
+    inst_sparkle_db: float
+    inst_comp_thresh_db: float
+    inst_comp_ratio: float
+    sidechain_duck_db: float
+    # Stereo imaging (Mono Bass + Wide Highs)
+    mono_bass_hz: float
+    high_stereo_width: float
+    # Master glue
+    glue_rev_wet: float
+
+
+GENRE_PRESETS: dict[str, GenreMixPreset] = {
+    "pop": GenreMixPreset(
+        name="pop",
+        voc_chest_db=1.8,
+        voc_mud_cut_db=-1.8,
+        voc_presence_db=1.9,
+        voc_rasp_cut_db=-2.0,
+        voc_deess_db=-2.2,
+        voc_air_db=0.8,
+        voc_comp_thresh_db=-19.0,
+        voc_comp_ratio=2.0,
+        rev_room=0.52,
+        rev_damping=0.58,
+        rev_wet=0.12,
+        delay_mix=0.035,
+        chorus_lift_db=1.2,
+        chorus_doubler_wet=0.10,
+        inst_sub_db=2.2,
+        inst_punch_db=1.0,
+        inst_mud_cut_db=-2.4,
+        inst_pocket_cut_db=-1.6,
+        inst_snare_db=2.4,
+        inst_hihat_db=3.0,
+        inst_sparkle_db=1.5,
+        inst_comp_thresh_db=-16.0,
+        inst_comp_ratio=2.3,
+        sidechain_duck_db=2.0,
+        mono_bass_hz=120.0,
+        high_stereo_width=1.20,
+        glue_rev_wet=0.04,
+    ),
+    "ballad": GenreMixPreset(
+        name="ballad",
+        voc_chest_db=2.1,
+        voc_mud_cut_db=-1.6,
+        voc_presence_db=1.6,
+        voc_rasp_cut_db=-2.2,
+        voc_deess_db=-2.0,
+        voc_air_db=0.7,
+        voc_comp_thresh_db=-20.0,
+        voc_comp_ratio=1.9,
+        rev_room=0.66,
+        rev_damping=0.54,
+        rev_wet=0.15,
+        delay_mix=0.045,
+        chorus_lift_db=1.4,
+        chorus_doubler_wet=0.11,
+        inst_sub_db=1.6,
+        inst_punch_db=0.7,
+        inst_mud_cut_db=-2.1,
+        inst_pocket_cut_db=-1.8,
+        inst_snare_db=1.8,
+        inst_hihat_db=2.4,
+        inst_sparkle_db=1.3,
+        inst_comp_thresh_db=-17.0,
+        inst_comp_ratio=2.0,
+        sidechain_duck_db=1.8,
+        mono_bass_hz=110.0,
+        high_stereo_width=1.22,
+        glue_rev_wet=0.05,
+    ),
+    "remix": GenreMixPreset(
+        name="remix",
+        voc_chest_db=1.4,
+        voc_mud_cut_db=-2.2,
+        voc_presence_db=2.2,
+        voc_rasp_cut_db=-2.0,
+        voc_deess_db=-2.4,
+        voc_air_db=1.1,
+        voc_comp_thresh_db=-18.0,
+        voc_comp_ratio=2.3,
+        rev_room=0.40,
+        rev_damping=0.64,
+        rev_wet=0.09,
+        delay_mix=0.03,
+        chorus_lift_db=1.1,
+        chorus_doubler_wet=0.09,
+        inst_sub_db=3.0,
+        inst_punch_db=1.6,
+        inst_mud_cut_db=-2.8,
+        inst_pocket_cut_db=-1.5,
+        inst_snare_db=2.8,
+        inst_hihat_db=3.4,
+        inst_sparkle_db=1.8,
+        inst_comp_thresh_db=-15.0,
+        inst_comp_ratio=2.6,
+        sidechain_duck_db=2.5,
+        mono_bass_hz=130.0,
+        high_stereo_width=1.28,
+        glue_rev_wet=0.03,
+    ),
+    "vintage": GenreMixPreset(
+        name="vintage",
+        voc_chest_db=2.2,
+        voc_mud_cut_db=-1.4,
+        voc_presence_db=1.5,
+        voc_rasp_cut_db=-2.4,
+        voc_deess_db=-2.0,
+        voc_air_db=0.3,
+        voc_comp_thresh_db=-20.0,
+        voc_comp_ratio=1.8,
+        rev_room=0.48,
+        rev_damping=0.66,
+        rev_wet=0.11,
+        delay_mix=0.02,
+        chorus_lift_db=0.9,
+        chorus_doubler_wet=0.06,
+        inst_sub_db=1.4,
+        inst_punch_db=0.9,
+        inst_mud_cut_db=-1.8,
+        inst_pocket_cut_db=-1.6,
+        inst_snare_db=1.6,
+        inst_hihat_db=1.8,
+        inst_sparkle_db=0.8,
+        inst_comp_thresh_db=-17.5,
+        inst_comp_ratio=1.9,
+        sidechain_duck_db=1.5,
+        mono_bass_hz=105.0,
+        high_stereo_width=1.12,
+        glue_rev_wet=0.04,
+    ),
+}
+
+
+def resolve_genre_preset(genre: str | None) -> GenreMixPreset:
+    """Map a free-form genre label to the closest Suno-grade studio mixing preset."""
+    text = (genre or "").strip().lower()
+    if any(tok in text for tok in ("remix", "edm", "dance", "club", "house", "hip", "trap", "kantrum", "romvong")):
+        return GENRE_PRESETS["remix"]
+    if any(tok in text for tok in ("vintage", "oldie", "classic", "retro", "golden", "60s", "70s")):
+        return GENRE_PRESETS["vintage"]
+    if any(tok in text for tok in ("ballad", "slow", "sad", "acoustic", "piano", "bolero", "romantic")):
+        return GENRE_PRESETS["ballad"]
+    return GENRE_PRESETS["pop"]
 
 
 def is_pedalboard_available() -> bool:
@@ -93,6 +267,118 @@ def _apply_soft_sidechain_duck(
     return out
 
 
+def _apply_mid_side_imaging(
+    audio: np.ndarray,
+    sample_rate: int,
+    *,
+    mono_bass_hz: float = 120.0,
+    high_stereo_width: float = 1.20,
+) -> np.ndarray:
+    """Force bass/kick strictly mono below `mono_bass_hz` and widen highs like Suno.
+
+    Uses zero-phase Butterworth crossover (`scipy.signal.sosfiltfilt`) when available.
+    """
+    if audio.ndim != 2 or audio.shape[0] < 2 or audio.shape[1] < 256:
+        return audio
+    try:
+        from scipy.signal import butter, sosfiltfilt
+    except ImportError:
+        return audio
+
+    nyq = 0.5 * float(sample_rate)
+    cutoff = float(np.clip(mono_bass_hz, 60.0, min(250.0, nyq * 0.5)))
+    norm_cut = cutoff / nyq
+    try:
+        sos_lp = butter(4, norm_cut, btype="lowpass", output="sos")
+        sos_hp = butter(4, norm_cut, btype="highpass", output="sos")
+        low = sosfiltfilt(sos_lp, audio, axis=1).astype(np.float32)
+        high = sosfiltfilt(sos_hp, audio, axis=1).astype(np.float32)
+    except Exception as exc:
+        logger.debug("Mid/side imaging skipped (%s).", exc)
+        return audio
+
+    # Strictly mono low end (kick & sub stay tight in the center)
+    low_mono = 0.5 * (low[0] + low[1])
+    low_out = np.vstack([low_mono, low_mono])
+
+    # Gently widen high frequencies (hi-hats, synths, reverb shimmer)
+    width = float(np.clip(high_stereo_width, 0.85, 1.45))
+    mid = 0.5 * (high[0] + high[1])
+    side = 0.5 * (high[0] - high[1]) * width
+    high_out = np.vstack([mid + side, mid - side])
+
+    return (low_out + high_out).astype(np.float32)
+
+
+def _apply_chorus_lift_and_doubler(
+    vocal: np.ndarray,
+    sample_rate: int,
+    *,
+    lift_db: float = 1.2,
+    doubler_wet: float = 0.10,
+) -> np.ndarray:
+    """Add subtle energy-aware chorus lift and wide Haas micro-doubling on loud vocal hooks.
+
+    Only engages smoothly during high-energy vocal sections (chorus/belting) so verses
+    stay intimate and clean without comb-filtering or double-voice wobble.
+    """
+    n = vocal.shape[1]
+    if n < max(1024, int(sample_rate * 0.25)):
+        return vocal
+    if lift_db <= 0.0 and doubler_wet <= 0.0:
+        return vocal
+
+    # Smooth RMS-like vocal envelope (~120ms window)
+    win = max(256, int(sample_rate * 0.12))
+    v_abs = np.abs(vocal.mean(axis=0)).astype(np.float32)
+    padded = np.pad(v_abs, (win // 2, win - 1 - win // 2), mode="edge")
+    csum = np.cumsum(np.concatenate([[0.0], padded]))
+    env = ((csum[win:] - csum[:-win]) / float(win)).astype(np.float32)
+
+    active = env[env > 0.015]
+    if active.size < 64:
+        return vocal
+    p25 = float(np.percentile(active, 25))
+    p85 = float(np.percentile(active, 85))
+    if p85 - p25 < 0.025:
+        return vocal
+    low_thr = max(p25 * 1.15, float(np.percentile(active, 45)) * 0.90)
+    high_thr = max(low_thr + 0.03, p85)
+    mask = np.clip((env - low_thr) / (high_thr - low_thr), 0.0, 1.0)
+
+    out = vocal.copy()
+    if lift_db > 0.0:
+        gain_lin = 10.0 ** ((float(np.clip(lift_db, 0.0, 2.5)) * mask) / 20.0)
+        out *= gain_lin[np.newaxis, :]
+
+    if doubler_wet > 0.0:
+        # Band-limited subtle L/R micro-shift (11ms / 17ms) inverted in phase on one side for width
+        wet = float(np.clip(doubler_wet, 0.0, 0.18))
+        d_l = max(1, int(sample_rate * 0.011))
+        d_r = max(1, int(sample_rate * 0.017))
+        mono_v = 0.5 * (vocal[0] + vocal[1])
+        try:
+            from scipy.signal import butter, sosfilt
+            nyq = 0.5 * float(sample_rate)
+            sos_bp = butter(2, [450.0 / nyq, min(4800.0 / nyq, 0.9)], btype="bandpass", output="sos")
+            mono_bp = sosfilt(sos_bp, mono_v).astype(np.float32)
+        except Exception:
+            mono_bp = mono_v
+
+        dbl_l = np.zeros_like(mono_bp)
+        dbl_r = np.zeros_like(mono_bp)
+        if d_l < n:
+            dbl_l[d_l:] = mono_bp[:-d_l]
+        if d_r < n:
+            dbl_r[d_r:] = -mono_bp[:-d_r]
+
+        weight = wet * mask
+        out[0] += dbl_l * weight
+        out[1] += dbl_r * weight
+
+    return out
+
+
 def mix_with_pedalboard(
     voc_wav: Path,
     inst_wav: Path,
@@ -101,8 +387,13 @@ def mix_with_pedalboard(
     vocal_gain: float = 1.0,
     instrumental_gain: float = 1.0,
     reverb_preset: str = "auto",
+    genre: str | None = None,
 ) -> bool:
     """Run Spotify `pedalboard` studio vocal + instrumental + shared room glue mixing.
+
+    Includes genre-specific presets (`ballad`, `pop`, `remix`, `vintage`),
+    energy-aware chorus dynamic lift + subtle stereo doubler, and
+    Mono Bass (< 120 Hz) + Wide Highs Mid/Side imaging.
 
     Returns True on success, False if `pedalboard` is not installed.
     """
@@ -128,56 +419,61 @@ def mix_with_pedalboard(
         raise RuntimeError(f"Sample rate mismatch in pedalboard mixer: vocal={v_sr} inst={i_sr}")
     sr = v_sr
 
+    preset = resolve_genre_preset(genre)
     rev_key = (reverb_preset or "auto").strip().lower()
     if rev_key == "off":
         rev_wet = 0.0
-        rev_room = 0.35
+        rev_room = preset.rev_room
         delay_mix = 0.0
     elif rev_key == "lush_hall":
-        rev_wet = 0.16
-        rev_room = 0.68
-        delay_mix = 0.05
+        rev_wet = max(preset.rev_wet, 0.16)
+        rev_room = max(preset.rev_room, 0.68)
+        delay_mix = max(preset.delay_mix, 0.05)
     else:
-        rev_wet = 0.12
-        rev_room = 0.52
-        delay_mix = 0.035
+        rev_wet = preset.rev_wet
+        rev_room = preset.rev_room
+        delay_mix = preset.delay_mix
 
-    # 1. Studio vocal chain: warm chest body, anti-mud, forward presence, gentle anti-rasp notch,
-    #    open opto-style compressor, subtle stereo slap delay, and real lush Plate/Hall Reverb.
+    # 1. Studio vocal chain tuned to the active genre preset
     vocal_plugins = [
         HighpassFilter(cutoff_frequency_hz=82.0),
         LowpassFilter(cutoff_frequency_hz=15500.0),
-        PeakFilter(cutoff_frequency_hz=185.0, gain_db=1.8, q=1.1),
-        PeakFilter(cutoff_frequency_hz=320.0, gain_db=-1.8, q=1.4),
-        PeakFilter(cutoff_frequency_hz=2300.0, gain_db=1.8, q=1.2),
-        PeakFilter(cutoff_frequency_hz=3600.0, gain_db=-2.0, q=2.5),
-        PeakFilter(cutoff_frequency_hz=6500.0, gain_db=-2.2, q=2.2),
-        HighShelfFilter(cutoff_frequency_hz=10500.0, gain_db=0.6),
-        Compressor(threshold_db=-19.0, ratio=2.0, attack_ms=26.0, release_ms=170.0),
+        PeakFilter(cutoff_frequency_hz=185.0, gain_db=preset.voc_chest_db, q=1.1),
+        PeakFilter(cutoff_frequency_hz=320.0, gain_db=preset.voc_mud_cut_db, q=1.4),
+        PeakFilter(cutoff_frequency_hz=2300.0, gain_db=preset.voc_presence_db, q=1.2),
+        PeakFilter(cutoff_frequency_hz=3600.0, gain_db=preset.voc_rasp_cut_db, q=2.5),
+        PeakFilter(cutoff_frequency_hz=6500.0, gain_db=preset.voc_deess_db, q=2.2),
+        HighShelfFilter(cutoff_frequency_hz=10500.0, gain_db=preset.voc_air_db),
+        Compressor(threshold_db=preset.voc_comp_thresh_db, ratio=preset.voc_comp_ratio, attack_ms=26.0, release_ms=170.0),
     ]
     if delay_mix > 0.0:
         vocal_plugins.append(Delay(delay_seconds=0.19, feedback=0.14, mix=delay_mix))
     if rev_wet > 0.0:
         vocal_plugins.append(
-            Reverb(room_size=rev_room, damping=0.58, wet_level=rev_wet, dry_level=1.0, width=0.92)
+            Reverb(room_size=rev_room, damping=preset.rev_damping, wet_level=rev_wet, dry_level=1.0, width=0.92)
         )
     vocal_board = Pedalboard(vocal_plugins)
 
-    # 2. Suno-style crisp instrumental bus: deep sub/kick, clean 300Hz mud cut, vocal pocket,
-    #    snappy 3.8kHz snare crack, wide shimmering hi-hats, and transient-preserving glue compressor.
+    # 2. Suno-style crisp instrumental bus tuned to the active genre preset
     inst_board = Pedalboard([
         HighpassFilter(cutoff_frequency_hz=30.0),
-        LowShelfFilter(cutoff_frequency_hz=78.0, gain_db=2.2),
-        PeakFilter(cutoff_frequency_hz=200.0, gain_db=1.0, q=1.6),
-        PeakFilter(cutoff_frequency_hz=300.0, gain_db=-2.4, q=1.2),
-        PeakFilter(cutoff_frequency_hz=1800.0, gain_db=-1.6, q=1.3),
-        PeakFilter(cutoff_frequency_hz=3800.0, gain_db=2.4, q=1.3),
-        HighShelfFilter(cutoff_frequency_hz=8500.0, gain_db=3.0),
-        PeakFilter(cutoff_frequency_hz=12500.0, gain_db=1.5, q=1.1),
-        Compressor(threshold_db=-16.0, ratio=2.3, attack_ms=18.0, release_ms=90.0),
+        LowShelfFilter(cutoff_frequency_hz=78.0, gain_db=preset.inst_sub_db),
+        PeakFilter(cutoff_frequency_hz=200.0, gain_db=preset.inst_punch_db, q=1.6),
+        PeakFilter(cutoff_frequency_hz=300.0, gain_db=preset.inst_mud_cut_db, q=1.2),
+        PeakFilter(cutoff_frequency_hz=1800.0, gain_db=preset.inst_pocket_cut_db, q=1.3),
+        PeakFilter(cutoff_frequency_hz=3800.0, gain_db=preset.inst_snare_db, q=1.3),
+        HighShelfFilter(cutoff_frequency_hz=8500.0, gain_db=preset.inst_hihat_db),
+        PeakFilter(cutoff_frequency_hz=12500.0, gain_db=preset.inst_sparkle_db, q=1.1),
+        Compressor(threshold_db=preset.inst_comp_thresh_db, ratio=preset.inst_comp_ratio, attack_ms=18.0, release_ms=90.0),
     ])
 
     voc_proc = vocal_board(voc, sr) * float(vocal_gain)
+    voc_proc = _apply_chorus_lift_and_doubler(
+        voc_proc,
+        sr,
+        lift_db=preset.chorus_lift_db,
+        doubler_wet=preset.chorus_doubler_wet if rev_key != "off" else 0.0,
+    )
     inst_proc = inst_board(inst, sr) * float(instrumental_gain)
 
     # Match length cleanly so tails never cut prematurely
@@ -187,13 +483,19 @@ def mix_with_pedalboard(
     if inst_proc.shape[1] < target_len:
         inst_proc = np.pad(inst_proc, ((0, 0), (0, target_len - inst_proc.shape[1])), mode="constant")
 
-    # Gentle vocal-pocket sidechain ducking (~2 dB max)
-    inst_ducked = _apply_soft_sidechain_duck(inst_proc, voc_proc, sr, max_duck_db=2.0)
+    # Gentle vocal-pocket sidechain ducking
+    inst_ducked = _apply_soft_sidechain_duck(inst_proc, voc_proc, sr, max_duck_db=preset.sidechain_duck_db)
 
-    # 3. Sum + shared subtle room glue reverb (vocal & beat sit in the SAME studio room like Suno!)
+    # 3. Sum + Mono Bass (<120Hz) & Wide Highs + shared subtle room glue + bus compressor + limiter
     combined = voc_proc + inst_ducked
+    combined = _apply_mid_side_imaging(
+        combined,
+        sr,
+        mono_bass_hz=preset.mono_bass_hz,
+        high_stereo_width=preset.high_stereo_width,
+    )
     master_bus = Pedalboard([
-        Reverb(room_size=0.32, damping=0.72, wet_level=0.04, dry_level=1.0, width=0.85),
+        Reverb(room_size=0.32, damping=0.72, wet_level=preset.glue_rev_wet if rev_key != "off" else 0.0, dry_level=1.0, width=0.85),
         Compressor(threshold_db=-14.0, ratio=1.5, attack_ms=25.0, release_ms=160.0),
         Limiter(threshold_db=-1.0, release_ms=80.0),
     ])
@@ -205,7 +507,15 @@ def mix_with_pedalboard(
     if max_abs > ceiling_lin:
         mastered = mastered * (ceiling_lin / max_abs)
     _write_stereo_pcm16(output_wav, mastered, sr)
-    logger.info("Studio mix completed via Spotify pedalboard (sr=%d, rev_wet=%.2f, len=%d).", sr, rev_wet, target_len)
+    logger.info(
+        "Studio mix completed via Spotify pedalboard (preset=%s, sr=%d, rev_wet=%.2f, mono_bass=%.0fHz, width=%.2f, len=%d).",
+        preset.name,
+        sr,
+        rev_wet,
+        preset.mono_bass_hz,
+        preset.high_stereo_width,
+        target_len,
+    )
     return True
 
 

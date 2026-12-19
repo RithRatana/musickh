@@ -1162,6 +1162,7 @@ def mix_and_master_song(
                 vocal_gain=eff_vocal_gain,
                 instrumental_gain=instrumental_gain,
                 reverb_preset=reverb_key,
+                genre=genre,
             )
         except Exception as exc:
             logger.warning("pedalboard studio mix failed (%s); falling back to FFmpeg filter_complex.", exc)
