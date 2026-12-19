@@ -543,12 +543,14 @@ def mix_with_pedalboard(
 
     # Give the lead vocal a clean +1.5 dB forward lift so it NEVER sounds weak behind the beat
     voc_proc = vocal_board(voc, sr) * (float(vocal_gain) * 1.19)
+    # Keep the lead vocal 100% pure on chorus belts: NO phase-inverted Haas comb-filtering
+    # doubler and NO granular PitchShift(-12/+12) shifter, which add metallic rasp on high notes.
     voc_proc = _apply_chorus_lift_and_doubler(
         voc_proc,
         sr,
         lift_db=preset.chorus_lift_db,
-        doubler_wet=preset.chorus_doubler_wet if rev_key != "off" else 0.0,
-        harmony_wet=preset.chorus_harmony_wet if rev_key != "off" else 0.0,
+        doubler_wet=0.0,
+        harmony_wet=0.0,
     )
     inst_proc = inst_board(inst, sr) * float(instrumental_gain)
 
