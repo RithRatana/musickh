@@ -875,19 +875,27 @@ export function AdminStudioNavigationManager() {
 
       {/* Create / Edit Modal */}
       {editorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setEditorOpen(false);
+          }}
+        >
           <form
+            role="dialog"
+            aria-modal="true"
             onSubmit={handleSaveForm}
-            className="w-full max-w-2xl rounded-xl border border-zinc-800 bg-zinc-950 p-6 space-y-4 my-8"
+            className="w-full max-w-3xl max-h-[92vh] overflow-y-auto sm:overflow-visible rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 space-y-3 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h2 className="text-base font-bold text-zinc-100">
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <h2 className="text-sm font-bold text-[#ededed]">
                 {isEditing ? `Edit Menu Item (${form.menu_key})` : "Create Studio Menu Item"}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
-                className="text-zinc-400 hover:text-zinc-100"
+                aria-label="Close"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1042,18 +1050,18 @@ export function AdminStudioNavigationManager() {
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
-                className="rounded-xl border border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-900"
+                className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#0f0f10] px-4 text-xs font-semibold text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-[var(--vc-canvas)] disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#ededed] hover:bg-white px-4 text-xs font-semibold text-[#000000] transition disabled:opacity-60"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save to Draft"}
@@ -1065,30 +1073,49 @@ export function AdminStudioNavigationManager() {
 
       {/* Publish Confirmation Modal */}
       {publishModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 space-y-4">
-            <div className="flex items-center gap-2 text-rose-500">
-              <ShieldAlert className="h-5 w-5" />
-              <h2 className="text-base font-bold text-zinc-100">Publish Navigation to Live Studio</h2>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPublishModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 space-y-3.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+              <div className="flex items-center gap-2 text-amber-400">
+                <ShieldAlert className="h-4 w-4" />
+                <h2 className="text-sm font-bold text-[#ededed]">Publish Navigation to Live Studio</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPublishModalOpen(false)}
+                aria-label="Close"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[#a1a1aa]">
               Publishing immediately updates User Studio navigation and backend feature-status enforcement for all users without requiring a frontend rebuild. Every publish is recorded in Admin Audit Logs.
             </p>
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">Change Summary (Audit Log)</label>
+              <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">Change Summary (Audit Log)</label>
               <input
                 type="text"
                 value={publishSummary}
                 onChange={(e) => setPublishSummary(e.target.value)}
                 placeholder="e.g. Mark Song Extension as Beta"
-                className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-100"
+                className="admin-input w-full rounded-lg px-3 py-2 text-xs"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 border-t border-white/[0.08] pt-3">
               <button
                 type="button"
                 onClick={() => setPublishModalOpen(false)}
-                className="rounded-xl border border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-300"
+                className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#0f0f10] px-4 text-xs font-semibold text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
               >
                 Cancel
               </button>
@@ -1096,7 +1123,7 @@ export function AdminStudioNavigationManager() {
                 type="button"
                 disabled={publishing}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] hover:bg-[#8A12D6] px-4 py-2 text-xs font-semibold text-[var(--vc-canvas)] disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#ededed] hover:bg-white px-4 text-xs font-semibold text-[#000000] transition disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 {publishing ? "Publishing..." : "Confirm & Publish"}

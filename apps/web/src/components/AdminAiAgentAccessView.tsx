@@ -526,42 +526,68 @@ export function AdminAiAgentAccessView() {
 
         {/* Create modal */}
         {showCreate && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setShowCreate(false);
+            }}
+          >
             <form
+              role="dialog"
+              aria-modal="true"
               onSubmit={handleCreate}
-              className="w-full max-w-md space-y-3 rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-xl"
+              className="w-full max-w-xl space-y-3.5 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 shadow-2xl"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#171717]">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h3 className="text-sm font-bold text-[#ededed]">
                   {isKm ? "បង្កើត API Key សម្រាប់ជំនួយការ AI" : "Create AI Assistant Key"}
                 </h3>
-                <button type="button" onClick={() => setShowCreate(false)} className="rounded-lg p-1 text-[#737373]">
+                <button
+                  type="button"
+                  onClick={() => setShowCreate(false)}
+                  aria-label={isKm ? "បិទ" : "Close"}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
+                >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <input
-                type="text"
-                required
-                minLength={2}
-                placeholder={isKm ? "ឈ្មោះ AI (ឧ. Claude Admin Agent)" : "Agent name (e.g. Claude Admin Agent)"}
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
-              />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  placeholder={isKm ? "ឈ្មោះ AI (ឧ. Claude Admin Agent)" : "Agent name (e.g. Claude Admin Agent)"}
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="admin-input h-9.5 w-full rounded-lg px-3 text-xs"
+                />
+                <AdminSelect
+                  value={String(newDays)}
+                  onChange={(next) => setNewDays(Number(next))}
+                  ariaLabel={isKm ? "ថ្ងៃផុតកំណត់" : "Expiration"}
+                  options={[
+                    { value: "7", label: isKm ? "ផុតកំណត់ក្នុង ៧ ថ្ងៃ" : "Expires in 7 days" },
+                    { value: "30", label: isKm ? "ផុតកំណត់ក្នុង ៣០ ថ្ងៃ" : "Expires in 30 days" },
+                    { value: "90", label: isKm ? "ផុតកំណត់ក្នុង ៩០ ថ្ងៃ" : "Expires in 90 days" },
+                  ]}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
                 {(["read", "write"] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => setNewScope(s)}
-                    className={`rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
-                      newScope === s ? "border-[var(--vc-border)] bg-[var(--vc-subcard)]" : "border-[#E5E7EB] bg-[#FAFAFA]"
+                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      newScope === s
+                        ? "border-white/[0.28] bg-[#141416] text-[#ededed]"
+                        : "border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] hover:border-white/[0.18]"
                     }`}
                   >
-                    <p className="font-bold text-[#171717]">
+                    <p className="font-semibold text-[#ededed]">
                       {s === "read" ? (isKm ? "អានប៉ុណ្ណោះ" : "Read-only") : isKm ? "អាន + កែប្រែ" : "Read & Write"}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-[#737373]">
+                    <p className="mt-0.5 text-[10px] text-[#71717a]">
                       {s === "read"
                         ? isKm
                           ? "មើលទិន្នន័យ និងរបាយការណ៍"
@@ -573,16 +599,6 @@ export function AdminAiAgentAccessView() {
                   </button>
                 ))}
               </div>
-              <AdminSelect
-                value={String(newDays)}
-                onChange={(next) => setNewDays(Number(next))}
-                ariaLabel={isKm ? "ថ្ងៃផុតកំណត់" : "Expiration"}
-                options={[
-                  { value: "7", label: isKm ? "ផុតកំណត់ក្នុង ៧ ថ្ងៃ" : "Expires in 7 days" },
-                  { value: "30", label: isKm ? "ផុតកំណត់ក្នុង ៣០ ថ្ងៃ" : "Expires in 30 days" },
-                  { value: "90", label: isKm ? "ផុតកំណត់ក្នុង ៩០ ថ្ងៃ" : "Expires in 90 days" },
-                ]}
-              />
               <input
                 type="password"
                 required
@@ -590,27 +606,27 @@ export function AdminAiAgentAccessView() {
                 placeholder={isKm ? "បញ្ជាក់ពាក្យសម្ងាត់ Admin របស់អ្នក" : "Confirm your admin password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-2 text-xs text-[#171717] outline-none focus:border-[var(--vc-border-hover)]"
+                className="admin-input h-9.5 w-full rounded-lg px-3 text-xs"
               />
               {newScope === "write" && (
-                <p className="rounded-lg border border-[var(--vc-border)] bg-[var(--vc-subcard)] px-3 py-2 text-[11px] text-rose-500">
+                <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-[11px] text-rose-400">
                   {isKm
                     ? "ព្រមាន៖ Key ប្រភេទ «អាន + កែប្រែ» អនុញ្ញាតឱ្យ AI ផ្លាស់ប្ដូរប្រព័ន្ធបាន។ សូមផ្ដល់ឱ្យតែ AI ដែលអ្នកទុកចិត្ត។"
                     : "Warning: Write keys can mutate regular Admin API data and settings. They are not limited to Studio controls. Only issue one to a trusted tool caller."}
                 </p>
               )}
-              <div className="flex justify-end gap-2 pt-1">
+              <div className="flex justify-end gap-2 border-t border-white/[0.08] pt-3">
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-xs font-semibold text-[#525252]"
+                  className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#0f0f10] px-4 text-xs font-semibold text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
                 >
                   {isKm ? "បោះបង់" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex h-9 items-center rounded-lg bg-[#ededed] px-4 text-xs font-semibold text-[#000000] transition hover:bg-white disabled:opacity-50"
                 >
                   {busy ? (isKm ? "កំពុងបង្កើត..." : "Creating...") : isKm ? "បង្កើត Key" : "Create Key"}
                 </button>
@@ -621,19 +637,38 @@ export function AdminAiAgentAccessView() {
 
         {/* Revoke modal */}
         {revokeTarget && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="w-full max-w-sm space-y-4 rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
-              <h3 className="text-sm font-bold text-[#171717]">{isKm ? "ដកសិទ្ធិ API Key" : "Revoke API Key"}</h3>
-              <p className="text-xs text-[#525252]">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setRevokeTarget(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-sm space-y-3.5 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h3 className="text-sm font-bold text-[#ededed]">{isKm ? "ដកសិទ្ធិ API Key" : "Revoke API Key"}</h3>
+                <button
+                  type="button"
+                  onClick={() => setRevokeTarget(null)}
+                  aria-label={isKm ? "បិទ" : "Close"}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-xs text-[#a1a1aa]">
                 {isKm
                   ? `AI «${revokeTarget.name}» នឹងមិនអាចចូលប្រើ Admin បានទៀតទេភ្លាមៗ។`
                   : `"${revokeTarget.name}" will immediately lose Admin access.`}
               </p>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 border-t border-white/[0.08] pt-3">
                 <button
                   type="button"
                   onClick={() => setRevokeTarget(null)}
-                  className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-xs font-semibold text-[#525252]"
+                  className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#0f0f10] px-4 text-xs font-semibold text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
                 >
                   {isKm ? "បោះបង់" : "Cancel"}
                 </button>
@@ -641,7 +676,7 @@ export function AdminAiAgentAccessView() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleRevoke()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--vc-text)] px-4 py-2 text-xs font-bold text-[var(--vc-canvas)] hover:bg-[var(--vc-text)] disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#ededed] px-4 text-xs font-semibold text-[#000000] transition hover:bg-white disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {isKm ? "ដកសិទ្ធិ" : "Revoke"}

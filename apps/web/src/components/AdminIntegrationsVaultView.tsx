@@ -885,8 +885,8 @@ export function AdminIntegrationsVaultView() {
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
           >
-            <section className="admin-panel popover-enter relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl p-6 space-y-5 shadow-2xl border border-[var(--vc-border)] bg-[var(--vc-card)]">
-              <div className="flex items-start justify-between gap-3 border-b border-[var(--vc-border)] pb-4">
+            <section className="admin-panel popover-enter relative w-full max-w-2xl max-h-[92vh] overflow-y-auto sm:overflow-visible rounded-xl p-5 space-y-3.5 shadow-2xl border border-white/[0.08] bg-[#0a0a0a]">
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--vc-border)] bg-[var(--vc-subcard)] text-[var(--vc-muted)]">
                     {activeTab === "smtp_email" ? (
@@ -985,8 +985,8 @@ export function AdminIntegrationsVaultView() {
                 </div>
               )}
 
-              <form onSubmit={handleSave} className="space-y-4">
-                <div className="grid gap-3.5 sm:grid-cols-2">
+              <form onSubmit={handleSave} className="space-y-3.5">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {meta.fields.map((field) => {
                     const hint = field.secret ? activeItem?.secret_hints?.[field.key] : null;
                     return (

@@ -993,9 +993,9 @@ export function AdminAccountsView({ mode }: { mode: AdminAccountsMode }) {
                   aria-modal="true"
                   aria-label={isKm ? "បង្កើតគណនីអ្នកគ្រប់គ្រងផ្ទៃក្នុងថ្មី" : "Create New Internal Admin"}
                   onSubmit={handleCreateAdmin}
-                  className="modal-panel admin-panel w-full max-w-lg rounded-xl p-6 space-y-4 shadow-2xl"
+                  className="modal-panel admin-panel w-full max-w-xl rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 space-y-3.5 shadow-2xl"
                 >
-                  <div className="flex items-center justify-between gap-3 border-b border-[var(--vc-border)] pb-3.5">
+                  <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
                     <h2 className="text-sm font-bold text-white flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-[var(--vc-muted)]" />
                       {isKm ? "បង្កើតគណនីអ្នកគ្រប់គ្រងផ្ទៃក្នុងថ្មី (role=admin)" : "Create New Internal Admin (role=admin)"}

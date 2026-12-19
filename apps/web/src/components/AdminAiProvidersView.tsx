@@ -915,7 +915,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
               role="dialog"
               aria-modal="true"
               onSubmit={handleSaveProvider}
-              className="admin-panel w-full max-w-lg rounded-xl border border-[var(--vc-border)] bg-[var(--vc-card)] p-5 shadow-2xl space-y-4"
+              className="admin-panel w-full max-w-2xl rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 shadow-2xl space-y-3.5"
             >
               <div className="flex items-start justify-between gap-3 border-b border-[var(--vc-border)] pb-3">
                 <div className="min-w-0">
@@ -1013,7 +1013,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                     className="admin-input h-9.5 w-full rounded-lg px-3 font-mono text-xs"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[var(--vc-text)]">
                     Base URL
                   </label>
@@ -1024,7 +1024,7 @@ export function AdminAiProvidersView({ section }: { section: AiProviderSection }
                     className="admin-input h-9.5 w-full rounded-lg px-3 font-mono text-xs"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[var(--vc-text)]">
                     API Key
                   </label>

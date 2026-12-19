@@ -245,18 +245,18 @@ export default function AdminVoiceModelsPage() {
               aria-modal="true"
               aria-label={isKm ? "ចុះឈ្មោះគំរូសំឡេង RVC ថ្មី" : "Register New RVC Voice Model"}
               onSubmit={handleCreate}
-              className="modal-panel admin-panel w-full max-w-2xl rounded-xl p-6 space-y-5 shadow-2xl"
+              className="modal-panel admin-panel w-full max-w-2xl rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 space-y-3.5 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#E5E7EB]">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--vc-subcard)] text-[var(--vc-muted)]">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa]">
                     <Plus className="h-4 w-4" />
                   </span>
                   <div>
-                    <h2 className="font-bold text-sm text-[#171717]">
+                    <h2 className="font-bold text-sm text-[#ededed]">
                       {isKm ? "ចុះឈ្មោះគំរូសំឡេង RVC ថ្មី" : "Register New RVC Voice Model"}
                     </h2>
-                    <p className="text-[11px] text-[#737373]">
+                    <p className="text-[11px] text-[#71717a]">
                       {isKm
                         ? "បញ្ចូលព័ត៌មាន និងទីតាំងឯកសារ .pth / .index"
                         : "Enter model metadata and .pth / .index file paths"}
@@ -267,15 +267,15 @@ export default function AdminVoiceModelsPage() {
                   type="button"
                   onClick={() => setShowCreate(false)}
                   aria-label={isKm ? "បិទ" : "Close"}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F5F5F5] hover:text-[#171717] transition"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] hover:border-white/[0.22] hover:text-white transition"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#737373] mb-1.5">{isKm ? "ឈ្មោះគំរូសំឡេង" : "Voice Model Name"}</label>
+                  <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">{isKm ? "ឈ្មោះគំរូសំឡេង" : "Voice Model Name"}</label>
                   <input
                     type="text"
                     required
@@ -288,7 +288,7 @@ export default function AdminVoiceModelsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#737373] mb-1.5">Slug (ID)</label>
+                  <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">Slug (ID)</label>
                   <input
                     type="text"
                     required
@@ -300,7 +300,7 @@ export default function AdminVoiceModelsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#737373] mb-1.5">{isKm ? "ភាសា" : "Language"}</label>
+                  <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">{isKm ? "ភាសា" : "Language"}</label>
                   <AdminSelect
                     value={language}
                     onChange={setLanguage}
@@ -313,7 +313,7 @@ export default function AdminVoiceModelsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#737373] mb-1.5">{isKm ? "អាជ្ញាប័ណ្ណ" : "License Type"}</label>
+                  <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">{isKm ? "អាជ្ញាប័ណ្ណ" : "License Type"}</label>
                   <AdminSelect
                     value={licenseType}
                     onChange={setLicenseType}
@@ -326,7 +326,7 @@ export default function AdminVoiceModelsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#737373] mb-1.5">Model Path (.pth)</label>
+                  <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">Model Path (.pth)</label>
                   <input
                     type="text"
                     required
@@ -336,7 +336,7 @@ export default function AdminVoiceModelsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#737373] mb-1.5">Index Path (.index)</label>
+                  <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">Index Path (.index)</label>
                   <input
                     type="text"
                     value={indexPath}
@@ -347,7 +347,7 @@ export default function AdminVoiceModelsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#737373] mb-1.5">{isKm ? "ការពិពណ៌នា" : "Description"}</label>
+                <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">{isKm ? "ការពិពណ៌នា" : "Description"}</label>
                 <input
                   type="text"
                   value={description}
@@ -357,18 +357,18 @@ export default function AdminVoiceModelsPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="inline-flex h-9 items-center rounded-lg border border-[#E5E7EB] px-4 text-xs font-semibold text-[#171717] hover:bg-[#F5F5F5] transition"
+                  className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#0f0f10] px-4 text-xs font-semibold text-[#a1a1aa] hover:border-white/[0.22] hover:text-white transition"
                 >
                   {isKm ? "បោះបង់" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="btn-primary inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#ededed] hover:bg-white px-4 text-xs font-semibold text-[#000000] transition disabled:opacity-50"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>{creating ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "រក្សាទុកគំរូសំឡេង" : "Register Model"}</span>

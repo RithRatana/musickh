@@ -565,68 +565,79 @@ export function AdminUserManagementView({ section }: { section: AdminUserMgmtSec
           onClick={() => setCreditTarget(null)}
         >
           <form
+            role="dialog"
+            aria-modal="true"
             onSubmit={handleAdjustCredits}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-xl rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 space-y-3.5 shadow-2xl"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-[#171717] flex items-center gap-2">
-                <Coins className="h-4 w-4 text-[var(--vc-muted)]" />
-                <span>{isKm ? "បន្ថែម ឬកាត់ក្រេឌីត" : "Adjust User Credits"}</span>
-              </h3>
-              <button type="button" onClick={() => setCreditTarget(null)} className="text-[#737373] hover:text-[#171717]">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="text-xs text-[#737373]">
-              {creditTarget.display_name || creditTarget.email} ({creditTarget.email})
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#737373] mb-1.5">
-                {isKm ? "ចំនួនក្រេឌីត (លេខបូក = បន្ថែម, លេខដក = កាត់)" : "Credit Delta (+ to grant, - to deduct)"}
-              </label>
-              <input
-                type="number"
-                required
-                value={creditDelta}
-                onChange={(e) => setCreditDelta(Number(e.target.value))}
-                className="w-full h-9.5 rounded-lg admin-input px-3 text-sm"
-              />
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {[50, 100, 500, -50].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setCreditDelta(v)}
-                    className="rounded-md border border-[#E5E7EB] bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-semibold text-[#737373] hover:text-[#171717]"
-                  >
-                    {v > 0 ? `+${v}` : v}
-                  </button>
-                ))}
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <div>
+                <h3 className="font-bold text-sm text-[#ededed] flex items-center gap-2">
+                  <Coins className="h-4 w-4 text-[#a1a1aa]" />
+                  <span>{isKm ? "បន្ថែម ឬកាត់ក្រេឌីត" : "Adjust User Credits"}</span>
+                </h3>
+                <div className="mt-0.5 text-[11px] text-[#71717a]">
+                  {creditTarget.display_name || creditTarget.email} ({creditTarget.email})
+                </div>
               </div>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#737373] mb-1.5">{isKm ? "មូលហេតុ" : "Reason"}</label>
-              <input
-                type="text"
-                value={creditReason}
-                onChange={(e) => setCreditReason(e.target.value)}
-                placeholder={isKm ? "ឧ. ផ្ដល់ក្រេឌីតបន្ថែមសម្រាប់សាកល្បង" : "e.g. Promotional studio bonus"}
-                className="w-full h-9.5 rounded-lg admin-input px-3 text-xs"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setCreditTarget(null)}
-                className="inline-flex h-9 items-center rounded-lg border border-[#E5E7EB] px-4 text-xs font-semibold text-[#171717]"
+                aria-label={isKm ? "បិទ" : "Close"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0f0f10] text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">
+                  {isKm ? "ចំនួនក្រេឌីត (+ បន្ថែម / - កាត់)" : "Credit Delta (+ grant / - deduct)"}
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={creditDelta}
+                  onChange={(e) => setCreditDelta(Number(e.target.value))}
+                  className="w-full h-9.5 rounded-lg admin-input px-3 text-sm tabular-nums"
+                />
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {[50, 100, 500, -50].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setCreditDelta(v)}
+                      className="rounded-md border border-white/[0.08] bg-[#0f0f10] px-2 py-0.5 text-[11px] font-semibold text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
+                    >
+                      {v > 0 ? `+${v}` : v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#a1a1aa] mb-1">{isKm ? "មូលហេតុ" : "Reason"}</label>
+                <input
+                  type="text"
+                  value={creditReason}
+                  onChange={(e) => setCreditReason(e.target.value)}
+                  placeholder={isKm ? "ឧ. ផ្ដល់ក្រេឌីតបន្ថែមសម្រាប់សាកល្បង" : "e.g. Promotional studio bonus"}
+                  className="w-full h-9.5 rounded-lg admin-input px-3 text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-white/[0.08] pt-3">
+              <button
+                type="button"
+                onClick={() => setCreditTarget(null)}
+                className="inline-flex h-9 items-center rounded-lg border border-white/[0.08] bg-[#0f0f10] px-4 text-xs font-semibold text-[#a1a1aa] transition hover:border-white/[0.22] hover:text-white"
               >
                 {isKm ? "បោះបង់" : "Cancel"}
               </button>
               <button
                 type="submit"
                 disabled={adjustingCredits}
-                className="btn-primary inline-flex h-9 items-center rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
+                className="inline-flex h-9 items-center rounded-lg bg-[#ededed] px-4 text-xs font-semibold text-[#000000] transition hover:bg-white disabled:opacity-50"
               >
                 {adjustingCredits ? (isKm ? "កំពុងរក្សាទុក..." : "Saving...") : isKm ? "បញ្ជាក់" : "Apply"}
               </button>
