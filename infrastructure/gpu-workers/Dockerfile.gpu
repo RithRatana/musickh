@@ -1,0 +1,125 @@
+FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+WORKDIR /opt/kh-gpu-worker
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.12 python3.12-venv python3-pip ffmpeg libsndfile1 git curl && rm -rf /var/lib/apt/lists/*
+
+ARG TORCH_VERSION=2.7.1
+ARG TORCHAUDIO_VERSION=2.7.1
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu128
+ARG DEMUCS_VERSION=4.0.1
+ARG RVC_RUNTIME_REF=81eed5e8f68b6bed1789f682fe78cdd324495afc
+ARG APPLIO_RUNTIME_REF=a8e5ad43c4c47f6251b696740bb4c1e64410a65d
+ARG SOULX_RUNTIME_REF=81aeb3ae772c70093c3de74dc23c92d983801ae4
+ARG SOULX_TORCH_INDEX_URL=https://download.pytorch.org/whl/cu121
+
+# Official RVC WebUI checkout at a fixed commit; model weights are mounted/synced at runtime.
+RUN git clone --filter=blob:none https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI.git /opt/rvc && \
+    git -C /opt/rvc checkout ${RVC_RUNTIME_REF} && \
+    test -f /opt/rvc/infer/cli.py && \
+    test -f /opt/rvc/requirments_cu128_py312.txt
+
+# Official Applio runtime for RVC v2 and RMVPE inference.
+RUN git clone --filter=blob:none https://github.com/IAHISPANO/Applio.git /opt/applio && \
+    git -C /opt/applio checkout ${APPLIO_RUNTIME_REF} && \
+    test -f /opt/applio/rvc/infer/infer.py && \
+    test -f /opt/applio/requirements-engine.txt
+
+# Official SoulX-Singer source only; checkpoints are staged separately.
+RUN git clone --filter=blob:none https://github.com/Soul-AILab/SoulX-Singer.git /opt/soulx-singer && \
+    git -C /opt/soulx-singer checkout ${SOULX_RUNTIME_REF} && \
+    test -f /opt/soulx-singer/cli/inference_svc.py && \
+    test -f /opt/soulx-singer/requirements.txt && \
+    test -f /opt/soulx-singer/soulxsinger/config/soulxsinger.yaml
+
+RUN python3.12 -m pip install --no-cache-dir --break-system-packages \
+    torch==${TORCH_VERSION} torchaudio==${TORCHAUDIO_VERSION} --index-url ${TORCH_INDEX_URL}
+
+RUN python3.12 -m pip install --no-cache-dir --break-system-packages --ignore-installed \
+    "setuptools<81,>=75.0" "wheel<1,>=0.45" && \
+    python3.12 -m pip install --no-cache-dir --break-system-packages \
+    -r /opt/rvc/requirments_cu128_py312.txt && \
+    python3.12 -m pip install --no-cache-dir --break-system-packages \
+    fastapi==0.99.1 uvicorn[standard]==0.22.0 python-multipart==0.0.20 \
+    demucs==${DEMUCS_VERSION} soundfile onnxruntime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc-x86-64-linux-gnu python3.12-dev && rm -rf /var/lib/apt/lists/*
+
+RUN python3.12 -m venv /opt/applio-venv && \
+    /opt/applio-venv/bin/pip install --no-cache-dir --upgrade pip && \
+    /opt/applio-venv/bin/pip install --no-cache-dir --index-url ${TORCH_INDEX_URL} \
+      torch==${TORCH_VERSION} torchaudio==${TORCHAUDIO_VERSION} && \
+    cd /opt/applio && awk '!/^torch==|^torchaudio==/' requirements-engine.txt | \
+      /opt/applio-venv/bin/pip install --no-cache-dir -r /dev/stdin && \
+    /opt/applio-venv/bin/pip install --no-cache-dir onnxruntime soundfile
+
+RUN python3.12 -m venv /opt/soulx-venv && \
+    /opt/soulx-venv/bin/pip install --no-cache-dir --upgrade pip && \
+    /opt/soulx-venv/bin/pip install --no-cache-dir \
+      torch==2.2.0 torchaudio==2.2.0 --index-url ${SOULX_TORCH_INDEX_URL} && \
+    awk '!/^torch==|^torchaudio==/' /opt/soulx-singer/requirements.txt | \
+      /opt/soulx-venv/bin/pip install --no-cache-dir -r /dev/stdin
+
+# Official ACE-Step v1 runtime checkout
+RUN git clone --depth 1 https://github.com/ace-step/ACE-Step.git /opt/ace-step && \
+    python3.12 -m venv --system-site-packages /opt/ai-model-venv && \
+    /opt/ai-model-venv/bin/pip install --no-cache-dir \
+      "audio-separator>=0.24.0" -e /opt/ace-step
+
+# Official ACE-Step 1.5 runtime checkout in an isolated venv
+RUN git clone --depth 1 https://github.com/ACE-Step/ACE-Step-1.5.git /opt/ace-step-1.5 && \
+    python3.12 -m venv --system-site-packages /opt/acestep15-venv && \
+    /opt/acestep15-venv/bin/pip install --no-cache-dir -e /opt/ace-step-1.5
+
+RUN mkdir -p /opt/kh-gpu-worker/soulx /opt/kh-gpu-worker/music /opt/bs-roformer-models /opt/ace-step/checkpoints /opt/ace-step-1.5/checkpoints
+COPY apps/workers/gpu_server.py /opt/kh-gpu-worker/server.py
+COPY apps/workers/soulx/prepare_f0.py /opt/kh-gpu-worker/soulx/prepare_f0.py
+COPY apps/workers/music/run_acestep_v15.py /opt/kh-gpu-worker/music/run_acestep_v15.py
+
+ENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
+    RVC_RUNTIME_ROOT=/opt/rvc \
+    RVC_CLI_PATH=/opt/rvc/infer/cli.py \
+    RVC_MODEL_ROOT=/opt/rvc/assets/weights \
+    RVC_REQUIRED_MODEL_FILES="" \
+    RVC_HUBERT_ROOT=/opt/rvc/assets/hubert_base \
+    RVC_RMVPE_FILE=/opt/rvc/assets/rmvpe/rmvpe.pt \
+    APPLIO_RUNTIME_ROOT=/opt/applio \
+    APPLIO_PYTHON=/opt/applio-venv/bin/python \
+    APPLIO_CLI_PATH=/opt/applio/rvc/infer/infer.py \
+    SOULX_RUNTIME_ROOT=/opt/soulx-singer \
+    SOULX_PYTHON=/opt/soulx-venv/bin/python \
+    SOULX_SVC_CLI_PATH=/opt/soulx-singer/cli/inference_svc.py \
+    SOULX_MODEL_DIR=/opt/soulx-singer/pretrained_models \
+    SOULX_MODEL_PATH=/opt/soulx-singer/pretrained_models/model-svc.pt \
+    SOULX_CONFIG_PATH=/opt/soulx-singer/soulxsinger/config/soulxsinger.yaml \
+    SOULX_RMVPE_MODEL_PATH=/opt/soulx-singer/pretrained_models/rmvpe/rmvpe.pt \
+    SOULX_F0_PREPARER_PATH=/opt/kh-gpu-worker/soulx/prepare_f0.py \
+    SOULX_ENABLED=false \
+    DEMUCS_MODEL_DIR=/opt/demucs-models \
+    DEMUCS_MODEL_NAME=htdemucs \
+    DEMUCS_MODEL_FILE=955717e8-8726e21a.th \
+    BS_ROFORMER_ENABLED=true \
+    BS_ROFORMER_MODEL=model_bs_roformer_ep_317_sdr_12.9755.ckpt \
+    BS_ROFORMER_MODEL_DIR=/opt/bs-roformer-models \
+    BS_ROFORMER_PYTHON=/opt/ai-model-venv/bin/python \
+    ACE_STEP_ENABLED=false \
+    ACE_STEP_RUNTIME_ROOT=/opt/ace-step \
+    ACE_STEP_CLI_PATH=/opt/ace-step/infer.py \
+    ACE_STEP_PYTHON=/opt/ai-model-venv/bin/python \
+    ACE_STEP_MODEL_DIR=/opt/ace-step/checkpoints \
+    ACE_STEP_V15_ROOT=/opt/ace-step-1.5 \
+    ACE_STEP_V15_PYTHON=/opt/acestep15-venv/bin/python \
+    ACE_STEP_V15_MODEL_DIR=/opt/ace-step-1.5/checkpoints \
+    ACE_STEP_V15_CONFIG=acestep-v15-turbo \
+    ACE_STEP_V15_LM_MODEL=acestep-5Hz-lm-1.7B \
+    ACE_STEP_V15_LM_BACKEND=pt \
+    ACE_STEP_V15_RUNNER=/opt/kh-gpu-worker/music/run_acestep_v15.py \
+    ACE_STEP_V15_OFFLOAD_TO_CPU=true \
+    GPU_WORKER_MAX_CONCURRENT_JOBS=1 \
+    GPU_WORKER_INFERENCE_TIMEOUT_SECONDS=600
+
+EXPOSE 8100
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8100"]
