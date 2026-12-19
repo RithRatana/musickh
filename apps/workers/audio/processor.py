@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import subprocess
 import tempfile
@@ -1130,9 +1131,9 @@ def mix_and_master_song(
         if reverb_key == "off":
             wet_mix = 0.0
         elif reverb_key == "lush_hall":
-            wet_mix = 0.22
+            wet_mix = 0.14
         else:
-            wet_mix = 0.13
+            wet_mix = 0.12
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
@@ -1142,18 +1143,19 @@ def mix_and_master_song(
             eff_vocal_gain *= 1.12
 
         premix_wav = tmp / "premix.wav"
-        # 2. Studio vocal ambience bus (320Hz-6kHz band-limited stereo reverb) + sidechain ducking pocket + bus glue
+        # 2. Lush subtle stereo plate reverb + gentle slap delay (~10-14% wet),
+        #    instrumental vocal-pocket carve (1-3 kHz, -1.5 dB), bus glue, loudnorm + limiter
         if wet_mix > 0.0:
             vocal_chain = (
-                f"[0:a]highpass=f=85,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[vdry][vwet];"
+                f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[vdry][vwet];"
                 "[vwet]highpass=f=320,lowpass=f=6000,"
-                "aecho=0.85:0.82:23|41|67|97:0.18|0.14|0.10|0.06,"
-                "stereotools=mlev=0.70:slev=1.15[vrev];"
+                "aecho=0.85:0.82:23|41|67|115:0.18|0.14|0.10|0.06,"
+                "stereotools=mlev=0.70:slev=1.18[vrev];"
                 f"[vdry][vrev]amix=inputs=2:weights=1 {wet_mix:.2f}:normalize=0,asplit=2[v][v_sc];"
             )
         else:
             vocal_chain = (
-                f"[0:a]highpass=f=85,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[v][v_sc];"
+                f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[v][v_sc];"
             )
 
         filter_complex = (
@@ -1161,14 +1163,14 @@ def mix_and_master_song(
             + f"[1:a]highpass=f=36,lowpass=f=18500,"
             f"equalizer=f=75:t=q:w=1.1:g=1.2,"
             f"equalizer=f=240:t=q:w=1.2:g=-1.0,"
-            f"equalizer=f=1600:t=q:w=1.2:g=-1.2,"
-            f"equalizer=f=2800:t=q:w=1.3:g=-1.0,"
+            f"equalizer=f=1800:t=q:w=1.0:g=-1.5,"
             f"highshelf=f=9500:g=1.0,"
             f"volume={instrumental_gain:.2f}[i_eq];"
             "[i_eq][v_sc]sidechaincompress=threshold=-24dB:ratio=2.2:attack=15:release=180:makeup=1:mix=0.45[i];"
             "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
             "acompressor=threshold=-16dB:ratio=1.6:attack=22:release=160:knee=4:makeup=1.0,"
-            "alimiter=limit=0.94:attack=5:release=60:level=disabled[out]"
+            "loudnorm=I=-14:TP=-1.0:LRA=11,"
+            "alimiter=limit=0.95:attack=5:release=50:level=disabled[out]"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -1513,10 +1515,10 @@ def prepare_vocal_for_conversion(
     *,
     snr_db: float | None = None,
 ) -> Path:
-    """Prepare separated vocals for RVC while preserving breath, vibrato, consonants, and scream dynamics."""
+    """Prepare separated vocals for RVC: 80 Hz high-pass and -1 dB headroom peak limit."""
     filters = [
         "aresample=44100",
-        "highpass=f=75",
+        "highpass=f=80",
         "lowpass=f=18500",
     ]
     # Only apply gentle single-pass denoise if the separated vocal has significant background noise;
@@ -1534,6 +1536,90 @@ def prepare_vocal_for_conversion(
     if proc.returncode != 0 or not output_wav.exists():
         return normalize_audio_to_wav(input_path, output_wav, sample_rate=44100, channels=2)
     return output_wav
+
+
+def blend_clean_and_rvc_vocals(
+    clean_vocal_path: Path,
+    rvc_vocal_path: Path,
+    output_wav: Path,
+    *,
+    rvc_ratio: float | None = None,
+    max_duration_drift_sec: float = 1.5,
+) -> tuple[Path, Dict[str, object]]:
+    """Blend clean original vocal (40%) + RVC converted vocal (60%) when aligned.
+
+    Preserves natural Khmer pronunciation, breath, and vibrato while smoothing
+    metallic/robotic chorus roughness. Controlled by RVC_BLEND_RATIO (default 0.60).
+    """
+    if rvc_ratio is None:
+        try:
+            rvc_ratio = float(os.getenv("RVC_BLEND_RATIO", "0.60"))
+        except (TypeError, ValueError):
+            rvc_ratio = 0.60
+    eff_rvc_ratio = max(0.0, min(1.0, float(rvc_ratio)))
+    clean_ratio = round(1.0 - eff_rvc_ratio, 4)
+
+    if eff_rvc_ratio >= 0.999 or not clean_vocal_path.is_file() or not rvc_vocal_path.is_file():
+        normalize_audio_to_wav(rvc_vocal_path, output_wav, sample_rate=44100, channels=2)
+        return output_wav, {
+            "blended": False,
+            "reason": "full_rvc_requested" if eff_rvc_ratio >= 0.999 else "missing_stem",
+            "rvc_ratio": eff_rvc_ratio,
+            "clean_ratio": clean_ratio,
+        }
+
+    with safe_temp_workspace("kh_voc_blend_") as tmp:
+        clean_wav = normalize_audio_to_wav(clean_vocal_path, tmp / "clean_44k.wav", sample_rate=44100, channels=2)
+        rvc_wav = normalize_audio_to_wav(rvc_vocal_path, tmp / "rvc_44k.wav", sample_rate=44100, channels=2)
+
+        clean_meta = probe_audio(clean_wav)
+        rvc_meta = probe_audio(rvc_wav)
+        drift = abs(clean_meta.duration_seconds - rvc_meta.duration_seconds)
+        if drift > max_duration_drift_sec or clean_meta.duration_seconds <= 0.1 or rvc_meta.duration_seconds <= 0.1:
+            shutil.copy2(rvc_wav, output_wav)
+            return output_wav, {
+                "blended": False,
+                "reason": "duration_mismatch",
+                "duration_drift_sec": round(drift, 3),
+                "rvc_ratio": 1.0,
+                "clean_ratio": 0.0,
+            }
+
+        # Loudness-match both stems before blending so 40/60 balance is exact
+        clean_bal = _normalize_wav_to_lufs(clean_wav, tmp / "clean_bal.wav", target_lufs=-13.5, true_peak_ceiling_db=-1.5)
+        rvc_bal = _normalize_wav_to_lufs(rvc_wav, tmp / "rvc_bal.wav", target_lufs=-13.5, true_peak_ceiling_db=-1.5)
+
+        filter_complex = (
+            f"[0:a]highpass=f=80[c];"
+            f"[1:a]highpass=f=80[r];"
+            f"[c][r]amix=inputs=2:duration=shortest:weights={clean_ratio:.3f} {eff_rvc_ratio:.3f}:normalize=0,"
+            "alimiter=limit=0.95:attack=5:release=50:level=disabled[out]"
+        )
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", str(clean_bal),
+            "-i", str(rvc_bal),
+            "-filter_complex", filter_complex,
+            "-map", "[out]",
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            str(output_wav),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if proc.returncode != 0 or not output_wav.is_file() or output_wav.stat().st_size == 0:
+            shutil.copy2(rvc_wav, output_wav)
+            return output_wav, {
+                "blended": False,
+                "reason": f"ffmpeg_blend_failed_rc_{proc.returncode}",
+                "rvc_ratio": 1.0,
+                "clean_ratio": 0.0,
+            }
+
+    return output_wav, {
+        "blended": True,
+        "rvc_ratio": round(eff_rvc_ratio, 3),
+        "clean_ratio": round(clean_ratio, 3),
+        "duration_drift_sec": round(drift, 3),
+    }
 
 
 def resolve_vocal_processing_profile(
@@ -1593,28 +1679,28 @@ def resolve_vocal_processing_profile(
     if is_vintage:
         presence_gain_db = 0.8
         air_gain_db = 0.5
-        base_index_cap = 0.38
-        base_protect = 0.42
+        base_index_cap = 0.45
+        base_protect = 0.45
     elif is_ballad:
         presence_gain_db = 1.4
         air_gain_db = 1.1
-        base_index_cap = 0.48
-        base_protect = 0.42
+        base_index_cap = 0.45
+        base_protect = 0.45
     else:
         presence_gain_db = 1.1
         air_gain_db = 1.0
-        base_index_cap = 0.50
-        base_protect = 0.38
+        base_index_cap = 0.45
+        base_protect = 0.45
 
     if is_ballad:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -20.0, 1.8, 22
-        default_rms_mix = 0.45
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
+        default_rms_mix = 0.25
     elif is_energetic:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -16.0, 2.3, 14
-        default_rms_mix = 0.35
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
+        default_rms_mix = 0.25
     else:
-        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 2.0, 18
-        default_rms_mix = 0.40
+        comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
+        default_rms_mix = 0.25
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.5)
@@ -1652,6 +1738,7 @@ def resolve_vocal_processing_profile(
         "comp_attack_ms": comp_attack_ms,
         "rvc_index_rate": round(eff_index, 3),
         "rvc_protect_ratio": round(eff_protect, 3),
+        "rvc_filter_radius": 3,
         "rvc_rms_mix_rate": round(eff_rms_mix, 3),
         "reverb_preset": eff_reverb,
     }
@@ -1664,20 +1751,18 @@ def enhance_converted_vocal(
     *,
     profile: Dict[str, object] | None = None,
 ) -> Path:
-    """Natural, emotion-preserving post-RVC vocal chain adapted to register, model, genre, and vintage/noisy audio."""
+    """Clean, warm Suno-inspired vocal chain: 80 Hz HPF, harshness/de-ess EQ, soft warm compression."""
     prof = profile or {}
-    hp_hz = int(prof.get("highpass_hz", 75))
+    hp_hz = max(80, int(prof.get("highpass_hz", 80)))
     ch_f = int(prof.get("chest_freq_hz", 180))
     ch_g = float(prof.get("chest_gain_db", 1.2))
     mud_f = int(prof.get("mud_freq_hz", 410))
     pr_f = int(prof.get("presence_freq_hz", 2200))
     pr_g = float(prof.get("presence_gain_db", 1.2))
-    ds_f = int(prof.get("deess_freq_hz", 6800))
-    ds_g = float(prof.get("deess_gain_db", -1.8))
     air_g = float(prof.get("air_gain_db", 1.0))
     c_thr = float(prof.get("comp_threshold_db", -18.0))
-    c_rat = float(prof.get("comp_ratio", 2.0))
-    c_att = int(prof.get("comp_attack_ms", 18))
+    c_rat = float(prof.get("comp_ratio", 3.0))
+    c_att = int(prof.get("comp_attack_ms", 15))
 
     with safe_temp_workspace("kh_voc_enh_") as tmp:
         shaped_wav = tmp / "voc_shaped.wav"
@@ -1687,11 +1772,11 @@ def enhance_converted_vocal(
             f"equalizer=f={ch_f}:t=q:w=1.2:g={ch_g:.1f},"
             f"equalizer=f={mud_f}:t=q:w=1.4:g=-1.5,"
             f"equalizer=f={pr_f}:t=q:w=1.3:g={pr_g:.1f},"
-            "equalizer=f=3900:t=q:w=2.0:g=-1.8,"
-            f"equalizer=f={ds_f}:t=q:w=2.0:g={ds_g:.1f},"
+            "equalizer=f=3500:t=q:w=1.5:g=-2.5,"
+            "equalizer=f=6500:t=q:w=2.0:g=-2.0,"
             f"treble=g={air_g:.1f}:f=11000,"
-            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=140:knee=6:makeup=1.2,"
-            "alimiter=limit=0.93:attack=5:release=70:level=disabled"
+            f"acompressor=threshold={c_thr:.1f}dB:ratio={c_rat:.1f}:attack={c_att}:release=120:knee=6:makeup=1.2,"
+            "alimiter=limit=0.95:attack=5:release=50:level=disabled"
         )
         cmd = [
             "ffmpeg", "-y", "-i", str(converted_path), "-vn",

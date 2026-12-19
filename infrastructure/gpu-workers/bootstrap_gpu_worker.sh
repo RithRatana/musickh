@@ -365,6 +365,13 @@ if not rmvpe_file.is_file():
 print("    Base RVC assets (HuBERT + RMVPE) ready.")
 PY
 
+# Permanently symlink rmvpe.pt into Applio & RVC predictor paths so fresh pods never hit FileNotFoundError
+for predictor_dir in "${APPLIO_RUNTIME_ROOT}/rvc/models/predictors" "${RVC_RUNTIME_ROOT}/rvc/models/predictors"; do
+  ensure_dir "$predictor_dir"
+  ln -sfn "$RVC_RMVPE_FILE" "${predictor_dir}/rmvpe.pt"
+done
+info "Symlinked rmvpe.pt -> ${APPLIO_RUNTIME_ROOT}/rvc/models/predictors/rmvpe.pt & ${RVC_RUNTIME_ROOT}/rvc/models/predictors/rmvpe.pt"
+
 # Optional ACE-Step v1 installation
 ACE_STEP_ENABLED="false"
 if is_truthy "$INSTALL_ACE_STEP"; then

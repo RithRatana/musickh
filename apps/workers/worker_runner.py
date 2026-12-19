@@ -43,6 +43,7 @@ from app.services.storage import get_storage_adapter
 from apps.workers.audio.processor import (
     analyze_audio_quality,
     analyze_percussion_presence,
+    blend_clean_and_rvc_vocals,
     detect_possible_vocal_bleed,
     enhance_converted_vocal,
     evaluate_mix_quality,
@@ -759,6 +760,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_kwargs["auto_shift"] = job.pitch_shift == 0
             else:
                 conv_kwargs["rms_mix_rate"] = float(vocal_profile["rvc_rms_mix_rate"])
+                conv_kwargs["filter_radius"] = int(vocal_profile.get("rvc_filter_radius", 3))
                 conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "auto")
                 conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
 
@@ -859,10 +861,22 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             mastered_inst_mp3 = tmp / "mastered_generated_instrumental.mp3"
 
             def _prep_vocal():
+                raw_blend_ratio = job_settings.get("rvc_blend_ratio")
+                try:
+                    eff_blend_ratio = float(raw_blend_ratio) if raw_blend_ratio is not None else None
+                except (TypeError, ValueError):
+                    eff_blend_ratio = None
+                blended_wav = tmp / "blended_clean_rvc_vocals.wav"
+                vocal_src_for_chain, blend_report = blend_clean_and_rvc_vocals(
+                    conditioned_vocal_wav,
+                    conv_res.output_path,
+                    blended_wav,
+                    rvc_ratio=eff_blend_ratio,
+                )
                 ewav = tmp / "enhanced_converted_vocals.wav"
                 emp3 = tmp / "enhanced_converted_vocals.mp3"
-                enhance_converted_vocal(conv_res.output_path, ewav, emp3, profile=vocal_profile)
-                return ewav, emp3
+                enhance_converted_vocal(vocal_src_for_chain, ewav, emp3, profile=vocal_profile)
+                return ewav, emp3, blend_report
 
             def _prep_inst():
                 if run_inst_gen and resolved_arr is not None and inst_res is not None:
@@ -938,10 +952,11 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 vfut = ppool.submit(_prep_vocal)
                 ifut = ppool.submit(_prep_inst)
                 bfut = ppool.submit(_check_instrumental_bleed)
-                enhanced_vocal_wav, enhanced_vocal_mp3 = vfut.result()
+                enhanced_vocal_wav, enhanced_vocal_mp3, vocal_blend_report = vfut.result()
                 inst_mastered_ok, percussion_fallback_report = ifut.result()
                 instrumental_bleed_report = bfut.result()
 
+            job_settings["vocal_blend_report"] = vocal_blend_report
             conv_res.output_path = enhanced_vocal_wav
             try:
                 vocal_qc = evaluate_vocal_quality(sep_res.vocals_path, enhanced_vocal_wav)

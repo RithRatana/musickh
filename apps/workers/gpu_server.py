@@ -203,6 +203,7 @@ def _run_rvc_applio(
     protect_ratio: float,
     autotune_strength: str = "0.0",
     autotune_key: str = "",
+    filter_radius: int = 3,
 ) -> None:
     """Run the official Applio RVC inference CLI with RMVPE and FAISS retrieval."""
     applio_shim = (
@@ -261,6 +262,7 @@ def _run_rvc_hot(
     protect_ratio: float,
     autotune_strength: str = "0.0",
     autotune_key: str = "",
+    filter_radius: int = 3,
 ) -> None:
     """Run RVC v2 in-process with persistent GPU VC + HuBERT + RMVPE (~3s/chunk instead of 18s)."""
     global _HOT_RVC_VC, _HOT_RVC_MODEL_NAME
@@ -302,7 +304,7 @@ def _run_rvc_hot(
                 f0_method,
                 idx_str,
                 float(index_rate),
-                0,
+                int(filter_radius),
                 float(rms_mix_rate),
                 float(protect_ratio),
             )
@@ -758,6 +760,16 @@ def _ensure_wav(src: Path, dst: Path) -> Path:
     return dst
 
 
+def _preclean_rvc_vocal(src: Path, dst: Path) -> Path:
+    """Pre-clean separated vocal before RVC: 80 Hz high-pass and -1 dB headroom peak limit."""
+    _run([
+        "ffmpeg", "-y", "-i", str(src), "-vn",
+        "-af", "highpass=f=80,alimiter=limit=0.89:attack=5:release=60:level=disabled",
+        "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(dst),
+    ])
+    return dst
+
+
 def _encode_audio(src_wav: Path, dst: Path, fmt: str) -> Path:
     if fmt == "mp3":
         _run(["ffmpeg", "-y", "-i", str(src_wav), "-vn", "-acodec", "libmp3lame", "-b:a", "320k", str(dst)])
@@ -776,8 +788,9 @@ async def infer_rvc(
     model: Optional[str] = Form(default=None),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
-    index_rate: float = Form(default=0.40),
-    protect_ratio: float = Form(default=0.35),
+    index_rate: float = Form(default=0.45),
+    protect_ratio: float = Form(default=0.45),
+    filter_radius: int = Form(default=3),
     rms_mix_rate: float = Form(default=0.25),
     f0_method: str = Form(default="rmvpe"),
     autotune_mode: str = Form(default="auto"),
@@ -798,7 +811,13 @@ async def infer_rvc(
     model_file = _inside(effective_model_path, RVC_MODELS, "model_path")
     index = _inside(index_path, RVC_MODELS, "index_path") if index_path else None
     model_sha, index_sha = _validate_rvc_assets(model_file, index)
-    if not -24 <= pitch_shift <= 24 or not 0 <= index_rate <= 1 or not 0 <= protect_ratio <= 0.5 or not 0 <= rms_mix_rate <= 1:
+    if (
+        not -24 <= pitch_shift <= 24
+        or not 0 <= index_rate <= 1
+        or not 0 <= protect_ratio <= 0.5
+        or not 0 <= filter_radius <= 7
+        or not 0 <= rms_mix_rate <= 1
+    ):
         raise HTTPException(400, "RVC parameters are outside the allowed range.")
     fmt = (output_format if isinstance(output_format, str) else "wav").strip().lower()
     if fmt not in ("wav", "mp3", "flac"):
@@ -812,13 +831,10 @@ async def infer_rvc(
                 root = Path(tmp)
                 ext = Path(upload_audio.filename or "input.wav").suffix.lower() or ".wav"
                 raw_source = root / f"raw_input{ext}"
-                source, output = root / "input.wav", root / "output.wav"
+                source, output = root / "input_clean.wav", root / "output.wav"
                 await _save(upload_audio, raw_source)
                 _validate_audio_duration(raw_source)
-                if ext != ".wav":
-                    await asyncio.to_thread(_ensure_wav, raw_source, source)
-                else:
-                    source = raw_source
+                await asyncio.to_thread(_preclean_rvc_vocal, raw_source, source)
                 at_mode = (autotune_mode or "auto").strip().lower()
                 at_strength = {"off": "0.0", "auto": "0.15", "natural": "0.25", "strong": "0.75"}.get(at_mode, "0.15")
                 at_key = (autotune_key or "").strip()
@@ -837,6 +853,7 @@ async def infer_rvc(
                     protect_ratio,
                     at_strength,
                     at_key,
+                    filter_radius,
                 )
                 if not output.is_file():
                     raise HTTPException(502, "RVC runtime returned no output audio.")
