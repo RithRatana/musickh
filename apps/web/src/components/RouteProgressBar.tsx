@@ -3,13 +3,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+interface RouteProgressBarProps {
+  /** Optional controlled optimistic pending state (starts bar immediately on pointerDown/click). */
+  active?: boolean;
+  variant?: "studio" | "admin";
+}
+
 /**
  * Lightweight, GPU-composited top navigation progress bar.
  * - Zero external dependencies, pointer-events-none (never blocks interaction).
- * - Uses transform: scaleX() and opacity only for 60fps smoothness.
- * - Automatically respects prefers-reduced-motion via CSS.
+ * - Starts immediately when `active` is true (optimistic click-to-respond <16ms),
+ *   and also animates on pathname/searchParams transitions when uncontrolled.
  */
-export function RouteProgressBar() {
+export function RouteProgressBar({ active, variant = "studio" }: RouteProgressBarProps = {}) {
   const pathname = usePathname() || "/";
   const normalizedPathname =
     pathname === "/kh" ? "/" : pathname.replace(/^\/kh(?=\/)/, "") || "/";
@@ -19,8 +25,9 @@ export function RouteProgressBar() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(false);
 
+  // Uncontrolled mode (global RootLayout): animate on route transitions
   useEffect(() => {
-    // Skip initial hydration paint so first load stays completely calm
+    if (typeof active === "boolean") return;
     if (!mountedRef.current) {
       mountedRef.current = true;
       return;
@@ -43,23 +50,39 @@ export function RouteProgressBar() {
       clearTimeout(t3);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [normalizedPathname, searchParams]);
+  }, [active, normalizedPathname, searchParams]);
+
+  // Controlled optimistic mode (AppShell / AdminShell): start immediately on pointerDown/click
+  const isControlled = typeof active === "boolean";
+  const showBar = isControlled ? active : visible;
+  const barGradient =
+    variant === "admin"
+      ? "from-emerald-400 via-sky-400 to-violet-500"
+      : "from-[#B026FF] via-[#FF2BD6] to-[#B026FF]";
+
+  if (isControlled && !showBar) return null;
 
   return (
     <div
       aria-hidden="true"
       className="route-progress-track pointer-events-none fixed inset-x-0 top-0 z-[100] h-[2.5px]"
       style={{
-        opacity: visible ? 1 : 0,
-        transition: "opacity 200ms ease-out",
+        opacity: showBar ? 1 : 0,
+        transition: "opacity 180ms ease-out",
       }}
     >
       <div
-        className="h-full w-full origin-left bg-gradient-to-r from-[#B026FF] via-[#FF2BD6] to-[#B026FF]"
-        style={{
-          transform: `scaleX(${progress})`,
-          transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-        }}
+        className={`h-full w-full origin-left bg-gradient-to-r ${barGradient} ${
+          isControlled ? "route-progress-bar" : ""
+        }`}
+        style={
+          isControlled
+            ? undefined
+            : {
+                transform: `scaleX(${progress})`,
+                transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }
+        }
       />
     </div>
   );

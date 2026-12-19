@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { RouteProgressBar } from "@/components/RouteProgressBar";
 import {
   Activity,
   AlertTriangle,
@@ -489,6 +490,12 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     setPendingHref(null);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timeout = window.setTimeout(() => setPendingHref(null), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [pendingHref]);
+
   const toggleGroup = (groupId: string) => {
     if (collapsed) {
       setCollapsed(false);
@@ -846,6 +853,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                               key={item.id}
                               href={item.href}
                               prefetch={false}
+                              onPointerDown={() => {
+                                if (item.href !== pathname) setPendingHref(item.href);
+                              }}
                               onClick={() => {
                                 if (item.href !== pathname) setPendingHref(item.href);
                                 onNavigate?.();
@@ -942,6 +952,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         darkMode ? styles.shellDark : styles.shellLight
       }`}
     >
+      <RouteProgressBar active={Boolean(pendingHref)} variant="admin" />
       <aside
         className={`hidden lg:flex h-full flex-col border-r p-3 shrink-0 transition-[width,background-color,border-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           darkMode ? styles.sidebarDark : styles.sidebarLight

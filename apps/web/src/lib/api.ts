@@ -135,11 +135,31 @@ function getDirectUploadApiBase(path: string, isFormData: boolean): string {
   return getApiBase();
 }
 
-const ADMIN_GET_CACHE_TTL_MS = 15_000;
+const CLIENT_GET_CACHE_TTL_MS = 20_000;
 const adminGetCache = new Map<string, { at: number; data: unknown }>();
+const studioGetCache = new Map<string, { at: number; data: unknown }>();
+const inFlightGetRequests = new Map<string, Promise<unknown>>();
+
+const STUDIO_CACHEABLE_PREFIXES = [
+  "/projects",
+  "/voices",
+  "/library/songs",
+  "/credits/balance",
+  "/studio/config",
+  "/studio/navigation",
+  "/subscriptions/plans",
+];
+
+function isStudioCacheablePath(path: string): boolean {
+  return STUDIO_CACHEABLE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}?`) || path.startsWith(`${prefix}/`));
+}
 
 export function clearAdminGetCache(): void {
   adminGetCache.clear();
+}
+
+export function clearStudioGetCache(): void {
+  studioGetCache.clear();
 }
 
 export async function apiFetch<T = any>(
@@ -195,107 +215,137 @@ export async function apiFetch<T = any>(
     path.startsWith("/admin/") &&
     !path.includes("/auth/me") &&
     !path.includes("/export") &&
-    !options.signal;
-  const cacheKey = isAdminCacheableGet ? `${locale}:${url}` : "";
+    !options.signal &&
+    options.cache !== "no-store";
+  const isStudioCacheableGet =
+    method === "GET" &&
+    !path.startsWith("/admin/") &&
+    isStudioCacheablePath(path) &&
+    !options.signal &&
+    options.cache !== "no-store";
+  const isCacheableGet = isAdminCacheableGet || isStudioCacheableGet;
+  const activeCache = isAdminCacheableGet ? adminGetCache : studioGetCache;
+  const cacheKey = isCacheableGet ? `${locale}:${url}` : "";
 
-  if (method !== "GET" && method !== "HEAD" && path.startsWith("/admin/")) {
-    adminGetCache.clear();
+  if (method !== "GET" && method !== "HEAD") {
+    if (path.startsWith("/admin/")) {
+      adminGetCache.clear();
+    } else {
+      studioGetCache.clear();
+    }
   }
-  if (isAdminCacheableGet) {
-    const cached = adminGetCache.get(cacheKey);
-    if (cached && Date.now() - cached.at < ADMIN_GET_CACHE_TTL_MS) {
+  if (isCacheableGet) {
+    const cached = activeCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < CLIENT_GET_CACHE_TTL_MS) {
       clearTimeout(timeoutId);
       return cached.data as T;
     }
-  }
-  try {
-    res = await fetch(url, {
-      ...options,
-      headers,
-      credentials: "include",
-      signal: options.signal ?? controller.signal,
-    });
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
-      throw new Error(
-        locale === "km"
-          ? "ការតភ្ជាប់ទៅម៉ាស៊ីនមេបានផុតកំណត់ពេលវេលា។ សូមពិនិត្យថាម៉ាស៊ីនមេ API កំពុងដំណើរការ។"
-          : "Server response timed out. Please check that the API server is running."
-      );
+    const existingInFlight = inFlightGetRequests.get(cacheKey);
+    if (existingInFlight) {
+      clearTimeout(timeoutId);
+      return existingInFlight as Promise<T>;
     }
-    throw err;
-  } finally {
-    clearTimeout(timeoutId);
   }
 
-  const responseCsrf = res.headers.get("x-csrf-token");
-  if (responseCsrf) {
-    setCsrfToken(responseCsrf);
-  }
-
-  // A long-lived Admin tab can retain a CSRF token for a session that has since
-  // changed. Refresh it once from the authenticated session endpoint and retry
-  // only when the server explicitly rejected this request for CSRF.
-  const retryableBody =
-    options.body === undefined ||
-    typeof options.body === "string" ||
-    (typeof FormData !== "undefined" && options.body instanceof FormData);
-  if (res.status === 403 && method !== "GET" && method !== "HEAD" && retryableBody) {
-    const errorBody = await res.clone().json().catch(() => null);
-    const detail = String(errorBody?.detail || errorBody?.message || "").toLowerCase();
-    if (detail.includes("csrf")) {
-      const sessionPath = path.startsWith("/admin/") ? "/admin/auth/me" : "/auth/me";
-      const sessionRes = await fetch(`${getApiBase()}${sessionPath}`, {
-        method: "GET",
+  const executeRequest = async (): Promise<T> => {
+    try {
+      res = await fetch(url, {
+        ...options,
+        headers,
         credentials: "include",
-        headers: { "Accept-Language": locale },
         signal: options.signal ?? controller.signal,
       });
-      const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
-      const refreshedCsrf =
-        (typeof sessionData?.csrf_token === "string" && sessionData.csrf_token) ||
-        sessionRes.headers.get("x-csrf-token") ||
-        (path.startsWith("/admin/") ? readAdminCsrfCookie() : "");
-      if (refreshedCsrf) {
-        setCsrfToken(refreshedCsrf);
-        headers.set("X-CSRF-Token", refreshedCsrf);
-        res = await fetch(url, {
-          ...options,
-          headers,
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        throw new Error(
+          locale === "km"
+            ? "ការតភ្ជាប់ទៅម៉ាស៊ីនមេបានផុតកំណត់ពេលវេលា។ សូមពិនិត្យថាម៉ាស៊ីនមេ API កំពុងដំណើរការ។"
+            : "Server response timed out. Please check that the API server is running."
+        );
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    const responseCsrf = res.headers.get("x-csrf-token");
+    if (responseCsrf) {
+      setCsrfToken(responseCsrf);
+    }
+
+    // A long-lived Admin tab can retain a CSRF token for a session that has since
+    // changed. Refresh it once from the authenticated session endpoint and retry
+    // only when the server explicitly rejected this request for CSRF.
+    const retryableBody =
+      options.body === undefined ||
+      typeof options.body === "string" ||
+      (typeof FormData !== "undefined" && options.body instanceof FormData);
+    if (res.status === 403 && method !== "GET" && method !== "HEAD" && retryableBody) {
+      const errorBody = await res.clone().json().catch(() => null);
+      const detail = String(errorBody?.detail || errorBody?.message || "").toLowerCase();
+      if (detail.includes("csrf")) {
+        const sessionPath = path.startsWith("/admin/") ? "/admin/auth/me" : "/auth/me";
+        const sessionRes = await fetch(`${getApiBase()}${sessionPath}`, {
+          method: "GET",
           credentials: "include",
+          headers: { "Accept-Language": locale },
           signal: options.signal ?? controller.signal,
         });
+        const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
+        const refreshedCsrf =
+          (typeof sessionData?.csrf_token === "string" && sessionData.csrf_token) ||
+          sessionRes.headers.get("x-csrf-token") ||
+          (path.startsWith("/admin/") ? readAdminCsrfCookie() : "");
+        if (refreshedCsrf) {
+          setCsrfToken(refreshedCsrf);
+          headers.set("X-CSRF-Token", refreshedCsrf);
+          res = await fetch(url, {
+            ...options,
+            headers,
+            credentials: "include",
+            signal: options.signal ?? controller.signal,
+          });
+        }
       }
     }
-  }
 
-  if (!res.ok) {
-    let message = locale === "km" ? `សំណើបរាជ័យ (${res.status})` : `Request failed (${res.status})`;
-    try {
-      const errData = await res.json();
-      if (typeof errData.detail === "string") {
-        message = errData.detail;
-      } else if (Array.isArray(errData.detail)) {
-        message = errData.detail.map((d: any) => d.msg || JSON.stringify(d)).join("; ");
-      } else if (errData.detail) {
-        message = JSON.stringify(errData.detail);
-      } else if (errData.message) {
-        message = String(errData.message);
+    if (!res.ok) {
+      let message = locale === "km" ? `សំណើបរាជ័យ (${res.status})` : `Request failed (${res.status})`;
+      try {
+        const errData = await res.json();
+        if (typeof errData.detail === "string") {
+          message = errData.detail;
+        } else if (Array.isArray(errData.detail)) {
+          message = errData.detail.map((d: any) => d.msg || JSON.stringify(d)).join("; ");
+        } else if (errData.detail) {
+          message = JSON.stringify(errData.detail);
+        } else if (errData.message) {
+          message = String(errData.message);
+        }
+      } catch {
+        // ignore json parse error
       }
-    } catch {
-      // ignore json parse error
+      throw new Error(localizeApiError(message, res.status, locale));
     }
-    throw new Error(localizeApiError(message, res.status, locale));
-  }
-  const data = await res.json();
-  if (isAdminCacheableGet) {
-    adminGetCache.set(cacheKey, { at: Date.now(), data });
-    if (adminGetCache.size > 120) {
-      const oldestKey = adminGetCache.keys().next().value;
-      if (oldestKey) adminGetCache.delete(oldestKey);
+    const data = await res.json();
+    if (isCacheableGet) {
+      activeCache.set(cacheKey, { at: Date.now(), data });
+      if (activeCache.size > 120) {
+        const oldestKey = activeCache.keys().next().value;
+        if (oldestKey) activeCache.delete(oldestKey);
+      }
     }
+    return data;
+  };
+
+  if (isCacheableGet) {
+    const pendingPromise = executeRequest().finally(() => {
+      inFlightGetRequests.delete(cacheKey);
+    });
+    inFlightGetRequests.set(cacheKey, pendingPromise);
+    return pendingPromise;
   }
-  return data;
+  return executeRequest();
 }
 
 export function resolveFileUrl(relativeOrAbsoluteUrl: string): string {

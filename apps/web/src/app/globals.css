@@ -65,6 +65,51 @@
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
+
+  /* Instant tactile press feedback (<16ms) for primary and secondary action buttons */
+  button:not(:disabled):active,
+  .btn-primary:not(:disabled):active,
+  .btn-secondary:not(:disabled):active,
+  .btn-neon:not(:disabled):active {
+    transform: scale(0.98);
+    transition-duration: 60ms;
+  }
+}
+
+@keyframes route-progress-slide {
+  0% {
+    transform: scaleX(0.08);
+    opacity: 0.95;
+  }
+  40% {
+    transform: scaleX(0.55);
+    opacity: 1;
+  }
+  80% {
+    transform: scaleX(0.84);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0.94);
+    opacity: 0.9;
+  }
+}
+
+.route-progress-bar {
+  animation: route-progress-slide 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .btn-primary:not(:disabled):active,
+  .btn-secondary:not(:disabled):active,
+  .btn-neon:not(:disabled):active {
+    transform: none;
+  }
+  .route-progress-bar {
+    animation: none;
+    transform: scaleX(0.85);
+  }
 }
 
 :root {

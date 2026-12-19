@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { usePlayer } from "@/components/AudioPlayer";
+import { RouteProgressBar } from "@/components/RouteProgressBar";
 import {
   AlertTriangle,
   Bell,
@@ -525,6 +526,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!pendingNavHref) return;
+    const timeout = window.setTimeout(() => setPendingNavHref(null), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [pendingNavHref]);
+
+  useEffect(() => {
     setPendingNavHref(null);
   }, [pathname]);
 
@@ -957,6 +964,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={node.id}
                   href={targetHref}
                   prefetch={false}
+                  onPointerDown={() => {
+                    if (targetHref !== pathname) setPendingNavHref(targetHref);
+                  }}
                   onClick={() => {
                     if (targetHref !== pathname) setPendingNavHref(targetHref);
                     onNavigate?.();
@@ -1038,6 +1048,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Studio Viewport */}
+      <RouteProgressBar active={Boolean(pendingNavHref)} variant="studio" />
       <div className={`flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden studio-ambient-glow ${styles.workspace}`}>
         {/* Top Production Workspace Bar */}
         <header className={`h-14 shrink-0 px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-2 sticky top-0 z-30 ${styles.header}`}>
