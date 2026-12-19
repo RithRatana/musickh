@@ -390,23 +390,25 @@ export default function CreateMusicPage() {
               </button>
             </div>
 
-            <StudioSelect
-              value={selectedEngine}
-              onChange={setSelectedEngine}
-              ariaLabel={isKm ? "ជ្រើសរើសម៉ូដែល" : "Model"}
-              className="w-[156px] shrink-0"
-              triggerClassName="!h-8 !rounded-lg !border-white/[0.10] !bg-white/[0.03] !px-2.5 text-[11px] whitespace-nowrap leading-none"
-              minMenuWidth={244}
-              align="right"
-              options={[
-                { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសម៉ូដែលល្អបំផុត" : "Automatically picks best engine" },
-                { value: "suno_v3", label: "Suno V3", description: isKm ? "សំឡេងច្បាស់ និងភ្លេងសម្បូរបែប" : "Crisp vocals & rich arrangement" },
-                { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោ Google" : "Structured vocals & full production" },
-                { value: "mureka", label: "Mureka V8", description: isKm ? "ស៊ីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
-                { value: "elevenlabs", label: "ElevenLabs Music", description: isKm ? "គ្រប់គ្រងសំឡេងលម្អិត" : "Polished songs with fine control" },
-                { value: "ace_step", label: "ACE-Step (GPU)", description: isKm ? "ម៉ូដែលស្ទូឌីយោ GPU" : "Self-hosted GPU studio model" },
-              ]}
-            />
+            <div className="flex w-[156px] shrink-0 justify-end">
+              <StudioSelect
+                value={selectedEngine}
+                onChange={setSelectedEngine}
+                ariaLabel={isKm ? "ជ្រើសរើសម៉ូដែល" : "Model"}
+                className="w-fit shrink-0"
+                triggerClassName="!w-auto !h-8 !rounded-lg !border-white/[0.10] !bg-white/[0.03] !px-2.5 !gap-1.5 text-[11px] whitespace-nowrap leading-none"
+                minMenuWidth={244}
+                align="right"
+                options={[
+                  { value: "auto", label: isKm ? "ស្វ័យប្រវត្តិ" : "Auto (Best)", description: isKm ? "ជ្រើសម៉ូដែលល្អបំផុត" : "Automatically picks best engine" },
+                  { value: "suno_v3", label: "Suno V3", description: isKm ? "សំឡេងច្បាស់ និងភ្លេងសម្បូរបែប" : "Crisp vocals & rich arrangement" },
+                  { value: "lyria", label: "Lyria 3 Pro", description: isKm ? "គុណភាពស្ទូឌីយោ Google" : "Structured vocals & full production" },
+                  { value: "mureka", label: "Mureka V8", description: isKm ? "ស៊ីជម្រៅ និងសំនៀងធម្មជាតិ" : "Natural harmonies & refined instruments" },
+                  { value: "elevenlabs", label: "ElevenLabs Music", description: isKm ? "គ្រប់គ្រងសំឡេងលម្អិត" : "Polished songs with fine control" },
+                  { value: "ace_step", label: "ACE-Step (GPU)", description: isKm ? "ម៉ូដែលស្ទូឌីយោ GPU" : "Self-hosted GPU studio model" },
+                ]}
+              />
+            </div>
           </div>
 
           {/* Scrollable Composer Workspace */}
