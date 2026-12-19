@@ -782,7 +782,11 @@
     }
   },
   "songCover": {
-    "arrangementOriginal": "Original Instrumental (Demucs)",
-    "arrangementOriginalDesc": "Keep the real Demucs-separated instrumental and apply RVC voice conversion directly."
+    "arrangementOriginal": "Original Music",
+    "arrangementOriginalDesc": "Keep the original beat, change only the voice",
+    "arrangementMelody": "New Beat, Same Melody",
+    "arrangementMelodyDesc": "Fresh music matching the original singing",
+    "arrangementBrandNew": "Brand New Music",
+    "arrangementBrandNewDesc": "Create a new arrangement from your description"
   }
 }

@@ -782,7 +782,11 @@
     }
   },
   "songCover": {
-    "arrangementOriginal": "ភ្លេងដើម (Demucs)",
-    "arrangementOriginalDesc": "រក្សាភ្លេងដើមដែលបំបែកដោយ Demucs ហើយប្ដូរសំឡេងច្រៀងដោយ RVC ផ្ទាល់។"
+    "arrangementOriginal": "ភ្លេងដើម",
+    "arrangementOriginalDesc": "រក្សាភ្លេងដើម ប្តូរតែសំឡេងច្រៀង",
+    "arrangementMelody": "ភ្លេងថ្មី តាមទំនុកដើម",
+    "arrangementMelodyDesc": "កែភ្លេងថ្មី រក្សាចង្វាក់ច្រៀងដើម",
+    "arrangementBrandNew": "ភ្លេងថ្មីទាំងស្រុង",
+    "arrangementBrandNewDesc": "បង្កើតភ្លេងថ្មីតាមការពិពណ៌នា"
   }
 }

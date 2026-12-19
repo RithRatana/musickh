@@ -1290,68 +1290,60 @@ export default function FullSongVoiceConversionStudioPage() {
                 </div>
               ) : (
                 /* Default View: Instrumental Mode + Arrangement + Pitch */
-                <div className="space-y-2.5">
-                  {/* Instrumental mode labels describe ACE-Step conditioning, not a measured mix ratio. */}
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 space-y-2">
+                <div className="space-y-2.5 min-w-0">
+                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 space-y-2 overflow-hidden">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-[#E5E2F5]">
-                        {isKm ? "ប្រភេទភ្លេង" : "Instrumental Mode"}
-                      </span>
-                      <span className="text-[10px] font-mono text-[#9D97BC]">
-                        {instrumentalMode === "original" ? "Demucs + RVC" : "ACE-Step"}
+                        {isKm ? "ប្រភេទភ្លេង" : "Music Style"}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
                       <button
                         type="button"
                         onClick={() => setInstrumentalMode("original")}
-                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                        className={`min-w-0 w-full rounded-lg border px-2.5 py-2 text-left transition-colors ${
                           instrumentalMode === "original"
                             ? "border-[#10B981]/80 bg-[#10B981]/15 text-white"
                             : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
                         }`}
                       >
-                        <div className="text-xs font-semibold">
+                        <div className="text-xs font-semibold leading-snug break-words">
                           {t("songCover.arrangementOriginal")}
                         </div>
-                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
+                        <div className="text-[10px] leading-relaxed text-[#9D97BC] mt-0.5 break-words">
                           {t("songCover.arrangementOriginalDesc")}
                         </div>
                       </button>
                       <button
                         type="button"
                         onClick={() => setInstrumentalMode("suno_cover")}
-                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                        className={`min-w-0 w-full rounded-lg border px-2.5 py-2 text-left transition-colors ${
                           instrumentalMode === "suno_cover"
                             ? "border-[#A855F7]/80 bg-[#9333EA]/20 text-white"
                             : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
                         }`}
                       >
-                        <div className="text-xs font-semibold">
-                          {isKm ? "រចនាតាមទំនុកភ្លេង" : "Melody-Guided"}
+                        <div className="text-xs font-semibold leading-snug break-words">
+                          {t("songCover.arrangementMelody")}
                         </div>
-                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm
-                            ? "ACE-Step បង្កើតភ្លេងថ្មីតាមទំនុក និងចង្វាក់ដើម។"
-                            : "ACE-Step creates a new backing following your melody and timing."}
+                        <div className="text-[10px] leading-relaxed text-[#9D97BC] mt-0.5 break-words">
+                          {t("songCover.arrangementMelodyDesc")}
                         </div>
                       </button>
                       <button
                         type="button"
                         onClick={() => setInstrumentalMode("ai_original")}
-                        className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                        className={`min-w-0 w-full rounded-lg border px-2.5 py-2 text-left transition-colors ${
                           instrumentalMode === "ai_original"
                             ? "border-[#EC4899]/80 bg-[#EC4899]/15 text-white"
                             : "border-white/[0.08] bg-white/[0.02] text-[#9D97BC] hover:border-white/20 hover:text-white"
                         }`}
                       >
-                        <div className="text-xs font-semibold">
-                          {isKm ? "រៀបចំភ្លេងថ្មី (ACE-Step)" : "New Arrangement"}
+                        <div className="text-xs font-semibold leading-snug break-words">
+                          {t("songCover.arrangementBrandNew")}
                         </div>
-                        <div className="text-[10px] text-[#9D97BC] mt-0.5">
-                          {isKm
-                            ? "រៀបចំភ្លេងថ្មីតាមការពណ៌នារចនាប័ទ្មរបស់អ្នក។"
-                            : "Generate a fresh backing guided by your style description."}
+                        <div className="text-[10px] leading-relaxed text-[#9D97BC] mt-0.5 break-words">
+                          {t("songCover.arrangementBrandNewDesc")}
                         </div>
                       </button>
                     </div>
