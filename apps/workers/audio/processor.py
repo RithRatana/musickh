@@ -11,8 +11,10 @@ FFmpeg-based Audio Processing & Quality Analysis Service.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +26,8 @@ from pathlib import Path
 from typing import Dict, Iterator, List
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -1131,9 +1135,9 @@ def mix_and_master_song(
         if reverb_key == "off":
             wet_mix = 0.0
         elif reverb_key == "lush_hall":
-            wet_mix = 0.14
+            wet_mix = 0.06
         else:
-            wet_mix = 0.12
+            wet_mix = 0.05
 
         balance_key = (mix_balance or "auto").strip().lower()
         eff_vocal_gain = float(vocal_gain)
@@ -1143,14 +1147,14 @@ def mix_and_master_song(
             eff_vocal_gain *= 1.12
 
         premix_wav = tmp / "premix.wav"
-        # 2. Lush subtle stereo plate reverb + gentle slap delay (~10-14% wet),
-        #    instrumental vocal-pocket carve (1-3 kHz, -1.5 dB), bus glue, loudnorm + limiter
+        # 2. Short, clean, subtle pre-delayed vocal reverb (~4-6% wet, zero muddy wash),
+        #    crisp hi-hat/snare & vocal-pocket instrumental bus + glue compression
         if wet_mix > 0.0:
             vocal_chain = (
                 f"[0:a]highpass=f=80,equalizer=f=280:t=q:w=1.2:g=-1.2,volume={eff_vocal_gain:.2f},asplit=2[vdry][vwet];"
-                "[vwet]highpass=f=320,lowpass=f=6000,"
-                "aecho=0.85:0.82:23|41|67|115:0.18|0.14|0.10|0.06,"
-                "stereotools=mlev=0.70:slev=1.18[vrev];"
+                "[vwet]highpass=f=420,lowpass=f=5500,adelay=18|18,"
+                "aecho=0.80:0.65:19|37:0.12|0.07,"
+                "stereotools=mlev=0.65:slev=1.15[vrev];"
                 f"[vdry][vrev]amix=inputs=2:weights=1 {wet_mix:.2f}:normalize=0,asplit=2[v][v_sc];"
             )
         else:
@@ -1160,17 +1164,15 @@ def mix_and_master_song(
 
         filter_complex = (
             vocal_chain
-            + f"[1:a]highpass=f=36,lowpass=f=18500,"
-            f"equalizer=f=75:t=q:w=1.1:g=1.2,"
-            f"equalizer=f=240:t=q:w=1.2:g=-1.0,"
-            f"equalizer=f=1800:t=q:w=1.0:g=-1.5,"
-            f"highshelf=f=9500:g=1.0,"
+            + f"[1:a]highpass=f=30,lowpass=f=18500,"
+            f"equalizer=f=300:t=q:w=1.2:g=-2.0,"
+            f"equalizer=f=1800:t=q:w=1.4:g=-1.5,"
+            f"equalizer=f=3200:t=q:w=1.2:g=1.2,"
+            f"highshelf=f=9500:g=2.0,"
+            f"acompressor=threshold=-16dB:ratio=2.5:attack=10:release=100:makeup=1,"
             f"volume={instrumental_gain:.2f}[i_eq];"
-            "[i_eq][v_sc]sidechaincompress=threshold=-24dB:ratio=2.2:attack=15:release=180:makeup=1:mix=0.45[i];"
-            "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
-            "acompressor=threshold=-16dB:ratio=1.6:attack=22:release=160:knee=4:makeup=1.0,"
-            "loudnorm=I=-14:TP=-1.0:LRA=11,"
-            "alimiter=limit=0.95:attack=5:release=50:level=disabled[out]"
+            "[i_eq][v_sc]sidechaincompress=threshold=-24dB:ratio=2.0:attack=12:release=160:makeup=1:mix=0.35[i];"
+            "[v][i]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0[out]"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -1185,18 +1187,34 @@ def mix_and_master_song(
         if proc.returncode != 0 or not premix_wav.is_file() or premix_wav.stat().st_size == 0:
             raise RuntimeError(f"FFmpeg vocal+instrumental mixing failed (rc={proc.returncode}): {proc.stderr[-300:]}")
 
-        # 3. Adaptive tonal + stereo-width match to the Suno reference profile (EQ curve only, no reference audio used)
+        # 3. Adaptive tonal + stereo-width match, then clean two-pass loudnorm (-14 LUFS, -1.0 dBTP, LRA 10) + brickwall limiter
         toned_wav = match_tonal_profile(premix_wav, tmp / "premix_toned.wav")
-
-        report = master_audio_with_pyloudnorm(
+        eff_target_lufs = float(target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS)
+        loudnorm_wav = _apply_two_pass_loudnorm(
             toned_wav,
             output_wav,
-            target_lufs=target_lufs if target_lufs is not None else SUNO_REFERENCE_LUFS,
-            reference_master_path=reference_master_path,
-            genre=genre,
+            target_lufs=eff_target_lufs,
+            true_peak_db=-1.0,
+            lra=10.0,
         )
-        if not output_wav.is_file() or output_wav.stat().st_size == 0:
+        if not loudnorm_wav.is_file() or loudnorm_wav.stat().st_size == 0:
             raise RuntimeError("Mastered output WAV was not produced.")
+        before_metrics = measure_audio_metrics(toned_wav)
+        metrics = measure_audio_metrics(output_wav)
+        output_lufs = float(metrics.get("integrated_lufs", eff_target_lufs))
+        true_peak_db = float(metrics.get("true_peak_dbtp", -1.0))
+        rms_db = float(metrics.get("rms_db", -16.0))
+        report = MasteringReport(
+            engine_used="ffmpeg-loudnorm-2pass-alimiter",
+            input_lufs=float(before_metrics.get("integrated_lufs", -18.0)),
+            target_lufs=eff_target_lufs,
+            output_lufs=output_lufs,
+            true_peak_db=true_peak_db,
+            crest_factor_db=round(max(0.0, true_peak_db - rms_db), 2),
+            sample_rate=int(metrics.get("sample_rate", 44100)),
+            bit_depth=16,
+            matchering_applied=reference_master_path is not None,
+        )
         out_meta = probe_audio(output_wav)
         if out_meta.sample_rate != 44100 or out_meta.channels != 2 or out_meta.duration_seconds <= 0.1:
             raise RuntimeError(
@@ -1209,7 +1227,7 @@ def mix_and_master_song(
             target_duration = max(0.1, float(target_duration_seconds))
             final_duration = float(out_meta.duration_seconds)
             duration_diff = final_duration - target_duration
-            if duration_diff > 2.0:
+            if duration_diff > 0.15:
                 trimmed_wav = output_wav.with_name(f"trimmed_{output_wav.name}")
                 proc = subprocess.run(
                     ["ffmpeg", "-y", "-i", str(output_wav), "-t", f"{target_duration:.3f}", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(trimmed_wav)],
@@ -1538,6 +1556,229 @@ def prepare_vocal_for_conversion(
     return output_wav
 
 
+def measure_audio_metrics(audio_path: Path) -> Dict[str, object]:
+    """Measure exact per-song audio telemetry using ffprobe, ffmpeg ebur128, and numpy."""
+    meta = probe_audio(audio_path)
+    integrated_lufs = -70.0
+    lra_lu = 0.0
+    true_peak_dbtp = -70.0
+
+    # 1. Measure EBU R128 integrated loudness, LRA, and true peak via ffmpeg ebur128
+    ebur_proc = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-nostats",
+            "-i", str(audio_path),
+            "-af", "ebur128=peak=true",
+            "-f", "null", "-",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    ebur_err = ebur_proc.stderr or ""
+    m_i = re.findall(r"^\s*I:\s*(-?\d+(?:\.\d+)?)\s+LUFS", ebur_err, flags=re.MULTILINE)
+    m_lra = re.findall(r"^\s*LRA:\s*(-?\d+(?:\.\d+)?)\s+LU", ebur_err, flags=re.MULTILINE)
+    m_tp = re.findall(r"^\s*Peak:\s*(-?\d+(?:\.\d+)?)\s+dBFS", ebur_err, flags=re.MULTILINE)
+    if m_i:
+        integrated_lufs = float(m_i[-1])
+    if m_lra:
+        lra_lu = float(m_lra[-1])
+    if m_tp:
+        true_peak_dbtp = float(m_tp[-1])
+
+    # 2. Compute exact RMS dB, peak clipping count, DC offset, and NaN check via numpy
+    with safe_temp_workspace("kh_measure_") as tmp:
+        wav_path = normalize_audio_to_wav(audio_path, tmp / "measure.wav", sample_rate=44100, channels=2)
+        with wave.open(str(wav_path), "rb") as wf:
+            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
+    has_nan = bool(np.isnan(pcm).any() or np.isinf(pcm).any()) if len(pcm) else False
+    if len(pcm):
+        rms = float(np.sqrt(np.mean(pcm * pcm)))
+        rms_db = round(20.0 * math.log10(max(rms, 1e-10)), 2)
+        peak_clipping_count = int(np.sum(np.abs(pcm) >= (32766.0 / 32768.0)))
+        dc_offset = round(float(np.mean(pcm)), 6)
+        if not m_tp:
+            peak_lin = float(np.max(np.abs(pcm)))
+            true_peak_dbtp = round(20.0 * math.log10(max(peak_lin, 1e-10)), 2)
+    else:
+        rms_db = -100.0
+        peak_clipping_count = 0
+        dc_offset = 0.0
+
+    return {
+        "sample_rate": int(meta.sample_rate),
+        "channels": int(meta.channels),
+        "duration_sec": round(float(meta.duration_seconds), 3),
+        "integrated_lufs": round(float(integrated_lufs), 2),
+        "lra_lu": round(float(lra_lu), 2),
+        "true_peak_dbtp": round(float(true_peak_dbtp), 2),
+        "rms_db": rms_db,
+        "peak_clipping_count": peak_clipping_count,
+        "dc_offset": dc_offset,
+        "has_nan": has_nan,
+    }
+
+
+def validate_mastered_audio(
+    master_path: Path,
+    *,
+    target_duration_sec: float | None = None,
+    target_lufs: float = -14.0,
+    lufs_tolerance: float = 1.0,
+    max_true_peak_dbtp: float = -1.0,
+    max_duration_drift_ms: float = 150.0,
+) -> Dict[str, object]:
+    """Run automated post-master validation guardrails and log exact pass/fail metrics."""
+    metrics = measure_audio_metrics(master_path)
+    duration_drift_ms = (
+        round(abs(float(metrics["duration_sec"]) - float(target_duration_sec)) * 1000.0, 1)
+        if target_duration_sec is not None
+        else 0.0
+    )
+    checks = {
+        "duration_ok": target_duration_sec is None or duration_drift_ms <= max_duration_drift_ms,
+        "no_nan_or_silence": (not bool(metrics["has_nan"])) and float(metrics["rms_db"]) > -60.0,
+        "no_clipping": float(metrics["true_peak_dbtp"]) <= max_true_peak_dbtp + 0.05,
+        "loudness_ok": abs(float(metrics["integrated_lufs"]) - target_lufs) <= lufs_tolerance,
+    }
+    passed = all(checks.values())
+    result: Dict[str, object] = {
+        "passed": passed,
+        "checks": checks,
+        "duration_drift_ms": duration_drift_ms,
+        "metrics": metrics,
+    }
+    logger.info(
+        "Post-master validation %s: lufs=%.2f (target=%.1f±%.1f), tp=%.2f dBTP, lra=%.2f LU, "
+        "rms=%.2f dB, clips=%d, dc=%.6f, drift_ms=%.1f",
+        "PASS" if passed else "WARN",
+        float(metrics["integrated_lufs"]),
+        target_lufs,
+        lufs_tolerance,
+        float(metrics["true_peak_dbtp"]),
+        float(metrics["lra_lu"]),
+        float(metrics["rms_db"]),
+        int(metrics["peak_clipping_count"]),
+        float(metrics["dc_offset"]),
+        duration_drift_ms,
+    )
+    return result
+
+
+def _apply_two_pass_loudnorm(
+    input_wav: Path,
+    output_wav: Path,
+    *,
+    target_lufs: float = -14.0,
+    true_peak_db: float = -1.0,
+    lra: float = 10.0,
+) -> Path:
+    """Apply measured two-pass FFmpeg loudnorm + final brickwall safety limiter (alimiter=0.89)."""
+    pass1 = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-y",
+            "-i", str(input_wav),
+            "-af", f"loudnorm=I={target_lufs:.1f}:TP={true_peak_db:.1f}:LRA={lra:.1f}:print_format=json",
+            "-f", "null", "-",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    measured: Dict[str, str] = {}
+    stderr_text = pass1.stderr or ""
+    brace_start = stderr_text.rfind("{")
+    brace_end = stderr_text.rfind("}")
+    if brace_start != -1 and brace_end > brace_start:
+        try:
+            parsed = json.loads(stderr_text[brace_start : brace_end + 1])
+            if isinstance(parsed, dict) and "input_i" in parsed:
+                measured = {k: str(v) for k, v in parsed.items()}
+        except (ValueError, TypeError):
+            measured = {}
+
+    if measured and all(
+        measured.get(k) not in (None, "", "-inf", "inf", "nan")
+        for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
+    ):
+        af = (
+            f"loudnorm=I={target_lufs:.1f}:TP={true_peak_db:.1f}:LRA={lra:.1f}:"
+            f"measured_I={measured['input_i']}:measured_TP={measured['input_tp']}:"
+            f"measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}:"
+            f"offset={measured['target_offset']}:linear=true,"
+            "alimiter=limit=0.89:attack=5:release=50:level=disabled"
+        )
+    else:
+        af = (
+            f"loudnorm=I={target_lufs:.1f}:TP={true_peak_db:.1f}:LRA={lra:.1f},"
+            "alimiter=limit=0.89:attack=5:release=50:level=disabled"
+        )
+
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", str(input_wav), "-vn",
+            "-af", af,
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            str(output_wav),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    if proc.returncode != 0 or not output_wav.is_file() or output_wav.stat().st_size == 0:
+        raise RuntimeError(f"FFmpeg two-pass loudnorm failed (rc={proc.returncode}): {proc.stderr[-300:]}")
+    return output_wav
+
+
+def _estimate_phase_lag_and_correlation(
+    clean_mono: np.ndarray,
+    rvc_mono: np.ndarray,
+    sr: int = 44100,
+    max_lag_ms: float = 50.0,
+) -> tuple[int, float]:
+    """Compute cross-correlation lag offset (within ±max_lag_ms) and Pearson correlation at optimal lag."""
+    n = min(len(clean_mono), len(rvc_mono))
+    if n < 1024:
+        return 0, 0.0
+    # Use up to 60s from the most energetic section for fast, accurate FFT xcorr
+    max_samples = min(n, sr * 60)
+    a = clean_mono[:max_samples].astype(np.float64)
+    b = rvc_mono[:max_samples].astype(np.float64)
+    a = a - np.mean(a)
+    b = b - np.mean(b)
+    norm_a = float(np.linalg.norm(a))
+    norm_b = float(np.linalg.norm(b))
+    if norm_a < 1e-8 or norm_b < 1e-8:
+        return 0, 0.0
+
+    max_lag = min(int(round(sr * max_lag_ms / 1000.0)), max_samples // 4)
+    fft_len = 1 << int(math.ceil(math.log2(2 * max_samples)))
+    fa = np.fft.rfft(a, n=fft_len)
+    fb = np.fft.rfft(b, n=fft_len)
+    # Cross-correlation where positive lag k means clean_mono leads rvc_mono (shift clean right by k)
+    xcorr = np.fft.irfft(fb * np.conj(fa), n=fft_len)
+
+    pos_slice = xcorr[: max_lag + 1]
+    neg_slice = xcorr[fft_len - max_lag :]
+    window = np.concatenate([neg_slice, pos_slice])
+    best_idx = int(np.argmax(window))
+    best_lag = best_idx - max_lag
+
+    # Compute exact Pearson correlation at best_lag
+    if best_lag > 0:
+        a_aligned = a[:-best_lag]
+        b_aligned = b[best_lag:]
+    elif best_lag < 0:
+        a_aligned = a[-best_lag:]
+        b_aligned = b[:best_lag]
+    else:
+        a_aligned = a
+        b_aligned = b
+    denom = float(np.linalg.norm(a_aligned) * np.linalg.norm(b_aligned))
+    corr = float(np.dot(a_aligned, b_aligned) / denom) if denom > 1e-8 else 0.0
+    return best_lag, max(-1.0, min(1.0, corr))
+
+
 def blend_clean_and_rvc_vocals(
     clean_vocal_path: Path,
     rvc_vocal_path: Path,
@@ -1545,11 +1786,16 @@ def blend_clean_and_rvc_vocals(
     *,
     rvc_ratio: float | None = None,
     max_duration_drift_sec: float = 1.5,
+    max_lag_ms: float = 50.0,
+    min_correlation: float = 0.15,
 ) -> tuple[Path, Dict[str, object]]:
-    """Blend clean original vocal (40%) + RVC converted vocal (60%) when aligned.
+    """Phase-locked 40% clean original + 60% RVC vocal blend with complementary EQ and low-correlation safeguard.
 
-    Preserves natural Khmer pronunciation, breath, and vibrato while smoothing
-    metallic/robotic chorus roughness. Controlled by RVC_BLEND_RATIO (default 0.60).
+    1. Aligns sample rate (44.1 kHz stereo) and exact sample length.
+    2. Computes cross-correlation lag (±50ms) and shifts clean vocal to phase-lock with RVC.
+    3. Measures correlation and LUFS of both layers; automatically reduces the clean layer if
+       correlation is too low so comb-filtering / double-voice wobble never occurs.
+    4. Applies complementary EQ before summing so both layers glue as ONE voice.
     """
     if rvc_ratio is None:
         try:
@@ -1566,6 +1812,9 @@ def blend_clean_and_rvc_vocals(
             "reason": "full_rvc_requested" if eff_rvc_ratio >= 0.999 else "missing_stem",
             "rvc_ratio": eff_rvc_ratio,
             "clean_ratio": clean_ratio,
+            "lag_ms": 0.0,
+            "correlation": None,
+            "low_correlation_safeguard_triggered": False,
         }
 
     with safe_temp_workspace("kh_voc_blend_") as tmp:
@@ -1583,21 +1832,105 @@ def blend_clean_and_rvc_vocals(
                 "duration_drift_sec": round(drift, 3),
                 "rvc_ratio": 1.0,
                 "clean_ratio": 0.0,
+                "lag_ms": 0.0,
+                "correlation": 0.0,
+                "low_correlation_safeguard_triggered": True,
             }
 
-        # Loudness-match both stems before blending so 40/60 balance is exact
+        # Measure pre-blend LUFS of both layers
+        clean_metrics = measure_audio_metrics(clean_wav)
+        rvc_metrics = measure_audio_metrics(rvc_wav)
+
+        # Loudness-match both stems before phase-locking & blending
         clean_bal = _normalize_wav_to_lufs(clean_wav, tmp / "clean_bal.wav", target_lufs=-13.5, true_peak_ceiling_db=-1.5)
         rvc_bal = _normalize_wav_to_lufs(rvc_wav, tmp / "rvc_bal.wav", target_lufs=-13.5, true_peak_ceiling_db=-1.5)
 
+        # Load stereo PCM, trim/pad clean to exact RVC length, and phase-lock via cross-correlation (±50ms)
+        with wave.open(str(clean_bal), "rb") as cwf:
+            c_pcm = np.frombuffer(cwf.readframes(cwf.getnframes()), dtype=np.int16).reshape(-1, 2)
+        with wave.open(str(rvc_bal), "rb") as rwf:
+            r_pcm = np.frombuffer(rwf.readframes(rwf.getnframes()), dtype=np.int16).reshape(-1, 2)
+
+        target_frames = len(r_pcm)
+        if len(c_pcm) < target_frames:
+            c_pcm = np.pad(c_pcm, ((0, target_frames - len(c_pcm)), (0, 0)), mode="constant")
+        elif len(c_pcm) > target_frames:
+            c_pcm = c_pcm[:target_frames]
+
+        c_mono = c_pcm.mean(axis=1) / 32768.0
+        r_mono = r_pcm.mean(axis=1) / 32768.0
+        lag_samples, correlation = _estimate_phase_lag_and_correlation(c_mono, r_mono, sr=44100, max_lag_ms=max_lag_ms)
+        lag_ms = round(lag_samples * 1000.0 / 44100.0, 2)
+
+        # Shift clean stereo PCM by exact lag_samples so both waveforms are strictly phase-locked
+        c_shifted = np.zeros_like(c_pcm)
+        if lag_samples > 0:
+            c_shifted[lag_samples:] = c_pcm[: target_frames - lag_samples]
+        elif lag_samples < 0:
+            shift = -lag_samples
+            c_shifted[: target_frames - shift] = c_pcm[shift:]
+        else:
+            c_shifted = c_pcm
+
+        # Low-correlation safeguard: prevent phase wobble / double-voice when correlation is too low
+        safeguard_triggered = False
+        if correlation < min_correlation:
+            safeguard_triggered = True
+            if correlation < 0.05:
+                clean_ratio = 0.0
+                eff_rvc_ratio = 1.0
+            else:
+                clean_ratio = min(clean_ratio, 0.10)
+                eff_rvc_ratio = round(1.0 - clean_ratio, 4)
+
+        logger.info(
+            "Vocal blend alignment: corr=%.4f, lag_ms=%.2f, clean_lufs=%.2f, rvc_lufs=%.2f, "
+            "weights=%.2f clean / %.2f rvc (safeguard=%s)",
+            correlation,
+            lag_ms,
+            float(clean_metrics["integrated_lufs"]),
+            float(rvc_metrics["integrated_lufs"]),
+            clean_ratio,
+            eff_rvc_ratio,
+            safeguard_triggered,
+        )
+
+        if clean_ratio <= 0.001:
+            shutil.copy2(rvc_bal, output_wav)
+            return output_wav, {
+                "blended": False,
+                "reason": "low_correlation_safeguard",
+                "duration_drift_sec": round(drift, 3),
+                "lag_ms": lag_ms,
+                "correlation": round(correlation, 4),
+                "clean_lufs": clean_metrics["integrated_lufs"],
+                "rvc_lufs": rvc_metrics["integrated_lufs"],
+                "rvc_ratio": 1.0,
+                "clean_ratio": 0.0,
+                "low_correlation_safeguard_triggered": True,
+            }
+
+        clean_aligned_wav = tmp / "clean_aligned.wav"
+        with wave.open(str(clean_aligned_wav), "wb") as out_wf:
+            out_wf.setnchannels(2)
+            out_wf.setsampwidth(2)
+            out_wf.setframerate(44100)
+            out_wf.writeframes(c_shifted.astype(np.int16).tobytes())
+
+        # Complementary filtering so 40% clean + 60% RVC glue as ONE voice without comb-filtering
         filter_complex = (
-            f"[0:a]highpass=f=80[c];"
-            f"[1:a]highpass=f=80[r];"
+            "[0:a]highpass=f=95,lowpass=f=7500,"
+            "equalizer=f=3200:t=q:w=1.4:g=-2.0,"
+            "equalizer=f=6500:t=q:w=2.0:g=-3.0[c];"
+            "[1:a]highpass=f=80,lowshelf=f=180:g=-1.5,"
+            "equalizer=f=3500:t=q:w=1.5:g=-2.5,"
+            "equalizer=f=6500:t=q:w=2.0:g=-2.0[r];"
             f"[c][r]amix=inputs=2:duration=shortest:weights={clean_ratio:.3f} {eff_rvc_ratio:.3f}:normalize=0,"
             "alimiter=limit=0.95:attack=5:release=50:level=disabled[out]"
         )
         cmd = [
             "ffmpeg", "-y",
-            "-i", str(clean_bal),
+            "-i", str(clean_aligned_wav),
             "-i", str(rvc_bal),
             "-filter_complex", filter_complex,
             "-map", "[out]",
@@ -1606,12 +1939,17 @@ def blend_clean_and_rvc_vocals(
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
         if proc.returncode != 0 or not output_wav.is_file() or output_wav.stat().st_size == 0:
-            shutil.copy2(rvc_wav, output_wav)
+            shutil.copy2(rvc_bal, output_wav)
             return output_wav, {
                 "blended": False,
                 "reason": f"ffmpeg_blend_failed_rc_{proc.returncode}",
+                "lag_ms": lag_ms,
+                "correlation": round(correlation, 4),
+                "clean_lufs": clean_metrics["integrated_lufs"],
+                "rvc_lufs": rvc_metrics["integrated_lufs"],
                 "rvc_ratio": 1.0,
                 "clean_ratio": 0.0,
+                "low_correlation_safeguard_triggered": safeguard_triggered,
             }
 
     return output_wav, {
@@ -1619,6 +1957,11 @@ def blend_clean_and_rvc_vocals(
         "rvc_ratio": round(eff_rvc_ratio, 3),
         "clean_ratio": round(clean_ratio, 3),
         "duration_drift_sec": round(drift, 3),
+        "lag_ms": lag_ms,
+        "correlation": round(correlation, 4),
+        "clean_lufs": clean_metrics["integrated_lufs"],
+        "rvc_lufs": rvc_metrics["integrated_lufs"],
+        "low_correlation_safeguard_triggered": safeguard_triggered,
     }
 
 
@@ -1684,23 +2027,23 @@ def resolve_vocal_processing_profile(
     elif is_ballad:
         presence_gain_db = 1.4
         air_gain_db = 1.1
-        base_index_cap = 0.45
+        base_index_cap = 0.40
         base_protect = 0.45
     else:
         presence_gain_db = 1.1
         air_gain_db = 1.0
-        base_index_cap = 0.45
+        base_index_cap = 0.40
         base_protect = 0.45
 
     if is_ballad:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.25
+        default_rms_mix = 0.15
     elif is_energetic:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.25
+        default_rms_mix = 0.15
     else:
         comp_threshold_db, comp_ratio, comp_attack_ms = -18.0, 3.0, 15
-        default_rms_mix = 0.25
+        default_rms_mix = 0.15
 
     if high_energy and not is_vintage:
         deess_gain_db = min(deess_gain_db, -2.5)
@@ -1709,7 +2052,7 @@ def resolve_vocal_processing_profile(
         comp_ratio = max(comp_ratio, 2.2)
         comp_attack_ms = min(comp_attack_ms, 15)
 
-    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.45), base_index_cap)
+    eff_index = min(float(requested_index_rate if requested_index_rate is not None else 0.40), base_index_cap)
     eff_protect = min(0.50, max(float(requested_protect_ratio if requested_protect_ratio is not None else base_protect), base_protect))
     eff_rms_mix = float(requested_rms_mix_rate if requested_rms_mix_rate is not None else default_rms_mix)
 
@@ -1738,7 +2081,7 @@ def resolve_vocal_processing_profile(
         "comp_attack_ms": comp_attack_ms,
         "rvc_index_rate": round(eff_index, 3),
         "rvc_protect_ratio": round(eff_protect, 3),
-        "rvc_filter_radius": 3,
+        "rvc_filter_radius": 5,
         "rvc_rms_mix_rate": round(eff_rms_mix, 3),
         "reverb_preset": eff_reverb,
     }

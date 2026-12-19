@@ -203,7 +203,7 @@ def _run_rvc_applio(
     protect_ratio: float,
     autotune_strength: str = "0.0",
     autotune_key: str = "",
-    filter_radius: int = 3,
+    filter_radius: int = 5,
 ) -> None:
     """Run the official Applio RVC inference CLI with RMVPE and FAISS retrieval."""
     applio_shim = (
@@ -262,7 +262,7 @@ def _run_rvc_hot(
     protect_ratio: float,
     autotune_strength: str = "0.0",
     autotune_key: str = "",
-    filter_radius: int = 3,
+    filter_radius: int = 5,
 ) -> None:
     """Run RVC v2 in-process with persistent GPU VC + HuBERT + RMVPE (~3s/chunk instead of 18s)."""
     global _HOT_RVC_VC, _HOT_RVC_MODEL_NAME
@@ -788,10 +788,10 @@ async def infer_rvc(
     model: Optional[str] = Form(default=None),
     index_path: str = Form(default=""),
     pitch_shift: int = Form(default=0),
-    index_rate: float = Form(default=0.45),
+    index_rate: float = Form(default=0.40),
     protect_ratio: float = Form(default=0.45),
-    filter_radius: int = Form(default=3),
-    rms_mix_rate: float = Form(default=0.25),
+    filter_radius: int = Form(default=5),
+    rms_mix_rate: float = Form(default=0.15),
     f0_method: str = Form(default="rmvpe"),
     autotune_mode: str = Form(default="auto"),
     autotune_key: str = Form(default=""),

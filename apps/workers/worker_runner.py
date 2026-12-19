@@ -52,6 +52,7 @@ from apps.workers.audio.processor import (
     extract_waveform_peaks,
     ensure_audible_percussion,
     master_instrumental_track,
+    measure_audio_metrics,
     measure_vocal_instrumental_alignment,
     mix_and_master_song,
     mix_and_normalize_song,
@@ -62,6 +63,7 @@ from apps.workers.audio.processor import (
     resolve_vocal_processing_profile,
     safe_temp_workspace,
     transcode_to_mp3,
+    validate_mastered_audio,
 )
 from apps.workers.audio.quality_assurance import build_structured_quality_report
 from apps.workers.music.ace_step_adapter import (
@@ -581,6 +583,10 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
             local_src = storage.download_to_path(src_file.storage_key, tmp / src_file.original_filename)
             meta = probe_audio(local_src, settings.MAX_AUDIO_DURATION_SECONDS)
             normalized_wav = normalize_audio_to_wav(local_src, tmp / "normalized_source.wav")
+            try:
+                job_settings["source_audio_metrics"] = measure_audio_metrics(normalized_wav)
+            except Exception:
+                pass
 
             if queue.is_cancelled(job_id):
                 return {"status": "cancelled"}
@@ -760,7 +766,7 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 conv_kwargs["auto_shift"] = job.pitch_shift == 0
             else:
                 conv_kwargs["rms_mix_rate"] = float(vocal_profile["rvc_rms_mix_rate"])
-                conv_kwargs["filter_radius"] = int(vocal_profile.get("rvc_filter_radius", 3))
+                conv_kwargs["filter_radius"] = int(vocal_profile.get("rvc_filter_radius", 5))
                 conv_kwargs["autotune_mode"] = str(job_settings.get("vocal_autotune") or "auto")
                 conv_kwargs["autotune_key"] = str(melody_summary.get("estimated_key") or "")
 
@@ -1078,6 +1084,15 @@ def run_full_song_conversion_job(job_id: str, payload: dict) -> dict:
                 target_duration_seconds=float(meta.duration_seconds),
             )
             mix_quality = evaluate_mix_quality(mixed_wav, target_lufs=master_report.target_lufs)
+            post_master_validation = validate_mastered_audio(
+                mixed_wav,
+                target_duration_sec=float(meta.duration_seconds),
+                target_lufs=master_report.target_lufs,
+                lufs_tolerance=1.0,
+                max_true_peak_dbtp=-1.0,
+                max_duration_drift_ms=150.0,
+            )
+            job_settings["post_master_validation"] = post_master_validation
             if not mix_quality.passed:
                 raise RuntimeError(
                     "Final mix failed objective audio validation "

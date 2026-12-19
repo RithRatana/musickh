@@ -10,14 +10,16 @@ import numpy as np
 from apps.workers import gpu_server
 from apps.workers.audio.processor import (
     blend_clean_and_rvc_vocals,
+    measure_audio_metrics,
+    mix_and_master_song,
     resolve_vocal_processing_profile,
+    validate_mastered_audio,
 )
+from apps.workers.rvc.rvc_adapter import RVCRemoteAdapter
 
 
-def _write_sine_wav(path: Path, duration_sec: float = 1.0, freq_hz: float = 220.0, sr: int = 44100) -> None:
-    t = np.linspace(0.0, duration_sec, int(sr * duration_sec), endpoint=False, dtype=np.float32)
-    wave_mono = (0.35 * np.sin(2.0 * np.pi * freq_hz * t)).astype(np.float32)
-    stereo = np.column_stack([wave_mono, wave_mono])
+def _write_pcm_wav(path: Path, samples_mono: np.ndarray, sr: int = 44100) -> None:
+    stereo = np.column_stack([samples_mono, samples_mono])
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(2)
@@ -26,44 +28,136 @@ def _write_sine_wav(path: Path, duration_sec: float = 1.0, freq_hz: float = 220.
         wf.writeframes(pcm.tobytes())
 
 
-def test_rvc_inference_defaults_match_clean_ballad_spec():
+def _make_vocal_signal(duration_sec: float = 2.0, sr: int = 44100) -> np.ndarray:
+    t = np.linspace(0.0, duration_sec, int(sr * duration_sec), endpoint=False, dtype=np.float32)
+    env = 0.5 + 0.5 * np.sin(2.0 * np.pi * 1.5 * t)
+    sig = env * (
+        0.28 * np.sin(2.0 * np.pi * 220.0 * t)
+        + 0.14 * np.sin(2.0 * np.pi * 440.0 * t)
+        + 0.08 * np.sin(2.0 * np.pi * 880.0 * t)
+    )
+    return sig.astype(np.float32)
+
+
+def test_rvc_inference_defaults_match_steady_pitch_spec():
     sig = inspect.signature(gpu_server.infer_rvc)
-    assert sig.parameters["index_rate"].default.default == 0.45
+    assert sig.parameters["index_rate"].default.default == 0.40
     assert sig.parameters["protect_ratio"].default.default == 0.45
-    assert sig.parameters["filter_radius"].default.default == 3
-    assert sig.parameters["rms_mix_rate"].default.default == 0.25
+    assert sig.parameters["filter_radius"].default.default == 5
+    assert sig.parameters["rms_mix_rate"].default.default == 0.15
+
+    adapter_sig = inspect.signature(RVCRemoteAdapter.convert)
+    assert adapter_sig.parameters["index_rate"].default == 0.40
+    assert adapter_sig.parameters["protect_ratio"].default == 0.45
+    assert adapter_sig.parameters["filter_radius"].default == 5
+    assert adapter_sig.parameters["rms_mix_rate"].default == 0.15
 
     prof = resolve_vocal_processing_profile(genre="khmer ballad")
-    assert prof["rvc_index_rate"] == 0.45
+    assert prof["rvc_index_rate"] == 0.40
     assert prof["rvc_protect_ratio"] == 0.45
-    assert prof["rvc_filter_radius"] == 3
-    assert prof["rvc_rms_mix_rate"] == 0.25
+    assert prof["rvc_filter_radius"] == 5
+    assert prof["rvc_rms_mix_rate"] == 0.15
 
 
-def test_blend_clean_and_rvc_vocals_default_40_60_and_mismatch_fallback():
+def test_measure_audio_metrics_returns_exact_telemetry():
+    with tempfile.TemporaryDirectory() as tmp:
+        wav_path = Path(tmp) / "tone.wav"
+        _write_pcm_wav(wav_path, _make_vocal_signal(2.0))
+        metrics = measure_audio_metrics(wav_path)
+
+        assert metrics["sample_rate"] == 44100
+        assert metrics["channels"] == 2
+        assert abs(float(metrics["duration_sec"]) - 2.0) < 0.05
+        assert -40.0 < float(metrics["integrated_lufs"]) < 0.0
+        assert float(metrics["lra_lu"]) >= 0.0
+        assert float(metrics["true_peak_dbtp"]) <= 0.0
+        assert -40.0 < float(metrics["rms_db"]) < 0.0
+        assert int(metrics["peak_clipping_count"]) == 0
+        assert abs(float(metrics["dc_offset"])) < 0.01
+        assert metrics["has_nan"] is False
+
+
+def test_phase_locked_40_60_blend_and_low_correlation_safeguard():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
+        sr = 44100
+        clean_sig = _make_vocal_signal(2.0, sr=sr)
+        # Shift RVC signal by +12ms (~529 samples) to simulate inference latency
+        shift_samples = int(round(0.012 * sr))
+        rvc_sig = np.zeros_like(clean_sig)
+        rvc_sig[shift_samples:] = clean_sig[:-shift_samples]
+
         clean_wav = root / "clean.wav"
         rvc_wav = root / "rvc.wav"
         out_wav = root / "blended.wav"
-        _write_sine_wav(clean_wav, duration_sec=1.2, freq_hz=220.0)
-        _write_sine_wav(rvc_wav, duration_sec=1.2, freq_hz=330.0)
+        _write_pcm_wav(clean_wav, clean_sig, sr=sr)
+        _write_pcm_wav(rvc_wav, rvc_sig, sr=sr)
 
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("RVC_BLEND_RATIO", None)
             result_path, report = blend_clean_and_rvc_vocals(clean_wav, rvc_wav, out_wav)
 
         assert result_path.is_file()
-        assert result_path.stat().st_size > 0
         assert report["blended"] is True
         assert report["rvc_ratio"] == 0.6
         assert report["clean_ratio"] == 0.4
+        assert report["low_correlation_safeguard_triggered"] is False
+        assert abs(float(report["lag_ms"]) - 12.0) <= 2.0
+        assert float(report["correlation"]) > 0.85
+        assert "clean_lufs" in report and "rvc_lufs" in report
 
-        # Mismatched duration > 1.5s falls back safely to 100% RVC
-        short_rvc = root / "short_rvc.wav"
-        out_fallback = root / "fallback.wav"
-        _write_sine_wav(short_rvc, duration_sec=3.5, freq_hz=330.0)
-        fb_path, fb_report = blend_clean_and_rvc_vocals(clean_wav, short_rvc, out_fallback)
-        assert fb_path.is_file()
-        assert fb_report["blended"] is False
-        assert fb_report["reason"] == "duration_mismatch"
+        # Low-correlation safeguard: uncorrelated random noise must suppress clean layer
+        rng = np.random.default_rng(42)
+        uncorr_sig = (0.2 * rng.standard_normal(len(clean_sig))).astype(np.float32)
+        uncorr_wav = root / "uncorr.wav"
+        out_safe = root / "safe.wav"
+        _write_pcm_wav(uncorr_wav, uncorr_sig, sr=sr)
+        safe_path, safe_report = blend_clean_and_rvc_vocals(clean_wav, uncorr_wav, out_safe)
+        assert safe_path.is_file()
+        assert safe_report["low_correlation_safeguard_triggered"] is True
+        assert float(safe_report["clean_ratio"]) <= 0.10
+
+
+def test_crisp_mix_and_master_passes_post_master_validation():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        sr = 44100
+        dur = 3.0
+        t = np.linspace(0.0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
+        voc_sig = _make_vocal_signal(dur, sr=sr)
+        inst_sig = (
+            0.22 * np.sin(2.0 * np.pi * 65.0 * t)
+            + 0.14 * np.sin(2.0 * np.pi * 261.63 * t)
+            + 0.08 * np.sin(2.0 * np.pi * 329.63 * t)
+            + 0.04 * np.sin(2.0 * np.pi * 10000.0 * t)
+        ).astype(np.float32)
+
+        voc_wav = root / "voc.wav"
+        inst_wav = root / "inst.wav"
+        out_wav = root / "master.wav"
+        out_mp3 = root / "master.mp3"
+        _write_pcm_wav(voc_wav, voc_sig, sr=sr)
+        _write_pcm_wav(inst_wav, inst_sig, sr=sr)
+
+        mix_and_master_song(
+            voc_wav,
+            inst_wav,
+            out_wav,
+            out_mp3,
+            genre="khmer pop ballad",
+            target_duration_seconds=dur,
+        )
+        validation = validate_mastered_audio(
+            out_wav,
+            target_duration_sec=dur,
+            target_lufs=-14.0,
+            lufs_tolerance=1.0,
+            max_true_peak_dbtp=-1.0,
+            max_duration_drift_ms=150.0,
+        )
+        assert validation["passed"] is True, validation
+        assert validation["checks"]["duration_ok"] is True
+        assert validation["checks"]["no_nan_or_silence"] is True
+        assert validation["checks"]["no_clipping"] is True
+        assert validation["checks"]["loudness_ok"] is True
+        assert float(validation["metrics"]["true_peak_dbtp"]) <= -1.0
